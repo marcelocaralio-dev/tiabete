@@ -61,6 +61,16 @@ function heRecord(state, rec, now, mkId) {
   heEv(ep, rec.ts, 'start', rec.glucose); st.active = ep;
   return { state: st, kind: 'start' };
 }
+/* A medição >= 70 é a PRIMEIRA depois de uma baixa deste episódio? (só decide a mensagem de recuperação; não muda o episódio)
+   Vale se nenhuma outra medição do episódio é de um minuto posterior, se a anterior mais recente é < 70 e se ela tem no máximo HE_START_WINDOW.
+   Novas medições >= 70 em seguida não repetem; depois de outra baixa, a próxima volta a valer. */
+function heFirstRecovery(ep, rec) {
+  if (!ep || !heOkRec(rec) || rec.glucose < HE_LOW) return false;
+  const min = m => Math.floor(m.ts / 60000), others = ep.ms.filter(m => m.id !== rec.id); if (!others.length) return false;
+  const last = Math.max(...others.map(min)); if (min(rec) < last) return false;   /* lançamento retroativo */
+  const prev = others.filter(m => min(m) === last);
+  return prev.every(m => m.glucose < HE_LOW) && rec.ts - Math.max(...prev.map(m => m.ts)) <= HE_START_WINDOW;
+}
 /* Pessoa escolheu "manter acompanhamento" depois de uma medição >= 70. */
 function heKeep(state, now) { if (!state.active) return state; const st = heClone(state); heEv(st.active, now, 'keep'); return st; }
 function heDraft(state, txt) { if (!state.active) return state; const st = heClone(state); st.active.progress.draft = String(txt || '').slice(0, 12); return st; }
@@ -88,4 +98,4 @@ function heAdopt(state, derived, mkId) {
 function heFind(state, id) { return state.active && state.active.id === id ? state.active : state.history.find(e => e.id === id) || null; }
 function heByRec(state, recId) { const has = e => e.ms.some(m => m.id === recId); return state.active && has(state.active) ? state.active : state.history.find(has) || null; }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { HE_LOW, HE_REASON, heEmpty, heClean, heCleanEp, heNewer, heRecord, heKeep, heDraft, heClose, heReconcile, heAdopt, heFind, heByRec };
+if (typeof module !== 'undefined' && module.exports) module.exports = { HE_LOW, HE_REASON, heEmpty, heClean, heCleanEp, heNewer, heRecord, heFirstRecovery, heKeep, heDraft, heClose, heReconcile, heAdopt, heFind, heByRec };

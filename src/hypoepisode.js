@@ -4,7 +4,9 @@
    igual ao da bolha de alertas: vale o estado gravado mais recentemente (campo ts), então nada se perde se o sistema encerrar o app antes
    de a gravação assíncrona terminar. As medições continuam na loja "records"; o episódio guarda um instantâneo (id, data, hora, valor).
    A bolha é independente da bolha de alertas (#acb): não altera o código nem o comportamento dela. */
-const HE = { st: heEmpty(), ready: false, open: false, timer: null };
+const HE = { st: heEmpty(), ready: false, open: false, timer: null, fresh: null };
+/* A saudação (saudacao.js) pergunta UMA vez se a medição recém-salva é a de recuperação. */
+function heTakeRecovery(id) { const yes = !!id && HE.fresh === id; if (yes) HE.fresh = null; return yes; }
 const HE_ID = 'hypo-episodes', HE_MIR = 'tb-he', HB_SIZE = 76;   /* bolha de alertas = 56: a de hipoglicemia é bem maior e tem rótulo de texto (reforço de acessibilidade) */
 const heId = () => 'he' + uid();
 const heTm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
@@ -55,8 +57,9 @@ const heActive = () => HE.st.active;
 
 /* Medição registrada (formulário normal ou formulário do protocolo). Devolve 'start' | 'attach' | 'recovery' | 'update' | 'none'. */
 async function heOnSaved(rec) {
-  if (!HE.ready) return 'none';
+  HE.fresh = null; if (!HE.ready) return 'none';
   const r = heRecord(HE.st, rec, Date.now(), heId); if (r.kind === 'none') return 'none';
+  if (r.kind === 'recovery' && heFirstRecovery(r.state.active, rec)) HE.fresh = rec.id;
   HE.st = HE.st.active || r.state.active ? heDraft(r.state, '') : r.state; await heSave(); heRefresh();
   try { if (typeof hypoSyncNow === 'function') hypoSyncNow(); } catch (e) { }
   if (r.kind !== 'update') { try { render(); } catch (e) { } }

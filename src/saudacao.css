@@ -42,7 +42,25 @@
 .gx-v { text-transform: none; letter-spacing: 0; }
 .gx-t { display: block; margin-top: 4px; font-family: var(--f-display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; color: var(--gx-ink); }
 
+/* ---------- recuperação de hipoglicemia (animação própria) ---------- */
+.gx-g-rec { --gx-bg: #0E1B19; --gx-bd: #3C8F74; --gx-ink: #B6F2D6; --gx-ac: #B94651; --gx-ac2: #4ade80; --gx-gl: rgba(80,210,160,.4); --gx-from: #FF9AA3;
+  justify-content: flex-start; padding-top: calc(env(safe-area-inset-top, 0px) + 5vh); }   /* no alto: não cobre os botões da confirmação de recuperação */
+:root[data-theme="light"] .gx-g-rec { --gx-bg: #F1FAF6; --gx-bd: #7FC2A6; --gx-ink: #0D5F43; --gx-ac: #B94651; --gx-ac2: #178048; --gx-gl: rgba(23,128,90,.28); --gx-from: #D9707B; }
+.gx-g-rec .gx-ring, .gx-g-rec .gx-rip { display: none; }
+.gx-arc { position: absolute; inset: 0; overflow: visible; fill: none; stroke-width: 5; stroke-linecap: round; }
+.gx-track { stroke: color-mix(in srgb, var(--gx-ink) 18%, transparent); }
+.gx-prog { stroke-dasharray: 100 100; stroke-dashoffset: 25; }   /* três quartos: em andamento, o círculo não se fecha */
+.gx-s0 { stop-color: var(--gx-from); } .gx-s1 { stop-color: var(--gx-ac2); }
+.gx-level { position: absolute; left: 50%; top: 122px; width: 62px; height: 4px; margin-left: -31px; border-radius: 99px; background: var(--gx-ac2); }
+.gx-g-rec .gx-badge { left: 147px; top: 75px; margin: -15px 0 0 -15px; }
+.gx-sub { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+
 @media (prefers-reduced-motion: no-preference) {
+  .gx-g-rec .gx-drop { transform-origin: 50% 100%; animation: gx-steady 2.3s cubic-bezier(.3, 0, .2, 1) .15s both; }
+  .gx-level { animation: gx-level 2.3s cubic-bezier(.3, 0, .2, 1) .15s both; }
+  .gx-prog { animation: gx-progress 2.1s cubic-bezier(.35, 0, .2, 1) .25s both; }
+  .gx-g-rec .gx-halo { animation-delay: 1.6s; animation-duration: 3s; }
+  .gx-g-rec .gx-badge { animation: rw-crown .6s cubic-bezier(.2, 1.6, .4, 1) 2.15s both, gx-beat 1.6s ease-in-out 2.8s 1; }
   .gx-glass { animation: rw-pop .55s cubic-bezier(.2, 1.4, .4, 1) .05s both; }
   .gx-gr.gx-out .gx-glass { animation: gx-out .52s ease-in forwards; }
   .gx-halo { animation: gx-breath 2.4s ease-in-out .4s infinite; }
@@ -67,6 +85,9 @@
   .gx-glass { animation: none; transition: opacity .25s ease; }
   .gx-gr.gx-out .gx-glass { opacity: 0; }
 }
+@keyframes gx-steady { 0% { transform: translateY(26px) rotate(-14deg); opacity: .35; } 28% { transform: translateY(8px) rotate(10deg); opacity: 1; } 50% { transform: translateY(2px) rotate(-6deg); } 70% { transform: translateY(-3px) rotate(3deg); } 86% { transform: translateY(-1px) rotate(-1deg); } 100% { transform: none; opacity: 1; } }
+@keyframes gx-level { 0% { transform: translateY(14px) rotate(-18deg); opacity: .3; } 28% { transform: translateY(5px) rotate(12deg); opacity: 1; } 50% { transform: rotate(-7deg); } 70% { transform: rotate(3.5deg); } 86% { transform: rotate(-1.5deg); } 100% { transform: none; opacity: 1; } }
+@keyframes gx-progress { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 25; } }
 @keyframes gx-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px) scale(.97); } }
 @keyframes gx-breath { 0%, 100% { opacity: .65; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes gx-beat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.07); } 28% { transform: scale(1); } 42% { transform: scale(1.04); } 56% { transform: scale(1); } }
