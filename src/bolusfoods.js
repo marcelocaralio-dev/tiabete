@@ -107,6 +107,37 @@ function blUse(meal) {
   Object.keys(S.bl.days || {}).forEach(d => { if (d >= lim) ((S.bl.days[d] || {})[meal] || []).forEach(it => { out[it.f] = (out[it.f] || 0) + 1; }); });
   return out;
 }
+/* ---- Minha alimentação: origem, uso e recentes (derivados dos registros; nenhum valor nutricional é alterado) ---- */
+/* data de cadastro: campo "at" (novos) ou o carimbo embutido no id gerado pelo app (antigos); 0 = alimento de fábrica/sem data */
+function blFoodAt(f) { if (f.at > 0) return f.at; const m = /^f([0-9a-z]{8})/.exec(String(f.id)); const t = m ? parseInt(m[1], 36) : 0; return t > 1.5e12 && t < 4e12 ? t : 0; }
+const blIsMine = f => !!f.usr || blFoodAt(f) > 0;
+/* quantos dias cada alimento aparece nos registros do dia e quando foi usado por último (dias registrados + marca "lu" ao adicionar) */
+function blFoodStats() {
+  const cnt = {}, last = {};
+  Object.keys(S.bl.days || {}).forEach(d => {
+    const p = d.split('-').map(Number), ts = new Date(p[0], (p[1] || 1) - 1, p[2] || 1, 12).getTime() || 0, seen = new Set();
+    Object.values(S.bl.days[d] || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(it => { if (it && it.f) seen.add(it.f); }));
+    seen.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; if (ts > (last[id] || 0)) last[id] = ts; });
+  });
+  (S.bl.foods || []).forEach(f => { if (f.lu > (last[f.id] || 0)) last[f.id] = f.lu; });
+  return { cnt, last };
+}
+function blFoodSort(list, mode, st) {
+  const nm = (a, b) => a.name.localeCompare(b.name, 'pt-BR'), c = list.slice();
+  if (mode === 'freq') c.sort((a, b) => ((st.cnt[b.id] || 0) - (st.cnt[a.id] || 0)) || ((st.last[b.id] || 0) - (st.last[a.id] || 0)) || nm(a, b));
+  else if (mode === 'data') c.sort((a, b) => (blFoodAt(b) - blFoodAt(a)) || nm(a, b));
+  else c.sort(nm);
+  return c;
+}
+/* duplicar: cópia independente (novo id, nome "(cópia)", sem favorito), com os mesmos valores nutricionais */
+function blDupFood(id) {
+  const f = blFood(id); if (!f) return null;
+  const base = String(f.name).replace(/ \(cópia( \d+)?\)$/, ''); let n = 1, name;
+  do { name = base + ' (cópia' + (n > 1 ? ' ' + n : '') + ')'; n++; } while (S.bl.foods.some(x => blNm(x.name) === blNm(name)));
+  let nid = 'f' + Date.now().toString(36); while (blFood(nid)) nid += 'x';
+  const c = JSON.parse(JSON.stringify(f)); c.id = nid; c.name = name; c.fav = false; c.usr = true; c.at = Date.now(); delete c.lu;
+  S.bl.foods.push(c); return c;
+}
 const blRefOf = f => f.ref > 0 ? f.ref : (f.basis === 'g' ? 100 : 1);
 /* ordem da lista de frequentes: adequação à refeição, favoritos, histórico pessoal, carboidrato (relevante para o bolus) e variedade */
 function blFreqList(meal) {
@@ -126,7 +157,7 @@ function blFreqList(meal) {
 
 /* ---- adicionar ao cálculo: um alimento repetido soma a quantidade no mesmo item ---- */
 function blAddFood(meal, fid, q) {
-  const f = blFood(fid); if (!f) return null;
+  const f = blFood(fid); if (!f) return null; f.lu = Date.now();
   const mm = blM(true), list = blL(mm, meal), q0 = q != null ? q : (f.ref > 0 ? f.ref : (f.basis === 'g' ? 0 : 1));
   const ex = list.find(x => x.f === fid);
   if (ex) { const add = ex.u === 'g' && f.gpu > 0 ? q0 * f.gpu : q0; ex.q = Math.round(((ex.q || 0) + add) * 100) / 100; if (q == null && f.ref > 0) ex.r = 1; blSave(); return ex; }
@@ -163,7 +194,7 @@ function blSearchHTML(meal) {
 }
 function blSearchRes(meal, q) {
   const s = blNm(q); if (!s) return '';
-  const use = blUse(meal), hit = S.bl.foods.filter(f => blNm(f.name).includes(s)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((use[b.id] || 0) - (use[a.id] || 0)) || a.name.localeCompare(b.name, 'pt-BR'));
+  const use = blUse(meal), st = blFoodStats(), hit = S.bl.foods.filter(f => blNm(f.name).includes(s)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((use[b.id] || 0) - (use[a.id] || 0)) || ((st.last[b.id] || 0) - (st.last[a.id] || 0)) || a.name.localeCompare(b.name, 'pt-BR'));
   if (!hit.length) return '<p class="hint" style="margin:8px 0 0">Nada encontrado. Cadastre o alimento em Alimentos.</p>';
   return hit.slice(0, 30).map(f => { const ref = blRefOf(f), c = blCalc({ f: f.id, q: ref });
     return `<button type="button" class="bl-sri" data-bl="addf" data-meal="${meal}" data-food="${esc(f.id)}"><span class="fc-n">${f.fav ? '<i aria-hidden="true">★</i> ' : ''}${esc(f.name)}</span><span class="fc-m">${esc(blPortion(f, ref))} · líq. ${f.est ? '≈ ' : ''}${blN(c ? c.net : 0)} g</span></button>`; }).join('');
