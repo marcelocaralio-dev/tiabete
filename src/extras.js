@@ -870,12 +870,12 @@ document.addEventListener('click', async e => {
   try {
     switch (el.dataset.act) {
       case 'meal-new': openSheet(mealForm()); break;
-      case 'meal-edit': openSheet(mealForm((S.saved || []).find(x => x.id === id))); break;
+      case 'meal-edit': { const sm = (S.saved || []).find(x => x.id === id); if (typeof mcIsComp === 'function' && mcIsComp(sm)) mcOpen(id); else openSheet(mealForm(sm)); break; }
       case 'meal-del': S.saved = (S.saved || []).filter(x => x.id !== id); await savedSave(); closeSheet(); render(); toast('Refeição excluída.'); break;
       case 'meal-use': {
         const m = (S.saved || []).find(x => x.id === id); if (!m) break;
         const set = (i, v) => { const n = $('#' + i); if (n && v != null && v !== '') n.value = v; };
-        set('f-meal', m.meal); set('f-carbs', m.carbs != null ? String(m.carbs).replace('.', ',') : ''); set('f-mdesc', m.desc);
+        { const tt = typeof mcIsComp === 'function' && mcIsComp(m) ? mcTotals(m.items) : null, cb = tt ? (tt.net == null ? null : Math.round(tt.net * 10) / 10) : m.carbs; set('f-meal', m.meal); set('f-carbs', cb != null ? String(cb).replace('.', ',') : ''); set('f-mdesc', tt ? mcNames(m.items).join(', ').slice(0, 120) : m.desc); }
         if (m.meal && $('#f-ctx') && !$('#f-ctx').value) $('#f-ctx').value = 'antes';
         const d = $('#f-carbs') && $('#f-carbs').closest('details'); if (d) d.open = true;
         toast('Refeição preenchida: ' + m.name + '.'); break;
