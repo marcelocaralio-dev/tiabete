@@ -39,8 +39,8 @@ function plClean(v) {
   const lg = (Array.isArray(v.log) ? v.log : []).filter(x => x && typeof x === 'object' && isFinite(+x.ts) && x.txt).slice(-100).map(x => ({ ts: +x.ts, txt: String(x.txt).slice(0, 140) }));
   return { updated: isFinite(+v.updated) && +v.updated > 0 ? +v.updated : 0, log: lg, types: (Array.isArray(v.types) ? v.types : []).filter(t => PL_TYPES.some(x => x[0] === t)), insulin: arr(v.insulin), meds: arr(v.meds), checks: arr(v.checks), others: (Array.isArray(v.others) ? v.others : []).filter(x => x && typeof x === 'object').slice(0, 30).map(x => ({ id: typeof x.id === 'string' && x.id ? x.id.slice(0, 40) : uid(), name: String(x.name || '').slice(0, 80), notes: String(x.notes || '').slice(0, 200) })), pump: { model: String(p.model || '').slice(0, 60), notes: String(p.notes || '').slice(0, 300), siteDays: [2, 3, 4, 5].includes(+p.siteDays) ? +p.siteDays : 3, lastChange: /^\d{4}-\d\d-\d\d$/.test(p.lastChange || '') ? p.lastChange : '', siteTime: plTime(p.siteTime) ? p.siteTime : '08:00', alarm: !!p.alarm } };
 }
-function plLoad(v) { S.plan = plClean(v); }
-const plSave = async () => { try { S.plan.updated = Date.now(); await Store.put('meta', { id: 'plan', value: S.plan }); } catch (e) { } };
+function plLoad(v) { S.plan = plClean(v); if (typeof thRebase === 'function') thRebase(); /* nova base da linha do tempo: troca de dados não gera eventos */ }
+const plSave = async () => { try { if (typeof thCapture === 'function') thCapture(); /* linha do tempo: registra o que mudou (antes × depois) */ S.plan.updated = Date.now(); await Store.put('meta', { id: 'plan', value: S.plan }); } catch (e) { } };
 const plHas = () => S.plan.types.length || S.plan.insulin.length || S.plan.meds.length || S.plan.checks.length || S.plan.others.length || S.plan.pump.model || S.plan.pump.notes || S.plan.pump.lastChange;
 /* Item ativo = fora da suspensão e já confirmado pela pessoa (itens de modelo ficam como sugestão até serem confirmados). Horários "a confirmar" (guess) são valores padrão, não prescritos. */
 const plActive = it => !!it && !it.paused && !it.sug;
