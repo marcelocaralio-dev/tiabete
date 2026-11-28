@@ -1037,6 +1037,70 @@ function patternNotes(records, markLabels, todayIso) {
   return out;
 }
 
+/* ================= Três estados visuais (normal · attention · critical) =================
+   Fonte ÚNICA dos identificadores e da prioridade usados pelos cards (painel2.js, inicio.js, inicio-core.js) e pelo indicador geral
+   (ambient.js, metricas.js). Nenhum limite clínico novo nasce aqui: os níveis vêm das faixas já existentes (bandOf, a1cEval) e dos
+   limites já usados pelo app (VS_T repete os do indicador geral e do card "Na faixa").
+   · normal    (verde)    condição satisfatória.
+   · attention (âmbar)    condição intermediária, merece acompanhamento.
+   · critical  (vermelho) condição desfavorável, atenção prioritária.
+   Os nomes antigos (true/false, ok/warn/bad) continuam sendo entendidos por vsNorm, para dados e componentes que ainda os enviem. */
+const VS = Object.freeze({ NORMAL: 'normal', ATTENTION: 'attention', CRITICAL: 'critical' });
+const VS_RANK = { normal: 0, attention: 1, critical: 2 };
+const VS_TEXT = { normal: 'Normal', attention: 'Atenção', critical: 'Crítico' };
+const VS_CLS = { normal: 'st-ok', attention: 'st-warn', critical: 'st-bad' };   /* ganchos de CSS já existentes */
+const VS_ALIAS = { normal: 'normal', attention: 'attention', critical: 'critical', ok: 'normal', warn: 'attention', bad: 'critical' };
+const VS_T = { tirOk: 70, tirCritical: 50, lowCritical: 8 };                      /* % de medições: mesmos números de AMB e do card "Na faixa" */
+/* Qualquer valor antigo ou novo → 'normal' | 'attention' | 'critical' | null (sem classificação). true = dentro da faixa; false = fora (vermelho de antes). */
+function vsNorm(x) { if (x === true) return 'normal'; if (x === false) return 'critical'; return Object.prototype.hasOwnProperty.call(VS_ALIAS, x) ? VS_ALIAS[x] : null; }
+const vsClass = x => VS_CLS[vsNorm(x)] || '';
+const vsText = x => VS_TEXT[vsNorm(x)] || '';
+/* o mais grave vence; lista sem estado válido → null */
+function vsWorst(list) {
+  let r = null;
+  (list || []).forEach(x => { const s = vsNorm(x); if (s && (r === null || VS_RANK[s] > VS_RANK[r])) r = s; });
+  return r;
+}
+/* Faixa de uma medição (bandOf/a1cEval) → estado: dentro = normal; baixa/elevada = attention; muito baixa/muito elevada = critical. */
+function vsFromBand(k) { return k === 'ok' ? 'normal' : (k === 'low' || k === 'high') ? 'attention' : (k === 'vlow' || k === 'vhigh') ? 'critical' : null; }
+/* Percentual de medições na faixa (mesmos cortes do card "Na faixa": ≥ 70 normal · ≥ 50 attention · abaixo critical). */
+const vsFromTir = p => p == null ? null : p >= VS_T.tirOk ? 'normal' : p >= VS_T.tirCritical ? 'attention' : 'critical';
+/* Abaixo de 70 / acima da faixa: sem ocorrência = normal; qualquer ocorrência = attention; muito baixa/muito elevada presente (bandOf) ou
+   % de medições abaixo de 70 ≥ VS_T.lowCritical (limite "bad" do indicador geral) = critical. */
+function vsFromLows(n, total, hasVeryLow) { if (!total) return null; if (!n) return 'normal'; return (hasVeryLow || n / total * 100 >= VS_T.lowCritical) ? 'critical' : 'attention'; }
+function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) return 'normal'; return hasVeryHigh ? 'critical' : 'attention'; }
+
+/* Indicador GERAL. base = estado do cálculo proporcional do indicador (ambient.js/metricas.js); parts = [{ state, sustained }] com o estado
+   dos indicadores individuais na mesma janela. Prioridade (nunca média):
+   1) sem base (dados insuficientes) → null: continua cinza, como antes;
+   2) o resultado nunca é MENOS grave que a base nem que o pior indicador individual com condição sustentada (percentual de medições);
+   3) um indicador crítico NÃO sustentado (extremo isolado: uma medição muito baixa/elevada) eleva o geral a attention, nunca o esconde
+      atrás de indicadores normais, mas sozinho não o torna critical: o geral continua exigindo proporção (histerese do indicador original);
+   4) attention em qualquer indicador impede o normal. */
+function vsGeneral(base, parts) {
+  const b = vsNorm(base); if (!b) return null;
+  let r = b;
+  (parts || []).forEach(p => {
+    const s = vsNorm(p && p.state); if (!s) return;
+    const eff = (s === 'critical' && !p.sustained) ? 'attention' : s;
+    r = vsWorst([r, eff]);
+  });
+  return r;
+}
+/* Estado de cada indicador do painel numa lista de registros (janela escolhida pelo chamador). Sem DOM. */
+function vsIndicators(records) {
+  const R = (records || []).filter(r => r && typeof r.glucose === 'number'), n = R.length, o = {};
+  if (!n) return o;
+  const st = stats(R), bc = bandCounts(R), tir = bc.ok / n * 100;
+  o.faixa = { state: vsFromTir(tir), sustained: true };
+  o.hipo = { state: vsFromLows(st.hypo, n, bc.vlow > 0), sustained: st.hypo / n * 100 >= VS_T.lowCritical };
+  o.hiper = { state: vsFromHighs(st.hyper, n, bc.vhigh > 0), sustained: false };
+  o.media = { state: vsFromBand(bandOf(st.mean).k), sustained: false };
+  o.min = { state: vsFromBand(bandOf(st.min).k), sustained: false };
+  o.max = { state: vsFromBand(bandOf(st.max).k), sustained: false };
+  return o;
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_PROTO, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
+  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_PROTO, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
 }

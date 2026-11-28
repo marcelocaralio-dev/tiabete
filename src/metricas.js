@@ -122,13 +122,13 @@ function mtBundle(period) { if (!mtAllowed()) return null; return mtBuild(S.reco
 function mtAmbientClassify(records, now, prev, g) {
   const m = mtCalc(mtReal(records, now - AMB.days * 864e5, now), g);
   if (m.n < AMB.minN || m.days < AMB.minDays) return { state: 'none', m };
-  const h = AMB.hyst, tb = g.tbr * 0.5, kb = prev === 'bad', ko = prev === 'ok';
+  const h = AMB.hyst, tb = g.tbr * 0.5, pv = vsNorm(prev), kb = pv === 'critical', ko = pv === 'normal';
   const bad = m.tir < g.tir - 20 + (kb ? h : 0) || m.tbr >= 2 * g.tbr - (kb ? tb : 0);
   const sl = ko ? h : 0, sb = ko ? tb : 0;
   const dpOk = m.sd == null || m.sd <= (g.cv + sl) / 100 * m.mean;   /* DP relativo à média: dispersão */
   const cvOk = m.cv == null || m.cv <= g.cv + sl;                     /* CV: variabilidade */
   const ok = m.tir >= g.tir - sl && m.tbr < g.tbr + sb && m.tar < g.tar + sl && dpOk && cvOk;
-  return { state: bad ? 'bad' : ok ? 'ok' : 'warn', m };
+  return { state: bad ? 'critical' : ok ? 'normal' : 'attention', m };
 }
 function mtAmbientState(records, now, prev) {
   if (!mtAllowed()) return null;
@@ -274,8 +274,8 @@ function mtHead(B) {
     <p class="mt-basis">${mtSvg('info')}<span>TIR, TBR e TAR são <b>percentuais das suas medições</b>, não de tempo: o app guarda medições pontuais.</span></p></section>`;
 }
 function mtAmbLine(B) {
-  let s = 'none'; try { s = mtAmbientState(S.records, Date.now(), typeof ambPrev !== 'undefined' ? ambPrev : 'none') || 'none'; } catch (e) { }
-  const t = { ok: ['Na meta', 'ok'], warn: ['Atenção', 'warn'], bad: ['Fora da meta', 'bad'], none: ['Dados insuficientes (mínimo de 20 medições em 5 dias)', 'none'] }[s] || ['—', 'none'];
+  let s = 'none'; try { s = ambCombine(mtAmbientState(S.records, Date.now(), typeof ambPrev !== 'undefined' ? ambPrev : 'none'), S.records, Date.now()); } catch (e) { }
+  const t = { normal: ['Na meta', 'ok'], attention: ['Atenção', 'warn'], critical: ['Fora da meta', 'bad'], none: ['Dados insuficientes (mínimo de 20 medições em 5 dias)', 'none'] }[s] || ['—', 'none'];
   return `<p class="mt-amb"><i class="lv-${t[1]}"></i><span>Indicador geral do Início, últimos 14 dias: <b>${t[0]}</b>. Ele passa a considerar estes cinco indicadores.</span></p>`;
 }
 function mtNote(m) {

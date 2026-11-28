@@ -43,7 +43,7 @@ ok(/const K = 1\.29;/.test(bw) && rd('scripts/patch-android.js').includes('setTe
     ok(await pg.evaluate(() => document.querySelector('meta[name="theme-color"]').content) === (th === 'light' ? '#F6F2F0' : '#08070A'), th + ': theme-color');
     /* indicador geral: os três estados acendem o fundo e a faixa do topo nos dois temas */
     const amb = {};
-    for (const st of ['none', 'ok', 'warn', 'bad']) {
+    for (const st of ['none', 'normal', 'attention', 'critical']) {
       await pg.evaluate(s => { window.TB_CONTROL_STATE = () => s; S.route = 'painel'; render(); }, st); await sleep(200);
       ok(await pg.evaluate(() => document.documentElement.getAttribute('data-amb')) === st, th + ' amb ' + st + ': atributo');
       amb[st] = await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--amb-ok') && (getComputedStyle(document.querySelector('.top')).backgroundImage + '|' + getComputedStyle(document.documentElement, '::before').backgroundImage));

@@ -1064,13 +1064,15 @@ body.acb-drag { overscroll-behavior: none; }
 .pn-c.mini .pn-ic { width: 18px; height: 18px; }
 .pn-c.mini .pn-h { gap: 5px; }
 .pn-c.mini .pn-t { font-size: 12.5px; overflow-wrap: normal; word-break: normal; hyphens: none; }
-/* borda por faixa: verde = dentro, vermelha = fora (com símbolo, para não depender só da cor) */
+/* borda por estado: verde = normal, âmbar = attention, vermelha = critical (cada um com símbolo próprio, para não depender só da cor) */
 .pn-c.st-ok { border-color: var(--good-fill); border-width: 1.5px; }
+.pn-c.st-warn { border-color: var(--warn-line, #C98A1E); border-width: 1.5px; }
 .pn-c.st-bad { border-color: var(--red); border-width: 1.5px; }
-.pn-c.st-ok::after, .pn-c.st-bad::after { position: absolute; top: 9px; right: 11px; font-size: 12px; font-weight: 700; line-height: 1; }
+.pn-c.st-ok::after, .pn-c.st-warn::after, .pn-c.st-bad::after { position: absolute; top: 9px; right: 11px; font-size: 12px; font-weight: 700; line-height: 1; }
 .pn-c.st-ok::after { content: "✓"; color: var(--good-fill); }
+.pn-c.st-warn::after { content: "!"; color: var(--warn-line, #C98A1E); }
 .pn-c.st-bad::after { content: "▲"; color: var(--red-t); }
-@media (hover: hover) { .pn-c.st-ok:hover { border-color: var(--good-fill); } .pn-c.st-bad:hover { border-color: var(--red); } }
+@media (hover: hover) { .pn-c.st-ok:hover { border-color: var(--good-fill); } .pn-c.st-warn:hover { border-color: var(--warn-line, #C98A1E); } .pn-c.st-bad:hover { border-color: var(--red); } }
 .pn-clk { display: inline-flex; align-items: baseline; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pn-clk .pn-s { font-family: var(--f-display); font-weight: 600; font-size: .5em; letter-spacing: -.02em; color: var(--mut); margin-left: 1px; }
 .pn-clk.over { color: var(--red-l); }

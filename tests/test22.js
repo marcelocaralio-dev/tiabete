@@ -57,16 +57,16 @@ const tod = M.mtTod([{ glucose: 50, time: '02:00' }, { glucose: 50, time: '13:00
 const AMBMK = (n, pIn, pLow, days = 10) => { const r = []; let s = 3; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; for (let i = 0; i < n; i++) { const x = rnd(), g = x < pLow ? 55 : x < pLow + pIn ? 110 : 230, ts = NOW - (i % days) * DAY - i * 6e4; r.push({ id: i, glucose: g, ts, date: L.isoDate(new Date(ts)), context: 'antes', source: 'manual' }); } return r; };
 const as = (r, p, g) => M.mtAmbientClassify(r, NOW, p, g || G).state;
 ok(as(AMBMK(19, .9, 0)) === 'none' && as(AMBMK(40, .9, 0, 4)) === 'none', 'indicador geral: mínimo de 20 medições em 5 dias');
-ok(as(AMBMK(40, .95, 0).map((r, i) => ({ ...r, glucose: 100 + (i % 7) * 8 }))) === 'ok', 'indicador geral: bom controle = ok');
-ok(as(AMBMK(40, .6, .02)) === 'warn' && as(AMBMK(40, .3, .1)) === 'bad', 'indicador geral: warn e bad');
-const hi = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 2 ? 60 : 300 })); ok(as(hi) === 'bad', 'não classifica só pela média');
-const tarHigh = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 10 < 7 ? 120 : 200 })); ok(as(tarHigh) === 'warn', 'TAR elevado impede o "ok" (30% acima da faixa)');
-const cvHigh = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 2 ? 80 : 175 })); ok(M.mtCalc(cvHigh, G).cv > 36 && as(cvHigh) === 'warn', 'CV/DP elevado impede o "ok"');
-const tbrHi = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 10 === 0 ? 55 : i % 10 === 1 ? 60 : 120 })); ok(as(tbrHi) === 'bad', 'TBR de 20% sinaliza');
+ok(as(AMBMK(40, .95, 0).map((r, i) => ({ ...r, glucose: 100 + (i % 7) * 8 }))) === 'normal', 'indicador geral: bom controle = normal');
+ok(as(AMBMK(40, .6, .02)) === 'attention' && as(AMBMK(40, .3, .1)) === 'critical', 'indicador geral: attention e critical');
+const hi = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 2 ? 60 : 300 })); ok(as(hi) === 'critical', 'não classifica só pela média');
+const tarHigh = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 10 < 7 ? 120 : 200 })); ok(as(tarHigh) === 'attention', 'TAR elevado impede o "ok" (30% acima da faixa)');
+const cvHigh = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 2 ? 80 : 175 })); ok(M.mtCalc(cvHigh, G).cv > 36 && as(cvHigh) === 'attention', 'CV/DP elevado impede o "ok"');
+const tbrHi = AMBMK(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 10 === 0 ? 55 : i % 10 === 1 ? 60 : 120 })); ok(as(tbrHi) === 'critical', 'TBR de 20% sinaliza');
 ok(as(AMBMK(40, .8, 0).map(r => ({ ...r, source: 'exemplo' }))) === 'none', 'exemplos não contam no indicador geral');
 /* histerese */
 const bs = AMBMK(40, .72, 0.0).map(r => r.glucose === 230 ? { ...r, glucose: 190 } : r);
-ok(typeof as(bs, 'ok') === 'string', 'histerese roda');
+ok(typeof as(bs, 'normal') === 'string', 'histerese roda');
 
 /* ---------- 2) licenciamento: só vitalícia ---------- */
 const lic = (st, over) => {

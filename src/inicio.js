@@ -28,7 +28,7 @@ function inModel() {
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
   const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
   if (inMemo.key === key) return inMemo.m;
-  const e = est90(), hbaEst = { ok: e.ok, value: e.value, tone: e.ok ? (a1cEval(e.value, S.a1cT).k === 'ok' ? 'ok' : 'warn') : null };
+  const e = est90(), hbaEst = { ok: e.ok, value: e.value, tone: e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null };
   const m = inSituation(R, now, S.period, hbaEst);
   m.events = inEvents({ records: R, hba: S.hba, exams: S.exams, now, period: S.period, markLabels: typeof MARKS === 'object' ? MARKS : {} });
   inMemo = { key, m }; return m;
@@ -51,7 +51,9 @@ Object.assign(PNI, {
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 });
 const IN_EVI = { hipo: 'warn', media: 'trend', var: 'scale', exame: 'flask', hba: 'hb', recorde: 'star', padrao: 'pie' };
-const inTone = t => t === 'bad' ? ' st-bad' : t === 'warn' ? ' st-warn' : t === 'ok' ? ' st-ok' : '';
+/* tom (normal | attention | critical; ok/warn/bad antigos também valem) → classe do estado; qualquer outro valor (ex.: 'info') fica neutro */
+const inTone = t => vsClass(t) ? ' ' + vsClass(t) : '';
+const inStateAria = t => vsNorm(t) ? ', estado ' + vsText(t).toLowerCase() : '';
 const inBand = k => k === 'ok' ? 'ok' : (k === 'low' || k === 'vlow') ? 'low' : 'high';
 
 /* ---------- 2. Resumo glicêmico (só o dia atual) e período de análise (componente independente) ---------- */
@@ -96,7 +98,7 @@ function inHero() {
         <span class="in-last-k">Última glicemia registrada</span>
         <span class="in-last-top"><span class="in-last-v num"><span class="in-rs-num">—</span></span></span>
         <span class="in-when">Nenhuma medição hoje</span>${bar}</div>`;
-  const dTone = has && bandOf(T.mean).k === 'ok' ? ' st-ok' : has ? ' st-warn' : '';
+  const dTone = has ? inTone(vsFromBand(bandOf(T.mean).k)) : '';
   const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fn(T.mean, 1) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
   let more = '';
   if (has) {
@@ -129,7 +131,7 @@ function inIndCard(k, M) {
   const x = inIndicator(k, M);
   const bar = x.k === 'faixa' && x.pct != null ? `<i class="in-bar" aria-hidden="true"><i style="width:${Math.max(2, Math.min(100, x.pct)).toFixed(0)}%"></i></i>` : '';
   const arrow = x.k === 'tend' ? `<span class="in-arr dir-${x.dir || 'none'}" aria-hidden="true">${x.v}</span>` : `<b class="num in-ind-v">${x.v}</b>`;
-  return `<button type="button" class="in-ind${inTone(x.tone)}" data-pm="${x.pm}" aria-haspopup="dialog" aria-label="${esc(x.t)}: ${esc(x.v + ' ' + x.u)}, ${esc(x.sub)}. Toque para ver os detalhes.">`
+  return `<button type="button" class="in-ind${inTone(x.tone)}"${vsNorm(x.tone) ? ` data-vs="${vsNorm(x.tone)}" title="${vsText(x.tone)}"` : ''} data-pm="${x.pm}" aria-haspopup="dialog" aria-label="${esc(x.t)}: ${esc(x.v + ' ' + x.u)}, ${esc(x.sub)}${inStateAria(x.tone)}. Toque para ver os detalhes.">`
     + `<span class="in-ind-t">${esc(x.t)}</span><span class="in-ind-row">${arrow}<small class="in-ind-u">${esc(x.u)}</small></span>${bar}<span class="in-ind-s">${esc(x.sub)}</span></button>`;
 }
 

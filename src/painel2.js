@@ -29,8 +29,10 @@ const PNI = {
 };
 const pnIc = k => `<svg class="pn-ic" viewBox="0 0 24 24" aria-hidden="true">${PNI[k]}</svg>`;
 const pnHead = (ic, t) => `<span class="pn-h">${pnIc(ic)}<span class="pn-t">${t}</span></span>`;
-/* st: true = dentro da faixa (borda verde, ✓) · false = fora (borda vermelha, ▲) · null = sem faixa */
-const pnCard = (key, cls, ic, title, body, label, st) => `<button type="button" class="pn-c pn-${key} ${cls || ''}${st === true ? ' st-ok' : st === false ? ' st-bad' : ''}" data-pm="${key}" aria-haspopup="dialog" aria-label="${esc(label || title)}${st === true ? ', dentro da faixa' : st === false ? ', fora da faixa' : ''}. Toque para ver os detalhes.">${pnHead(ic, title)}${body}</button>`;
+/* st: estado do cartão no padrão único de três estados (logic.js): 'normal' (borda verde, ✓) · 'attention' (âmbar, !) · 'critical' (vermelha, ▲) · null = sem classificação.
+   Valores antigos (true/false, ok/warn/bad) ainda são aceitos (vsNorm). Além da cor, o estado vai em data-vs, no símbolo do canto e no texto lido pelo leitor de tela. */
+const PN_VS_ARIA = { normal: ', estado normal', attention: ', estado de atenção', critical: ', estado crítico' };
+const pnCard = (key, cls, ic, title, body, label, st) => { const vs = vsNorm(st); return `<button type="button" class="pn-c pn-${key} ${cls || ''}${vs ? ' ' + vsClass(vs) : ''}"${vs ? ` data-vs="${vs}" title="${vsText(vs)}"` : ''} data-pm="${key}" aria-haspopup="dialog" aria-label="${esc(label || title)}${vs ? PN_VS_ARIA[vs] : ''}. Toque para ver os detalhes.">${pnHead(ic, title)}${body}</button>`; };
 
 /* ---------- dados comuns ---------- */
 function pnData() {
@@ -61,7 +63,7 @@ function pnTrat() {
     try { insRoll(); } catch (e) { }
     const b = basalInfo(), done = ['fast', 'lunch', 'dinner'].filter(k => S.ins[k]).length, sk = skipped('basal');
     if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
-    else if (b) { st = b.st === 'ok'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${new Date(S.ins.basalTs).toDateString() === new Date().toDateString() ? 'hoje' : 'ontem'} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
+    else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${new Date(S.ins.basalTs).toDateString() === new Date().toDateString() ? 'hoje' : 'ontem'} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
     else { big = '—'; unit = 'basal sem contagem'; }
     lines.push(`Rápida hoje: ${done} de 3`);
   }
@@ -85,20 +87,21 @@ function viewPainelCards() {
   C.hba = pnCard('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)',
     e.ok ? `<span class="pn-row"><span class="pn-big num">≈ ${fn(e.value, 1)}<small>%</small></span>${a1cBadge(e.value)}<span class="pn-sub pn-r">Estimativa: 90 dias</span></span>`
       : `<span class="pn-row"><span class="pn-big num">—</span><span class="pn-sub pn-r">Estimativa indisponível: ${e.st.n} medições em ${e.days} dias</span></span>`,
-    e.ok ? `HbA1c estimada: aproximadamente ${fn(e.value, 1)} por cento` : 'HbA1c estimada indisponível', e.ok ? a1cEval(e.value, S.a1cT).k === 'ok' : null);
+    e.ok ? `HbA1c estimada: aproximadamente ${fn(e.value, 1)} por cento` : 'HbA1c estimada indisponível', e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null);
   C.evo = pnCard('evo', '', 'trend',  'Evolução da glicemia',
     `<span class="pn-spark">${rc.length > 1 ? sparkline(rc) : ''}</span><span class="pn-sub">${rc.length ? `${rc.length} medi${rc.length > 1 ? 'ções' : 'ção'} · ${S.period} dias` : 'Sem medições em ' + S.period + ' dias'}</span>`,
-    'Evolução da glicemia', sc.n ? bandOf(sc.mean).k === 'ok' : null);
+    'Evolução da glicemia', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);
   const tr = pnTrat();
   C.trat = pnCard('trat', '', 'syringe', 'Meu tratamento', `<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub">${esc(tr.sub)}</span>`, 'Meu tratamento', tr.st);
   C.var = inVarCard(M);
   C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${sc.n ? (cmp.diff != null ? `${fsign(cmp.diff)} mg/dL em relação aos ${S.period} dias anteriores` : 'Sem média anterior para comparar') : 'Sem medições neste período'}</span>`, 'Média no período', sc.n ? bandOf(sc.mean).k === 'ok' : null);
   C.cmp = pnCard('cmp', '', 'cmp', 'Comparação', `<span class="pn-big num">${cmp.pct == null ? '—' : fsign(cmp.pct, 0)}<small>%</small></span>${inCmpBars(d.sc.mean, d.sp.mean)}<span class="pn-sub">em relação ao período anterior</span>`, 'Comparação com o período anterior');
-  C.min = pnCard('min', 'mini', 'down', 'Menor', `<span class="pn-big num">${f0(sc.min)}</span><span class="pn-unit">mg/dL</span>`, 'Menor glicemia do período', sc.n ? bandOf(sc.min).k === 'ok' : null);
-  C.max = pnCard('max', 'mini', 'up', 'Maior', `<span class="pn-big num">${f0(sc.max)}</span><span class="pn-unit">mg/dL</span>`, 'Maior glicemia do período', sc.n ? bandOf(sc.max).k === 'ok' : null);
+  C.min = pnCard('min', 'mini', 'down', 'Menor', `<span class="pn-big num">${f0(sc.min)}</span><span class="pn-unit">mg/dL</span>`, 'Menor glicemia do período', sc.n ? vsFromBand(bandOf(sc.min).k) : null);
+  C.max = pnCard('max', 'mini', 'up', 'Maior', `<span class="pn-big num">${f0(sc.max)}</span><span class="pn-unit">mg/dL</span>`, 'Maior glicemia do período', sc.n ? vsFromBand(bandOf(sc.max).k) : null);
   C.n = pnCard('n', 'mini', 'bars', 'Medições', `<span class="pn-big num">${sc.n}</span><span class="pn-unit">no período</span>`, 'Quantidade de medições no período');
-  C.hipo = pnCard('hipo', '', 'warn', 'Episódios &lt; 70', `<span class="pn-big num">${sc.hypo}<small>medições</small></span>${inMiniBar(sc.hypo, sc.n, 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Episódios abaixo de 70', sc.n ? sc.hypo === 0 : null);
-  C.hiper = pnCard('hiper', '', 'warn', 'Acima da faixa', `<span class="pn-big num">${sc.hyper}<small>medições</small></span>${inMiniBar(sc.hyper, sc.n, 'warn')}<span class="pn-sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições acima da faixa', sc.n ? sc.hyper === 0 : null);
+  const bc0 = bandCounts(rc), hipoVs = sc.n ? vsFromLows(sc.hypo, sc.n, bc0.vlow > 0) : null, hiperVs = sc.n ? vsFromHighs(sc.hyper, sc.n, bc0.vhigh > 0) : null;
+  C.hipo = pnCard('hipo', '', 'warn', 'Episódios &lt; 70', `<span class="pn-big num">${sc.hypo}<small>medições</small></span>${inMiniBar(sc.hypo, sc.n, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Episódios abaixo de 70', hipoVs);
+  C.hiper = pnCard('hiper', '', 'warn', 'Acima da faixa', `<span class="pn-big num">${sc.hyper}<small>medições</small></span>${inMiniBar(sc.hyper, sc.n, vsNorm(hiperVs) === 'critical' ? 'bad' : 'warn')}<span class="pn-sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições acima da faixa', hiperVs);
   const bc = bandCounts(rc), n = rc.length;
   C.dist = pnCard('dist', 'wide pn-dist-c', 'pie', 'Distribuição por faixa',
     n ? `<span class="pn-bar" aria-hidden="true">${BAND_LIST.filter(b => bc[b.k]).map(b => `<i class="d-${b.k}" style="flex:${bc[b.k]}"></i>`).join('')}</span><span class="pn-leg">${BAND_LIST.filter(b => bc[b.k]).map(b => `<span><i class="d-${b.k}"></i><b class="num">${(bc[b.k] / n * 100).toFixed(0)}%</b> ${b.name.toLowerCase()}</span>`).join('')}</span>` : '<span class="pn-sub">Sem medições neste período.</span>',

@@ -6,7 +6,7 @@
    - sem dados suficientes, o indicador devolve null (a tela mostra "—" e explica por quê), nunca um número inventado;
    - nenhum texto aqui diagnostica, orienta tratamento ou aponta causa. */
 const INC = (typeof module !== 'undefined' && typeof require === 'function') ? require('./logic.js') : {
-  stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, hypoEpisodes, patternNotes, LIM, FAST, DAY
+  stats, bandOf, bandCounts, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, hypoEpisodes, patternNotes, LIM, FAST, DAY
 };
 
 /* ---------- catálogo de cartões e indicadores ---------- */
@@ -181,17 +181,17 @@ function inSummary(m, opt) {
   if (m.sc.hypo) parts.push(`${m.sc.hypo} medi${m.sc.hypo === 1 ? 'ção' : 'ções'} abaixo de ${INC.LIM.low}.`);
   return parts.join(' ');
 }
-/* Valor de cada indicador prioritário. tone: ok | bad | warn | null. Nunca devolve número sem base: sem dados → v '—'. */
+/* Valor de cada indicador prioritário. tone: normal | attention | critical | null (padrão único de três estados, logic.js). Nunca devolve número sem base: sem dados → v '—'. */
 function inIndicator(k, m, extra) {
   const f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), sg = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const none = (t, sub) => ({ k, t, v: '—', u: '', sub: sub || 'sem dados suficientes', tone: null, pm: 'med' });
   switch (k) {
-    case 'media': return m.sc.n ? { k, t: 'Média', v: f0(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.bandOf(m.sc.mean).k === 'ok' ? 'ok' : 'warn', pm: 'med' } : none('Média', `sem medições em ${m.period} dias`);
+    case 'media': return m.sc.n ? { k, t: 'Média', v: f0(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.vsFromBand(INC.bandOf(m.sc.mean).k), pm: 'med' } : none('Média', `sem medições em ${m.period} dias`);
     case 'tend': return m.trend ? { k, t: 'Tendência', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '■', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'cmp', dir: m.trend.dir } : none('Tendência', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
-    case 'faixa': return m.n ? { k, t: 'Na faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: m.tir >= 70 ? 'ok' : m.tir >= 50 ? 'warn' : 'bad', pm: 'dist', pct: m.tir } : none('Na faixa', 'sem medições');
-    case 'hipo': return m.n ? { k, t: 'Abaixo de ' + INC.LIM.low, v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: m.hypoN === 0 ? 'ok' : 'bad', pm: 'hipo' } : none('Abaixo de ' + INC.LIM.low, 'sem medições');
-    case 'hiper': return m.n ? { k, t: 'Acima da faixa', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: m.hyperN === 0 ? 'ok' : 'warn', pm: 'hiper' } : none('Acima da faixa', 'sem medições');
+    case 'faixa': return m.n ? { k, t: 'Na faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Na faixa', 'sem medições');
+    case 'hipo': return m.n ? { k, t: 'Abaixo de ' + INC.LIM.low, v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Abaixo de ' + INC.LIM.low, 'sem medições');
+    case 'hiper': return m.n ? { k, t: 'Acima da faixa', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Acima da faixa', 'sem medições');
     case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Comparação', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Comparação', 'período anterior com poucas medições');
     case 'hba': return m.hba && m.hba.ok ? { k, t: 'HbA1c est.', v: '≈ ' + f1(m.hba.value), u: '%', sub: 'estimativa de 90 dias', tone: m.hba.tone || null, pm: 'hba' } : none('HbA1c est.', 'estimativa indisponível');
   }
@@ -231,18 +231,18 @@ function inEvents(inp) {
   const allEps = INC.hypoEpisodes(rs);
   eps.slice(0, 2).forEach(e => {
     const isMin = allEps.length >= 3 && allEps.every(x => x === allEps.find(y => y.id === e.id) || x.min > e.min);
-    ev.push({ id: 'hipo-' + e.id, kind: 'hipo', tone: 'bad', ts: e.ts, title: 'Hipoglicemia registrada', text: `${f0(e.min)} mg/dL em ${dm(e.start)} às ${inHM(e.start)} (${ago(e.start)})${e.members.filter(x => x.glucose < INC.LIM.low).length > 1 ? `, ${e.members.filter(x => x.glucose < INC.LIM.low).length} medições seguidas abaixo de ${INC.LIM.low}` : ''}${isMin ? '. É o menor valor já registrado' : ''}.`, act: { type: 'open', id: e.members[0].id } });
+    ev.push({ id: 'hipo-' + e.id, kind: 'hipo', tone: 'critical', ts: e.ts, title: 'Hipoglicemia registrada', text: `${f0(e.min)} mg/dL em ${dm(e.start)} às ${inHM(e.start)} (${ago(e.start)})${e.members.filter(x => x.glucose < INC.LIM.low).length > 1 ? `, ${e.members.filter(x => x.glucose < INC.LIM.low).length} medições seguidas abaixo de ${INC.LIM.low}` : ''}${isMin ? '. É o menor valor já registrado' : ''}.`, act: { type: 'open', id: e.members[0].id } });
   });
-  if (eps.length > 2) ev.push({ id: 'hipo-mais', kind: 'hipo', tone: 'bad', ts: eps[2].ts, title: `${eps.length} episódios em 7 dias`, text: `Além dos acima, há mais ${eps.length - 2} episódio${eps.length - 2 === 1 ? '' : 's'} abaixo de ${INC.LIM.low} na última semana.`, act: { type: 'pm', id: 'hipo' } });
+  if (eps.length > 2) ev.push({ id: 'hipo-mais', kind: 'hipo', tone: 'critical', ts: eps[2].ts, title: `${eps.length} episódios em 7 dias`, text: `Além dos acima, há mais ${eps.length - 2} episódio${eps.length - 2 === 1 ? '' : 's'} abaixo de ${INC.LIM.low} na última semana.`, act: { type: 'pm', id: 'hipo' } });
   /* 2) mudança na média e 3) na variabilidade: período atual x anterior, com mínimo de dados */
   const { cur, prev } = INC.periodRanges(inp.period || 30, now), sc = INC.stats(INC.inRange(rs, cur[0], cur[1])), sp = INC.stats(INC.inRange(rs, prev[0], prev[1])), cmp = INC.compareStats(sc, sp);
   if (sc.n >= 10 && sp.n >= 10 && cmp.diff != null && Math.abs(cmp.diff) >= 10 && Math.abs(cmp.pct) >= 8) {
     const down = cmp.diff < 0;
-    ev.push({ id: 'media-' + (inp.period || 30), kind: 'media', tone: down && sc.mean >= INC.LIM.low ? 'ok' : down ? 'warn' : 'warn', ts: now, title: down ? 'Média em queda' : 'Média em alta', text: `A média de ${inp.period || 30} dias foi ${f0(sc.mean)} mg/dL, ${down ? 'abaixo' : 'acima'} em ${f1(Math.abs(cmp.diff))} mg/dL (${Math.abs(Math.round(cmp.pct))}%) do período anterior (${f0(sp.mean)} mg/dL).`, act: { type: 'pm', id: 'cmp' } });
+    ev.push({ id: 'media-' + (inp.period || 30), kind: 'media', tone: down && sc.mean >= INC.LIM.low ? 'normal' : 'attention', ts: now, title: down ? 'Média em queda' : 'Média em alta', text: `A média de ${inp.period || 30} dias foi ${f0(sc.mean)} mg/dL, ${down ? 'abaixo' : 'acima'} em ${f1(Math.abs(cmp.diff))} mg/dL (${Math.abs(Math.round(cmp.pct))}%) do período anterior (${f0(sp.mean)} mg/dL).`, act: { type: 'pm', id: 'cmp' } });
   }
   if (sc.n >= 10 && sp.n >= 10 && sc.sd != null && sp.sd != null && Math.abs(sc.sd - sp.sd) >= 10 && Math.abs(sc.sd - sp.sd) / sp.sd >= 0.2) {
     const up = sc.sd > sp.sd;
-    ev.push({ id: 'var-' + (inp.period || 30), kind: 'var', tone: up ? 'warn' : 'ok', ts: now - 1, title: up ? 'Oscilação maior' : 'Oscilação menor', text: `O desvio-padrão foi ${f0(sc.sd)} mg/dL, contra ${f0(sp.sd)} mg/dL no período anterior. ${up ? 'As medições estão mais espalhadas.' : 'As medições estão mais próximas da média.'}`, act: { type: 'pm', id: 'var' } });
+    ev.push({ id: 'var-' + (inp.period || 30), kind: 'var', tone: up ? 'attention' : 'normal', ts: now - 1, title: up ? 'Oscilação maior' : 'Oscilação menor', text: `O desvio-padrão foi ${f0(sc.sd)} mg/dL, contra ${f0(sp.sd)} mg/dL no período anterior. ${up ? 'As medições estão mais espalhadas.' : 'As medições estão mais próximas da média.'}`, act: { type: 'pm', id: 'var' } });
   }
   /* 4) exames novos (14 dias) e 5) HbA1c novas (30 dias). Exame de exemplo nunca gera acontecimento. */
   const nowD = INC.isoDate(new Date(now)), dAgo = iso => Math.round((INC.startOfDay(now) - INC.startOfDay(INC.mkTs(iso, '12:00'))) / 86400e3);
@@ -258,13 +258,13 @@ function inEvents(inp) {
   if (rs.length >= 30 && rs[rs.length - 1].ts - rs[0].ts >= 14 * 86400e3) {
     const sorted = rs.slice().sort((a, b) => a.ts - b.ts), top = sorted.reduce((a, b) => (b.glucose > a.glucose ? b : a));
     const before = sorted.filter(r => r.ts < top.ts), topIsNew = before.length >= 20 && before.every(r => r.glucose < top.glucose);
-    if (topIsNew && top.glucose > INC.LIM.high && now - top.ts <= 7 * 86400e3) ev.push({ id: 'rec-max-' + top.id, kind: 'recorde', tone: 'warn', ts: top.ts, title: 'Maior glicemia já registrada', text: `${f0(top.glucose)} mg/dL em ${dm(top.ts)} (${ago(top.ts)}).`, act: { type: 'open', id: top.id } });
+    if (topIsNew && top.glucose > INC.LIM.high && now - top.ts <= 7 * 86400e3) ev.push({ id: 'rec-max-' + top.id, kind: 'recorde', tone: 'attention', ts: top.ts, title: 'Maior glicemia já registrada', text: `${f0(top.glucose)} mg/dL em ${dm(top.ts)} (${ago(top.ts)}).`, act: { type: 'open', id: top.id } });
     /* sequência de dias com todas as medições na faixa (pelo menos 2 por dia), a maior já registrada e com 5 dias ou mais */
     const byDay = new Map(); rs.forEach(r => { const k = r.date || INC.isoDate(new Date(r.ts)); (byDay.get(k) || byDay.set(k, []).get(k)).push(r); });
     const days = [...byDay.keys()].sort(), okDay = d => { const a = byDay.get(d); return a.length >= 2 && a.every(r => INC.bandOf(r.glucose, r.context).k === 'ok'); };
     let run = 0, best = 0, endsRecent = false;
     days.forEach((d, i) => { const consecutive = i && Math.round((INC.mkTs(d, '12:00') - INC.mkTs(days[i - 1], '12:00')) / 86400e3) === 1; if (okDay(d)) { run = consecutive && okDay(days[i - 1]) ? run + 1 : 1; } else run = 0; if (run > best) best = run; if (i === days.length - 1) endsRecent = run > 0 && dAgo(d) <= 1; });
-    if (endsRecent && run >= 5 && run >= best) ev.push({ id: 'rec-seq-' + run, kind: 'recorde', tone: 'ok', ts: now - 2, title: 'Maior sequência na faixa', text: `${run} dias seguidos com todas as medições dentro da faixa (${run === best ? 'a maior já registrada' : ''}).`.replace(' ()', ''), act: { type: 'go', id: 'historico' } });
+    if (endsRecent && run >= 5 && run >= best) ev.push({ id: 'rec-seq-' + run, kind: 'recorde', tone: 'normal', ts: now - 2, title: 'Maior sequência na faixa', text: `${run} dias seguidos com todas as medições dentro da faixa (${run === best ? 'a maior já registrada' : ''}).`.replace(' ()', ''), act: { type: 'go', id: 'historico' } });
   }
   /* 7) (0.49.0) padrões e observações automáticas são Premium (LIC_PREMIUM.padroes): não entram nos acontecimentos do Início. */
   const rank = { hipo: 0, hba: 1, recorde: 2, media: 3, var: 4 };

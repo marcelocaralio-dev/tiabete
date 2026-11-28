@@ -11,7 +11,7 @@
    · verde   → mesmo verde do app (--good-fill)         · vermelho → luminoso no escuro, vermelho GLUXO no claro
    · âmbar   → tom discreto, só onde já existir classificação amarela
    Os cards NÃO ganham regra nova de classificação: o halo segue as classes que o app já aplica
-   (.st-ok = verde, .st-bad = vermelho, sem classe = neutro).                                      */
+   (.st-ok = normal/verde, .st-warn = attention/âmbar, .st-bad = critical/vermelho, sem classe = neutro).                                      */
 
 /* Cor do fundo ambiente: registrada para poder animar a troca de estado (300–500 ms). */
 @property --amb-c { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
@@ -83,9 +83,9 @@
   transition: --amb-c .45s ease;
 }
 /* Estados. Sem data-amb (ou "none") = fundo original, sem cor. */
-:root[data-amb="ok"]::before, :root[data-amb="ok"] .top { --amb-c: var(--amb-ok); }
-:root[data-amb="warn"]::before, :root[data-amb="warn"] .top { --amb-c: var(--amb-warn); }
-:root[data-amb="bad"]::before, :root[data-amb="bad"] .top { --amb-c: var(--amb-bad); }
+:root[data-amb="normal"]::before, :root[data-amb="normal"] .top { --amb-c: var(--amb-ok); }
+:root[data-amb="attention"]::before, :root[data-amb="attention"] .top { --amb-c: var(--amb-warn); }
+:root[data-amb="critical"]::before, :root[data-amb="critical"] .top { --amb-c: var(--amb-bad); }
 
 /* ---------- 2) Halo dos cards da tela inicial ---------- */
 :root:root .pn-c.st-ok { --nh: var(--nh-ok); --nh2: var(--nh2-ok); }
@@ -99,7 +99,7 @@
 :root:root .pn-c:is(.st-ok, .st-bad, .st-warn):active {
   box-shadow: 0 0 16px -1px var(--nh2), inset 0 0 14px -7px var(--nh2), var(--nh-tail);
 }
-/* Borda âmbar apenas para o gancho .st-warn (o app ainda não usa classificação amarela nos cards). */
+/* Estado attention (âmbar): borda e halo. Classe .st-warn = estado "attention" (ganchos de CSS mantidos: st-ok = normal, st-bad = critical). */
 :root:root .pn-c.st-warn { border-color: var(--warn-line); }
 
 /* Visual "Clássico": cartão principal já classificado por .b-* (o muted .oor continua neutro). */

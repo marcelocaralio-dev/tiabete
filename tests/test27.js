@@ -56,14 +56,14 @@ ok(C.inTrend(flat, NOW).dir === 'flat' && C.inTrend(up.slice(0, 6), NOW) === nul
 /* ---- acontecimentos ---- */
 const hy = many.slice().concat([rec(1, '03:10', 58), rec(1, '03:40', 62), rec(1, '04:30', 95), rec(4, '14:00', 66)]);
 let ev = C.inEvents({ records: hy, hba: [], exams: [], now: NOW, period: 30 });
-ok(ev[0].kind === 'hipo' && ev.filter(e => e.kind === 'hipo').length === 2 && ev[0].act.type === 'open' && ev[0].tone === 'bad', 'eventos: hipoglicemias recentes primeiro, com acesso ao registro');
+ok(ev[0].kind === 'hipo' && ev.filter(e => e.kind === 'hipo').length === 2 && ev[0].act.type === 'open' && ev[0].tone === 'critical', 'eventos: hipoglicemias recentes primeiro, com acesso ao registro');
 ok(/58 mg\/dL/.test(ev[0].text) && /2 medições seguidas/.test(ev[0].text), 'eventos: episódio agrupa medições seguidas e mostra o menor valor');
 ok(!C.inEvents({ records: many, hba: [], exams: [], now: NOW, period: 30 }).some(e => e.kind === 'hipo'), 'eventos: sem hipoglicemia, sem evento de hipoglicemia');
 ok(C.inEvents({ records: hy.concat([rec(2, '12:00', 40, { source: 'exemplo' })]), hba: [], exams: [], now: NOW, period: 30 }).filter(e => e.kind === 'hipo').length === 2, 'eventos: exemplo não gera acontecimento');
 ok(C.inEvents({ records: [], hba: [], exams: [], now: NOW, period: 30 }).length === 0 && C.inEvents({ records: few, hba: [], exams: [], now: NOW, period: 30 }).length === 0, 'eventos: sem dados, nada de notificação de enchimento');
 const shift = []; for (let i = 0; i < 30; i++) { shift.push(rec(i, '08:00', 200)); shift.push(rec(i + 30, '08:00', 140)); }
 ev = C.inEvents({ records: shift, hba: [], exams: [], now: NOW, period: 30 }); const em = ev.find(e => e.kind === 'media');
-ok(em && /em alta/.test(em.title) && /60 mg\/dL/.test(em.text) && em.tone === 'warn', 'eventos: alteração relevante na média');
+ok(em && /em alta/.test(em.title) && /60 mg\/dL/.test(em.text) && em.tone === 'attention', 'eventos: alteração relevante na média');
 ok(!C.inEvents({ records: flat.concat(flat.map(x => ({ ...x, id: 'z' + x.id, ts: x.ts - 30 * DAYMS, date: iso(x.ts - 30 * DAYMS) }))), hba: [], exams: [], now: NOW, period: 30 }).some(e => e.kind === 'media'), 'eventos: média estável não gera evento');
 const vr = []; for (let i = 0; i < 20; i++) { vr.push(rec(i, '08:00', i % 2 ? 60 + 100 : 60 + 20)); vr.push(rec(i + 30, '08:00', 118 + (i % 2))); }
 ok(C.inEvents({ records: vr, hba: [], exams: [], now: NOW, period: 30 }).some(e => e.kind === 'var'), 'eventos: mudança de variabilidade (desvio-padrão)');

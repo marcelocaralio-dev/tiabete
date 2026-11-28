@@ -13,15 +13,15 @@ function mk(n, pIn, pLow, days = 10) {
 const st = (recs, prev) => ambClassify(recs, NOW, prev).state;
 ok(st(mk(19, .9, 0)) === 'none', '19 medições = cinza');
 ok(st(mk(40, .9, 0, 4)) === 'none', '4 dias = cinza');
-ok(st(mk(40, .9, 0)) === 'ok', 'bom controle = ok');
-ok(st(mk(40, .6, .02)) === 'warn', 'intermediário = warn');
-ok(st(mk(40, .3, .1)) === 'bad', 'ruim = bad');
+ok(st(mk(40, .9, 0)) === 'normal', 'bom controle = normal');
+ok(st(mk(40, .6, .02)) === 'attention', 'intermediário = attention');
+ok(st(mk(40, .3, .1)) === 'critical', 'ruim = critical');
 ok(st(mk(40, .9, 0).map(r => ({ ...r, source: 'exemplo' }))) === 'none', 'exemplos não contam');
 ok(st(mk(40, .9, 0).map(r => ({ ...r, ts: r.ts - 30 * DAY }))) === 'none', 'fora da janela de 14 dias = cinza');
 // média boa não basta: metade 60 e metade 300 tem média ~180 mas péssima variabilidade/faixa
-const bi = mk(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 2 ? 60 : 300 })); ok(st(bi) === 'bad', 'não classifica só pela média');
+const bi = mk(40, 0, 0).map((r, i) => ({ ...r, glucose: i % 2 ? 60 : 300 })); ok(st(bi) === 'critical', 'não classifica só pela média');
 // uma medição isolada não troca o estado (histerese)
 const base = mk(40, .82, 0).map(r => r.glucose === 230 ? { ...r, glucose: 190 } : r); let a = ambClassify(base, NOW, 'none').state;
 const one = base.slice(); one[0] = { ...one[0], glucose: 190 }; one[1] = { ...one[1], glucose: 190 };
-ok(a === 'ok', 'base ok'); ok(st(one, 'ok') === 'ok', 'duas medições não derrubam ok com folga');
+ok(a === 'normal', 'base normal'); ok(st(one, 'normal') === 'normal', 'duas medições não derrubam ok com folga');
 console.log(fail ? fail + ' falha(s)' : 'test7 ok'); process.exit(fail ? 1 : 0);
