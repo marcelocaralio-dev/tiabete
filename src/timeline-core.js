@@ -10,7 +10,7 @@
      na primeira alteração observada, no log antigo ou nos esquemas com data.
    · Modificar ou remover o tratamento atual não apaga eventos passados.
    · A relação com a glicemia é descritiva: proximidade no tempo não comprova causa. Sem recomendação clínica. */
-const TH_CATS = { start: 'Início de tratamento', dose: 'Alteração de dose', schedule: 'Alteração de horário', type: 'Mudança de tipo de insulina', swap: 'Substituição', pause: 'Suspensão', resume: 'Retomada', end: 'Encerramento', scheme: 'Esquema terapêutico', other: 'Outro evento' };
+const TH_CATS = { start: 'Início de tratamento', dose: 'Alteração de dose', schedule: 'Alteração de horário', freq: 'Mudança de frequência', type: 'Mudança de tipo de insulina', swap: 'Substituição', pause: 'Suspensão', resume: 'Retomada', end: 'Encerramento', scheme: 'Esquema terapêutico', other: 'Outro evento' };
 const TH_ORIGINS = { auto: 'Registrado ao alterar Meu tratamento', scheme: 'Esquema cadastrado', log: 'Registro de texto anterior do tratamento', manual: 'Informado manualmente' };
 const TH_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Mista', outra: 'Outra' };
 const TH_GROUPS = ['insulin', 'med', 'other'];
@@ -35,7 +35,7 @@ function thSnap(plan) {
     if (!it || typeof it !== 'object' || !it.id) return;
     const guess = Array.isArray(it.guess) ? it.guess : [];
     items[it.id] = { sec, name: String(it.name || '').trim(), role: it.role || '', dose: String(it.dose || '').trim(), times: (Array.isArray(it.times) ? it.times : []).filter(t => thTimeOk(t) && !guess.includes(t)).sort(),
-      days: (Array.isArray(it.days) ? it.days : []).map(Number).filter(d => d >= 0 && d <= 6).sort().join(','), paused: !!it.paused, sug: !!it.sug, gate: it.gate && it.gate.on && it.gate.min ? +it.gate.min : 0 };
+      days: (Array.isArray(it.days) ? it.days : []).map(Number).filter(d => d >= 0 && d <= 6).sort().join(','), paused: !!it.paused, sug: !!it.sug, gate: it.gate && it.gate.on && it.gate.min ? +it.gate.min : 0, start: thDateOk(it.start) ? it.start : '', end: thDateOk(it.end) ? it.end : '' };
   });
   add('insulin', plan.insulin); add('meds', plan.meds); add('others', plan.others);
   const p = plan.pump && typeof plan.pump === 'object' ? plan.pump : {};
@@ -43,7 +43,21 @@ function thSnap(plan) {
 }
 const thDaysTxt = d => { const a = String(d || '').split(',').filter(x => x !== '').map(Number); return !a.length || a.length === 7 ? '' : a.join() === '1,2,3,4,5' ? 'dias úteis' : a.join() === '0,6' ? 'fins de semana' : a.map(x => TH_WD[x]).join(', '); };
 const thSchedTxt = it => { const t = it.times.length ? it.times.join(' · ') : 'sem horário fixo', d = thDaysTxt(it.days); return d ? t + ' · ' + d : t; };
+const thDayCount = d => d ? String(d).split(',').length : 7;
 const thTypesTxt = ty => ty.length ? ty.map(t => t === 'insulina' ? 'insulina' : t === 'remedios' ? 'medicamentos' : t === 'bomba' ? 'bomba de insulina' : t).join(', ') : 'nenhum';
+
+/* data informada (AAAA-MM-DD) → instante do evento, sem horário; nunca no futuro */
+const thDayAt = (date, now) => ({ ts: Math.min(thMk(date, '00:00'), now), dateOnly: true });
+/* registro explícito da pessoa ("Registrar alteração"): aplica a data e a observação informadas aos eventos daquelas insulinas.
+   meta = { ids, ts, dateOnly, note, subst: { oldId, newId, from, to } } */
+function thApplyMeta(evs, meta) {
+  if (!meta) return evs; let out = evs.slice(); const s = meta.subst;
+  if (s) {
+    out = out.filter(e => !(e.itemId === s.oldId && (e.cat === 'end' || e.cat === 'pause')));
+    out.push({ ts: meta.ts, itemId: s.oldId, ref: s.newId, sec: 'insulin', groups: ['insulin'], name: s.from, from: s.from, to: s.to, cat: 'swap', field: 'subst', origin: 'auto' });
+  }
+  return out.map(e => !e.drop && (meta.ids || []).includes(e.itemId) ? { ...e, ts: meta.ts, dateOnly: !!meta.dateOnly, note: meta.note || e.note || '', flags: [...new Set([...(e.flags || []), 'informado'])] } : e);
+}
 
 /* ---------- ANTES × DEPOIS → eventos (sem id; quem grava dá o id) ---------- */
 function thDiff(prev, cur, now) {
@@ -51,15 +65,22 @@ function thDiff(prev, cur, now) {
   const mk = (id, c, o) => ({ ts: now, dateOnly: false, itemId: id, sec: c.sec, groups: thGroupOf(c.sec), name: c.name, origin: 'auto', ...o });
   for (const id of Object.keys(cur.items)) {
     const c = cur.items[id], p = prev.items[id];
-    if (!p) { if (!c.sug) out.push(mk(id, c, { cat: 'start', dose: c.dose, sched: c.sec === 'others' ? '' : thSchedTxt(c), role: c.sec === 'insulin' ? thRoleTxt(c.role) : '' })); continue; }
+    const begin = flags => mk(id, c, { cat: 'start', dose: c.dose, sched: c.sec === 'others' ? '' : thSchedTxt(c), role: c.sec === 'insulin' ? thRoleTxt(c.role) : '', flags: flags.concat(c.start ? ['informado'] : []), ...(c.start ? thDayAt(c.start, now) : {}) });
+    const finish = () => mk(id, c, { cat: 'end', field: 'fim', txt: 'Data de encerramento informada', flags: ['informado'], ...thDayAt(c.end, now) });
+    if (!p) { /* item novo já suspenso e sem data de início = insulina anterior: não se inventa um início na data do cadastro */
+      if (!c.sug) { if (!c.paused || c.start) out.push(begin([])); if (c.end) out.push(finish()); } continue; }
     if (c.sug) continue;                                                     /* item de modelo ainda "a confirmar": não é tratamento */
-    if (p.sug) { out.push(mk(id, c, { cat: 'start', dose: c.dose, sched: c.sec === 'others' ? '' : thSchedTxt(c), role: c.sec === 'insulin' ? thRoleTxt(c.role) : '', flags: ['confirmado'] })); continue; }
-    if (!p.paused && c.paused) out.push(mk(id, c, { cat: 'pause' }));
+    if (p.sug) { out.push(begin(['confirmado'])); if (c.end) out.push(finish()); continue; }
+    if ((p.start || '') !== (c.start || '')) out.push(c.start ? mk(id, c, { id: 'ini:' + id, cat: 'start', field: 'ini', txt: 'Data de início informada', flags: ['informado'], ...thDayAt(c.start, now) }) : { drop: 'ini:' + id, itemId: id });
+    if (!p.end && c.end) out.push(finish());
+    else if (p.end && c.end && p.end !== c.end) out.push({ ...finish(), field: 'fimfix' });
+    else if (p.end && !c.end && c.paused) out.push(mk(id, c, { cat: 'other', txt: 'Data de encerramento removida' }));
+    if (!p.paused && c.paused && !(c.end && !p.end)) out.push(mk(id, c, { cat: 'pause' }));
     if (p.paused && !c.paused) out.push(mk(id, c, { cat: 'resume' }));
     if (p.name !== c.name && c.name) out.push(mk(id, c, { cat: 'swap', field: 'name', from: p.name, to: c.name }));
     if (c.sec === 'insulin' && p.role !== c.role) out.push(mk(id, c, { cat: 'type', field: 'role', from: thRoleTxt(p.role), to: thRoleTxt(c.role) }));
     if (p.dose !== c.dose) out.push(mk(id, c, { cat: 'dose', field: 'dose', from: p.dose, to: c.dose }));
-    if (c.sec !== 'others' && (p.times.join() !== c.times.join() || p.days !== c.days)) out.push(mk(id, c, { cat: 'schedule', field: 'sched', from: thSchedTxt(p), to: thSchedTxt(c) }));
+    if (c.sec !== 'others' && (p.times.join() !== c.times.join() || p.days !== c.days)) out.push(mk(id, c, { cat: p.times.length !== c.times.length || thDayCount(p.days) !== thDayCount(c.days) ? 'freq' : 'schedule', field: 'sched', from: thSchedTxt(p), to: thSchedTxt(c) }));
     if (p.gate !== c.gate) out.push(mk(id, c, { cat: 'other', field: 'gate', txt: c.gate ? 'Condição de registro definida: glicemia a partir de ' + c.gate + ' mg/dL' : 'Condição de registro removida' }));
   }
   for (const id of Object.keys(prev.items)) { const p = prev.items[id]; if (!cur.items[id] && !p.sug) out.push(mk(id, p, { cat: 'end', txt: 'Removido da lista do tratamento' })); }
@@ -75,7 +96,7 @@ function thClean(e) {
   if (!e || typeof e !== 'object') return null;
   const cat = TH_CATS[e.cat] ? e.cat : 'other', ts = isFinite(+e.ts) && +e.ts > 0 ? +e.ts : null;
   return { id: typeof e.id === 'string' && e.id ? e.id.slice(0, 40) : thId(), ts, dateOnly: !!e.dateOnly, cat, sub: thS(e.sub, 10), itemId: thS(e.itemId, 40), sec: thS(e.sec, 10), groups: (Array.isArray(e.groups) ? e.groups : []).filter(g => TH_GROUPS.includes(g)),
-    name: thS(e.name, 80), field: thS(e.field, 12), from: thS(e.from, 140), to: thS(e.to, 140), dose: thS(e.dose, 120), sched: thS(e.sched, 160), role: thS(e.role, 40), txt: thS(e.txt, 200), note: thS(e.note, 300),
+    name: thS(e.name, 80), ref: thS(e.ref, 40), field: thS(e.field, 12), from: thS(e.from, 140), to: thS(e.to, 140), dose: thS(e.dose, 120), sched: thS(e.sched, 160), role: thS(e.role, 40), txt: thS(e.txt, 200), note: thS(e.note, 300),
     origin: TH_ORIGINS[e.origin] && e.origin !== 'scheme' ? e.origin : 'manual', flags: (Array.isArray(e.flags) ? e.flags : []).map(f => thS(f, 20)).slice(0, 4), edited: isFinite(+e.edited) && +e.edited > 0 ? +e.edited : 0 };
 }
 function thClone(doc) {
@@ -86,10 +107,19 @@ function thClone(doc) {
 function thAppend(events, news, mkId) {
   const list = events.slice();
   for (const n of news) {
+    if (n.drop) { const i = list.findIndex(e => e.id === n.drop); if (i >= 0) list.splice(i, 1); continue; }
     const ne = thClean({ ...n, id: n.id || (mkId || thId)() });
+    const redate = i => { list[i] = { ...list[i], ts: ne.ts, dateOnly: ne.dateOnly, edited: Date.now() }; };
+    if (ne.field === 'ini') {   /* correção da data de início: um só evento por insulina */
+      const j = list.findIndex(e => e.itemId === ne.itemId && e.cat === 'start' && e.field !== 'ini' && e.origin === 'auto' && e.flags.includes('informado'));
+      if (j >= 0) { redate(j); continue; }
+      const i = list.findIndex(e => e.id === ne.id); if (i >= 0) list[i] = ne; else list.push(ne); continue;
+    }
+    if (ne.field === 'fimfix') { let j = -1; list.forEach((e, i) => { if (e.itemId === ne.itemId && (e.field === 'fim' || e.field === 'subst')) j = i; }); if (j >= 0) redate(j); else list.push({ ...ne, field: 'fim' }); continue; }
     let k = -1;
-    if (ne.origin === 'auto' && ne.field && ne.itemId) for (let i = list.length - 1; i >= 0 && i >= list.length - 12; i--) { const e = list[i]; if (e.origin === 'auto' && !e.edited && e.itemId === ne.itemId && e.field === ne.field && e.ts && ne.ts - e.ts <= TH_MERGE_MS && ne.ts >= e.ts) { k = i; break; } }
-    if (k >= 0) { const m = { ...list[k], to: ne.to, ts: ne.ts, name: ne.name || list[k].name }; if (m.from === m.to) list.splice(k, 1); else list[k] = m; }
+    const mergeable = e => e.origin === 'auto' && !['fim', 'subst'].includes(e.field) && !e.flags.includes('informado') && !e.flags.includes('mesma');   /* registros com data informada nunca se fundem */
+    if (ne.field && ne.itemId && mergeable(ne)) for (let i = list.length - 1; i >= 0 && i >= list.length - 12; i--) { const e = list[i]; if (mergeable(e) && !e.edited && e.itemId === ne.itemId && e.field === ne.field && e.ts && ne.ts - e.ts <= TH_MERGE_MS && ne.ts >= e.ts) { k = i; break; } }
+    if (k >= 0) { const m = { ...list[k], to: ne.to, ts: ne.ts, name: ne.name || list[k].name, cat: ne.cat === 'schedule' && list[k].cat === 'freq' ? 'freq' : ne.cat }; if (m.from === m.to) list.splice(k, 1); else list[k] = m; }
     else list.push(ne);
   }
   return list.slice(-TH_MAX);
@@ -133,8 +163,14 @@ const thSchGroups = s => { const g = []; if (s.basalInsulin || s.rapidInsulin ||
 const thSchDet = s => TH_SCH_FIELDS.map(([k, lb]) => [lb, String(s[k] || '').trim()]).filter(x => x[1]).concat(s.notes ? [['Observações do esquema', String(s.notes).trim()]] : []);
 
 /* ---------- lista final, filtros ---------- */
+/* Com data de início informada, o "início" automático (dia do cadastro) passa a aparecer como cadastro; nada é apagado do registro guardado. */
+function thStarts(list) {
+  const ini = new Map(list.filter(e => e.field === 'ini' && e.ts != null).map(e => [e.itemId, e])); if (!ini.size) return list;
+  const hide = new Set();
+  return list.map(e => { const i = e.cat === 'start' && e.field !== 'ini' ? ini.get(e.itemId) : null; if (!i || e.ts == null) return e; if (thIso(e.ts) === thIso(i.ts)) { hide.add(i.id); return e; } return { ...e, cat: 'other', txt: 'Cadastrada no app', flags: [...(e.flags || []), 'cadastro'] }; }).filter(e => !hide.has(e.id));
+}
 function thTimeline(stored, schemes, todayIso, isEx) {
-  const all = (Array.isArray(stored) ? stored : []).concat(thSchemeEvents(schemes, todayIso, isEx));
+  const all = thStarts(Array.isArray(stored) ? stored : []).concat(thSchemeEvents(schemes, todayIso, isEx));
   const idx = new Map(all.map((e, i) => [e.id, i]));
   return all.slice().sort((a, b) => (a.ts == null ? 1 : 0) - (b.ts == null ? 1 : 0) || (b.ts || 0) - (a.ts || 0) || idx.get(b.id) - idx.get(a.id));
 }
@@ -160,8 +196,9 @@ function thDesc(e) {
     case 'start': return 'Início: ' + n;
     case 'dose': return 'Dose de ' + n + ': ' + a(e.from) + ' → ' + a(e.to);
     case 'schedule': return e.from || e.to ? 'Horário de ' + n + ': ' + (e.from || '—') + ' → ' + (e.to || '—') : 'Horário de ' + n + ' alterado' + (e.txt ? ' (' + e.txt + ')' : '');
+    case 'freq': return 'Frequência de ' + n + ': ' + (e.from || '—') + ' → ' + (e.to || '—');
     case 'type': return 'Tipo de ' + n + ': ' + (e.from || '—') + ' → ' + (e.to || '—');
-    case 'swap': return e.field === 'pump' ? 'Bomba: ' + (e.from || '—') + ' → ' + (e.to || '—') : e.from || e.to ? 'Substituição/renomeação: ' + (e.from || '—') + ' → ' + (e.to || '—') : 'Substituição: ' + n;
+    case 'swap': if ((e.flags || []).includes('mesma')) return 'Correção de nome: ' + (e.from || '—') + ' → ' + (e.to || '—'); if (e.field === 'subst') return 'Substituição: ' + (e.from || '—') + ' → ' + (e.to || '—'); return e.field === 'pump' ? 'Bomba: ' + (e.from || '—') + ' → ' + (e.to || '—') : e.from || e.to ? 'Substituição/renomeação: ' + (e.from || '—') + ' → ' + (e.to || '—') : 'Substituição: ' + n;
     case 'pause': return 'Suspensão: ' + n;
     case 'resume': return 'Retomada: ' + n;
     case 'end': return 'Encerramento: ' + n;
@@ -197,4 +234,4 @@ function thGlyc(ev, recs, others, o) {
   return { days, before, after, ambig, others: oth, delta: both ? after.mean - before.mean : null, enough: both, partialAfter: A0 + days * D > now,
     nearBefore: bef.slice().sort((a, b) => b.ts - a.ts).slice(0, 5), nearAfter: aft.slice().sort((a, b) => a.ts - b.ts).slice(0, 5), ptsBefore: bef.map(r => [r.ts, r.glucose]).slice(-250), ptsAfter: aft.map(r => [r.ts, r.glucose]).slice(0, 250), B, A0 };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { TH_CATS, TH_ORIGINS, thSnap, thDiff, thClean, thClone, thAppend, thFromLog, thSchemeEvents, thTimeline, thKinds, thFilter, thDesc, thGlyc, thIso, thDateOk, thMk, thId };
+if (typeof module !== 'undefined' && module.exports) module.exports = { TH_CATS, TH_ORIGINS, thApplyMeta, thStarts, thSnap, thDiff, thClean, thClone, thAppend, thFromLog, thSchemeEvents, thTimeline, thKinds, thFilter, thDesc, thGlyc, thIso, thDateOk, thMk, thId };

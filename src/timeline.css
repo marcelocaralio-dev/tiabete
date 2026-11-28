@@ -21,7 +21,7 @@
 .th-ev.major .th-node svg rect, .th-ev.major .th-node svg path[d^="M8 5l"] { fill: var(--bg); }
 .th-c-start, .th-c-resume { --tc: var(--good-fill); }
 .th-c-dose { --tc: var(--meal-y); }
-.th-c-schedule, .th-c-type, .th-c-swap { --tc: var(--c-lunch); }
+.th-c-schedule, .th-c-freq, .th-c-type, .th-c-swap { --tc: var(--c-lunch); }
 .th-c-pause { --tc: var(--mut2); }
 .th-c-end { --tc: var(--red); }
 .th-c-scheme { --tc: var(--fg); }

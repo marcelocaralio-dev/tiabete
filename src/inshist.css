@@ -1,0 +1,68 @@
+/* Histórico de insulinas: cartões por insulina (mesma linguagem da linha do tempo; verde = em uso) */
+.hx-tabs { margin-bottom: 12px; }
+.hx-g { display: flex; justify-content: space-between; margin: 20px 2px 8px; font-size: 15px; }
+.hx-g small { color: var(--mut); font-weight: 400; }
+.hx-card { background: var(--s1); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+.hx-st-now { border-color: var(--good-fill); box-shadow: inset 4px 0 0 var(--good-fill); }
+.hx-st-paused { border-style: dashed; }
+.hx-sum { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; background: transparent; border: 0; padding: 13px 14px; color: var(--fg); }
+.hx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.hx-top > b { font-size: 16.5px; line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
+.hx-badge { flex: none; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--mut); }
+.hx-st-now .hx-badge { color: var(--good); border-color: var(--good-bd); background: var(--good-bg); }
+.hx-id, .hx-src { font-size: 13.5px; color: var(--mut); overflow-wrap: anywhere; }
+.hx-per { font-size: 14.5px; }
+.hx-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.hx-bar { display: block; position: relative; height: 7px; border-radius: 99px; background: var(--s2); overflow: hidden; margin: 3px 0; }
+.hx-bar i { position: absolute; top: 0; bottom: 0; background: var(--mut2); border-radius: 99px; }
+.hx-st-now .hx-bar i { background: var(--good-fill); }
+.hx-det { border-top: 1px solid var(--line); padding: 4px 14px 14px; }
+.hx-sec { border-bottom: 1px solid var(--line); }
+.hx-sec > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
+.hx-sec > summary b { font-size: 14.5px; flex: none; }
+.hx-sec > summary small { color: var(--mut); font-size: 13px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hx-sec > div { padding-bottom: 12px; }
+.hx-un { margin-top: 16px; }
+.hx-tl { list-style: none; margin: 0; padding: 0; }
+.hx-tl li { --tc: var(--mut); position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 14px 18px; border-left: 2px solid var(--line); margin-left: 5px; }
+.hx-tl li::before { content: ""; position: absolute; left: -7px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--tc); }
+.hx-tl li.th-c-start, .hx-tl li.th-c-resume { --tc: var(--good-fill); }
+.hx-tl li.th-c-dose { --tc: var(--meal-y); }
+.hx-tl li.th-c-schedule, .hx-tl li.th-c-freq, .hx-tl li.th-c-type, .hx-tl li.th-c-swap { --tc: var(--c-lunch); }
+.hx-tl li.th-c-end { --tc: var(--red); }
+.hx-tl b { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.hx-dt { font-size: 12.5px; color: var(--mut); }
+.hx-note { font-size: 13.5px; color: var(--mut); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hx-ea, .hx-logs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.hx-h { font-size: 13.5px; font-weight: 700; margin: 12px 0 4px; }
+.hx-none { margin: 8px 0 0; }
+.hx-chart { width: 100%; height: auto; display: block; margin-top: 10px; }
+.hx-chart text { font: 10px var(--f-mono); fill: var(--mut); }
+.hx-chart .g { stroke: var(--line); stroke-width: .8; }
+.hx-chart .ch { stroke: var(--meal-y); stroke-width: 1; stroke-dasharray: 2 3; }
+.hx-chart .st { stroke: var(--fg); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.hx-chart circle { fill: var(--good-fill); }
+.hx-leg { margin: 4px 0 0; font-size: 12.5px; }
+.hx-dist { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 1px; margin-top: 10px; }
+.hx-dist i { min-width: 3px; }
+.hx-dl { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12.5px; color: var(--mut); }
+.hx-dl i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.hx-dist .vlow, .hx-dl .vlow { background: var(--red); }
+.hx-dist .low, .hx-dl .low { background: var(--red-l); }
+.hx-dist .ok, .hx-dl .ok { background: var(--good-fill); }
+.hx-dist .high, .hx-dl .high { background: var(--meal-y); }
+.hx-dist .vhigh, .hx-dl .vhigh { background: #E8781F; }
+.hx-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hx-acts .btn.sm { flex: 1 1 140px; }
+.hx-foot { margin-top: 18px; gap: 8px; }
+.hx-pick { margin-bottom: 10px; }
+.hx-gantt { margin-top: 8px; font-size: 13.5px; }
+.hx-gantt .hx-bar { height: 10px; }
+.hx-gantt .hx-bar i { background: var(--brand); }
+.hx-warn { border: 1px dashed var(--line); border-radius: 14px; padding: 4px 12px; margin: 10px 0; font-size: 14px; }
+.hx-warn p { margin: 8px 0; }
+.hx-cg { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.hx-times { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 6px 0 10px; }
+.hx-grp[hidden], .hx-new[hidden] { display: none; }
+.hx-grp { grid-column: 1 / -1; min-width: 0; }
+.hx-grp > .field { margin-top: 8px; }

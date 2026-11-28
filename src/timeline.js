@@ -3,13 +3,12 @@
 const TH = { ready: false, rebase: false, since: 0, snap: null, events: [], key: '', open: null, f: { kind: '', range: 'all', from: '', to: '' }, days: 14, shown: 25, custom: false };
 const TH_KINDS = [['', 'Todos'], ['insulin', 'Insulinas'], ['med', 'Medicamentos'], ['dose', 'Doses'], ['suspend', 'Suspensões'], ['start', 'Inícios']];
 const TH_RANGES = [['all', 'Tudo'], ['30', '30 dias'], ['90', '90 dias'], ['365', '12 meses'], ['custom', 'Período']];
-const TH_IC = { start: '<path d="M12 5v14M5 12h14"/>', dose: '<path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"/>', schedule: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', type: '<path d="M5 8h12l-3-3M19 16H7l3 3"/>', swap: '<path d="M5 8h12l-3-3M19 16H7l3 3"/>', pause: '<path d="M9 6v12M15 6v12"/>', resume: '<path d="M8 5l11 7-11 7z"/>', end: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', scheme: '<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>', other: '<circle cx="12" cy="12" r="2.5"/>' };
+const TH_IC = { start: '<path d="M12 5v14M5 12h14"/>', dose: '<path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"/>', schedule: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', type: '<path d="M5 8h12l-3-3M19 16H7l3 3"/>', freq: '<path d="M6 12a6 6 0 0 1 11-3M18 12a6 6 0 0 1-11 3M17 5v4h-4M7 19v-4h4"/>', swap: '<path d="M5 8h12l-3-3M19 16H7l3 3"/>', pause: '<path d="M9 6v12M15 6v12"/>', resume: '<path d="M8 5l11 7-11 7z"/>', end: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', scheme: '<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>', other: '<circle cx="12" cy="12" r="2.5"/>' };
 const TH_MAJOR = ['start', 'end', 'scheme', 'pause', 'resume', 'swap', 'type'];
 const thMonths = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const thMonthKey = e => e.ts == null ? 'sem-data' : thIso(e.ts).slice(0, 7);
 const thMonthTxt = k => k === 'sem-data' ? 'Data não informada' : thMonths[+k.slice(5) - 1] + ' de ' + k.slice(0, 4);
 const thPersist = async () => { try { await Store.put('meta', { id: 'ther-hist', value: { v: 1, since: TH.since, snap: TH.snap, events: TH.events } }); } catch (e) { } };
-const thDoc = () => JSON.stringify(TH.snap) + '|' + TH.events.length + '|' + (TH.events.length ? TH.events[TH.events.length - 1].id + TH.events[TH.events.length - 1].to : '');
 
 /* abertura: lê o registro; na primeira vez cria a base SEM eventos inventados (só o log de texto que já existia) */
 function thLoad(doc) {
@@ -20,14 +19,14 @@ function thLoad(doc) {
   } catch (e) { console.error(e); }
 }
 /* chamado por plSave, ANTES de gravar: compara o tratamento anterior com o atual e registra o que mudou */
-function thCapture() {
+function thCapture(meta) {
   if (!TH.ready) return;
   try {
     const cur = thSnap(S.plan);
     if (TH.rebase) { TH.rebase = false; TH.snap = cur; thPersist(); return; }   /* restauração de cópia: troca de base, sem eventos falsos */
-    const before = thDoc(), ev = thDiff(TH.snap, cur, Date.now()); TH.snap = cur;
+    const before = JSON.stringify([TH.snap, TH.events]), ev = thApplyMeta(thDiff(TH.snap, cur, Date.now()), meta); TH.snap = cur;
     if (ev.length) TH.events = thAppend(TH.events, ev, uid);
-    if (thDoc() !== before) { thPersist(); thRefresh(); }
+    if (JSON.stringify([TH.snap, TH.events]) !== before) { thPersist(); thRefresh(); }
   } catch (e) { console.error(e); }
 }
 const thRebase = () => { TH.rebase = true; };
@@ -99,12 +98,12 @@ function thDetail(e) {
   if (e.cat === 'scheme' && e.sub === 'start') rows += thRow('Data de término', e.end ? fmtDate(e.end) : 'em uso (sem data de término)');
   if (e.cat === 'scheme' && e.sub === 'end') rows += thRow('Data de início do esquema', e.start ? fmtDate(e.start) : '');
   if (e.cat === 'dose') { rows += thRow('Dose anterior', e.from || 'não informada'); rows += thRow('Nova dose', e.to || 'não informada'); }
-  else if (e.cat === 'schedule' || e.cat === 'type' || e.cat === 'swap') { rows += thRow(e.cat === 'schedule' ? 'Horário/frequência anterior' : e.cat === 'type' ? 'Tipo anterior' : 'Anterior', e.from); rows += thRow(e.cat === 'schedule' ? 'Novo horário/frequência' : e.cat === 'type' ? 'Novo tipo' : 'Novo', e.to); if (e.field === 'sched' || e.cat === 'schedule') rows += thRow('Observação do registro', e.txt); }
+  else if (['schedule', 'freq', 'type', 'swap'].includes(e.cat)) { rows += thRow(e.cat === 'schedule' || e.cat === 'freq' ? 'Horário/frequência anterior' : e.cat === 'type' ? 'Tipo anterior' : 'Anterior', e.from); rows += thRow(e.cat === 'schedule' || e.cat === 'freq' ? 'Novo horário/frequência' : e.cat === 'type' ? 'Novo tipo' : 'Novo', e.to); if (e.field === 'sched' || e.cat === 'schedule' || e.cat === 'freq') rows += thRow('Observação do registro', e.txt); }
   else if (e.cat === 'scheme' && e.sub === 'change') { rows += thRow('Anterior', e.from); rows += thRow('Novo', e.to); }
   if (e.cat === 'start') { rows += thRow('Dose registrada', e.dose); rows += thRow('Horário ou frequência', e.sched); }
   if (e.cat === 'end' || e.field === 'gate' || e.field === 'pumpchange') rows += thRow('Registro', e.txt);
   if (e.cat === 'other' && e.origin === 'manual') { rows += thRow('Dose', e.dose); rows += thRow('Horário ou frequência', e.sched); rows += thRow('Anterior', e.from); rows += thRow('Novo', e.to); }
-  else if (e.origin === 'manual' && e.cat !== 'dose' && e.cat !== 'schedule' && e.cat !== 'type' && e.cat !== 'swap') { rows += thRow('Dose', e.dose); rows += thRow('Horário ou frequência', e.sched); }
+  else if (e.origin === 'manual' && e.cat !== 'dose' && e.cat !== 'schedule' && e.cat !== 'freq' && e.cat !== 'type' && e.cat !== 'swap') { rows += thRow('Dose', e.dose); rows += thRow('Horário ou frequência', e.sched); }
   if (e.cat === 'scheme') (e.det || []).forEach(d => { rows += thRow(d[0], d[1]); });
   const ch = (e.changes || []).length ? `<div class="th-sub"><b>Em relação ao esquema anterior${e.prevName ? ' (' + esc(e.prevName) + ')' : ''}</b>${e.changes.map(c => `<div class="th-r"><span>${esc(c.label)}</span><b>${esc(c.from || '—')} → ${esc(c.to || '—')}</b></div>`).join('')}</div>` : '';
   const org = TH_ORIGINS[e.origin] || '', conf = e.origin === 'manual' ? 'Informado por você' : 'Registro do aplicativo';
@@ -112,6 +111,7 @@ function thDetail(e) {
   h += `<div class="th-blk th-free"><div class="th-bh"><b>Observação sua</b><span class="tag">texto livre, não verificado</span></div>${e.note ? `<p class="th-note">${esc(e.note)}</p>` : '<p class="hint" style="margin:0">Sem observação.</p>'}</div>`;
   h += thGlycHTML(e);
   const stored = e.origin !== 'scheme';
+  if (grp === 'insulin' && e.itemId) h += `<button class="btn sm full" data-act="hx-goto" data-id="${esc(e.itemId)}">Ver histórico desta insulina</button>`;
   h += `<div class="th-acts">${stored ? `<button class="btn sm" data-act="th-edit" data-id="${esc(e.id)}">Editar</button><button class="btn sm danger" data-act="th-del" data-id="${esc(e.id)}">Excluir evento</button>` : `<button class="btn sm" data-act="sch-edit" data-id="${esc(e.schemeId)}">Editar esquema</button><span class="hint" style="margin:0;align-self:center">As datas vêm do esquema: mude lá e a linha do tempo acompanha.</span>`}</div>`;
   return h;
 }
@@ -176,7 +176,7 @@ document.addEventListener('submit', async ev => {
   let o;
   if (man) {
     const name = ($('#th-n').value || '').trim().slice(0, 80); if (name.length < 2) return err('Informe o medicamento ou a insulina.');
-    const g = $('#th-g').value; o = { ...(old || {}), id: old ? old.id : uid(), ts, dateOnly: !t, cat: $('#th-c').value, groups: [g], name, from: $('#th-fr').value.trim(), to: $('#th-to').value.trim(), dose: $('#th-do').value.trim(), sched: $('#th-sc').value.trim(), note, origin: 'manual', edited: old ? Date.now() : 0 };
+    const g = $('#th-g').value; o = { ...(old || {}), ...(old && old.name !== name ? { itemId: '', ref: '' } : {}), id: old ? old.id : uid(), ts, dateOnly: !t, cat: $('#th-c').value, groups: [g], name, from: $('#th-fr').value.trim(), to: $('#th-to').value.trim(), dose: $('#th-do').value.trim(), sched: $('#th-sc').value.trim(), note, origin: 'manual', edited: old ? Date.now() : 0 };
   } else { const sameDay = old.ts != null && thIso(old.ts) === d, sameT = old.ts != null && !old.dateOnly && t === HM(old.ts); o = { ...old, note, edited: (old.note !== note || !(sameDay && (sameT || (!t && old.dateOnly)))) ? Date.now() : old.edited }; if (!(sameDay && (sameT || (!t && old.dateOnly)))) { o.ts = ts; o.dateOnly = !t; } }
   const c = thClean(o); if (old) TH.events = TH.events.map(x => x.id === old.id ? c : x); else TH.events = TH.events.concat([c]).slice(-TH_MAX);
   TH.open = c.id; await thPersist(); closeSheet(); render(); toast(old ? 'Evento atualizado.' : 'Evento registrado.');
