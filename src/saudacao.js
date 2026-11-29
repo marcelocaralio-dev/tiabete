@@ -40,7 +40,7 @@
   /* faixa configurada pelo usuário; sem ela (não deveria acontecer), usa a mesma classificação do restante do app */
   function limits() {
     try { if (typeof mtGoals === 'function' && typeof MT_CFG !== 'undefined') { const g = mtGoals(MT_CFG); if (g && isFinite(g.low) && isFinite(g.high) && g.high > g.low) return { lo: g.low, hi: g.high }; } } catch (e) { }
-    return { lo: HE_LOW, hi: 180 };
+    return { lo: HE_LOW, hi: HE_LOW * 2.5 };   /* só para posicionar a agulha; não classifica */
   }
   function band(v) {
     if (typeof v !== 'number' || !isFinite(v)) return null;
