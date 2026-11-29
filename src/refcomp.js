@@ -207,8 +207,7 @@ function mcLoad(mid, target, mode) {
   });
   S.blUi.comp = S.blUi.comp || {}; S.blUi.comp[target] = { mid: m.id, name: m.name, date: blDate() };
   m.lu = Date.now(); blSave(); savedSave();
-  closeSheet(); S.blUi.tab = target; S.blUi.pend = null;
-  if (S.route !== 'bolus') go('bolus'); else render();
+  closeSheet(); blfAfterLoad(target); /* segue para a revisão do assistente */
   toast('Refeição carregada: ' + m.name + '. Ajuste as quantidades se precisar.');
   return true;
 }

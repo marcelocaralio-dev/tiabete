@@ -147,7 +147,7 @@ document.addEventListener('click', ev => {
   else if (a === 'rfe-clear') { st.f = rfFilterDefaults(); rfeRefresh(); }
   else if (a === 'rfe-more') { const k = el.dataset.k, w = el.closest('.rf-wrap'); rfeShown[k] = (rfeShown[k] || 8) + 12; if (w) w.innerHTML = rfeListInner(k); }
   else if (a === 'rfe-ep') { const e = rfeModel().all.find(x => x.id === el.dataset.id); if (e) openSheet(rfeDetail(e)); }
-  else if (a === 'rfe-bolus') { closeSheet(); S.blUi.tab = el.dataset.meal; S.blUi.date = el.dataset.date === blToday() ? null : el.dataset.date; S.blUi.pend = null; go('bolus'); }
+  else if (a === 'rfe-bolus') { closeSheet(); blfOpenMeal(el.dataset.meal, el.dataset.date); }
 });
 document.addEventListener('change', ev => {
   const el = ev.target; if (!el || !el.dataset || el.dataset.rfe == null) return; const st = rfeState(), k = el.dataset.rfe;
