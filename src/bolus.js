@@ -58,7 +58,7 @@ function blHasData() { return Object.keys(S.bl.days || {}).length > 0 || (S.bl.m
 const blCleanApp = a => { if (!a || typeof a !== 'object') return null; if (a.st === 'nao') return { st: 'nao' }; const u = blNumV(a.u); return a.st === 'sim' && isFinite(u) && u > 0 && u <= 500 ? { st: 'sim', u, it: String(a.it || '').slice(0, 40), tm: /^\d{2}:\d{2}$/.test(a.tm) ? a.tm : '' } : null; };
 const blAppU = m => m && m.app && m.app.st === 'sim' ? m.app.u : null; /* Ui aplicadas informadas; null = não informado (nunca 0) */
 function blAppTag(m) { const a = m && m.app; return a && a.st === 'sim' ? `<span class="tag">Insulina aplicada ${fn(a.u, 1)} Ui${a.it ? ' · ' + esc(a.it) : ''}${a.tm ? ' · às ' + esc(a.tm) : ''}</span>` : a && a.st === 'nao' ? '<span class="tag">Sem aplicação (informado)</span>' : '<span class="tag">Refeição registrada sem aplicação informada</span>'; }
-function blCleanMeals(l) { return (Array.isArray(l) ? l : []).filter(m => m && typeof m.id === 'string' && typeof m.ts === 'number' && /^\d{4}-\d{2}-\d{2}$/.test(m.date) && typeof m.net === 'number').map(m => ({ id: m.id, ts: m.ts, date: m.date, time: String(m.time || '').slice(0, 5), meal: BL_MEALS.some(x => x.id === m.meal) ? m.meal : 'lanche', net: m.net, carb: +m.carb || 0, fiber: +m.fiber || 0, prot: +m.prot || 0, fat: +m.fat || 0, kcal: +m.kcal || 0, ui: typeof m.ui === 'number' ? m.ui : null, calcTs: typeof m.calcTs === 'number' && isFinite(m.calcTs) ? m.calcTs : null, app: blCleanApp(m.app), ex: typeof m.ex === 'number' && isFinite(m.ex) ? m.ex : null, adj: typeof m.adj === 'number' && isFinite(m.adj) ? m.adj : null, rnd: blCleanRnd(m.rnd), ratio: +m.ratio || null, ...mcCleanLog(m) })); }
+function blCleanMeals(l) { return (Array.isArray(l) ? l : []).filter(m => m && typeof m.id === 'string' && typeof m.ts === 'number' && /^\d{4}-\d{2}-\d{2}$/.test(m.date) && typeof m.net === 'number' && isFinite(m.net)).map(m => ({ id: m.id, ts: m.ts, date: m.date, time: String(m.time || '').slice(0, 5), meal: BL_MEALS.some(x => x.id === m.meal) ? m.meal : 'lanche', net: m.net, carb: +m.carb || 0, fiber: +m.fiber || 0, prot: +m.prot || 0, fat: +m.fat || 0, kcal: +m.kcal || 0, ui: typeof m.ui === 'number' && isFinite(m.ui) && m.ui >= 0 ? m.ui : null, calcTs: typeof m.calcTs === 'number' && isFinite(m.calcTs) ? m.calcTs : null, app: blCleanApp(m.app), ex: typeof m.ex === 'number' && isFinite(m.ex) && m.ex >= 0 ? m.ex : null, adj: typeof m.adj === 'number' && isFinite(m.adj) && m.adj >= 0 ? m.adj : null, rnd: blCleanRnd(m.rnd), ratio: blValid(+m.ratio) ? +m.ratio : null, ...mcCleanLog(m) })); }
 /* Classifica a razão geral guardada. O app antigo (não público) gravava 15 sozinho: um 15 sem prova de que a pessoa o digitou fica 'legacy'.
    Qualquer outro valor nunca veio do padrão, então é da pessoa. Prova de 15 digitado: último registro 'geral' do histórico de alterações = 15. */
 function blRatioClass(v) {
@@ -72,9 +72,13 @@ function blLoad(v) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.foods) || !v.tpl || typeof v.tpl !== 'object') return;
   const d = blDefault(), ok = x => x && typeof x === 'object';
   const rc = blRatioClass(v);
-  S.bl = { v: 1, ratio: rc.ratio, ratioSrc: rc.src, bolusOn: { ...d.bolusOn, ...(ok(v.bolusOn) ? v.bolusOn : {}) }, foods: v.foods.filter(f => f && f.id && typeof f.name === 'string'), tpl: { sem: ok(v.tpl.sem) ? v.tpl.sem : d.tpl.sem, fds: ok(v.tpl.fds) ? v.tpl.fds : d.tpl.fds }, days: ok(v.days) ? v.days : {}, meals: blCleanMeals(v.meals), ratios: blCleanRatios(v.ratios), rhist: blCleanRhist(v.rhist), rlog: blCleanRlog(v.rlog), rnd: blCleanRnd(v.rnd), seed: v.seed };
+  S.bl = { v: 1, ratio: rc.ratio, ratioSrc: rc.src, bolusOn: { ...d.bolusOn, ...(ok(v.bolusOn) ? v.bolusOn : {}) }, foods: v.foods.filter(f => f && f.id && typeof f.name === 'string'), tpl: { sem: ok(v.tpl.sem) ? blCleanMM(v.tpl.sem) : d.tpl.sem, fds: ok(v.tpl.fds) ? blCleanMM(v.tpl.fds) : d.tpl.fds }, days: blCleanDays(v.days), meals: blCleanMeals(v.meals), ratios: blCleanRatios(v.ratios), rhist: blCleanRhist(v.rhist), rlog: blCleanRlog(v.rlog), seed: v.seed };
+  const rn = blCleanRnd(v.rnd); if (rn) S.bl.rnd = rn; /* só existe com regra individual válida: sem ela o objeto continua igual ao padrão (blDirty) */
   blSeed(blNorm(S.bl));
 }
+/* dias e modelos vindos de backup/armazenamento: descarta só o que não tem forma de dado (dia que não é objeto, data inválida, item sem alimento); itens com quantidade inválida são mantidos e tratados pelo cálculo (inv) */
+const blCleanMM = m => { const o = {}; if (m && typeof m === 'object') Object.keys(m).forEach(k => { o[k] = Array.isArray(m[k]) ? m[k].filter(it => it && typeof it === 'object' && typeof it.f === 'string') : m[k]; }); return o; };
+const blCleanDays = d => { const o = {}; if (d && typeof d === 'object') Object.keys(d).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) o[k] = blCleanMM(d[k]); }); return o; };
 const blToday = () => isoDate(new Date());
 const blDate = () => S.blUi.date || blToday();
 function blAdd(d, n) { const [y, m, dd] = d.split('-').map(Number); return isoDate(new Date(y, m - 1, dd + n)); }
@@ -86,15 +90,23 @@ const blFood = id => S.bl.foods.find(f => f.id === id) || null;
 const blUnit = f => f.basis === 'g' ? 'g' : (f.unit || 'un');
 const blMeal = id => BL_MEALS.find(m => m.id === id);
 const blN = (v, d = 1) => (v == null || isNaN(v)) ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+/* Única conta nutricional do app (bolus, resumo, dia e registro usam esta): quantidade → carboidratos totais, fibras, líquidos, proteínas, gorduras e calorias.
+   Entrada inválida nunca vira número "aparentemente válido": quantidade não numérica/negativa, "g" sem "g por unidade" cadastrado, ou carboidrato/fibra ausente ou inválido
+   marcam inv = true e os valores afetados ficam NaN (aparecem como "—"); quantidade vazia ou zero também marca inv (a refeição não está completa). Os valores cadastrados nunca são alterados. */
 function blCalc(it) {
   const f = blFood(it.f); if (!f) return null;
-  const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q);
-  const carb = f.carb * k, fiber = f.fiber * k;
-  return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber), prot: f.prot * k, fat: f.fat * k, kcal: f.kcal * k };
+  const nv = v => { if (v == null || (typeof v === 'string' && v.trim() === '')) return null; const n = blNumV(v); return isFinite(n) && n >= 0 ? n : null; };
+  const empty = it.q == null || (typeof it.q === 'string' && it.q.trim() === ''), qn = empty ? 0 : blNumV(it.q), qbad = !empty && !(isFinite(qn) && qn >= 0);
+  const unitBad = f.basis !== 'g' && it.u === 'g' && !(f.gpu > 0); /* gramas só convertem com "g por unidade" */
+  const k = qbad || unitBad ? NaN : f.basis === 'g' ? qn / 100 : (it.u === 'g' ? qn / f.gpu : qn);
+  const cb = nv(f.carb), fb = nv(f.fiber), pb = nv(f.prot), gb = nv(f.fat), kb = nv(f.kcal), v = b => b == null ? NaN : b * k;
+  const carb = v(cb), fiber = v(fb), net = isFinite(carb) && isFinite(fiber) ? Math.max(0, carb - fiber) : NaN;
+  const why = qbad ? 'qtd' : empty || qn === 0 ? 'vazia' : unitBad ? 'unid' : cb == null || fb == null ? 'dado' : null;
+  return { f, q: it.q, carb, fiber, net, prot: v(pb), fat: v(gb), kcal: v(kb), inv: why !== null, why };
 }
 function blSum(id, mm) {
-  const t = { carb: 0, fiber: 0, net: 0, prot: 0, fat: 0, kcal: 0, est: false, rows: [] };
-  ((mm || blM())[id] || []).forEach(it => { const c = blCalc(it); if (!c) return; t.rows.push(c); ['carb', 'fiber', 'net', 'prot', 'fat', 'kcal'].forEach(k => t[k] += c[k]); if (c.f.est) t.est = true; });
+  const t = { carb: 0, fiber: 0, net: 0, prot: 0, fat: 0, kcal: 0, est: false, rows: [], inv: 0, gone: 0 };
+  ((mm || blM())[id] || []).forEach(it => { const c = it && blCalc(it); if (!c) { t.inv++; t.gone++; return; } t.rows.push(c); if (c.inv) t.inv++; ['carb', 'fiber', 'net', 'prot', 'fat', 'kcal'].forEach(k => { if (isFinite(c[k])) t[k] += c[k]; }); if (c.f.est) t.est = true; });
   return t;
 }
 /* ---- Resultado matemático × arredondamento × apresentação (BL-CORE) ----
@@ -113,6 +125,14 @@ function blDoseCalc(net, id) { /* carboidratos líquidos considerados, razão us
   return { net: typeof net === 'number' && isFinite(net) ? net : null, ratio: r, exact: ex, rule, adjusted: rule ? blRoundBy(ex, rule) : null };
 }
 const blDose = (net, id) => blDoseCalc(net, id).exact; /* resultado matemático exato (sem arredondar) */
+/* Ponto único de decisão "há dose calculável?" a partir da soma da refeição (blSum). Sem alimentos, com item inválido/incompleto ou sem razão: exact = null e why diz o motivo.
+   why: 'vazia' | 'invalida' | 'razao' | 'resultado' | null (calculável). Nunca devolve 0 Ui por falta de dado. */
+function blDoseOf(t, id) {
+  const empty = !t || !t.rows || !t.rows.length, bad = !empty && t.inv > 0, c = blDoseCalc(empty || bad ? null : t.net, id);
+  c.why = empty ? 'vazia' : bad ? 'invalida' : c.ratio == null ? 'razao' : c.exact == null ? 'resultado' : null;
+  return c;
+}
+const BL_WHY = { vazia: 'refeição sem alimentos', invalida: 'há alimentos sem quantidade válida ou com dado nutricional inválido', razao: 'falta a razão', resultado: 'resultado matemático inválido' };
 const blFmtX = x => x == null || !isFinite(x) ? '—' : fn(x, BL_PREC);
 const blApprox = x => x != null && isFinite(x) && Math.abs(+x.toFixed(BL_PREC) - x) > 1e-9;
 const blXtxt = x => (blApprox(x) ? '≈ ' : '') + blFmtX(x);
@@ -145,9 +165,9 @@ function mealLogHTML(m, where) {
 }
 function blMealsOf(d, id) { return blMeals().filter(x => x.date === d && (!id || x.meal === id)).sort((a, b) => a.ts - b.ts); }
 function blDoneHTML(id) {
-  const t = blSum(id), list = blMealsOf(blDate(), id), meal = blMeal(id);
-  return `<button class="btn pri full" data-bl="mealdone" data-meal="${id}" ${t.rows.length ? '' : 'disabled'}>✓ Refeição feita · adicionar ao histórico</button>
-    <p class="hint" style="margin:10px 0 0">${t.rows.length ? `Guarda no histórico o horário e os totais desta refeição (${blN(t.net)} g líquidos${blOn(id) && blRule(id) && blDose(t.net, id) != null ? ', bolus calculado ' + blXtxt(blDose(t.net, id)) + ' Ui, só como referência' : ''}), sem a lista de alimentos. Não registra insulina aplicada.` : 'Adicione alimentos para poder registrar a refeição.'}</p>
+  const t = blSum(id), list = blMealsOf(blDate(), id), meal = blMeal(id), okr = t.rows.length > 0 && !t.inv, cd = okr && blOn(id) && blRule(id) ? blDoseOf(t, id) : null;
+  return `<button class="btn pri full" data-bl="mealdone" data-meal="${id}" ${okr ? '' : 'disabled'}>✓ Refeição feita · adicionar ao histórico</button>
+    <p class="hint" style="margin:10px 0 0">${okr ? `Guarda no histórico o horário e os totais desta refeição (${blN(t.net)} g líquidos${cd && cd.exact != null ? ', bolus calculado ' + blXtxt(cd.exact) + ' Ui, só como referência' : ''}), sem a lista de alimentos. Não registra insulina aplicada.` : t.rows.length ? 'Informe uma quantidade válida para cada alimento (ou remova o item) para poder registrar a refeição.' : 'Adicione alimentos para poder registrar a refeição.'}</p>
     ${list.length ? `<div class="stack" style="gap:8px;margin-top:12px">${list.map(m => mealLogHTML(m)).join('')}</div>` : ''}
     <button class="btn full" style="margin-top:10px" data-act="meal-fromcalc" data-meal="${id}" ${t.rows.length ? '' : 'disabled'}>Salvar como refeição salva</button>
     ${blMeals().some(x => x.meal === id) ? `<button class="btn full" style="margin-top:8px" data-bl="blh" data-meal="${id}">Histórico e comparação · ${esc(meal.short.toLowerCase())}</button>` : ''}`;
@@ -171,7 +191,7 @@ function blAppRead(p) {
 function mealLogForm(m, id) {
   const now = new Date(), mm = m || {}, d = m ? m.date : blDate(), tm = m ? m.time : (d === isoDate(now) ? HM(now.getTime()) : '12:00'), mid = m ? m.meal : id, meal = blMeal(mid);
   const net = m ? m.net : blSum(mid).net;
-  return `<h2>${m ? 'Editar refeição' : 'Refeição feita'}</h2><p class="hint" style="margin:0 0 12px">${esc(meal ? meal.name : '')} · <b class="num">${blN(net)} g</b> de carboidratos líquidos${(() => { if (m) return blLogCalc(m) ? ' · bolus calculado ' + blLogShort(m) + ' (referência, não é insulina aplicada)' : ''; const cd = blOn(mid) && blRule(mid) ? blDoseCalc(net, mid) : null; return cd && cd.exact != null ? ' · bolus calculado ' + blXtxt(cd.exact) + ' Ui (referência, não é insulina aplicada)' : ''; })()}. Os alimentos não ficam no histórico.</p>
+  return `<h2>${m ? 'Editar refeição' : 'Refeição feita'}</h2><p class="hint" style="margin:0 0 12px">${esc(meal ? meal.name : '')} · <b class="num">${blN(net)} g</b> de carboidratos líquidos${(() => { if (m) return blLogCalc(m) ? ' · bolus calculado ' + blLogShort(m) + ' (referência, não é insulina aplicada)' : ''; const cd = blOn(mid) && blRule(mid) ? blDoseOf(blSum(mid), mid) : null; return cd && cd.exact != null ? ' · bolus calculado ' + blXtxt(cd.exact) + ' Ui (referência, não é insulina aplicada)' : ''; })()}. Os alimentos não ficam no histórico.</p>
     <form id="mlog-form" data-id="${m ? m.id : ''}" data-meal="${mid}" novalidate><div class="form-grid">
     <div class="field"><label class="fl" for="ml-dt">Data</label><input class="in" type="date" id="ml-dt" value="${d}" max="${isoDate(now)}" ${m ? '' : 'disabled'}></div>
     <div class="field"><label class="fl" for="ml-tm">Horário</label><input class="in" type="time" id="ml-tm" value="${tm}" ${m ? '' : 'autofocus'}></div></div>
@@ -188,15 +208,18 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.apsel) return; document.querySelectorAll('[data-apf="' + t.dataset.apsel + '"]').forEach(x => { x.hidden = t.value !== 'sim'; }); });
 document.addEventListener('submit', e => {
   if (e.target.id !== 'mlog-form') return; e.preventDefault();
-  const f = e.target, tm = $('#ml-tm').value, dt = $('#ml-dt').value || blDate();
+  const f = e.target, tm = $('#ml-tm').value, old = f.dataset.id ? blMeals().find(x => x.id === f.dataset.id) : null, dt = $('#ml-dt').value || (old ? '' : blDate());
+  if (f.dataset.id && !old) { closeSheet(); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) { $('#mlog-err').textContent = 'Informe a data da refeição.'; return; }
   if (!/^\d{2}:\d{2}$/.test(tm)) { $('#mlog-err').textContent = 'Informe o horário da refeição.'; return; }
   const ts = mkTs(dt, tm); if (ts > Date.now() + 60000) { $('#mlog-err').textContent = 'O horário não pode estar no futuro.'; return; }
   const ar = blAppRead('ml'); if (ar.err) { $('#mlog-err').textContent = ar.err; return; }
-  if (f.dataset.id) { const m = blMeals().find(x => x.id === f.dataset.id); if (m) { m.date = dt; m.time = tm; m.ts = ts; if (ar.app) m.app = ar.app; else delete m.app; } } /* o cálculo guardado (ex, adj, rnd, ratio, calcTs) não é tocado na edição */
+  if (f.dataset.id) { const m = old; if (m) { m.date = dt; m.time = tm; m.ts = ts; if (ar.app) m.app = ar.app; else delete m.app; } } /* o cálculo guardado (ex, adj, rnd, ratio, calcTs) não é tocado na edição */
   else {
     const id = f.dataset.meal, t = blSum(id); if (!t.rows.length) { closeSheet(); return; }
-    const cd = blOn(id) && blRule(id) ? blDoseCalc(t.net, id) : null; /* guarda o resultado EXATO (ex); adj/rnd só se houver regra configurada; ui fica vazio (era o valor arredondado das versões anteriores) */
-    blMeals().push({ id: uid(), ts, date: dt, time: tm, meal: id, net: t.net, carb: t.carb, fiber: t.fiber, prot: t.prot, fat: t.fat, kcal: t.kcal, ui: null, calcTs: cd ? Date.now() : null, ex: cd ? cd.exact : null, adj: cd ? cd.adjusted : null, rnd: cd ? cd.rule : null, ratio: blRatioOf(id) || null, ...(ar.app ? { app: ar.app } : {}), ...mcLogExtra(id) }); /* ui fica vazio e app só existe se a pessoa informou: o cálculo não é gravado como aplicação */
+    if (t.inv) { $('#mlog-err').textContent = 'Há alimentos sem quantidade válida ou com dado nutricional inválido. Corrija ou remova esses itens antes de registrar a refeição.'; return; }
+    const cd = blOn(id) && blRule(id) ? blDoseOf(t, id) : null; /* guarda o resultado EXATO (ex); adj/rnd só se houver regra configurada; ui fica vazio (era o valor arredondado das versões anteriores) */
+    blMeals().push({ id: uid(), ts, date: dt, time: tm, meal: id, net: t.net, carb: t.carb, fiber: t.fiber, prot: t.prot, fat: t.fat, kcal: t.kcal, ui: null, calcTs: cd && cd.exact != null ? Date.now() : null, ex: cd ? cd.exact : null, adj: cd ? cd.adjusted : null, rnd: cd && cd.exact != null ? cd.rule : null, ratio: blRatioOf(id) || null, ...(ar.app ? { app: ar.app } : {}), ...mcLogExtra(id) }); /* ui fica vazio e app só existe se a pessoa informou: o cálculo não é gravado como aplicação */
   }
   blSave(); closeSheet(); render(); toast(f.dataset.id ? 'Refeição atualizada.' : 'Refeição adicionada ao histórico.');
 });
@@ -222,17 +245,20 @@ function blHero(meal, t) {
   const sh = (v, u) => `<div class="bl-h2-v"><span class="num">${v}</span>${u ? `<small>${u}</small>` : ''}</div>`, wrap = (inner, extra) => `<div class="card red hero bl-hero bl-h2">${inner}${extra || ''}</div>`;
   if (!blOn(meal.id)) return wrap(sh(blN(t.net), 'g líq.') + `<div class="bl-h2-i"><span class="eyebrow">${meal.name} · sem bolus calculado</span><span class="bl-h2-m">Carboidrato líquido · refeição não coberta por bolus</span></div>`);
   if (!blRule(meal.id)) return wrap(sh('—', '') + `<div class="bl-h2-i"><span class="eyebrow">Bolus calculado · ${meal.name}</span><span class="bl-h2-m">${blLegacy() ? 'A razão 1:' + fn(S.bl.ratio, 1) + ' guardada de uma versão anterior não foi confirmada por você. ' : ''}Falta configurar a razão insulina/carboidrato, conforme o seu plano de tratamento, na aba Razão. Sem ela o app não calcula o bolus.</span></div>`);
-  const c = blDoseCalc(t.net, meal.id), r = c.ratio, ex = c.exact, ok = ex != null, src = blRatioSrc(meal.id);
+  const c = blDoseOf(t, meal.id), r = c.ratio, ex = c.exact, ok = ex != null, src = blRatioSrc(meal.id);
+  if (c.why === 'vazia' || c.why === 'invalida') return wrap(sh('—', '') + `<div class="bl-h2-i"><span class="eyebrow">Bolus calculado · ${meal.name}</span><span class="bl-h2-m">${c.why === 'vazia' ? 'Adicione alimentos para calcular o bolus. Sem alimentos não há resultado (não é 0 Ui).' : 'Há alimentos sem quantidade válida ou com dado nutricional/unidade inválido. Informe a quantidade (ou remova o item): o bolus só é calculado com todos os itens completos.'}</span><span class="bl-h2-r">razão ${blRatioSrc(meal.id) === 'periodo' ? 'do período' : 'geral'} 1:${fn(r, 1)} · resultado matemático, não é insulina aplicada</span></div>`);
   return wrap(sh(ok ? blFmtX(ex) : '—', 'Ui') + `<div class="bl-h2-i"><span class="eyebrow">Bolus calculado · ${meal.name} · resultado matemático</span><span class="bl-h2-m num">${blN(t.net)} g ÷ ${fn(r, 1)} = ${ok ? blXtxt(ex) : '—'}</span><span class="bl-h2-r">${ok ? (c.rule ? 'ajustado pela sua regra (' + blRuleTxt(c.rule) + '): ' + fn(c.adjusted, 3) + ' Ui' : 'sem arredondamento aplicado. A quantidade a aplicar segue o seu plano individual e a precisão do seu dispositivo') : 'sem resultado: faltam dados nos alimentos'} · razão ${src === 'periodo' ? 'do período' : 'geral'} 1:${fn(r, 1)}</span></div>`, ok ? blScale(ex) : '');
 }
 /* mostrador do dia, no mesmo formato compacto */
-const blDayHero = (ui, parts, miss, adj) => { miss = miss || []; return `<div class="card red hero bl-hero bl-h2"><div class="bl-h2-v"><span class="num">${miss.length ? '—' : blFmtX(ui)}</span>${miss.length ? '' : '<small>Ui</small>'}</div><div class="bl-h2-i"><span class="eyebrow">Bolus calculado do dia · soma dos resultados matemáticos (não é insulina aplicada)</span><span class="bl-h2-m">${esc(parts.join(' + ')) || (miss.length ? '' : 'nenhuma refeição com bolus')}${miss.length ? (parts.length ? ' · ' : '') + 'falta configurar a razão: ' + esc(miss.join(', ')) + '. Total do dia não calculado.' : ''}</span>${!miss.length && adj != null ? `<span class="bl-h2-r">somando os valores ajustados pela sua regra: ${fn(adj, 3)} Ui</span>` : ''}</div></div>`; };
+const blDayHero = (ui, parts, miss, adj, bad) => { miss = miss || []; bad = bad || []; const stop = miss.length || bad.length; return `<div class="card red hero bl-hero bl-h2"><div class="bl-h2-v"><span class="num">${stop || !parts.length ? '—' : blFmtX(ui)}</span>${stop || !parts.length ? '' : '<small>Ui</small>'}</div><div class="bl-h2-i"><span class="eyebrow">Bolus calculado do dia · soma dos resultados matemáticos (não é insulina aplicada)</span><span class="bl-h2-m">${esc(parts.join(' + ')) || (stop ? '' : 'nenhuma refeição com bolus e alimentos')}${miss.length ? (parts.length ? ' · ' : '') + 'falta configurar a razão: ' + esc(miss.join(', ')) + '.' : ''}${bad.length ? (parts.length || miss.length ? ' · ' : '') + 'alimentos com quantidade/dado inválido: ' + esc(bad.join(', ')) + '.' : ''}${stop ? ' Total do dia não calculado.' : ''}</span>${!stop && adj != null ? `<span class="bl-h2-r">somando os valores ajustados pela sua regra: ${fn(adj, 3)} Ui</span>` : ''}</div></div>`; };
 
 /* ---- Transparência do cálculo: o que entrou na conta e o que falta (só descreve; não altera nenhum valor) ---- */
 function blLimits(id) {
   const items = blM()[id] || [], out = [], nm = it => blFood(it.f).name;
   if (blOn(id) && !blRule(id)) out.push(blLegacy() ? 'A razão 1:' + fn(S.bl.ratio, 1) + ' de uma versão anterior não foi confirmada: confirme ou digite a sua na aba Razão. Sem ela o app não calcula o bolus.' : 'Razão insulina/carboidrato não configurada: informe a sua, conforme o plano de tratamento. Sem ela o app não calcula o bolus.');
-  const noq = items.filter(it => blFood(it.f) && !(it.q > 0)).map(nm); if (noq.length) out.push('Sem quantidade (contam como zero): ' + noq.join(', ') + '.');
+  const noq = items.filter(it => blFood(it.f) && (blCalc(it).why === 'qtd' || blCalc(it).why === 'vazia')).map(nm); if (noq.length) out.push('Sem quantidade válida: ' + noq.join(', ') + '. Enquanto houver item assim o bolus não é calculado: informe a quantidade ou remova o item.');
+  const nou = items.filter(it => blFood(it.f) && blCalc(it).why === 'unid').map(nm); if (nou.length) out.push('Quantidade em gramas, mas o alimento não tem "g por unidade" cadastrado: ' + nou.join(', ') + '. Cadastre em Alimentos ou troque a unidade; sem isso o bolus não é calculado.');
+  const nod = items.filter(it => blFood(it.f) && blCalc(it).why === 'dado').map(nm); if (nod.length) out.push('Carboidrato ou fibra inválido/ausente no cadastro: ' + nod.join(', ') + '. O bolus não é calculado até completar em Alimentos.');
   const ref = items.filter(it => it.r && blFood(it.f)).map(nm); if (ref.length) out.push('Porção de referência ainda não confirmada: ' + ref.join(', ') + '.');
   const est = items.filter(it => blFood(it.f) && blFood(it.f).est).map(nm); if (est.length) out.push('Valores estimados (tabelas médias, não medidos): ' + est.join(', ') + '.');
   if (typeof mcTotals === 'function') { const mt = mcTotals(items); if (mt.missBy.length) out.push('Dado nutricional não cadastrado em ' + mt.missBy.join('; ') + '. Ausência não é tratada como valor confirmado.'); if (mt.gone.length) out.push('Alimento removido do cadastro: ' + mt.gone.join(', ') + '.'); }
@@ -242,11 +268,11 @@ function blTransHTML(id, t) {
   const meal = blMeal(id), on = blOn(id), has = blRule(id), r = has ? blRatioOf(id) : null, src = has ? blRatioSrc(id) : null, lim = blLimits(id), pn = meal.name.toLowerCase();
   const row = (a, b, s) => `<div class="row sp"><span>${a}${s ? `<small class="dim">${s}</small>` : ''}</span><b class="num">${b}</b></div>`;
   const regs = (blGen() != null ? ['Geral 1:' + fn(blGen(), 1)] : []).concat(BL_MEALS.filter(m => blValid(S.bl.ratios && S.bl.ratios[m.id])).map(m => m.short + ' 1:' + fn(S.bl.ratios[m.id], 1)));
-  const cd = has ? blDoseCalc(t.net, id) : null, ex = cd ? cd.exact : null;
+  const cd = has ? blDoseOf(t, id) : null, ex = cd ? cd.exact : null, rr = blRoundRule();
   const body = `<div class="bl-facts">${row('Carboidratos totais', blN(t.carb) + ' g')}${row('Fibras', '− ' + blN(t.fiber) + ' g')}${row('Carboidratos líquidos considerados', blN(t.net) + ' g')}`
     + (has ? row('Razão usada', '1 Ui : ' + fn(r, 1) + ' g', src === 'periodo' ? 'razão cadastrada para ' + pn : 'razão geral (não há razão específica para ' + pn + ')') : row('Razão usada', '—', 'não informada na aba Razão'))
     + row('Refeição com bolus', on ? 'sim' : 'não', 'definido na aba Razão')
-    + (on && has ? row('Conta', blN(t.net) + ' ÷ ' + fn(r, 1) + ' = ' + (ex != null ? fn(ex, 4) : '—')) + row('Resultado matemático', ex != null ? blXtxt(ex) + ' Ui' : '—', 'exibido com ' + BL_PREC + ' casas; o valor completo é mantido no cálculo') + row('Regra de arredondamento', cd.rule ? blRuleTxt(cd.rule) : 'nenhuma configurada', cd.rule ? 'configurada por você' : 'o app não arredonda nem sugere arredondamento') + (cd.rule && cd.adjusted != null ? row('Ajustado pela sua regra', fn(cd.adjusted, 3) + ' Ui') : '') + row('Insulina aplicada', 'só a que você informar', 'o resultado acima é só o cálculo do app: não é registrado como aplicação') : '')
+    + (on && has ? (ex != null ? row('Conta', blN(t.net) + ' ÷ ' + fn(r, 1) + ' = ' + fn(ex, 4)) : '') + row('Resultado matemático', ex != null ? blXtxt(ex) + ' Ui' : '—', ex != null ? 'exibido com ' + BL_PREC + ' casas; o valor completo é mantido no cálculo' : 'não calculado: ' + BL_WHY[cd.why]) + row('Regra de arredondamento', rr ? blRuleTxt(rr) : 'nenhuma configurada', rr ? 'configurada por você' : 'o app não arredonda nem sugere arredondamento') + (cd.rule && cd.adjusted != null ? row('Ajustado pela sua regra', fn(cd.adjusted, 3) + ' Ui') : '') + row('Insulina aplicada', 'só a que você informar', 'o resultado acima é só o cálculo do app: não é registrado como aplicação') : '')
     + row('Correção e glicemia atual', 'não usadas', 'o app não olha a glicemia para sugerir dose')
     + `</div>${regs.length ? `<p class="hint" style="margin:10px 0 0">Razões cadastradas: ${esc(regs.join(' · '))}. Em uso: ${has ? (src === 'periodo' ? esc(meal.short) : 'a geral') : 'nenhuma'}.</p>` : ''}`
     + (lim.length ? `<div class="bl-lim"><b>Informações ausentes ou limitações</b><ul>${lim.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<p class="hint" style="margin:10px 0 0">Nenhuma informação ausente foi detectada nos dados cadastrados. Confira se as quantidades correspondem ao que você realmente comeu.</p>');
@@ -382,22 +408,22 @@ function blRefresh(id) {
   (blM()[id] || []).forEach((it, i) => { const el = $('#bl-ch-' + id + '-' + i), c = blCalc(it); if (el && c) el.innerHTML = blChips(c, c.f, it); const rn = $('#bl-rn-' + id + '-' + i); if (rn) rn.hidden = !it.r; const iv = $('#bl-is-' + id + '-' + i); if (iv && c) iv.textContent = blItemLine(it, c.f, c); });
 }
 function blDayView() {
-  const tot = { carb: 0, fiber: 0, net: 0, prot: 0, fat: 0, kcal: 0, est: false }; let ui = 0, adj = 0, nadj = 0, cnt = 0; const parts = [], miss = [];
+  const tot = { carb: 0, fiber: 0, net: 0, prot: 0, fat: 0, kcal: 0, est: false }; let ui = 0, adj = 0, nadj = 0, cnt = 0; const parts = [], miss = [], bad = [];
   const rows = BL_MEALS.map(m => {
     const t = blSum(m.id); ['carb', 'fiber', 'net', 'prot', 'fat', 'kcal'].forEach(k => tot[k] += t[k]); if (t.est && t.rows.length) tot.est = true; cnt += t.rows.length;
-    const on = blOn(m.id), cd = on ? blDoseCalc(t.net, m.id) : null, b = cd ? cd.exact : null, nr = on && b === null; if (b !== null) { ui += b; parts.push(`${m.short} ${blFmtX(b)}`); if (cd.adjusted != null) { adj += cd.adjusted; nadj++; } } if (nr) miss.push(m.short);
-    return `<div class="bl-mrow"><div class="row sp"><b>${m.name}</b><span class="tag ${b === null ? '' : 'bl-dose'}">${nr ? 'falta a razão' : b === null ? 'sem bolus' : blXtxt(b) + ' Ui calc.'}</span></div>${t.rows.length ? `<div class="bl-chips">${blChips(t)}</div>` : '<p class="hint" style="margin:0">Sem alimentos.</p>'}</div>`;
+    const on = blOn(m.id), cd = on ? blDoseOf(t, m.id) : null, b = cd ? cd.exact : null, why = cd ? cd.why : null, nr = on && why === 'razao', nb = on && why === 'invalida'; if (b !== null) { ui += b; parts.push(`${m.short} ${blFmtX(b)}`); if (cd.adjusted != null) { adj += cd.adjusted; nadj++; } } if (nr) miss.push(m.short); if (nb) bad.push(m.short);
+    return `<div class="bl-mrow"><div class="row sp"><b>${m.name}</b><span class="tag ${b === null ? '' : 'bl-dose'}">${nr ? 'falta a razão' : nb ? 'dados inválidos' : b === null ? (on && why === 'vazia' ? 'sem alimentos' : 'sem bolus') : blXtxt(b) + ' Ui calc.'}</span></div>${t.rows.length ? `<div class="bl-chips">${blChips(t)}</div>` : '<p class="hint" style="margin:0">Sem alimentos.</p>'}</div>`;
   }).join('');
   const d = blDate(), com = !!S.bl.days[d], wk = blWeekend(d), tn = wk ? 'fim de semana' : 'dias de semana', pend = S.blUi.pend;
-  const days = Object.keys(S.bl.days).filter(k => BL_MEALS.some(m => (S.bl.days[k][m.id] || []).length)).sort().reverse().slice(0, 60);
-  return `${blDayHero(ui, parts, miss, nadj && nadj === parts.length ? adj : null)}
+  const days = Object.keys(S.bl.days).filter(k => S.bl.days[k] && BL_MEALS.some(m => (S.bl.days[k][m.id] || []).length)).sort().reverse().slice(0, 60);
+  return `${blDayHero(ui, parts, miss, nadj && nadj === parts.length ? adj : null, bad)}
     <h2 class="sec">Total do dia</h2><div class="card bl-sumc">${blFacts(tot, true, cnt)}</div>
     <h2 class="sec">Por refeição</h2><div class="card bl-mrows">${rows}</div>
     <h2 class="sec">Refeições feitas</h2><div class="card">${blMealsOf(blDate()).length ? `<div class="stack" style="gap:8px">${blMealsOf(blDate()).map(m => mealLogHTML(m)).join('')}</div>` : '<p class="hint" style="margin:0">Nenhuma refeição registrada neste dia. Na aba de cada refeição, use "Refeição feita".</p>'}</div>
     <button class="btn full" data-bl="blh" data-meal="" style="margin-top:10px"${blMeals().length ? '' : ' disabled'}>Histórico detalhado de cálculos (${blMeals().length})</button>
     <h2 class="sec">Registro do dia</h2><div class="card"><p class="hint" style="margin:0 0 12px">${com ? 'Este dia está salvo no histórico.' : `Este dia mostra o padrão de ${tn} e ainda não está no histórico. Qualquer alteração que você fizer o registra.`}</p><div class="stack" style="gap:8px">${com ? `<button class="btn full" data-bl="daydel">${pend === 'day-del' ? 'Confirmar: apagar registro' : 'Apagar registro do dia'}</button>` : `<button class="btn pri full" data-bl="daycommit">Registrar este dia</button>`}<button class="btn full" data-bl="daytpl">${pend === 'day-tpl' ? 'Confirmar: trocar o padrão' : 'Usar como padrão de ' + tn}</button></div></div>
-    <h2 class="sec">Histórico</h2><div class="card">${days.length ? days.map(k => { let u = 0, net = 0, nr = false; const ps = []; BL_MEALS.forEach(m => { const t = blSum(m.id, S.bl.days[k]); net += t.net; if (blOn(m.id)) { const b = blDose(t.net, m.id); if (b === null) { if (t.net > 0) { nr = true; ps.push(`${m.short} sem razão`); } } else { u += b; ps.push(`${m.short} ${blFmtX(b)}`); } } }); const dt = k.split('-').map(Number), w = WD[new Date(dt[0], dt[1] - 1, dt[2]).getDay()];
-      return `<button class="bl-h ${k === d ? 'cur' : ''}" data-bl="goto" data-date="${k}"><span><b>${w} · ${fmtDate(k)}</b><small class="dim">${esc(ps.join(' · '))} · ${blN(net)} g líq.</small></span><span class="tag bl-dose">${nr ? '—' : blXtxt(u) + ' Ui calc.'}</span></button>`; }).join('') : '<p class="hint" style="margin:0">Nenhum dia registrado ainda. Registre o dia de hoje acima.</p>'}</div>`;
+    <h2 class="sec">Histórico</h2><div class="card">${days.length ? days.map(k => { let u = 0, net = 0, nr = false; const ps = []; BL_MEALS.forEach(m => { const t = blSum(m.id, S.bl.days[k]); net += t.net; if (blOn(m.id) && t.rows.length) { const c = blDoseOf(t, m.id); if (c.exact === null) { nr = true; ps.push(`${m.short} ${c.why === 'razao' ? 'sem razão' : 'dados inválidos'}`); } else { u += c.exact; ps.push(`${m.short} ${blFmtX(c.exact)}`); } } }); const dt = k.split('-').map(Number), w = WD[new Date(dt[0], dt[1] - 1, dt[2]).getDay()];
+      return `<button class="bl-h ${k === d ? 'cur' : ''}" data-bl="goto" data-date="${k}"><span><b>${w} · ${fmtDate(k)}</b><small class="dim">${esc(ps.join(' · '))} · ${blN(net)} g líq.</small></span><span class="tag bl-dose">${nr || !ps.length ? '—' : blXtxt(u) + ' Ui calc.'}</span></button>`; }).join('') : '<p class="hint" style="margin:0">Nenhum dia registrado ainda. Registre o dia de hoje acima.</p>'}</div>`;
 }
 function blNum(id, field, label, v) { return `<label class="bl-fl">${label}<input class="in num" type="number" inputmode="decimal" step="any" min="0" data-food="${id}" data-field="${field}" value="${Math.round(v * 100) / 100}"></label>`; }
 const blFoodShow = f => { const q = blNm(S.blUi.fq || ''), fl = S.blUi.ff || 'todos'; return (!q || blNm(f.name).includes(q)) && (fl === 'todos' || (fl === 'fav' ? !!f.fav : fl === 'rec' || fl === 'top' ? !!(blSec && blSec.has(f.id)) : fl === 'meus' ? blIsMine(f) : fl === 'sem' ? !(f.meals || []).length : (f.meals || []).includes(fl))); };
@@ -486,7 +512,7 @@ function viewBolus() {
     <div class="row" style="margin:10px 2px 0;gap:6px"><span class="tag">${WD[wd]} · ${fmtDate(d)}</span><span id="bl-dstat" class="tag ${com ? 'on' : ''}">${com ? 'Registrado' : 'Não registrado'}</span><span class="tag">${blWeekend(d) ? 'Fim de semana' : 'Dia de semana'}</span>${isT ? '' : '<button class="btn sm" data-bl="today">Ir para hoje</button>'}</div>`;
   return banners() + `<div id="bl"><div class="bl-tabs" role="tablist">${tabs.map(t => `<button class="seg-b ${t.id === tab ? 'on' : ''}${t.id === 'razao' ? ' bl-t-rz' : t.id === 'alimentos' ? ' bl-t-al' : ''}" role="tab" aria-selected="${t.id === tab}" data-bl="tab" data-tab="${t.id}">${blIc(t.ic)}<span>${t.l}</span></button>`).join('')}</div>${bar}
     <div class="stack" style="margin-top:14px;gap:0">${tab === 'razao' ? blRazaoView() : (tab === 'alimentos' ? '' : blRatioStrip()) + (tab === 'dia' ? blDayView() : tab === 'alimentos' ? blFoodsView() : blMealView(tab))}</div>
-    <p class="hint" style="margin:18px 2px 0">Carboidrato líquido = carboidratos totais − fibras. A dose é calculada só com a sua razão insulina/carboidrato (aba Razão, definida com a sua equipe de saúde). O resultado é a divisão exata, sem arredondamento; a quantidade a aplicar segue o plano individual e a precisão do seu dispositivo. Confira sempre o resultado antes de aplicar e siga o plano do seu médico. Em emergência, ligue 192 (SAMU).</p></div>`;
+    <p class="hint" style="margin:18px 2px 0">Carboidrato líquido = carboidratos totais − fibras. A dose é calculada só com a sua razão insulina/carboidrato (aba Razão, definida com a sua equipe de saúde). O app faz apenas esse cálculo matemático: o resultado é a divisão exata, sem arredondamento, e não confirma nenhuma aplicação (a insulina aplicada só é registrada se você informar). O app não usa a glicemia para sugerir correção de dose e não substitui a orientação da sua equipe de saúde: a quantidade a aplicar segue o plano individual e a precisão do seu dispositivo. Confira sempre o resultado antes de aplicar. Em emergência, ligue 192 (SAMU).</p></div>`;
 }
 
 /* ================= Minha razão insulina/carboidratos =================
@@ -526,9 +552,9 @@ let blRlRef = null; /* cálculo de referência do formulário aberto (só refer�
 function rlogForm(r) {
   const now = new Date(), x = r || {}, tab = S.blUi.tab, h = now.getHours();
   const per = x.period || (BL_MEALS.some(m => m.id === tab) ? tab : (h < 10 ? 'cafe' : h < 15 ? 'almoco' : 'jantar'));
-  const last = blRlog().slice().sort((a, b) => b.ts - a.ts)[0], pre = !r && BL_MEALS.some(m => m.id === tab) ? Math.round(blSum(tab).net * 10) / 10 : 0;
+  const last = blRlog().slice().sort((a, b) => b.ts - a.ts)[0], pre = !r && BL_MEALS.some(m => m.id === tab) && !blSum(tab).inv ? Math.round(blSum(tab).net * 10) / 10 : 0;
   const carb = r ? r.carb : (pre > 0 ? pre : ''), v = k => x[k] != null ? x[k] : '';
-  const cd = !r && pre > 0 && blOn(tab) && blRule(tab) ? blDoseCalc(blSum(tab).net, tab) : null;
+  const cd = !r && pre > 0 && blOn(tab) && blRule(tab) ? blDoseOf(blSum(tab), tab) : null;
   blRlRef = r ? r.calc || null : cd && cd.exact != null ? { ex: cd.exact, adj: cd.adjusted, rnd: cd.rule, ratio: cd.ratio, net: cd.net, ts: Date.now() } : null;
   const ap = r ? { st: r.applied === 'sim' ? 'sim' : r.applied === 'nao' ? 'nao' : 'ni', u: r.ui, it: r.itype, tm: r.appTime } : { st: 'sim', u: '', it: last ? last.itype : '', tm: '' };
   const num = (id, lab, val, st, mx, ph) => `<div class="field"><label class="fl" for="${id}">${lab}</label><input class="in num" type="number" inputmode="decimal" step="${st}" min="0" max="${mx}" id="${id}" value="${val}" placeholder="${ph || ''}"></div>`;
@@ -554,7 +580,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => {
   if (e.target.id !== 'rlog-form') return; e.preventDefault();
-  const f = e.target, err = m => { $('#rlog-err').textContent = m; }, g = id => $('#' + id).value.trim(), n = id => { const v = parseFloat(g(id).replace(',', '.')); return isNaN(v) ? null : v; };
+  const f = e.target, err = m => { $('#rlog-err').textContent = m; }, g = id => $('#' + id).value.trim(), n = id => { const v = blNumV(g(id)); return isFinite(v) ? v : null; };
   const ar = blAppRead('rl'); if (ar.err) return err(ar.err);
   const carb = n('rl-c'), gb = n('rl-gb'), ga = n('rl-ga'), gm = n('rl-gm'), dt = g('rl-dt'), tm = g('rl-tm');
   if (!(carb > 0 && carb <= 500)) return err('Informe os carboidratos líquidos da refeição, em gramas.');
@@ -682,7 +708,7 @@ document.addEventListener('click', e => {
   if (a === 'addx') { U.aopen = U.aopen || {}; const o = !(m in U.aopen ? U.aopen[m] : !(blM()[m] || []).length); U.aopen[m] = o; const bd = $('#bl-addbody'); if (bd) bd.hidden = !o; b.setAttribute('aria-expanded', o); b.textContent = o ? 'Fechar adição' : '+ Adicionar alimento'; return; }
   if (a === 'rlogadd') { openSheet(rlogForm()); return; }
   if (a === 'rlogedit') { const r = blRlog().find(x => x.id === b.dataset.id); if (r) openSheet(rlogForm(r)); return; }
-  if (a === 'mealdone') { if (!blSum(m).rows.length) return; openSheet(mealLogForm(null, m)); return; }
+  if (a === 'mealdone') { const sm = blSum(m); if (!sm.rows.length) return; if (sm.inv) { toast('Corrija ou remova os itens sem quantidade válida antes de registrar.'); return; } openSheet(mealLogForm(null, m)); return; }
   if (a === 'ratio-ok') { if (blLegacy()) { blRh('geral', S.bl.ratio); S.bl.ratioSrc = 'user'; blSave(); render(); toast('Razão confirmada.'); } return; }
   if (a === 'ratio-drop') { if (blLegacy()) { S.bl.ratio = null; S.bl.ratioSrc = null; blSave(); render(); toast('Valor descartado. Informe a sua razão.'); } return; }
   if (a === 'tab') { U.tab = b.dataset.tab; U.pend = null; render(); return; }
@@ -711,7 +737,7 @@ document.addEventListener('click', e => { const tr = e.target.closest && e.targe
 document.addEventListener('click', e => { const sm = e.target.closest && e.target.closest('#bl summary.bl-gs'); if (!sm || blFltOn()) return; const g = sm.parentElement; setTimeout(() => { (S.blUi.go = S.blUi.go || {})[g.dataset.gk] = g.open; }, 0); });
 document.addEventListener('input', e => {
   const t = e.target; if (!t.closest || !t.closest('#bl')) return;
-  if (t.dataset.meal !== undefined && t.dataset.idx !== undefined && t.type === 'number') { const q = parseFloat(String(t.value).replace(',', '.')); const it = blL(blM(true), t.dataset.meal)[+t.dataset.idx]; it.q = isNaN(q) || q < 0 ? 0 : q; delete it.r; blSave(); blRefresh(t.dataset.meal); }
+  if (t.dataset.meal !== undefined && t.dataset.idx !== undefined && t.type === 'number') { const q = parseFloat(String(t.value).replace(',', '.')); const it = blL(blM(true), t.dataset.meal)[+t.dataset.idx]; if (!it) return; it.q = isNaN(q) || q < 0 ? 0 : q; delete it.r; blSave(); blRefresh(t.dataset.meal); }
   if (t.id === 'bl-fs') { S.blUi.fq = t.value; blApplyFlt(); return; }
   if (t.dataset.blsearch) { const r = $('#bl-sr-' + t.dataset.blsearch); if (r) r.innerHTML = blSearchRes(t.dataset.blsearch, t.value); }
 });
@@ -722,7 +748,7 @@ document.addEventListener('change', e => {
   if (t.id === 'bl-ratio') { const txt = String(t.value).trim(), n = blNumV(txt);
     if (!txt) { if (S.bl.ratio != null) { if (blGen() != null) blRh('geral', null); S.bl.ratio = null; S.bl.ratioSrc = null; blSave(); } } /* campo vazio remove a razão geral */
     else if (blValid(n)) { if (n !== blGen()) blRh('geral', n); S.bl.ratio = n; S.bl.ratioSrc = 'user'; blSave(); } else toast('Informe um valor entre 1 e 200 g por Ui.'); render(); return; }
-  if (t.dataset.blrp) { const id = t.dataset.blrp, txt = String(t.value).trim(), n = parseFloat(txt.replace(',', '.')), cur = S.bl.ratios && S.bl.ratios[id] || null; S.bl.ratios = S.bl.ratios || {};
+  if (t.dataset.blrp) { const id = t.dataset.blrp, txt = String(t.value).trim(), n = blNumV(txt), cur = S.bl.ratios && S.bl.ratios[id] || null; S.bl.ratios = S.bl.ratios || {};
     if (!txt) { if (cur) { delete S.bl.ratios[id]; blRh(id, null); blSave(); } } else if (blValid(n)) { if (n !== cur) { S.bl.ratios[id] = n; blRh(id, n); blSave(); } } else toast('Informe um valor entre 1 e 200 g por Ui.'); render(); return; }
   if (t.dataset.blon) { S.bl.bolusOn[t.dataset.blon] = t.checked; blSave(); return; }
   if (t.dataset.blunit) { const it = blL(blM(true), t.dataset.meal)[+t.dataset.idx], fd = it && blFood(it.f); if (fd && fd.gpu > 0) { delete it.r; const toG = t.value === 'g', fromG = it.u === 'g'; if (toG && !fromG) it.q = Math.round(it.q * fd.gpu * 100) / 100; else if (!toG && fromG) it.q = Math.round(it.q / fd.gpu * 100) / 100; it.u = toG ? 'g' : 'un'; blSave(); render(); } return; }
