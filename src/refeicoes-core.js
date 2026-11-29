@@ -61,11 +61,11 @@ function rfBuild(records, bl, opt) {
   const rr = rfDedupeRecs(rfReal(records)), recs = rr.recs, mm = rfDedupeMeals(bl && bl.meals), used = new Set(), eps = [];
   const sameMeal = (r, meal, date) => r.meal === meal && r.date === date && !r.noTime && r.time;
   const hasData = r => (r.carbs > 0) || (r.insMeal > 0) || !!(r.mealDesc && String(r.mealDesc).trim());
-  const mk = o => Object.assign({ pre: null, post: null, posts: [], carbs: null, net: null, fiber: null, kcal: null, prot: null, fat: null, ui: null, insReg: false, foods: null, foodsSrc: null, desc: '', logId: null, timeApprox: false, flags: [] }, o);
+  const mk = o => Object.assign({ pre: null, post: null, posts: [], carbs: null, net: null, fiber: null, kcal: null, prot: null, fat: null, ui: null, ex: null, insReg: false, foods: null, foodsSrc: null, desc: '', logId: null, timeApprox: false, flags: [] }, o);
   /* 1. refeições feitas (Bolus) com horário: escolhem a glicemia anterior marcada "antes" mais próxima */
   const anchors = [];
   mm.meals.forEach(m => {
-    const ep = mk({ kind: 'log', meal: m.meal, date: m.date, ts: m.ts, time: m.time, logId: m.id, carbs: m.carb > 0 ? { v: m.carb, k: 'total' } : null, net: m.net, fiber: m.fiber, kcal: m.kcal, prot: m.prot, fat: m.fat, ui: typeof m.ui === 'number' ? m.ui : null });
+    const ep = mk({ kind: 'log', meal: m.meal, date: m.date, ts: m.ts, time: m.time, logId: m.id, carbs: m.carb > 0 ? { v: m.carb, k: 'total' } : null, net: m.net, fiber: m.fiber, kcal: m.kcal, prot: m.prot, fat: m.fat, ui: typeof m.ui === 'number' ? m.ui : null, ex: typeof m.ex === 'number' ? m.ex : null }); /* ui = só registros antigos (já arredondado); ex = resultado matemático exato dos novos. Nenhum dos dois é dose aplicada. */
     ep.insReg = ep.ui != null && ep.ui > 0;
     const fd = rfFoodsOf(m, bl, calc); if (fd) { ep.foods = fd.rows; ep.foodsSrc = fd.src; }
     eps.push(ep); if (m.time) anchors.push(ep); else ep.flags.push('sem-horario');
