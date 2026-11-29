@@ -234,20 +234,30 @@ function blSumCompact(t, n) {
   const c = (l, v, u, cls) => `<div class="bs-c${cls ? ' ' + cls : ''}"><dt>${l}</dt><dd class="num">${v}<small>${u}</small></dd></div>`;
   return `<dl class="bs-g">${c('Carb. líquidos', blN(t.net), 'g', 'net')}${c('Carb. totais', blN(t.carb), 'g')}${c('Fibras', blN(t.fiber), 'g')}${c('Proteínas', blN(t.prot), 'g')}${c('Gorduras', blN(t.fat), 'g')}${c('Calorias', blN(t.kcal, 0), 'kcal')}${n != null ? c('Alimentos', n, n === 1 ? 'item' : 'itens') : ''}</dl><p class="bs-f">Carboidrato líquido = carboidratos totais − fibras.</p>`;
 }
-function blScale(exact) {
-  const n = Math.min(24, Math.max(8, Math.floor(exact) + 2));
-  let s = ''; for (let i = 0; i < n; i++) { const f = Math.max(0, Math.min(1, exact - i)); s += `<i class="${f >= 1 ? 'on' : f > 0 ? 'part' : ''}"${f > 0 && f < 1 ? ` style="--f:${Math.round(f * 100)}%"` : ''}></i>`; }
-  return `<div class="bl-sc" aria-hidden="true">${s}</div><div class="bl-scl" aria-hidden="true"><span>0</span><span>${n} Ui</span></div>`;
-}
 /* origem da razão em uso: espelha as mesmas condições de blRatioOf, apenas para descrever (não calcula nada) */
 function blRatioSrc(id) { return blValid(S.bl.ratios && S.bl.ratios[id]) ? 'periodo' : (blGen() != null ? 'geral' : null); }
+/* Painel principal do bolus (só apresentação: net, razão, exato e regra vêm de blSum/blDoseOf, sem novas contas nem arredondamentos).
+   Estados: A cálculo · B razão não configurada · C bolus desabilitado · D dados incompletos · E refeição vazia */
 function blHero(meal, t) {
-  const sh = (v, u) => `<div class="bl-h2-v"><span class="num">${v}</span>${u ? `<small>${u}</small>` : ''}</div>`, wrap = (inner, extra) => `<div class="card red hero bl-hero bl-h2">${inner}${extra || ''}</div>`;
-  if (!blOn(meal.id)) return wrap(sh(blN(t.net), 'g líq.') + `<div class="bl-h2-i"><span class="eyebrow">${meal.name} · sem bolus calculado</span><span class="bl-h2-m">Carboidrato líquido · refeição não coberta por bolus</span></div>`);
-  if (!blRule(meal.id)) return wrap(sh('—', '') + `<div class="bl-h2-i"><span class="eyebrow">Bolus calculado · ${meal.name}</span><span class="bl-h2-m">${blLegacy() ? 'A razão 1:' + fn(S.bl.ratio, 1) + ' guardada de uma versão anterior não foi confirmada por você. ' : ''}Falta configurar a razão insulina/carboidrato, conforme o seu plano de tratamento, na aba Razão. Sem ela o app não calcula o bolus.</span></div>`);
-  const c = blDoseOf(t, meal.id), r = c.ratio, ex = c.exact, ok = ex != null, src = blRatioSrc(meal.id);
-  if (c.why === 'vazia' || c.why === 'invalida') return wrap(sh('—', '') + `<div class="bl-h2-i"><span class="eyebrow">Bolus calculado · ${meal.name}</span><span class="bl-h2-m">${c.why === 'vazia' ? 'Adicione alimentos para calcular o bolus. Sem alimentos não há resultado (não é 0 Ui).' : 'Há alimentos sem quantidade válida ou com dado nutricional/unidade inválido. Informe a quantidade (ou remova o item): o bolus só é calculado com todos os itens completos.'}</span><span class="bl-h2-r">razão ${blRatioSrc(meal.id) === 'periodo' ? 'do período' : 'geral'} 1:${fn(r, 1)} · resultado matemático, não é insulina aplicada</span></div>`);
-  return wrap(sh(ok ? blFmtX(ex) : '—', 'Ui') + `<div class="bl-h2-i"><span class="eyebrow">Bolus calculado · ${meal.name} · resultado matemático</span><span class="bl-h2-m num">${blN(t.net)} g ÷ ${fn(r, 1)} = ${ok ? blXtxt(ex) : '—'}</span><span class="bl-h2-r">${ok ? (c.rule ? 'ajustado pela sua regra (' + blRuleTxt(c.rule) + '): ' + fn(c.adjusted, 3) + ' Ui' : 'sem arredondamento aplicado. A quantidade a aplicar segue o seu plano individual e a precisão do seu dispositivo') : 'sem resultado: faltam dados nos alimentos'} · razão ${src === 'periodo' ? 'do período' : 'geral'} 1:${fn(r, 1)}</span></div>`, ok ? blScale(ex) : '');
+  const nm = esc(meal.name), id = meal.id;
+  const px = (st, tag, body) => `<section class="bl-px bl-px-${st}" aria-label="Bolus · ${nm}"><header class="bl-px-hd"><span class="bl-px-meal">${nm}</span><span class="bl-px-tag">${tag}</span></header>${body}</section>`;
+  const msg = (h, p, btn) => `<div class="bl-px-msg"><b>${h}</b><p>${p}</p>${btn || ''}</div>`;
+  const num = (v, u, cls) => `<div class="bl-px-main${cls ? ' ' + cls : ''}"><span class="bl-px-n num">${v}</span>${u ? `<span class="bl-px-u">${u}</span>` : ''}</div>`;
+  const empty = !t.rows.length;
+  if (!blOn(id)) {
+    if (empty) return px('e', 'Sem bolus', msg('Refeição vazia', 'Adicione alimentos para ver os carboidratos líquidos desta refeição.'));
+    return px('c', 'Sem bolus', num(blN(t.net), 'g', 'bl-px-carb') + `<p class="bl-px-lbl">Carboidratos líquidos</p><p class="bl-px-note">Bolus não habilitado para esta refeição.${t.inv ? ' Há itens sem quantidade válida; o total pode estar incompleto.' : ''}</p>`);
+  }
+  if (!blRule(id)) return px('b', 'Razão pendente', msg('Configure a razão insulina/carboidrato', (blLegacy() ? 'A razão 1:' + fn(S.bl.ratio, 1) + ' de uma versão anterior não foi confirmada por você. ' : '') + 'Sem ela o bolus não é calculado. Use a razão do seu plano de tratamento.', `<button type="button" class="bl-px-btn" data-bl="tab" data-tab="razao">Configurar razão</button>`));
+  const c = blDoseOf(t, id);
+  if (c.why === 'vazia') return px('e', 'Aguardando alimentos', msg('Refeição vazia', 'Adicione alimentos para calcular o bolus. Sem alimentos não há resultado (não é 0 Ui).'));
+  if (c.why === 'invalida') return px('d', 'Dados incompletos', msg('Dados insuficientes para um resultado confiável', 'Há alimentos sem quantidade válida ou com dado nutricional/unidade inválido. Informe a quantidade ou remova o item: o bolus só é calculado com todos os itens completos.'));
+  if (c.exact == null) return px('d', 'Dados incompletos', msg('Sem resultado', 'Faltam dados nos alimentos para calcular o bolus.'));
+  const r = c.ratio, src = blRatioSrc(id), ex = c.exact;
+  const note = c.rule ? `Ajustado pela sua regra (${blRuleTxt(c.rule)}): <b class="num">${fn(c.adjusted, 3)} Ui</b>` : 'Sem arredondamento aplicado. A quantidade a aplicar segue o seu plano individual e a precisão do seu dispositivo.';
+  return px('a', 'Resultado matemático', num(blFmtX(ex), 'Ui')
+    + `<dl class="bl-px-facts"><div><dt>Carb. líquidos</dt><dd class="num">${blN(t.net)} g</dd></div><div><dt>Razão${src ? ' · ' + (src === 'periodo' ? 'do período' : 'geral') : ''}</dt><dd class="num">1 Ui para ${fn(r, 1)} g</dd></div></dl>`
+    + `<p class="bl-px-expr num" aria-label="Expressão do cálculo">${blN(t.net)} g ÷ ${fn(r, 1)} = ${blXtxt(ex)} Ui</p><p class="bl-px-note">${note}</p>`);
 }
 /* mostrador do dia, no mesmo formato compacto */
 const blDayHero = (ui, parts, miss, adj, bad) => { miss = miss || []; bad = bad || []; const stop = miss.length || bad.length; return `<div class="card red hero bl-hero bl-h2"><div class="bl-h2-v"><span class="num">${stop || !parts.length ? '—' : blFmtX(ui)}</span>${stop || !parts.length ? '' : '<small>Ui</small>'}</div><div class="bl-h2-i"><span class="eyebrow">Bolus calculado do dia · soma dos resultados matemáticos (não é insulina aplicada)</span><span class="bl-h2-m">${esc(parts.join(' + ')) || (stop ? '' : 'nenhuma refeição com bolus e alimentos')}${miss.length ? (parts.length ? ' · ' : '') + 'falta configurar a razão: ' + esc(miss.join(', ')) + '.' : ''}${bad.length ? (parts.length || miss.length ? ' · ' : '') + 'alimentos com quantidade/dado inválido: ' + esc(bad.join(', ')) + '.' : ''}${stop ? ' Total do dia não calculado.' : ''}</span>${!stop && adj != null ? `<span class="bl-h2-r">somando os valores ajustados pela sua regra: ${fn(adj, 3)} Ui</span>` : ''}</div></div>`; };

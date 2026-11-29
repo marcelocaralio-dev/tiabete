@@ -57,11 +57,34 @@
 .bl-h2-i .eyebrow { font-size: 12.5px; letter-spacing: .1em; color: rgba(255,255,255,.92); overflow-wrap: anywhere; }
 .bl-h2-m { font-family: var(--f-mono); font-size: 14.5px; line-height: 1.3; color: #fff; overflow-wrap: anywhere; }
 .bl-h2-r { font-size: 13px; line-height: 1.3; color: rgba(255,255,255,.78); overflow-wrap: anywhere; }
-.bl-h2 .bl-sc { grid-column: 1 / -1; height: 8px; margin: 6px 0 0; gap: 2px; }
-.bl-h2 .bl-sc i { border-radius: 3px; }
-.bl-h2 .bl-scl { grid-column: 1 / -1; margin: 3px 0 0; font-size: 12.5px; }
+/* ===== Painel principal do bolus (bl-px): vidro escuro discreto, resultado como destaque ===== */
+.bl-px { flex: 1 1 auto; min-width: 0; margin: 0; padding: 14px 16px 14px; border-radius: 20px; color: #F4EEF0; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 42%), #121014; border: 1px solid rgba(255,255,255,.09); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px -12px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.bl-px-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.bl-px-meal { font-size: 14.5px; font-weight: 650; letter-spacing: .01em; color: #fff; min-width: 0; overflow-wrap: anywhere; }
+.bl-px-tag { flex: none; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: rgba(244,238,240,.62); text-align: right; }
+.bl-px-a .bl-px-tag::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--red, #E31E2C); margin-right: 7px; vertical-align: 1px; }
+.bl-px-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding-top: 2px; }
+.bl-px-n { font-family: var(--f-display); font-weight: 700; font-size: clamp(46px, 15vw, 68px); line-height: 1; letter-spacing: -.045em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bl-px-u { font-family: var(--f-display); font-weight: 600; font-size: clamp(18px, 5.4vw, 24px); color: var(--red-t, #FF5361); letter-spacing: -.01em; }
+.bl-px-carb .bl-px-n { font-size: clamp(40px, 13vw, 56px); }
+.bl-px-carb .bl-px-u { color: rgba(244,238,240,.7); }
+.bl-px-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); margin: 2px 0 0; border-top: 1px solid rgba(255,255,255,.08); }
+.bl-px-facts > div { padding: 9px 0 2px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bl-px-facts > div + div { padding-left: 14px; margin-left: 14px; border-left: 1px solid rgba(255,255,255,.08); }
+.bl-px-facts dt { font-size: 12px; line-height: 1.2; color: rgba(244,238,240,.6); }
+.bl-px-facts dd { margin: 0; font-size: 15px; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.bl-px-expr { margin: 2px 0 0; font-family: var(--f-mono); font-size: 13px; line-height: 1.35; color: rgba(244,238,240,.72); overflow-wrap: anywhere; }
+.bl-px-note, .bl-px-lbl { margin: 0; font-size: 12.5px; line-height: 1.4; color: rgba(244,238,240,.62); overflow-wrap: anywhere; }
+.bl-px-lbl { font-size: 13px; color: rgba(244,238,240,.8); margin-top: -2px; }
+.bl-px-note b { color: #fff; font-weight: 650; }
+.bl-px-msg { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; padding: 4px 0 2px; }
+.bl-px-msg b { font-size: 15.5px; line-height: 1.3; color: #fff; }
+.bl-px-msg p { margin: 0; font-size: 13.5px; line-height: 1.45; color: rgba(244,238,240,.7); }
+.bl-px-btn { margin-top: 6px; min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--red, #E31E2C); background: var(--red, #E31E2C); color: #fff; font-weight: 700; font-size: 14px; }
+.bl-px-b, .bl-px-d { border-color: rgba(var(--red-rgb, 227,30,44), .35); }
+@media (max-width: 340px) { .bl-px { padding: 12px; } .bl-px-facts { grid-template-columns: minmax(0, 1fr); } .bl-px-facts > div + div { padding-left: 0; margin-left: 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.08); margin-top: 7px; } }
 .bl-top { display: grid; gap: 10px; }
-.bl-top > #bl-hero { min-width: 0; display: flex; } .bl-top > #bl-hero > .card { flex: 1 1 auto; }
+.bl-top > #bl-hero { min-width: 0; display: flex; } .bl-top > #bl-hero > .card, .bl-top > #bl-hero > .bl-px { flex: 1 1 auto; }
 .bl-top .bl-sumc { margin: 0; min-width: 0; }
 .bl-sumc { padding: 12px; }
 /* resumo nutricional */
