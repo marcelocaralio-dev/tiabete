@@ -9,7 +9,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
   const b = await chromium.launch(), ctx = await b.newContext(Object.assign({}, devices['Pixel 7'])), pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('file://' + HTML); await pg.waitForSelector('#view'); await sleep(1500);
   await pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } try { S.alerts = Object.assign({}, S.alerts, { rewards: false }); } catch (e) { } });
-  const greet = () => pg.evaluate(() => { const e = document.getElementById('gx-greet'); return e ? { cls: e.className, text: e.querySelector('.gx-t').textContent, lbl: e.querySelector('.gx-lbl').textContent, n: document.querySelectorAll('#gx-greet').length } : null; });
+  const greet = () => pg.evaluate(() => { const e = document.getElementById('gx-greet'); return e ? { cls: e.className, text: e.querySelector('.gx-t').textContent, lbl: e.querySelector('.gx-lbl').textContent + ' · ' + e.querySelector('.gx-val').textContent, n: document.querySelectorAll('#gx-greet').length } : null; });
   const save = async (v, opt = {}) => { /* caminho real: botão Nova medição → digitar → Salvar */
     await pg.evaluate(() => { closeSheet(); document.getElementById('gx-greet') && document.getElementById('gx-greet').remove(); });
     await pg.evaluate(() => openSheet(recordForm(null))); await pg.fill('#f-glu', String(v)); await pg.click('#rec-form button[type=submit]');
@@ -72,8 +72,8 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
     /* interação continua: tocar num botão da página enquanto a saudação está na tela */
     const clicked = await pg.evaluate(() => { let hit = 0; const f = () => hit++; document.addEventListener('click', f, true); const t = document.querySelector('#view button, #view [data-act]'); if (t) { const r = t.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); document.removeEventListener('click', f, true); return !!(el && !el.closest('#gx-greet')); } return true; });
     ok(clicked, nm + ': elementos da página continuam alcançáveis sob a saudação');
-    await sleep(2800 - 450 - (SHOTS ? 700 : 0) - 150 + 400);
-    ok(!(await greet()), nm + ': desaparece sozinha em ~2,8 s');
+    await sleep(3000 - 450 - (SHOTS ? 700 : 0) - 150 + 400);
+    ok(!(await greet()), nm + ': desaparece sozinha em 3 s');
     const aft = await probe(); ok(JSON.stringify(mid) === JSON.stringify(aft), nm + ': layout idêntico com e sem a saudação na tela (sem deslocamento; rolagem do corpo não é travada): ' + (JSON.stringify(mid) === JSON.stringify(aft) ? 'igual' : JSON.stringify(mid) + ' ≠ ' + JSON.stringify(aft)));
   }
 
@@ -96,8 +96,8 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
   await sleep(2600);
   await pg.evaluate(() => { document.documentElement.removeAttribute('data-theme'); }); await pg.emulateMedia({ reducedMotion: 'reduce' });
   await save(300); await sleep(500); ok(!!(await greet()), 'movimento reduzido: saudação aparece (sem partículas)');
-  ok(await pg.evaluate(() => getComputedStyle(document.querySelector('.gx-ring')).display === 'none' && !document.querySelector('.gx-gr').getAnimations({ subtree: true }).some(a => a.animationName && /^(rw-|gx-)(ring|beat|rip|rise|bounce|fall)/.test(a.animationName))), 'movimento reduzido: sem anéis, ondas nem quiques');
-  await sleep(2700); ok(!(await greet()), 'movimento reduzido: também some sozinha');
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector('.gx-fx')).display === 'none' && !document.querySelector('.gx-gr').getAnimations({ subtree: true }).some(a => a.animationName)), 'movimento reduzido: sem partículas nem animações');
+  await sleep(2900); ok(!(await greet()), 'movimento reduzido: também some sozinha');
   await pg.emulateMedia({ reducedMotion: 'no-preference' });
 
   /* 8) protocolo de hipoglicemia: também registra e saúda, sem atrapalhar */
