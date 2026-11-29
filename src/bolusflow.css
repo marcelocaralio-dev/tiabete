@@ -122,13 +122,10 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blf-itm { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 60px; background: none; border: 0; color: var(--fg); text-align: left; padding: 6px 4px; min-width: 0; }
 .blf-pen { color: var(--mut2); }
 .blf-rm { width: 44px; height: 44px; background: none; border: 0; color: var(--mut2); display: grid; place-items: center; }
-/* passo 5 */
-.blf-res .blf-eyebrow { margin-top: 18px; text-align: center; font-size: 14px; }
+/* passo 5 · resultado (Etapa 4): ver bloco .blr-* ao final */
 .blf-big { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 8px 0 6px; font-family: var(--f-display); }
 .blf-big .num { font-size: clamp(56px, 22vw, 92px); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .blf-big small { font-size: 22px; color: var(--red-t); font-weight: 600; }
-.blf-ctx, .blf-adj, .blf-flag { text-align: center; margin: 4px 2px; color: var(--mut); font-size: 14px; } .blf-adj b { color: var(--fg); } .blf-flag { color: var(--amb-l, var(--mut)); }
-.blf-res .blf-note { text-align: center; margin-top: 18px; }
 /* registro (folha) */
 .blf-ch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .blf-ch button { min-height: 56px; border-radius: 14px; border: 1px solid var(--line); background: var(--s2); color: var(--fg); font-weight: 650; font-size: 14px; padding: 4px 6px; }
 .blf-ch button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
@@ -179,3 +176,55 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blf-svv { flex: none; font-weight: 650; font-size: 15px; } .blf-svv small { margin-left: 3px; color: var(--mut); font-weight: 500; font-size: 11.5px; }
 .blf-iv { flex: none; font-weight: 650; font-size: 15px; } .blf-iv small { color: var(--mut); font-weight: 500; font-size: 11.5px; }
 .blf-sc + .blf-cap { margin-top: 14px; }
+/* ===== Resultado do cálculo (Etapa 4): tipografia, espaço e hierarquia; sem cartões, gráficos ou tabelas ===== */
+.blr-top { padding: 2px 0 0; }
+.blr-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -8px; padding: 0 14px 0 8px; background: none; border: 0; border-radius: 14px; color: var(--mut); font: inherit; font-size: 14px; font-weight: 600; }
+.blr-back svg { width: 18px; height: 18px; }
+.blr-id { margin: 10px 2px 0; text-align: center; }
+.blr-meal { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--fg); }
+.blr-when { margin: 8px 0 0; font-size: 13px; color: var(--mut); }
+.blr-hero { position: relative; margin: 38px 0 0; padding: 6px 0 4px; text-align: center; }
+.blr-hero::before { content: ""; position: absolute; inset: -34px -12% -12px; background: radial-gradient(58% 62% at 50% 48%, color-mix(in srgb, var(--brand) 15%, transparent), transparent 74%); pointer-events: none; }
+.blr-lbl { position: relative; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--mut2); }
+.blr-val { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 12px 0 0; font-family: var(--f-display); }
+.blr-val .num { font-size: clamp(60px, 24vw, 104px); font-weight: 600; letter-spacing: -.045em; line-height: 1.02; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--fg); }
+.blr-val small { font-size: 22px; font-weight: 500; letter-spacing: .02em; color: var(--red-t); }
+.blr-mean { position: relative; margin: 30px 10px 0; padding-top: 22px; text-align: center; font-size: 15px; line-height: 1.55; color: var(--fg); }
+.blr-mean::before { content: ""; position: absolute; top: 0; left: 50%; width: 36px; height: 2px; margin-left: -18px; border-radius: 2px; background: var(--brand); }
+.blr-guide { margin: 14px 10px 0; text-align: center; font-size: 13px; line-height: 1.5; color: var(--mut); }
+.blr-guide b { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mut2); }
+.blr-see { margin: 12px 10px 0; text-align: center; font-size: 12.5px; color: var(--mut); }
+/* detalhes recolhidos */
+.blr-dt { margin: 28px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.blr-dt > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 0 4px; font-size: 15px; font-weight: 650; color: var(--fg); cursor: pointer; list-style: none; }
+.blr-dt > summary::-webkit-details-marker { display: none; }
+.blr-dt > summary svg { width: 18px; height: 18px; color: var(--mut2); transition: transform .2s ease; }
+.blr-dt[open] > summary svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .blr-dt > summary svg { transition: none; } }
+.blr-db { padding: 0 4px 12px; }
+.blr-dl { margin: 0; }
+.blr-r { padding: 13px 0; border-top: 1px solid var(--line); }
+.blr-r:first-child { border-top: 0; padding-top: 4px; }
+.blr-r dt { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut2); }
+.blr-r dd { margin: 5px 0 0; }
+.blr-r dd .num { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.blr-r dd small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--mut); }
+.blr-lim { margin-top: 6px; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--mut); }
+.blr-lim b { display: block; margin-bottom: 4px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut2); }
+.blr-lim ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+.blr-nt { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut2); }
+.blr-dlk { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+/* ações */
+.blr-cta { padding-top: 22px; }
+.blr-links { display: flex; justify-content: center; gap: 6px; margin-top: 2px; }
+/* estados sem número */
+.blr-msg { margin: 44px 4px 0; }
+.blr-tag { display: inline-block; margin: 0 0 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mut2); }
+.blr-msg.warn .blr-tag { color: var(--red-t); }
+.blr-mt { margin: 0 0 12px; font-family: var(--f-display); font-weight: 500; font-size: 22px; line-height: 1.22; letter-spacing: -.02em; }
+.blr-mp { margin: 0; font-size: 15px; line-height: 1.55; color: var(--mut); }
+.blr-ul { margin: 16px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: var(--fg); }
+.blr-more { margin: 6px 0 0; font-size: 13px; color: var(--mut); }
+.blr-fix { margin: 10px 0 4px -6px; }
+.blr-msg .blf-fl { display: block; margin: 18px 0 8px; }
+@media (max-width: 360px) { .blr-mt { font-size: 20px; } .blr-links { flex-wrap: wrap; } }

@@ -37,7 +37,7 @@ const blfItemsW = () => { const f = blfF(); return blL(blM(true), f.meal); };
 function blfPersist() { try { Store.put('meta', { id: 'bolusflow', value: { flow: S.blUi.flow, recent: S.blUi.recent || [] } }); } catch (e) { } }
 function blfLoad(v) {
   const U = S.blUi; if (!v || typeof v !== 'object') return; const f = v.flow;
-  if (f && typeof f === 'object' && BLF_ORDER.includes(f.step) && BLF_ISO.test(f.date) && (f.step === 'meal' || BL_MEALS.some(m => m.id === f.meal))) U.flow = { step: f.step === 'qty' ? 'foods' : f.step, meal: f.meal || null, date: f.date, idx: 0, ret: null, home: !!f.home, ...(f.step === 'result' && typeof f.sig === 'string' ? { sig: f.sig } : {}) };
+  if (f && typeof f === 'object' && BLF_ORDER.includes(f.step) && BLF_ISO.test(f.date) && (f.step === 'meal' || BL_MEALS.some(m => m.id === f.meal))) U.flow = { step: f.step === 'qty' ? 'foods' : f.step, meal: f.meal || null, date: f.date, idx: 0, ret: null, home: !!f.home, ...(typeof f.sig === 'string' ? { sig: f.sig } : {}) };
   U.recent = (Array.isArray(v.recent) ? v.recent : []).filter(r => r && BL_MEALS.some(m => m.id === r.meal) && BLF_ISO.test(r.date) && Array.isArray(r.items)).slice(0, 6)
     .map(r => ({ meal: r.meal, date: r.date, ts: +r.ts || 0, items: r.items.filter(i => i && typeof i.f === 'string' && typeof i.q === 'number' && i.q > 0).map(i => ({ f: i.f, q: i.q, ...(i.u === 'g' ? { u: 'g' } : {}) })) })).filter(r => r.items.length);
 }
@@ -64,8 +64,7 @@ function blfGuard() {
   if (f.step !== 'meal' && !blMeal(f.meal)) { U.flow = null; return null; }
   if (f.step === 'qty') f.step = 'foods';
   if (f.step !== 'meal') {
-    blfSync(); const items = blfItems(), n = items.length; if (!n && f.step !== 'foods') f.step = 'foods';
-    else if (f.step === 'result' && f.sig !== blfSig(items)) { f.step = 'review'; f.chg = true; delete f.sig; blfPersist(); } /* a refeição mudou depois da revisão: revisar de novo antes de mostrar o resultado */
+    blfSync(); const items = blfItems(), n = items.length; if (!n && f.step !== 'foods') f.step = 'foods'; /* refeição alterada depois do cálculo: o passo do resultado mostra o estado desatualizado (blfCalcState) e nunca o número antigo */
   }
   return f;
 }
@@ -81,13 +80,22 @@ function blfIssues(items) {
   });
   return out;
 }
+/* razão guardada com valor que não é um número válido (1 a 200): é diferente de razão ainda não informada. Só descreve; não altera a razão */
+function blfRatioCfg(id) {
+  const has = v => v != null && v !== '', rp = S.bl.ratios && S.bl.ratios[id], rg = S.bl.ratio;
+  const bp = has(rp) && !blValid(rp), bg = has(rg) && !blValid(rg);
+  return { bad: bp || bg, bp, bg };
+}
+/* estado do resultado: ok | stale | off | ratio | badcfg | data | bad | empty. O número só existe em 'ok' e vem de blDoseOf (o mesmo cálculo da Etapa 1) */
 function blfCalcState() {
   const f = blfF(), items = blfItems(); if (!items.length) return { k: 'empty' };
   const t = blSum(f.meal);
+  if (blfStale(f, items)) return { k: 'stale', t };
   if (!blOn(f.meal)) return { k: 'off', t };
   const cd = blDoseOf(t, f.meal);
-  if (cd.why === 'razao') return { k: 'ratio', t, cd };
+  if (cd.why === 'razao') { const cfg = blfRatioCfg(f.meal); return { k: cfg.bad ? 'badcfg' : 'ratio', t, cd, cfg }; }
   if (cd.why === 'vazia') return { k: 'empty' };
+  if (cd.why === 'invalida') return { k: 'data', t, cd };
   if (cd.why) return { k: 'bad', t, cd };
   return { k: 'ok', t, cd };
 }
@@ -156,7 +164,10 @@ function blfZone() {
     + `<p class="blf-cap blf-cap2">${head}</p><div class="blf-fl2">${rows(list)}</div>`;
 }
 const blfFoodsCtaTxt = n => n ? `Revisar · ${n} ${n === 1 ? 'alimento' : 'alimentos'}` : 'Escolha um alimento';
-const blfSig = items => JSON.stringify(items.map(i => [i.f, i.q, i.u || '']));
+/* assinatura da refeição no momento do cálculo: alimentos, quantidades, unidade e os dados do cadastro que entram na conta (só detecta alteração; não calcula) */
+const blfSig = items => JSON.stringify(items.map(i => { const fd = blFood(i.f); return [i.f, i.q, i.u || '', fd ? [fd.basis || '', fd.gpu || 0, fd.carb, fd.fiber] : null]; }));
+/* resultado desatualizado: a refeição mudou depois do cálculo (no passo do resultado, sem assinatura também conta como desatualizado) */
+const blfStale = (f, items) => f.step === 'result' ? f.sig !== blfSig(items) : (typeof f.sig === 'string' && f.sig !== blfSig(items));
 const blfKey = it => it.f + (it.u === 'g' ? ':g' : '');
 /* ---- montagem: resumo de carboidratos, lista compacta e reaproveitamento ----
    Os números vêm de blSum/blCalc (sem arredondar); blN só formata ao exibir. Total incompleto (item sem quantidade ou sem dados) ou com
@@ -353,38 +364,80 @@ function blfStepReview() {
     return `<div class="blf-it${x ? ' bad' : ''}" role="listitem"><button type="button" class="blf-itm" data-bf="edit" data-i="${i}" aria-label="Editar ${esc(nm)}"><span class="blf-rn"><b>${esc(nm)}</b><small>${sub}</small></span><span class="blf-iv num">${ok ? (fd.est ? '≈ ' : '') + blN(c.net) + '<small> g</small>' : '—'}</span><i class="blf-pen">${BLF_I.pen}</i></button><button type="button" class="blf-rm" data-bf="rm" data-i="${i}" aria-label="Remover ${esc(nm)}">${BLF_I.x}</button></div>`;
   }).join('');
   const warn = first ? `<div class="blf-warn" role="alert"><span>${esc(first.msg)}${is.length > 1 ? ` <em>+${is.length - 1}</em>` : ''}</span><button type="button" class="blf-lk" data-bf="fix" data-i="${first.i}">${first.k === 'food' ? 'Completar' : first.k === 'gone' ? 'Remover' : 'Informar'}</button></div>` : '';
-  const chg = f.chg ? '<div class="blf-pend" role="status"><span>A refeição mudou depois da revisão anterior. Confira de novo antes de calcular.</span></div>' : '';
+  const chg = blfStale(f, items) ? '<div class="blf-pend" role="status"><span>A refeição mudou depois do cálculo anterior. O resultado anterior precisa ser atualizado: confira e calcule de novo.</span></div>' : '';
   return `<div class="blf-scr blf-focus">${blfHead('review')}<h2 class="blf-t">Está tudo certo?</h2>${chg}
     <div id="blf-sum">${blfSummaryHTML()}</div>
     <p class="blf-cap">O que você adicionou · carb. líquidos por item</p><div class="blf-rv" role="list">${rows}</div>${blfUndoHTML()}
     <div class="blf-quick">${blfLk('addmore', 'Voltar e editar')}${blfLk('saveml', 'Salvar como refeição')}</div>${warn}
     ${blfCta('Calcular bolus', { dis: !!is.length || !n })}</div>`;
 }
-/* ---- Passo 5: resultado e estados especiais ---- */
+/* ---- Passo 5: resultado (Etapa 4) ----
+   Ordem da tela: identificação da refeição → resultado em destaque → significado curto → detalhes recolhidos → ações.
+   O número vem só de blDoseOf/blSum (Etapa 1), nunca é recalculado nem arredondado aqui; blXtxt só formata ao exibir.
+   Sem razão, com dado inválido ou com a refeição alterada depois do cálculo, nenhum número é mostrado. */
+const blfRaw = v => { let x = String(v); if (/e/i.test(x)) x = v.toFixed(20).replace(/0+$/, '').replace(/\.$/, ''); return x.replace('.', ','); }; /* valor completo, sem formatação */
+function blfResHead(f) {
+  const mn = blMeal(f.meal), n = blfItems().length;
+  return `<header class="blr-top"><button type="button" class="blr-back" data-bf="back" aria-label="Voltar à refeição">${BLF_I.back}<span>Voltar à refeição</span></button></header>
+    <div class="blr-id"><h2 class="blr-meal">${esc(mn.name)}</h2><p class="blr-when">${blfDay(f.date)} · ${n} ${n === 1 ? 'alimento' : 'alimentos'}</p></div>`;
+}
+const blfResBtn = (label, act, extra) => `<button type="button" class="btn pri full blf-go" id="blf-go" data-bf="${act}"${extra || ''}>${label}</button>`;
+const blfResActs = (cta, links) => `<div class="blf-cta blr-cta">${cta}<div class="blr-links">${links}</div></div>`;
+function blfResMsg(f, o) { /* estados sem número: etiqueta, título, explicação curta, ação principal */
+  return `<div class="blf-scr blf-focus blf-res blr">${blfResHead(f)}<section class="blr-msg${o.tone ? ' ' + o.tone : ''}" role="${o.tone === 'warn' ? 'alert' : 'status'}"><p class="blr-tag">${o.tag}</p><h3 class="blr-mt">${o.title}</h3><p class="blr-mp">${o.text}</p>${o.body || ''}</section>${blfResActs(o.cta, o.links)}</div>`;
+}
+function blfDetailsHTML(f, items, st) { /* seção recolhida: tudo o que explica o número, sem repetir o que já está em destaque */
+  const t = st.t, cd = st.cd, r = cd.ratio, ex = cd.exact, mn = blMeal(f.meal), pn = mn.name.toLowerCase(), src = blRatioSrc(f.meal), rr = blRoundRule(), lim = blLimits(f.meal, items), cfg = blfRatioCfg(f.meal);
+  const row = (k, v, sub) => `<div class="blr-r"><dt>${k}</dt><dd><span class="num">${v}</span>${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+  const rows = row('Carboidratos considerados', `${fn(t.net, 4)} g`, `carboidratos líquidos da refeição · totais ${fn(t.carb, 4)} g · fibras ${fn(t.fiber, 4)} g${t.est ? ' · inclui valores estimados' : ''}`)
+    + row('Razão utilizada', `1 Ui para ${fn(r, 4)} g`, src === 'periodo' ? `razão cadastrada para ${esc(pn)}` : `razão geral (não há razão própria para ${esc(pn)})`)
+    + row('Operação matemática', `${fn(t.net, 4)} ÷ ${fn(r, 4)} = ${fn(ex, 4)}`, 'carboidratos líquidos ÷ razão')
+    + row('Resultado sem formatação', `${blfRaw(ex)} Ui`, 'valor completo, mantido no cálculo')
+    + row('Precisão utilizada', `${BL_PREC} casas decimais na tela`, 'a formatação só vale para exibir: o app não arredonda o resultado')
+    + (rr ? row('Regra de arredondamento', esc(blRuleTxt(rr)), 'configurada por você') + (cd.adjusted != null ? row('Ajustado pela sua regra', `${fn(cd.adjusted, 3)} Ui`, 'só existe porque você configurou a regra') : '') : row('Regra de arredondamento', 'nenhuma configurada', 'o app não arredonda nem sugere arredondamento'));
+  const extra = lim.concat(cfg.bp ? ['A razão cadastrada para ' + pn + ' tem valor inválido: foi usada a razão geral.'] : []);
+  const has = blMeals().some(x => x.meal === f.meal);
+  return `<details class="blr-dt" id="blr-dt"><summary><span>Detalhes do cálculo</span>${BLF_I.chev}</summary><div class="blr-db"><dl class="blr-dl">${rows}</dl>
+    ${extra.length ? `<div class="blr-lim"><b>Informações ausentes ou limitações</b><ul>${extra.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<p class="blr-nt">Nenhuma informação ausente foi detectada nos dados cadastrados. Confira se as quantidades correspondem ao que você realmente comeu.</p>'}
+    <p class="blr-nt">A glicemia atual não entra no cálculo. O resultado não é registrado como aplicação: só vale como insulina aplicada o que você informar.</p>
+    <div class="blr-dlk">${has ? `<button type="button" class="blf-lk" data-bf="hist" data-meal="${f.meal}">Histórico e comparação</button>` : ''}<button type="button" class="blf-lk" data-bf="area" data-area="razao">Ajustes da razão</button></div></div></details>`;
+}
 function blfStepResult() {
-  const f = blfF(), st = blfCalcState(), mn = blMeal(f.meal), items = blfItems(), lim = blLimits(f.meal, items);
-  const det = blfLk('det', 'Ver como foi calculado'), end = blfLk('finish', 'Concluir sem registrar');
-  const reg = blfCta('Registrar refeição', { act: 'reg', link: `<div class="blf-two">${det}${end}</div>` });
+  const f = blfF(), st = blfCalcState(), mn = blMeal(f.meal), items = blfItems();
+  const edit = blfLk('addmore', 'Editar a refeição'), end = blfLk('finish', 'Encerrar o cálculo');
   if (st.k === 'ok') {
-    const cd = st.cd, src = blRatioSrc(f.meal), ctx = src === 'periodo' ? `Calculado com a sua razão do ${esc(mn.short.toLowerCase())}` : 'Calculado com a sua razão geral';
-    const note = lim.length ? `<p class="blf-flag">${lim.length === 1 ? '1 aviso' : lim.length + ' avisos'} sobre os dados desta refeição. Veja em “Como foi calculado”.</p>` : '';
-    return `<div class="blf-scr blf-focus blf-res">${blfHead('result')}<p class="blf-eyebrow">Bolus calculado · ${esc(mn.short)}</p>
-      <div class="blf-big" id="blf-big"><span class="num">${blXtxt(cd.exact)}</span><small>Ui</small></div><p class="blf-ctx">${ctx}</p>
-      ${cd.rule && cd.adjusted != null ? `<p class="blf-adj">Pela sua regra de arredondamento: <b class="num">${fn(cd.adjusted, 3)} Ui</b></p>` : ''}
-      ${note}<p class="blf-note">Valor calculado pelo app. Confira antes de aplicar e siga o plano do seu médico.</p>${reg}</div>`;
+    const cd = st.cd, lim = blLimits(f.meal, items), notes = [];
+    if (lim.length) notes.push(lim.length === 1 ? '1 aviso sobre os dados' : lim.length + ' avisos sobre os dados');
+    if (cd.rule && cd.adjusted != null) notes.push('a sua regra de arredondamento');
+    return `<div class="blf-scr blf-focus blf-res blr">${blfResHead(f)}
+      <section class="blr-hero" aria-label="Resultado do cálculo"><p class="blr-lbl">Resultado do cálculo</p><div class="blr-val" id="blr-val"><span class="num">${blXtxt(cd.exact)}</span><small>Ui</small></div></section>
+      <p class="blr-mean">É o resultado matemático dos carboidratos desta refeição com a razão que você configurou. Não é uma prescrição médica.</p>
+      <p class="blr-guide"><b>Orientação</b>Antes de aplicar, confira o valor e siga o plano combinado com a sua equipe de saúde.</p>
+      ${notes.length ? `<p class="blr-see">Veja nos detalhes: ${notes.join(' e ')}.</p>` : ''}
+      ${blfDetailsHTML(f, items, st)}
+      ${blfResActs(blfResBtn('Registrar refeição', 'reg'), edit + end)}</div>`;
   }
-  if (st.k === 'off') return `<div class="blf-scr blf-focus blf-res">${blfHead('result')}<h2 class="blf-t">Sem cálculo de bolus</h2><p class="blf-p">${esc(mn.name)} está marcado sem bolus. Você ainda pode registrar a refeição.</p>
-    <div class="blf-quick">${blfLk('bolon', 'Ativar cálculo nesta refeição')}</div>${reg}</div>`;
+  if (st.k === 'stale') return blfResMsg(f, { tone: 'warn', tag: 'Atualização necessária', title: 'O resultado anterior está desatualizado', text: 'A refeição foi alterada depois do cálculo. O resultado anterior não vale mais para os alimentos de agora, por isso ele não aparece. Revise a refeição para atualizar o cálculo.', cta: blfResBtn('Revisar e atualizar', 'toreview'), links: edit + end });
+  if (st.k === 'off') return blfResMsg(f, { tag: 'Sem cálculo', title: 'Esta refeição está sem bolus', text: `${esc(mn.name)} está marcada sem bolus, então não há resultado para mostrar. Você ainda pode registrar a refeição.`, body: `<div class="blr-fix">${blfLk('bolon', 'Ativar o cálculo nesta refeição')}</div>`, cta: blfResBtn('Registrar refeição', 'reg'), links: edit + end });
   if (st.k === 'ratio') {
     const lg = blLegacy();
-    return `<div class="blf-scr blf-focus blf-res">${blfHead('result')}<h2 class="blf-t">${lg ? 'Confirme a sua razão' : 'Falta a sua razão'}</h2>
-      <p class="blf-p">${lg ? `Uma versão anterior guardou 1 Ui : ${fn(S.bl.ratio, 1)} g. Confirme só se essa for a razão definida pela sua equipe de saúde.` : 'Para calcular, informe quantos gramas de carboidrato 1 Ui cobre. Esse número é definido pela sua equipe de saúde.'}</p>
-      ${lg ? `<div class="blf-quick">${blfLk('rok', `Confirmar 1 Ui : ${fn(S.bl.ratio, 1)} g`)}</div>` : ''}
-      <label class="blf-fl" for="blf-ratio">1 Ui cobre quantos gramas?</label><div class="blf-qin sm"><input id="blf-ratio" class="blf-qn num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 15" aria-label="Razão: gramas de carboidrato por Ui"><span class="blf-qu">g</span></div>
-      <p class="blf-qmsg" id="blf-rmsg" role="alert"></p><p class="blf-hint">Vale entre 1 e 200. Razões diferentes por período ficam em Ajustes.</p>${blfCta('Salvar e calcular', { act: 'rsave' })}</div>`;
+    return blfResMsg(f, { tag: lg ? 'Razão a confirmar' : 'Razão não configurada', title: lg ? 'Confirme a sua razão' : 'Falta a sua razão',
+      text: lg ? `Uma versão anterior guardou 1 Ui : ${fn(S.bl.ratio, 1)} g. Confirme só se essa for a razão definida pela sua equipe de saúde.` : 'Para fazer o cálculo, informe quantos gramas de carboidrato 1 Ui cobre. Esse número é definido pela sua equipe de saúde.',
+      body: `${lg ? `<div class="blr-fix">${blfLk('rok', `Confirmar 1 Ui : ${fn(S.bl.ratio, 1)} g`)}</div>` : ''}<label class="blf-fl" for="blf-ratio">1 Ui cobre quantos gramas?</label><div class="blf-qin sm"><input id="blf-ratio" class="blf-qn num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 15" aria-label="Razão: gramas de carboidrato por Ui"><span class="blf-qu">g</span></div>
+      <p class="blf-qmsg" id="blf-rmsg" role="alert"></p><p class="blf-hint">Vale entre 1 e 200. Razões diferentes por período ficam em Ajustes.</p>`,
+      cta: blfResBtn('Salvar e calcular', 'rsave'), links: edit + end });
+  }
+  if (st.k === 'badcfg') {
+    const c = st.cfg, who = c.bp && c.bg ? 'Os valores guardados para a razão não são válidos' : c.bp ? `O valor guardado para a razão do ${esc(mn.short.toLowerCase())} não é válido` : 'O valor guardado para a razão geral não é válido';
+    return blfResMsg(f, { tone: 'warn', tag: 'Configuração inválida', title: 'A razão guardada não pode ser usada', text: `${who}, por isso o app não faz o cálculo. O valor aceito vai de 1 a 200 gramas por Ui e é definido pela sua equipe de saúde.`, cta: blfResBtn('Corrigir a razão', 'area', ' data-area="razao"'), links: edit + end });
+  }
+  if (st.k === 'data' || st.k === 'empty') {
+    const is = st.k === 'data' ? blfIssues(items) : [];
+    const body = is.length ? `<ul class="blr-ul">${is.slice(0, 3).map(x => `<li>${esc(x.msg)}</li>`).join('')}</ul>${is.length > 3 ? `<p class="blr-more">e mais ${is.length - 3} ${is.length - 3 === 1 ? 'item' : 'itens'}</p>` : ''}` : '';
+    return blfResMsg(f, { tag: 'Dados insuficientes', title: 'A refeição ainda não tem dados suficientes', text: st.k === 'empty' ? 'A refeição está sem alimentos. Adicione o que vai comer para fazer o cálculo.' : 'Para fazer o cálculo, cada alimento precisa de quantidade e de carboidratos e fibras no cadastro.', body, cta: blfResBtn('Editar a refeição', 'addmore'), links: end });
   }
   const why = st.cd && st.cd.why ? BL_WHY[st.cd.why] : BL_WHY.invalida;
-  return `<div class="blf-scr blf-focus blf-res">${blfHead('result')}<h2 class="blf-t">Cálculo indisponível</h2><p class="blf-p">Não foi possível calcular agora: ${esc(why)}.</p>${blfCta('Voltar à revisão', { act: 'toreview' })}</div>`;
+  return blfResMsg(f, { tag: 'Cálculo indisponível', title: 'Não foi possível calcular agora', text: `Motivo: ${esc(why)}.`, cta: blfResBtn('Voltar à refeição', 'toreview'), links: end });
 }
 /* ---- áreas secundárias: tudo o que é análise ou configuração, fora do caminho principal ---- */
 function blfDayBar() {
@@ -435,11 +488,6 @@ function blfRegSheet() {
     <div class="field" style="margin-top:12px"><label class="fl" for="blf-tm">Horário da refeição</label><input class="in" type="time" id="blf-tm" value="${tm}"></div>
     <p class="hint" style="margin:8px 0 0">O resultado do cálculo nunca vira insulina aplicada: só o que você informar aqui é registrado.</p>
     <p class="err" id="blf-reg-err" role="alert"></p><div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">Salvar</button><button class="btn full" type="button" data-act="close">Agora não</button></div></form>`);
-}
-function blfDetails() {
-  const f = blfF(); blfSync(); const items = blfItems(), t = blSum(f.meal), has = blMeals().some(x => x.meal === f.meal);
-  openSheet(`<h2>Como foi calculado</h2>${blTransHTML(f.meal, t, items, true)}<h3 class="blf-h3">Nutrientes da refeição</h3>${blFacts(t, true, items.length)}
-    <div class="stack" style="margin-top:12px">${has ? `<button class="btn full" type="button" data-bf="hist" data-meal="${f.meal}">Histórico e comparação</button>` : ''}<button class="btn full" type="button" data-bf="area" data-area="razao">Ajustes da razão</button></div><p class="hint" style="margin:12px 0 0">${BLF_SAFE}</p>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-bf]'); if (!b) return; const a = b.dataset.bf, U = S.blUi, f = blfF();
@@ -502,11 +550,10 @@ document.addEventListener('click', e => {
   if (a === 'next') {
     const items = blfItems();
     if (f.step === 'foods') { if (!items.length) return; blfStep('review', 'f'); return; }
-    if (f.step === 'review') { if (!items.length || blfIssues(items).length) return; blfRemember(); f.sig = blfSig(items); delete f.chg; blfStep('result', 'f'); return; }
+    if (f.step === 'review') { if (!items.length || blfIssues(items).length) return; blfRemember(); f.sig = blfSig(items); blfStep('result', 'f'); return; }
     return;
   }
   if (a === 'toreview') { blfStep('review', 'b'); return; }
-  if (a === 'det') { blfDetails(); return; }
   if (a === 'bolon') { S.bl.bolusOn[f.meal] = true; blSave(); blfRender(null); return; }
   if (a === 'rok') { if (blLegacy()) { blRh('geral', S.bl.ratio); S.bl.ratioSrc = 'user'; blSave(); toast('Razão confirmada.'); blfRender(null); } return; }
   if (a === 'rsave') {
@@ -527,7 +574,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'blf-n-basis') document.querySelectorAll('#blf-nf [data-nfu]').forEach(x => { x.hidden = t.value !== 'un'; }); });
 document.addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' || !t || !t.dataset) return; if (t.dataset.bfRi !== undefined) { e.preventDefault(); t.blur(); return; } if (t.dataset.bfSq) { e.preventDefault(); const g = $('#blf-sadd'); if (g && !g.disabled) g.click(); } });
-document.addEventListener('toggle', e => { if (e.target && e.target.id === 'blf-nd') blfPick.nd = e.target.open; }, true);
+document.addEventListener('toggle', e => { const d = e.target; if (!d) return; if (d.id === 'blf-nd') blfPick.nd = d.open; else if (d.id === 'blr-dt' && d.open) setTimeout(() => { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { } }, 60); }, true);
 document.addEventListener('submit', e => {
   const id = e.target.id; if (id !== 'blf-nf' && id !== 'blf-reg') return; e.preventDefault();
   if (id === 'blf-nf') {
