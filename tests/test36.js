@@ -23,5 +23,5 @@ ok(rd('config/license-api.txt').includes('tiabete-license-api'), 'endereço da A
 ok(/\.pdf|gluxo-relatorio/.test(rd('src/report.js')) && /gluxo-backup-/.test(rd('src/app.js')) && /gluxo-lembretes/.test(rd('src/extras.js')), 'arquivos exportados com nome GLUXO');
 ok(/UID:tiabete-/.test(rd('src/extras.js')), 'UID do calendário mantido (reexportar atualiza os eventos, sem duplicar)');
 ok(/ic_stat_gluxo/.test(rd('capacitor.config.json')) && fs.existsSync(path.join(ROOT, 'assets/notification/ic_stat_gluxo-mdpi.png')) && !fs.existsSync(path.join(ROOT, 'assets/notification/ic_stat_tiabete-mdpi.png')), 'ícone de notificação: só o nome do arquivo mudou');
-ok(/GLUXO\.apk/.test(rd('.github/workflows/android.yml')) && /Compilar APK GLUXO/.test(rd('.github/workflows/android.yml')), 'workflow gera GLUXO.apk');
+ok(/GLUXO-run\$\{\{ github\.run_number \}\}\.apk/.test(rd('.github/workflows/android.yml')) && /Compilar APK GLUXO/.test(rd('.github/workflows/android.yml')), 'workflow gera GLUXO-run<número>.apk');
 console.log(fail ? 'test36 FALHOU (' + fail + ')' : 'test36 ok (' + n + ' verificações)'); process.exit(fail ? 1 : 0);
