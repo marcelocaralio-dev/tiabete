@@ -166,11 +166,12 @@ function mealLogHTML(m, where) {
 function blMealsOf(d, id) { return blMeals().filter(x => x.date === d && (!id || x.meal === id)).sort((a, b) => a.ts - b.ts); }
 function blDoneHTML(id) {
   const t = blSum(id), list = blMealsOf(blDate(), id), meal = blMeal(id), okr = t.rows.length > 0 && !t.inv, cd = okr && blOn(id) && blRule(id) ? blDoseOf(t, id) : null;
-  return `<button class="btn pri full" data-bl="mealdone" data-meal="${id}" ${okr ? '' : 'disabled'}>✓ Refeição feita · adicionar ao histórico</button>
-    <p class="hint" style="margin:10px 0 0">${okr ? `Guarda no histórico o horário e os totais desta refeição (${blN(t.net)} g líquidos${cd && cd.exact != null ? ', bolus calculado ' + blXtxt(cd.exact) + ' Ui, só como referência' : ''}), sem a lista de alimentos. Não registra insulina aplicada.` : t.rows.length ? 'Informe uma quantidade válida para cada alimento (ou remova o item) para poder registrar a refeição.' : 'Adicione alimentos para poder registrar a refeição.'}</p>
-    ${list.length ? `<div class="stack" style="gap:8px;margin-top:12px">${list.map(m => mealLogHTML(m)).join('')}</div>` : ''}
-    <button class="btn full" style="margin-top:10px" data-act="meal-fromcalc" data-meal="${id}" ${t.rows.length ? '' : 'disabled'}>Salvar como refeição salva</button>
-    ${blMeals().some(x => x.meal === id) ? `<button class="btn full" style="margin-top:8px" data-bl="blh" data-meal="${id}">Histórico e comparação · ${esc(meal.short.toLowerCase())}</button>` : ''}`;
+  const hist = blMeals().some(x => x.meal === id);
+  return `<button class="btn pri full bl-reg" data-bl="mealdone" data-meal="${id}" ${okr ? '' : 'disabled'}>✓ Refeição feita · adicionar ao histórico</button>
+    <p class="hint bl-reg-h">${okr ? `Guarda no histórico o horário e os totais desta refeição (${blN(t.net)} g líquidos${cd && cd.exact != null ? ', bolus calculado ' + blXtxt(cd.exact) + ' Ui, só como referência' : ''}), sem a lista de alimentos. Não registra insulina aplicada.` : t.rows.length ? 'Informe uma quantidade válida para cada alimento (ou remova o item) para poder registrar a refeição.' : 'Adicione alimentos para poder registrar a refeição.'}</p>
+    ${list.length ? `<div class="stack bl-reg-l">${list.map(m => mealLogHTML(m)).join('')}</div>` : ''}
+    <div class="bl-sec2"><button type="button" class="bl-lk" data-act="meal-fromcalc" data-meal="${id}" ${t.rows.length ? '' : 'disabled'}>Salvar como refeição salva</button>
+    ${hist ? `<button type="button" class="bl-lk" data-bl="blh" data-meal="${id}">Histórico e comparação · ${esc(meal.short.toLowerCase())}</button>` : ''}</div>`;
 }
 /* campos de "Insulina aplicada": opcionais, vazios por padrão, nunca preenchidos com o cálculo */
 function blAppFields(p, a, open) {
@@ -224,16 +225,37 @@ document.addEventListener('submit', e => {
   blSave(); closeSheet(); render(); toast(f.dataset.id ? 'Refeição atualizada.' : 'Refeição adicionada ao histórico.');
 });
 
-function blChips(c, f, it) { return blNutri(c, f && it && f.basis !== 'g' && it.u !== 'g' && f.gpu > 0 ? blPortion(f, it.q, it.u) : ''); }
-function blFacts(t, note, n) {
-  return blSumCompact(t, n)
-    + (note && t.est ? `<p class="hint" style="margin:10px 0 0">Itens com <span class="tag">est.</span> têm valores estimados. Ajuste pelo rótulo na aba Alimentos para o cálculo ficar exato.</p>` : '');
+/* detalhes nutricionais (só apresentação: c vem de blCalc, no item, ou de blSum, no total de uma refeição).
+   Com f/it = detalhe de um alimento (o líquido já está na linha); sem eles = total compacto, usado na aba Dia. */
+function blChips(c, f, it) {
+  const v = (l, x, u, d, cls) => `<div${cls ? ` class="${cls}"` : ''}><dt>${l}</dt><dd class="num">${blN(x, d)}<small>${u}</small></dd></div>`;
+  const item = !!(f && it), partial = !item && c.inv > 0;
+  const g = `<dl class="bl-nv${item ? '' : ' tot'}">${item ? '' : v(partial ? 'Líquidos (parcial)' : 'Carb. líquidos', c.net, 'g', 1, 'net')}${v('Carb. totais', c.carb, 'g')}${v('Fibras', c.fiber, 'g')}${v('Proteínas', c.prot, 'g')}${v('Gorduras', c.fat, 'g')}${v('Calorias', c.kcal, 'kcal', 0)}</dl>`;
+  if (!item) return g;
+  const st = blItemState(f, c);
+  const txt = st.bad ? BL_BAD[c.why].help : st.part ? 'Informação incompleta: há dado nutricional não cadastrado (mostrado como “—”).' : '';
+  return g + (txt ? `<p class="bl-org inc">${txt}</p>` : '') + `<p class="bl-org${f.est ? ' est' : ''}">${f.est ? 'Valores estimados, não confirmados. Confira com o rótulo.' : 'Valores nutricionais cadastrados.'}</p>`;
 }
-/* resumo nutricional compacto (só apresentação: os números vêm de blSum, os mesmos usados no bolus) */
-function blSumCompact(t, n) {
-  const c = (l, v, u, cls) => `<div class="bs-c${cls ? ' ' + cls : ''}"><dt>${l}</dt><dd class="num">${v}<small>${u}</small></dd></div>`;
-  return `<dl class="bs-g">${c('Carb. líquidos', blN(t.net), 'g', 'net')}${c('Carb. totais', blN(t.carb), 'g')}${c('Fibras', blN(t.fiber), 'g')}${c('Proteínas', blN(t.prot), 'g')}${c('Gorduras', blN(t.fat), 'g')}${c('Calorias', blN(t.kcal, 0), 'kcal')}${n != null ? c('Alimentos', n, n === 1 ? 'item' : 'itens') : ''}</dl><p class="bs-f">Carboidrato líquido = carboidratos totais − fibras.</p>`;
+function blFacts(t, note, n, o) {
+  return blSumCompact(t, n, o)
+    + (note && t.est ? `<p class="bs-f">Itens marcados como <b>estimado</b> têm valores estimados. Ajuste pelo rótulo na aba Alimentos para o cálculo ficar exato.</p>` : '');
 }
+/* resumo nutricional integrado (só apresentação: os números vêm de blSum, os mesmos usados no bolus).
+   o.noNet: o painel acima já mostra os carboidratos líquidos em destaque (refeição sem bolus), então não se repete. */
+function blSumCompact(t, n, o) {
+  const rows = t.rows || [], none = rows.length > 0 && rows.every(r => r.inv);
+  let miss = false;
+  /* "*" = algum alimento não tem esse dado cadastrado: o total mostrado não o inclui */
+  const c = (l, k, u, d) => { const q = rows.filter(r => !isFinite(r[k])).length; if (q) miss = true; return `<div><dt>${l}</dt><dd class="num">${q && q === rows.length ? '—' : blN(t[k], d)}<small>${u}</small>${q ? '<i>*</i>' : ''}</dd></div>`; };
+  const flags = (t.inv ? '<span class="bl-flag inc">total parcial</span>' : '') + (t.est ? '<span class="bl-flag est">inclui estimados</span>' : '');
+  const parts = `<dl class="bs-p">${c('Carb. totais', 'carb', 'g')}${c('Fibras', 'fiber', 'g')}</dl>`;
+  const head = o && o.noNet ? `<div class="bs-top solo">${parts}</div>`
+    : `<div class="bs-top"><dl class="bs-net"><dt>Carboidratos líquidos</dt><dd class="num">${none ? '—' : blN(t.net)}<small>g</small></dd></dl>${parts}</div>`;
+  const rest = `<dl class="bs-g">${c('Proteínas', 'prot', 'g')}${c('Gorduras', 'fat', 'g')}${c('Calorias', 'kcal', 'kcal', 0)}${n != null ? `<div><dt>Alimentos</dt><dd class="num">${n}<small>${n === 1 ? 'item' : 'itens'}</small></dd></div>` : ''}</dl>`;
+  return `<div class="bs">${head}${rest}${flags ? `<p class="bs-flags">${flags}</p>` : ''}${miss ? '<p class="bs-f">* Total parcial: há alimento sem esse dado cadastrado.</p>' : ''}</div>`;
+}
+/* conteúdo do bloco de resumo da refeição (vazio = o painel acima já explica; o bloco some) */
+const blMealFacts = (id, t) => t.rows.length ? blFacts(t, true, null, { noNet: !blOn(id) }) : '';
 /* origem da razão em uso: espelha as mesmas condições de blRatioOf, apenas para descrever (não calcula nada) */
 function blRatioSrc(id) { return blValid(S.bl.ratios && S.bl.ratios[id]) ? 'periodo' : (blGen() != null ? 'geral' : null); }
 /* Painel principal do bolus (só apresentação: net, razão, exato e regra vêm de blSum/blDoseOf, sem novas contas nem arredondamentos).
@@ -398,13 +420,13 @@ function blUnitCtl(id, i, it, f) {
 }
 function blMealView(id) {
   const meal = blMeal(id), t = blSum(id), pend = S.blUi.pend, U = S.blUi, items = blM()[id] || [], aopen = U.aopen && id in U.aopen ? U.aopen[id] : !items.length, nsv = mcSaved().filter(mcIsComp).length;
-  return `<div class="bl-top"><div id="bl-hero">${blHero(meal, t)}</div><div class="card bl-sumc" id="bl-facts">${t.rows.length ? blFacts(t, true, t.rows.length) : '<p class="hint" style="margin:0">Adicione alimentos para ver o resumo nutricional e o bolus.</p>'}</div></div>
-    <h2 class="sec">Alimentos da refeição</h2><div class="card"><div class="bl-bar"><button type="button" class="btn sm" data-mc="pick" data-meal="${id}"${nsv ? '' : ' disabled'}>Usar refeição salva${nsv ? ' (' + nsv + ')' : ''}</button><button type="button" class="btn sm pri" data-bl="addx" data-meal="${id}" aria-expanded="${aopen}">${aopen ? 'Fechar adição' : '+ Adicionar alimento'}</button></div>${nsv ? '' : '<p class="hint" style="margin:0 0 10px">Nenhuma refeição composta salva. Monte uma na aba Alimentos.</p>'}
-      <div id="bl-src">${blSrcHTML(id)}</div><div id="bl-items">${blItemsHTML(id)}</div>
+  return `<div class="bl-top"><div id="bl-hero">${blHero(meal, t)}</div><div class="bl-sumc" id="bl-facts">${blMealFacts(id, t)}</div></div>
+    <h2 class="sec bl-sec">Alimentos da refeição</h2><div class="card bl-ref"><div id="bl-src">${blSrcHTML(id)}</div><div id="bl-items">${blItemsHTML(id)}</div>
+      <div class="bl-bar"><button type="button" class="btn sm bl-addbtn" data-bl="addx" data-meal="${id}" aria-expanded="${aopen}" aria-controls="bl-addbody">${aopen ? 'Fechar adição' : '+ Adicionar alimento'}</button><button type="button" class="btn sm bl-pick" data-mc="pick" data-meal="${id}"${nsv ? '' : ' disabled'}>Usar refeição salva${nsv ? ' (' + nsv + ')' : ''}</button></div>${nsv ? '' : '<p class="hint bl-nsv">Nenhuma refeição composta salva. Monte uma na aba Alimentos.</p>'}
       <div class="bl-addbody" id="bl-addbody"${aopen ? '' : ' hidden'}><div class="bl-fm" id="bl-fm">${blFreqHTML(id)}</div>${blSearchHTML(id)}
       <div class="bl-add"><button class="btn full" data-bl="reset" data-meal="${id}">${pend === id ? 'Confirmar: voltar ao padrão' : 'Voltar ao padrão'}</button></div>${blAiBlock(id)}</div></div>
     <div id="bl-trans">${blTransHTML(id, t)}</div>
-    <h2 class="sec">Refeição feita</h2><div class="card" id="bl-done">${blDoneHTML(id)}</div>`;
+    <h2 class="sec bl-sec">Refeição feita</h2><div class="card bl-done" id="bl-done">${blDoneHTML(id)}</div>`;
 }
 /* atualiza só as partes da refeição, sem recarregar a tela (a rolagem fica onde está) */
 function blMealRefresh(id) {
@@ -413,16 +435,16 @@ function blMealRefresh(id) {
 function blRefresh(id) {
   const meal = blMeal(id), t = blSum(id);
   $('#bl-hero').innerHTML = blHero(meal, t); const dn = $('#bl-done'); if (dn) dn.innerHTML = blDoneHTML(id);
-  $('#bl-facts').innerHTML = t.rows.length ? blFacts(t, true, t.rows.length) : '<p class="hint" style="margin:0">Adicione alimentos para ver o resumo nutricional e o bolus.</p>';
+  $('#bl-facts').innerHTML = blMealFacts(id, t);
   const tr = $('#bl-trans'); if (tr) tr.innerHTML = blTransHTML(id, t); const sr = $('#bl-src'); if (sr) sr.innerHTML = blSrcHTML(id);
-  (blM()[id] || []).forEach((it, i) => { const el = $('#bl-ch-' + id + '-' + i), c = blCalc(it); if (el && c) el.innerHTML = blChips(c, c.f, it); const rn = $('#bl-rn-' + id + '-' + i); if (rn) rn.hidden = !it.r; const iv = $('#bl-is-' + id + '-' + i); if (iv && c) iv.textContent = blItemLine(it, c.f, c); });
+  (blM()[id] || []).forEach((it, i) => { const el = $('#bl-ch-' + id + '-' + i), c = blCalc(it); if (el && c) el.innerHTML = blChips(c, c.f, it); const rn = $('#bl-rn-' + id + '-' + i); if (rn) rn.hidden = !it.r; if (c) blItemSync(id, i, it, c); });
 }
 function blDayView() {
-  const tot = { carb: 0, fiber: 0, net: 0, prot: 0, fat: 0, kcal: 0, est: false }; let ui = 0, adj = 0, nadj = 0, cnt = 0; const parts = [], miss = [], bad = [];
+  const tot = { carb: 0, fiber: 0, net: 0, prot: 0, fat: 0, kcal: 0, est: false, rows: [], inv: 0 }; let ui = 0, adj = 0, nadj = 0, cnt = 0; const parts = [], miss = [], bad = [];
   const rows = BL_MEALS.map(m => {
-    const t = blSum(m.id); ['carb', 'fiber', 'net', 'prot', 'fat', 'kcal'].forEach(k => tot[k] += t[k]); if (t.est && t.rows.length) tot.est = true; cnt += t.rows.length;
+    const t = blSum(m.id); ['carb', 'fiber', 'net', 'prot', 'fat', 'kcal'].forEach(k => tot[k] += t[k]); if (t.est && t.rows.length) tot.est = true; cnt += t.rows.length; tot.rows.push(...t.rows); tot.inv += t.inv;
     const on = blOn(m.id), cd = on ? blDoseOf(t, m.id) : null, b = cd ? cd.exact : null, why = cd ? cd.why : null, nr = on && why === 'razao', nb = on && why === 'invalida'; if (b !== null) { ui += b; parts.push(`${m.short} ${blFmtX(b)}`); if (cd.adjusted != null) { adj += cd.adjusted; nadj++; } } if (nr) miss.push(m.short); if (nb) bad.push(m.short);
-    return `<div class="bl-mrow"><div class="row sp"><b>${m.name}</b><span class="tag ${b === null ? '' : 'bl-dose'}">${nr ? 'falta a razão' : nb ? 'dados inválidos' : b === null ? (on && why === 'vazia' ? 'sem alimentos' : 'sem bolus') : blXtxt(b) + ' Ui calc.'}</span></div>${t.rows.length ? `<div class="bl-chips">${blChips(t)}</div>` : '<p class="hint" style="margin:0">Sem alimentos.</p>'}</div>`;
+    return `<div class="bl-mrow"><div class="row sp"><b>${m.name}</b><span class="tag ${b === null ? '' : 'bl-dose'}">${nr ? 'falta a razão' : nb ? 'dados inválidos' : b === null ? (on && why === 'vazia' ? 'sem alimentos' : 'sem bolus') : blXtxt(b) + ' Ui calc.'}</span></div>${t.rows.length ? `${blChips(t)}` : '<p class="hint" style="margin:0">Sem alimentos.</p>'}</div>`;
   }).join('');
   const d = blDate(), com = !!S.bl.days[d], wk = blWeekend(d), tn = wk ? 'fim de semana' : 'dias de semana', pend = S.blUi.pend;
   const days = Object.keys(S.bl.days).filter(k => S.bl.days[k] && BL_MEALS.some(m => (S.bl.days[k][m.id] || []).length)).sort().reverse().slice(0, 60);

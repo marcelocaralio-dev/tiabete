@@ -200,17 +200,39 @@ function blSearchRes(meal, q) {
     return `<button type="button" class="bl-sri" data-bl="addf" data-meal="${meal}" data-food="${esc(f.id)}"><span class="fc-n">${f.fav ? '<i aria-hidden="true">★</i> ' : ''}${esc(f.name)}</span><span class="fc-m">${esc(blPortion(f, ref))} · líq. ${f.est ? '≈ ' : ''}${blN(c ? c.net : 0)} g</span></button>`; }).join('');
 }
 
-/* ---- item da refeição: linha-resumo recolhível; quantidade, unidade e detalhes ficam ao expandir ---- */
-const blItemLine = (it, f, c) => c ? (it.q > 0 ? esc(blPortion(f, it.q, it.u)) : 'sem quantidade') + ' · líq. ' + blN(c.net) + ' g' : '';
+/* ---- item da refeição: linha-resumo recolhível; quantidade, unidade e detalhes ficam ao expandir (só apresentação: valores de blCalc) ---- */
+const BL_BAD = {
+  qtd: { tag: 'incompleto', help: 'Informação incompleta: a quantidade é inválida. Corrija para calcular.' },
+  vazia: { tag: 'incompleto', help: 'Informação incompleta: informe a quantidade consumida.' },
+  unid: { tag: 'falta g por unidade', help: 'Informação incompleta: cadastre “g por unidade” em Alimentos ou troque a unidade.' },
+  dado: { tag: 'falta dado', help: 'Informação incompleta: carboidrato ou fibra ausente ou inválido no cadastro.' }
+};
+/* bad = impede o cálculo; part = falta proteína, gordura ou calorias (não entra no bolus, mas o total fica parcial) */
+const blItemState = (f, c) => ({ bad: !!c.inv, part: !c.inv && ['prot', 'fat', 'kcal'].some(k => !isFinite(c[k])) });
+const blItemLine = (it, f, c) => c ? (it.q > 0 ? esc(blPortion(f, it.q, it.u)) : 'sem quantidade') : '';
+const blItemNet = (f, c) => c.inv ? '<b class="num">—</b><small>líq.</small>' : `<b class="num">${f.est ? '≈ ' : ''}${blN(c.net)}<i>g</i></b><small>líq.</small>`;
+function blItemFlags(f, c) {
+  const s = blItemState(f, c);
+  return (s.bad ? `<span class="bl-flag inc">${BL_BAD[c.why].tag}</span>` : s.part ? '<span class="bl-flag inc">dados parciais</span>' : '') + (f.est ? '<span class="bl-flag est">estimado</span>' : '');
+}
+/* atualiza a linha enquanto a quantidade é digitada, sem recriar o campo */
+function blItemSync(id, i, it, c) {
+  const k = id + '-' + i, set = (p, h) => { const el = $('#bl-' + p + '-' + k); if (el) el.innerHTML = h; };
+  set('is', blItemLine(it, c.f, c)); set('in', blItemNet(c.f, c)); set('if', blItemFlags(c.f, c));
+  const n = $('#bl-in-' + k), row = n && n.closest('.bl-it2'); if (row) row.classList.toggle('inc', !!c.inv);
+}
 function blItemHTML(id, it, i) {
-  const f = blFood(it.f); if (!f) return ''; const c = blCalc(it), open = !!(S.blUi.iopen && S.blUi.iopen[id + '|' + it.f]);
-  return `<div class="bl-item bl-it2${open ? ' open' : ''}"><div class="bl-ih"><button type="button" class="bl-isum" data-bl="ix" data-meal="${id}" data-key="${esc(it.f)}" aria-expanded="${open}"><span class="bl-nm">${esc(f.name)}${f.est ? ' <span class="tag">est.</span>' : ''}</span><span class="bl-iv num" id="bl-is-${id}-${i}">${blItemLine(it, f, c)}</span></button><button class="bl-x" data-bl="remove" data-meal="${id}" data-idx="${i}" aria-label="Remover ${esc(f.name)}">×</button></div>
-    <div class="bl-ib2"${open ? '' : ' hidden'}>${it.n ? `<small class="dim">pedido: ${esc(it.n)}</small>` : ''}<div class="bl-qr"><label class="fl" for="bl-q-${id}-${i}">Quantidade</label><div class="row" style="flex-wrap:nowrap"><input class="in bl-q num" type="number" inputmode="decimal" step="any" min="0" id="bl-q-${id}-${i}" data-meal="${id}" data-idx="${i}" value="${it.q || ''}" placeholder="0" aria-label="Quantidade de ${esc(f.name)}">${blUnitCtl(id, i, it, f)}</div></div>
+  const f = blFood(it.f);
+  if (!f) return `<div class="bl-item bl-it2 inc"><div class="bl-ih"><div class="bl-isum bl-gone"><span class="bl-i-main"><span class="bl-nm">Alimento removido do cadastro</span><span class="bl-i-meta"><span class="bl-flag inc">incompleto</span></span></span></div><button type="button" class="bl-x" data-bl="remove" data-meal="${id}" data-idx="${i}" aria-label="Remover alimento sem cadastro">×</button></div></div>`;
+  const c = blCalc(it), open = !!(S.blUi.iopen && S.blUi.iopen[id + '|' + it.f]);
+  return `<div class="bl-item bl-it2${open ? ' open' : ''}${c.inv ? ' inc' : ''}"><div class="bl-ih"><button type="button" class="bl-isum" data-bl="ix" data-meal="${id}" data-key="${esc(it.f)}" aria-expanded="${open}"><span class="bl-i-main"><span class="bl-nm">${esc(f.name)}</span><span class="bl-i-meta"><span class="bl-iv num" id="bl-is-${id}-${i}">${blItemLine(it, f, c)}</span><span class="bl-i-flags" id="bl-if-${id}-${i}">${blItemFlags(f, c)}</span></span></span><span class="bl-i-net" id="bl-in-${id}-${i}">${blItemNet(f, c)}</span></button><button type="button" class="bl-x" data-bl="remove" data-meal="${id}" data-idx="${i}" aria-label="Remover ${esc(f.name)}">×</button></div>
+    <div class="bl-ib2"${open ? '' : ' hidden'}>${it.n ? `<small class="dim">pedido: ${esc(it.n)}</small>` : ''}<div class="bl-qr"><label class="fl" for="bl-q-${id}-${i}">Quantidade</label><input class="in bl-q num" type="number" inputmode="decimal" step="any" min="0" id="bl-q-${id}-${i}" data-meal="${id}" data-idx="${i}" value="${it.q || ''}" placeholder="0" aria-label="Quantidade de ${esc(f.name)}">${blUnitCtl(id, i, it, f)}</div>
     <p class="bl-rn" id="bl-rn-${id}-${i}"${it.r ? '' : ' hidden'}>Porção de referência. Confira a quantidade que você realmente comeu.</p>
-    <div class="bl-chips" id="bl-ch-${id}-${i}">${blChips(c, f, it)}</div></div></div>`;
+    <div id="bl-ch-${id}-${i}">${blChips(c, f, it)}</div></div></div>`;
 }
 function blItemsHTML(id) {
-  const list = blM()[id] || [], items = list.map((it, i) => blItemHTML(id, it, i)).join('');
-  const bar = list.length > 1 ? `<div class="bl-itb"><span>${list.length} alimentos</span><span class="bl-itbb"><button type="button" class="btn sm" data-bl="iall" data-meal="${id}" data-v="1">Expandir todos</button><button type="button" class="btn sm" data-bl="iall" data-meal="${id}" data-v="0">Recolher</button></span></div>` : '';
-  return items ? bar + `<div class="bl-items">${items}</div>` : '<p class="hint" style="margin:0">Nenhum alimento ainda. Toque em \"Adicionar alimento\" ou use uma refeição salva.</p>';
+  const list = blM()[id] || [], n = list.length, items = list.map((it, i) => blItemHTML(id, it, i)).join('');
+  if (!n) return '<p class="hint bl-empty">Nenhum alimento ainda. Toque em \"Adicionar alimento\" ou use uma refeição salva.</p>';
+  const all = n > 1 ? `<span class="bl-itbb"><button type="button" class="bl-lk" data-bl="iall" data-meal="${id}" data-v="1">Expandir todos</button><button type="button" class="bl-lk" data-bl="iall" data-meal="${id}" data-v="0">Recolher</button></span>` : '';
+  return `<div class="bl-itb"><span>${n} ${n === 1 ? 'alimento' : 'alimentos'}</span>${all}</div><div class="bl-items">${items}</div>`;
 }

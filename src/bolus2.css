@@ -18,8 +18,6 @@
 .nu-g dd { margin: 0; font-family: var(--f-mono); font-weight: 600; font-size: 16px; white-space: nowrap; }
 .nu-g dd small { font-size: 12.5px; font-weight: 500; color: var(--mut); margin-left: 3px; }
 .nu-g dd.nu-p { white-space: normal; overflow-wrap: anywhere; }
-.bl-item .nu { margin-top: 2px; }
-.bl-qr { display: flex; flex-direction: column; gap: 4px; }
 .bl-rn { margin: 0; font-size: 13.5px; color: var(--amb-l); }
 /* alimentos frequentes */
 .bl-fm { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
@@ -83,29 +81,87 @@
 .bl-px-btn { margin-top: 6px; min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--red, #E31E2C); background: var(--red, #E31E2C); color: #fff; font-weight: 700; font-size: 14px; }
 .bl-px-b, .bl-px-d { border-color: rgba(var(--red-rgb, 227,30,44), .35); }
 @media (max-width: 340px) { .bl-px { padding: 12px; } .bl-px-facts { grid-template-columns: minmax(0, 1fr); } .bl-px-facts > div + div { padding-left: 0; margin-left: 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.08); margin-top: 7px; } }
-.bl-top { display: grid; gap: 10px; }
-.bl-top > #bl-hero { min-width: 0; display: flex; } .bl-top > #bl-hero > .card, .bl-top > #bl-hero > .bl-px { flex: 1 1 auto; }
-.bl-top .bl-sumc { margin: 0; min-width: 0; }
-.bl-sumc { padding: 12px; }
-/* resumo nutricional */
-.bs-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin: 0; }
-.bs-c { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 12px; background: var(--s2); border: 1px solid var(--line); min-width: 0; }
-.bs-c dt { font-size: 12.5px; line-height: 1.2; color: var(--mut); }
-.bs-c dd { margin: 0; font-family: var(--f-mono); font-weight: 600; font-size: 15.5px; white-space: nowrap; }
-.bs-c dd small { font-size: 12.5px; font-weight: 500; color: var(--mut); margin-left: 3px; }
-.bs-c.net { background: var(--good-bg2); border-color: var(--good-bd); } .bs-c.net dt, .bs-c.net dd, .bs-c.net dd small { color: var(--good); }
-.bs-f { margin: 8px 2px 0; font-size: 12.5px; color: var(--mut); }
-/* alimentos da refeição: linhas recolhíveis */
-.bl-bar { display: flex; gap: 8px; margin-bottom: 10px; } .bl-bar .btn { flex: 1 1 0; min-width: 0; }
-.bl-itb { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px; font-size: 13px; color: var(--mut); } .bl-itbb { display: flex; gap: 6px; }
-#bl .bl-items { gap: 8px; }
-#bl .bl-items .bl-it2, #bl .bl-items .bl-it2:first-child, #bl .bl-items .bl-it2:last-child { padding: 0; gap: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--s2); overflow: hidden; }
-.bl-ih { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
-.bl-isum { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left; padding: 8px 30px 8px 12px; min-height: 48px; background: none; border: 0; color: var(--fg); position: relative; }
-.bl-isum::after { content: '›'; position: absolute; right: 10px; top: 50%; font-size: 20px; line-height: 1; color: var(--mut); transform: translateY(-50%) rotate(90deg); transition: transform .2s ease; }
-.bl-it2.open .bl-isum::after { transform: translateY(-50%) rotate(-90deg); }
-.bl-iv { font-size: 13px; color: var(--mut); overflow-wrap: anywhere; }
-.bl-ib2 { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-top: 1px dashed var(--line); animation: bl-in .18s ease-out; }
+/* ===== módulo integrado: painel do bolus + resumo nutricional numa só superfície ===== */
+.bl-top { display: flex; flex-wrap: wrap; border-radius: 20px; overflow: hidden; background: #121014; border: 1px solid rgba(255,255,255,.09); box-shadow: 0 8px 24px -12px rgba(0,0,0,.6); }
+.bl-top > #bl-hero { flex: 1 1 100%; min-width: 0; display: flex; }
+.bl-top > #bl-hero > .bl-px { flex: 1 1 auto; border: 0; border-radius: 0; box-shadow: none; }
+.bl-top > #bl-hero > .bl-px-b, .bl-top > #bl-hero > .bl-px-d { box-shadow: inset 3px 0 0 var(--red, #E31E2C); }
+.bl-top > #bl-facts { flex: 1 1 100%; min-width: 0; padding: 12px 16px; border-top: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.025); color: #F4EEF0; --bs-fg: #fff; --bs-mut: rgba(244,238,240,.62); --bs-line: rgba(255,255,255,.08); --amb-l: #FFD58A; --amb: #F0B04A; --red-t: #FF5361; }
+.bl-top > #bl-facts:empty { display: none; }
+/* resumo nutricional: líquidos em destaque, totais e fibras ao lado, demais em linha discreta */
+.bl-sumc { min-width: 0; }
+.card.bl-sumc { padding: 12px 14px; }
+.bs { display: flex; flex-direction: column; gap: 10px; }
+.bs dl, .bs dd, .bs p { margin: 0; }
+.bs dt { font-size: 12px; line-height: 1.25; color: var(--bs-mut, var(--mut)); }
+.bs dd { font-family: var(--f-mono); font-weight: 600; color: var(--bs-fg, var(--fg)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bs dd small { font-size: .8em; font-weight: 500; color: var(--bs-mut, var(--mut)); margin-left: 3px; }
+.bs dd i { font-style: normal; color: var(--amb-l); margin-left: 1px; }
+.bs-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.bs-net { min-width: 0; } .bs-net dt { font-size: 13px; font-weight: 650; color: var(--bs-fg, var(--fg)); }
+.bs .bs-net dd { font-family: var(--f-display); font-weight: 700; font-size: clamp(28px, 8.6vw, 34px); line-height: 1.15; letter-spacing: -.035em; }
+.bs .bs-net dd small { font-size: .5em; color: var(--red-t); letter-spacing: 0; }
+.bs-p { flex: 0 1 150px; min-width: 128px; padding-left: 14px; border-left: 1px solid var(--bs-line, var(--line)); display: flex; flex-direction: column; gap: 3px; }
+.bs-p > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .bs-p dd { font-size: 14px; }
+.bs-top.solo .bs-p { flex: 1 1 auto; flex-direction: row; padding: 0; border: 0; gap: 14px; } .bs-top.solo .bs-p > div { flex: 1 1 0; flex-direction: column; gap: 1px; justify-content: flex-start; }
+.bs-g { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; padding-top: 9px; border-top: 1px solid var(--bs-line, var(--line)); }
+.bs-g dd { font-size: 14px; }
+.bs-flags { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-f { margin: 0; font-size: 12px; line-height: 1.4; color: var(--bs-mut, var(--mut)); } .bs + .bs-f { margin-top: 8px; } .bs-f b { font-weight: 650; }
+/* marcadores de qualidade do dado: estimado (âmbar) e incompleto (vermelho) */
+.bl-flag { display: inline-block; font-size: 11px; font-weight: 700; line-height: 1.5; padding: 0 6px; border-radius: 6px; border: 1px solid; white-space: nowrap; }
+.bl-flag.est { color: var(--amb-l); border-color: color-mix(in srgb, var(--amb) 50%, transparent); }
+.bl-flag.inc { color: var(--red-t); border-color: rgba(var(--red-rgb), .55); background: rgba(var(--red-rgb), .10); }
+/* títulos das seções unidos ao próprio bloco (continuam recolhíveis) */
+#bl h2.sec.bl-sec { margin: 14px 0 0; padding: 12px 14px 11px 22px; background: var(--s1); border: 1px solid var(--line); border-radius: 18px 18px 0 0; position: relative; }
+#bl h2.sec.bl-sec::before { content: ""; position: absolute; left: 10px; top: 50%; width: 3px; height: 14px; margin: -7px 0 0; border-radius: 3px; background: var(--brand); box-shadow: none; }
+#bl h2.sec.bl-sec[aria-expanded="false"] { border-radius: 18px; }
+#bl .bl-ref, #bl .bl-done { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0; margin: 0; padding: 0 12px 12px; }
+.bl-lk { background: none; border: 0; padding: 0 4px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 650; color: var(--mut); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); cursor: pointer; }
+.bl-lk:active { color: var(--fg); } .bl-lk[disabled] { opacity: .45; cursor: not-allowed; }
+/* alimentos da refeição: lista única, uma linha por alimento */
+.bl-itb { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; min-height: 36px; padding: 0 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--mut); }
+.bl-itbb { display: flex; gap: 8px; margin-left: auto; }
+.bl-empty { margin: 0; padding: 12px 2px; border-top: 1px solid var(--line); }
+#bl .bl-items { column-gap: 18px; row-gap: 0; align-items: start; }
+#bl .bl-items .bl-it2, #bl .bl-items .bl-it2:first-child, #bl .bl-items .bl-it2:last-child { padding: 0; gap: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; min-width: 0; }
+.bl-ih { display: flex; align-items: center; gap: 2px; }
+.bl-isum { flex: 1 1 auto; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 2px; text-align: left; background: none; border: 0; color: var(--fg); font: inherit; position: relative; }
+button.bl-isum { cursor: pointer; }
+button.bl-isum::after { content: '›'; position: absolute; right: 3px; top: 50%; font-size: 17px; line-height: 1; color: var(--mut); transform: translateY(-50%) rotate(90deg); transition: transform .2s ease; }
+.bl-it2.open button.bl-isum::after { transform: translateY(-50%) rotate(-90deg); }
+.bl-i-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bl-i-main .bl-nm { font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.bl-i-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; } .bl-i-flags { display: contents; }
+.bl-iv { font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
+.bl-i-net { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.2; }
+.bl-i-net b { font-family: var(--f-mono); font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; } .bl-i-net i { font-style: normal; font-size: 12px; font-weight: 500; color: var(--mut); margin-left: 2px; } .bl-i-net small { font-size: 11px; color: var(--mut); }
+.bl-it2.inc .bl-i-net b { color: var(--red-t); }
+.bl-ih .bl-x { width: 32px; height: 32px; background: none; font-size: 19px; }
+/* detalhes do alimento */
+.bl-ib2 { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 10px; border-radius: 12px; background: var(--s2); animation: bl-in .18s ease-out; }
+.bl-qr { display: flex; align-items: center; gap: 8px; }
+.bl-qr .fl { margin: 0 auto 0 0; font-size: 13px; }
+.bl-qr .bl-q { width: 92px; min-height: 40px; padding-block: 6px; } .bl-qr .bl-unit { min-height: 40px; max-width: 150px; min-width: 0; padding-block: 6px; }
+.bl-nv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin: 0; }
+.bl-nv > div { min-width: 0; } .bl-nv dt { font-size: 11.5px; line-height: 1.25; color: var(--mut); }
+.bl-nv dd { margin: 0; font-family: var(--f-mono); font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+.bl-nv dd small { font-size: 11.5px; font-weight: 500; color: var(--mut); margin-left: 2px; }
+.bl-nv.tot .net dt { color: var(--fg); font-weight: 650; } .bl-nv.tot .net dd { font-size: 17px; font-weight: 700; }
+.bl-org { margin: 0; font-size: 12px; line-height: 1.4; color: var(--mut); } .bl-org.est { color: var(--amb-l); } .bl-org.inc { color: var(--red-t); }
+.bl-ref .bl-src { margin: 0 0 10px; }
+/* adicionar alimentos: integrado ao rodapé da lista */
+.bl-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bl-bar .btn { min-height: 42px; box-shadow: none; font-size: 13.5px; }
+.bl-bar .bl-addbtn { flex: 1 1 160px; color: var(--brand-l); border-color: color-mix(in srgb, var(--brand) 55%, transparent); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.bl-bar .bl-pick { flex: 1 1 130px; background: none; color: var(--mut); font-weight: 650; }
+.bl-nsv { margin: 6px 2px 0; font-size: 12.5px; }
+/* registro da refeição */
+#bl .bl-done { padding-top: 12px; border-top: 1px solid var(--line); }
+.bl-done .bl-reg { min-height: 48px; box-shadow: none; line-height: 1.25; }
+.bl-reg-h { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.45; }
+.bl-reg-l { gap: 8px; margin-top: 10px; }
+.bl-sec2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; margin-bottom: -6px; }
 .bl-ib2[hidden], .bl-addbody[hidden] { display: none; }
 @keyframes bl-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .bl-addbody { margin-top: 12px; padding-top: 4px; border-top: 1px dashed var(--line); animation: bl-in .18s ease-out; }
@@ -125,9 +181,11 @@
 .bl-trb .bl-facts .row > span { min-width: 0; } .bl-trb .bl-facts .row > b { text-align: right; }
 .bl-lim { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--amb-d); border: 1px solid var(--amb); font-size: 13.5px; }
 .bl-lim ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
-@media (max-width: 340px) { .card.red.hero.bl-h2 { grid-template-columns: minmax(0, 1fr); } .bl-bar { flex-direction: column; } }
-@media (prefers-reduced-motion: reduce) { .bl-ib2, .bl-addbody, .bl-trb { animation: none; } .bl-isum::after, .bl-trs::after { transition: none; } }
+@media (max-width: 340px) { .card.red.hero.bl-h2 { grid-template-columns: minmax(0, 1fr); } .bl-top > #bl-facts { padding-inline: 12px; } .bs-top { gap: 10px; } .bs-p { min-width: 118px; padding-left: 10px; } .bl-isum { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .bl-ib2, .bl-addbody, .bl-trb { animation: none; } button.bl-isum::after, .bl-trs::after { transition: none; } }
 /* melhor uso da largura: mostrador e resumo lado a lado em telas largas */
 @container vw (min-width: 600px) {
-  .bl-top { grid-template-columns: minmax(250px, 5fr) 7fr; align-items: stretch; }
+  .bl-top > #bl-hero { flex: 5 1 270px; }
+  .bl-top > #bl-facts { flex: 6 1 300px; display: flex; flex-direction: column; justify-content: center; border-top: 0; border-left: 1px solid rgba(255,255,255,.09); }
+  .bl-top > #bl-facts:empty { display: none; }
 }
