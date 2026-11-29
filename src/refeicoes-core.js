@@ -45,12 +45,14 @@ function rfCalcDefault(foods) {
   return it => { const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber) }; };
 }
 function rfFoodsOf(log, bl, calc) {
+  const own = Array.isArray(log.its) && log.its.length ? log.its : null; /* alimentos guardados no próprio registro: nunca se completa pela lista do dia */
   const plan = (bl && bl.days && bl.days[log.date] && bl.days[log.date][log.meal]) || null;
   let src = null, items = null;
-  if (bl && bl.days && bl.days[log.date]) { if (plan && plan.length) { items = plan; src = 'dia'; } }
+  if (own) { items = own; src = 'registro'; }
+  else if (bl && bl.days && bl.days[log.date]) { if (plan && plan.length) { items = plan; src = 'dia'; } }
   else if (bl && bl.tpl) { const t = (rfWeekend(log.date) ? bl.tpl.fds : bl.tpl.sem) || {}; if (t[log.meal] && t[log.meal].length) { items = t[log.meal]; src = 'modelo'; } }
   if (!items) return null;
-  const rows = items.map(it => calc(it)).filter(Boolean); if (!rows.length) return null;
+  const rows = items.map(it => calc(it)).filter(Boolean); if (!rows.length || (own && rows.length !== own.length)) return null;
   const net = rows.reduce((s, r) => s + r.net, 0); if (Math.abs(net - log.net) > 0.6) return null;   /* só aceita se o total bate com o registrado */
   return { src, rows: rows.map(r => ({ id: r.f.id, name: r.f.name, q: r.q, unit: r.f.basis === 'g' ? 'g' : (r.f.unit || 'un'), carb: r.carb, fiber: r.fiber, net: r.net, est: !!r.f.est })) };
 }

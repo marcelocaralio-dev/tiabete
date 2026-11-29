@@ -132,8 +132,6 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blf-h3 { margin: 16px 0 8px; font-size: 15px; }
 /* áreas secundárias */
 .blf-hd2 { display: flex; align-items: center; gap: 12px; padding: 4px 0 12px; } .blf-hd2 h2 { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: 20px; letter-spacing: -.02em; }
-.blf-sn { display: flex; gap: 6px; padding: 3px; border-radius: 14px; background: var(--s2); } .blf-sn button { flex: 1; min-height: 40px; border: 0; border-radius: 11px; background: none; color: var(--mut); font-weight: 650; font-size: 14px; }
-.blf-sn button[aria-current="true"] { background: var(--s1); color: var(--fg); box-shadow: 0 1px 4px var(--shadow); }
 @media (max-width: 360px) { .blf-sh .blf-qn { font-size: 36px; } .blf-h { font-size: 24px; } .blf-t { font-size: 21px; } .blf-qn { font-size: 44px; } .blf-ch button { font-size: 13px; } }
 /* montagem (Etapa 3): resumo, lista compacta, reaproveitamento e revisão */
 .blf-sm { margin: 0 0 6px; padding: 16px 16px 6px; border-radius: 22px; border: 1px solid var(--line); background: var(--s1); }
@@ -145,13 +143,6 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blf-smv small { font-size: 18px; color: var(--mut); font-weight: 600; }
 .blf-smn { margin: 0 0 4px; font-size: 13px; color: var(--mut); }
 .blf-smw { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--warn-bd); background: var(--warn-bg); font-size: 13px; line-height: 1.4; }
-.blf-nd summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; margin-top: 4px; font-size: 14px; font-weight: 650; color: var(--mut); cursor: pointer; list-style: none; }
-.blf-nd summary::-webkit-details-marker { display: none; }
-.blf-nd summary::after { content: "›"; font-size: 20px; line-height: 1; transition: transform .15s ease; }
-.blf-nd[open] summary::after { transform: rotate(90deg); }
-.blf-nut { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 0 0 10px; }
-.blf-nc { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--s2); font-size: 13px; }
-.blf-nc i { font-style: normal; color: var(--mut); } .blf-nc b { font-weight: 650; } .blf-nc small { color: var(--mut); font-weight: 500; } .blf-nc em { font-style: normal; color: var(--red-l); }
 .blf-emp { margin: 6px 0 0; padding: 18px 14px; border-radius: 18px; border: 1px dashed var(--line); text-align: center; } .blf-emp p { margin: 4px 0 0; color: var(--mut); font-size: 13.5px; }
 .blf-ls { display: flex; flex-direction: column; margin: 6px 0 0; }
 .blf-li { border-bottom: 1px solid var(--line); }
@@ -162,11 +153,9 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blf-lqn:focus { outline: 2px solid color-mix(in srgb, var(--brand) 60%, transparent); outline-offset: 1px; }
 .blf-lu { max-width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
 .blf-ib { width: 38px; height: 44px; flex: none; background: none; border: 0; color: var(--mut2); display: grid; place-items: center; }
-.blf-ib[aria-expanded="true"] { color: var(--brand); }
 .blf-lr .blf-rm { width: 38px; flex: none; }
 .blf-li.bad .blf-lqn { border-color: var(--red-l); } .blf-li.bad .blf-rn small { color: var(--red-l); }
 .blf-lm { margin: 0; padding: 0 2px; font-size: 12.5px; color: var(--red-l); } .blf-lm:empty { display: none; }
-.blf-inf { margin: 0 0 10px; padding: 12px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); }
 .blf-undo { margin-top: 10px; }
 .blf-all { color: var(--red-t); }
 .blf-sv { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
@@ -270,3 +259,45 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blc-nav small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--mut); } .blc-nav svg { color: var(--mut2); }
 .blc-det { margin-top: 14px; } .blc-det > summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 650; color: var(--red-t); cursor: pointer; }
 .blc-lg { margin-bottom: 14px; }
+/* ===== Etapa 5 · integração: Histórico, Análise e acabamento. Listas com divisórias, sem cartões. ===== */
+.blf-name { background: none; border: 0; color: var(--fg); text-align: left; font: inherit; min-height: 52px; justify-content: center; }
+.blf button:focus-visible, .blf summary:focus-visible, .blh-sh button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.blf button { transition: opacity .12s ease, background-color .12s ease; }
+.blf button:active { opacity: .72; }
+.blf-sub { animation: blfIn .2s ease both; }
+.blf-sub .blf-hd2 h2 { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .blf-sub { animation: none; } .blf button { transition: none; } }
+.blc-go { margin-top: 12px; }
+.blh-flt { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
+.blh-flt::-webkit-scrollbar { display: none; }
+.blh-leg, .bla-lead { margin: 8px 2px 0; font-size: 13px; line-height: 1.9; color: var(--mut); }
+.blh-day { margin: 22px 2px 4px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.blh-row, .bla-nav { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); text-align: left; font: inherit; }
+.blh-row > svg, .bla-nav > svg { color: var(--mut2); }
+.blh-tm { align-self: flex-start; min-width: 44px; padding-top: 1px; font-size: 13.5px; color: var(--mut); }
+.blh-bd, .bla-nav > span { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.blh-bd b { font-size: 15.5px; font-weight: 650; } .blh-bd b i { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--mut); }
+.blh-bd small, .bla-nav small { font-size: 12.5px; line-height: 1.4; color: var(--mut); overflow-wrap: anywhere; }
+.bla-nav b { font-size: 15.5px; font-weight: 650; }
+.blh-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
+.blh-calc, .blh-ap { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; line-height: 1.5; border: 1px dashed var(--mut2); color: var(--mut); }
+.blh-calc b { color: var(--fg); }
+.blh-ap { border: 1px solid var(--good-bd); background: var(--good-bg); color: var(--fg); }
+.blh-none { font-size: 12.5px; color: var(--mut2); }
+.blh-mais { margin-top: 14px; }
+.blh-foot { margin-top: 22px; text-align: center; } .blh-foot p { margin: 0; font-size: 12.5px; color: var(--mut2); }
+.blh-sh svg { width: 18px; height: 18px; }
+.blh-sh h2 { margin-bottom: 2px; } .blh-when { margin: 0 0 14px; font-size: 13.5px; color: var(--mut); }
+.blh-box { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
+.blh-box.calc { border: 1px dashed var(--mut2); }
+.blh-box.ap { border-color: var(--good-bd); background: var(--good-bg); }
+.blh-box p { margin: 0; font-size: 12.5px; font-weight: 650; color: var(--mut); }
+.blh-box b { display: block; margin-top: 2px; font-family: var(--f-display); font-weight: 600; font-size: 26px; overflow-wrap: anywhere; }
+.blh-box small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
+.blh-box .btn { margin-top: 10px; }
+.bla-r { padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.bla-rh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .bla-rh b { min-width: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; } .bla-rh span { flex: none; font-size: 14px; font-weight: 650; }
+.bla-r p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+.bla-bar { height: 4px; margin-top: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; } .bla-bar i { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
+.bla-nt { margin: 14px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--mut2); }
+.blr { overflow-x: clip; } /* o brilho do resultado não cria rolagem lateral em telas estreitas */

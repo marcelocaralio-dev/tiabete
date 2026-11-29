@@ -118,7 +118,10 @@ function cxPost() {
   try {
     const v = document.getElementById('view'), h = v && v.querySelector('h1.pg'); if (!h) return; cxTrack();
     if (!cxMaster() || !CX_ROUTES.includes(S.route) || v.querySelector('.cx-box')) return;
+    /* no Bolus, a assistência contextual só aparece na página inicial da Análise: nunca durante a montagem */
+    const bl = S.route === 'bolus' ? v.querySelector('#bla-cx') : null; if (S.route === 'bolus' && !bl) return;
     const html = cxBoxHTML(S.route); if (!html) return;
+    if (bl) { bl.innerHTML = html; return; }
     let ref = h; while (ref.nextElementSibling && ref.nextElementSibling.classList.contains('banner')) ref = ref.nextElementSibling;
     ref.insertAdjacentHTML('afterend', html);
   } catch (e) { console.error(e); }

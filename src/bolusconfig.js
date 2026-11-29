@@ -5,12 +5,12 @@
    - Valor já configurado só muda (ou é removido) depois de uma confirmação explícita, mostrando "de → para".
    - Aqui nada é calculado: o estado só descreve o que está configurado e o que falta. O cálculo continua em src/bolus.js (Etapa 1)
      e a montagem (src/bolusflow.js) apenas consulta os parâmetros válidos e manda para cá quando falta algo.
-   - Explicações longas ficam em páginas secundárias ("Entender os parâmetros", "Registros de dose e acompanhamento"),
-     abertas só quando a pessoa pede; a página principal mostra apenas nome, para que serve, valor atual e estado.
+   - Explicações longas ficam em página secundária ("Entender os parâmetros"), aberta só quando a pessoa pede
+     (registros de dose ficam no Histórico e o acompanhamento na Análise); a página principal mostra apenas nome, para que serve, valor atual e estado.
    Reaproveita as regras e os dados da Etapa 1 sem mudá-los: S.bl.ratio / ratioSrc ('user' | 'legacy'), S.bl.ratios[período], S.bl.bolusOn, S.bl.rnd, S.bl.rhist. */
 
 const blcHas = v => v != null && v !== '';
-const blcTxt = v => '1 Ui : ' + fn(v, 1) + ' g';
+const blcTxt = v => '1 Ui : ' + fn(v, 4) + ' g';
 const blcInp = v => String(v).replace('.', ',');
 
 /* Estado da configuração: só descreve. Nunca altera nem propõe valor. */
@@ -53,7 +53,7 @@ function blcMain() {
   const status = `<section class="blc-st ${o[1]}" aria-label="Estado da configuração"><div class="blc-sth"><span class="blc-eb">Estado da configuração</span>${blcTag(o[0], o[1])}</div>
     <p class="blc-stp">${o[2]}</p>
     ${st.issues.length ? `<ul class="blc-is">${st.issues.map(i => `<li><span>${esc(i.msg)}</span>${i.k === 'legacy' ? '' : `<button type="button" class="blf-lk" data-bc="edit" data-k="${i.k}">Configurar</button>`}</li>`).join('')}</ul>` : ''}
-    ${fl ? `<button type="button" class="blf-lk blc-back" data-bf="area" data-area="">Voltar à refeição em andamento</button>` : ''}</section>`;
+    ${fl && !fl.home && fl.step === 'result' ? `<button type="button" class="btn pri full blc-go" data-bf="area" data-area="">Voltar ao resultado</button>` : ''}</section>`;
   const legacy = g.st === 'legacy' ? `<div class="card blc-lg" role="alert"><b>Razão de uma versão anterior, não confirmada</b><p class="hint" style="margin:6px 0 10px">Foi encontrada a razão geral ${blcTxt(g.raw)}, que versões antigas do app preenchiam sozinhas. Ela está guardada, mas <b>não está sendo usada</b>. Se esse é o valor definido pela sua equipe de saúde, confirme. Senão, informe a sua razão ou descarte este valor.</p><div class="stack" style="gap:8px"><button class="btn pri full" data-bl="ratio-ok">Confirmar ${blcTxt(g.raw)} como minha razão</button><button class="btn full" data-bl="ratio-drop">Descartar este valor</button></div></div>` : '';
   const gTag = { ok: blcTag('Configurada', 'ok'), legacy: blcTag('A confirmar', 'warn'), invalid: blcTag('Inválida', 'warn'), missing: blcTag('Ausente', 'warn') }[g.st];
   const gVal = g.st === 'ok' ? `<span class="num">${blcTxt(g.v)}</span>` : g.st === 'legacy' ? '<em>Não confirmada · não usada</em>' : g.st === 'invalid' ? '<em>Valor guardado inválido</em>' : '<em>Não configurada</em>';
@@ -70,8 +70,7 @@ function blcMain() {
     <p class="blc-pd" style="margin:0 0 10px">Só formata a exibição. O valor completo do cálculo é mantido.</p>
     <div class="blc-r"><div class="blc-rn"><b>Regra de arredondamento</b>${rr ? blcTag('Configurada', 'ok') : blcTag('Não configurada')}</div><div class="blc-pv">${rr ? esc(blRuleTxt(rr)) : '<span class="dim">O app não arredonda</span>'}</div></div>
     <p class="blc-pd" style="margin:0">Somente consulta. O app não propõe regra de arredondamento: se existir uma, ela foi definida por você e aparece junto do resultado.</p></div>`;
-  const nav = `<div class="blc-nav"><button type="button" data-bc="page" data-p="learn"><span><b>Entender os parâmetros</b><small>O que cada item significa e como conversar com a sua equipe</small></span>${BLF_I.chev}</button>
-    <button type="button" data-bc="page" data-p="track"><span><b>Registros de dose e acompanhamento</b><small>Doses que você anotou e razão observada</small></span>${BLF_I.chev}</button></div>`;
+  const nav = `<div class="blc-nav"><button type="button" data-bc="page" data-p="learn"><span><b>Entender os parâmetros</b><small>O que cada item significa e como conversar com a sua equipe</small></span>${BLF_I.chev}</button></div>`;
   return `${status}${legacy}<h2 class="sec">Razão insulina/carboidrato</h2>${general}
     <h2 class="sec">Razão por refeição</h2>${per}
     <h2 class="sec">Refeições com cálculo</h2>${on}
@@ -93,19 +92,8 @@ function blcLearn() {
     <h3 class="blf-h3">Significado dos parâmetros</h3>${BLC_GLOS.map(([t, b]) => `<details class="ic-tut"><summary>${t}</summary><div class="ic-tb">${b}</div></details>`).join('')}
     <h3 class="blf-h3">Tutorial: entenda a sua razão</h3>${BL_TUT.map(([t, b], i) => `<details class="ic-tut"><summary>${i + 1}. ${t}</summary><div class="ic-tb">${b}</div></details>`).join('')}`;
 }
-function blcTrack() {
-  const log = blRlog().slice().sort((a, b) => b.ts - a.ts);
-  return `<div class="card"><p class="hint" style="margin:0 0 12px">Anote cada refeição e a insulina que você de fato aplicou (ou que não aplicou): quantidade, carboidratos, horários e glicemias de antes e depois. Esses dados ajudam você e a sua equipe a acompanhar a razão. Eles não alteram a sua configuração.</p><button class="btn pri full" data-bl="rlogadd">+ Registrar dose e refeição</button></div>
-    ${log.length ? `<div class="stack" style="gap:8px;margin-top:12px">${log.slice(0, 20).map(rlogHTML).join('')}</div>${log.length > 20 ? `<p class="hint" style="margin:8px 2px 0">Mostrando os 20 mais recentes de ${log.length}.</p>` : ''}` : ''}
-    <h2 class="sec">Acompanhamento</h2>${blTrackHTML()}`;
-}
 function blCfgView() { return blcView(); }
-function blcView() {
-  const pg = S.blUi.cfgPage;
-  if (pg === 'learn' || pg === 'track') return `<button type="button" class="blf-lk blc-back" data-bc="page" data-p="">${BLF_I.back}<span>Minha configuração</span></button>
-    <h2 class="sec" style="margin-top:6px">${pg === 'learn' ? 'Entender os parâmetros' : 'Registros de dose e acompanhamento'}</h2>${pg === 'learn' ? blcLearn() : blcTrack()}`;
-  return blcMain();
-}
+function blcView() { return S.blUi.cfgPage === 'learn' ? blcLearn() : blcMain(); }
 
 /* ---- edição com confirmação ---- */
 let blcEd = null; /* { k, n } alteração aguardando confirmação: n = novo valor, ou null = remover */

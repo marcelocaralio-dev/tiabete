@@ -3,7 +3,7 @@
    - alimentos: S.bl.foods (nunca são alterados aqui; só lidos);
    - refeições salvas: S.saved (as antigas, só com carboidratos, continuam funcionando; as compostas ganham "items");
    - bolus: a refeição composta é carregada nos alimentos do dia (S.bl.days) e quem calcula é o blSum/blDose de sempre;
-   - histórico: a "Refeição feita" (S.bl.meals) ganha, só quando veio de uma refeição composta, o nome e os alimentos usados.
+   - histórico: todo registro salvo (S.bl.meals) guarda os alimentos usados; quando veio de uma refeição composta, guarda também o nome dela.
    Regras: dado nutricional ausente no cadastro não vira zero (aparece "—" e a lista do que falta); nada aqui calcula dose,
    sugere insulina ou afirma que um alimento causou alteração na glicemia. */
 const MC_NUT = [['carb', 'Carboidratos totais', 'g', 1], ['fiber', 'Fibras', 'g', 1], ['net', 'Carboidratos líquidos', 'g', 1], ['prot', 'Proteínas', 'g', 1], ['fat', 'Gorduras', 'g', 1], ['kcal', 'Calorias', 'kcal', 0]];
@@ -62,15 +62,18 @@ const mcNames = items => (items || []).map(it => { const f = blFood(it.f); retur
 
 /* ---- uso e histórico (derivados das refeições feitas) ---- */
 const mcUses = mid => blMeals().filter(x => x.mid === mid).sort((a, b) => b.ts - a.ts);
-function mcLogExtra(meal) { /* chamado ao registrar "Refeição feita": guarda nome e alimentos só se a refeição veio de uma refeição composta */
+const mcLogItem = it => { const f = blFood(it.f); return f ? { f: it.f, n: f.name, q: it.q, ul: f.basis === 'g' || it.u === 'g' ? 'g' : blUnit(f), ...(it.u === 'g' ? { u: 'g' } : {}) } : null; };
+/* todo registro novo guarda os alimentos e quantidades usados (cópia: mudar o cadastro depois não altera o registro) */
+function mcLogFoods(meal) { const its = (blM()[meal] || []).map(mcLogItem).filter(Boolean); return its.length ? { its } : {}; }
+function mcLogExtra(meal) { /* chamado ao salvar um registro: identifica a refeição composta de origem, se houver */
   const src = S.blUi.comp && S.blUi.comp[meal]; if (!src || src.date !== blDate()) return {};
-  const its = (blM()[meal] || []).map(it => { const f = blFood(it.f); return f ? { f: it.f, n: f.name, q: it.q, ...(it.u === 'g' ? { u: 'g' } : {}) } : null; }).filter(Boolean);
-  delete S.blUi.comp[meal]; if (!its.length) return {};
+  const its = mcLogFoods(meal).its;
+  delete S.blUi.comp[meal]; if (!its) return {};
   return { mid: src.mid, mn: String(src.name || '').slice(0, 40), its };
 }
 function mcCleanLog(m) {
-  const its = Array.isArray(m.its) ? m.its.filter(i => i && typeof i.f === 'string' && mcNum(i.q) != null && i.q >= 0).slice(0, 60).map(i => ({ f: i.f, n: String(i.n || '').slice(0, 60), q: i.q, ...(i.u === 'g' ? { u: 'g' } : {}) })) : [];
-  return typeof m.mid === 'string' && its.length ? { mid: m.mid.slice(0, 40), mn: String(m.mn || '').slice(0, 40), its } : {};
+  const its = Array.isArray(m.its) ? m.its.filter(i => i && typeof i.f === 'string' && mcNum(i.q) != null && i.q >= 0).slice(0, 200).map(i => ({ f: i.f, n: String(i.n || '').slice(0, 60), q: i.q, ...(typeof i.ul === 'string' && i.ul ? { ul: i.ul.slice(0, 20) } : {}), ...(i.u === 'g' ? { u: 'g' } : {}) })) : [];
+  return its.length ? { its, ...(typeof m.mid === 'string' ? { mid: m.mid.slice(0, 40), mn: String(m.mn || '').slice(0, 40) } : {}) } : {};
 }
 function mcGlucose(ts) {
   const a = ts + MC_WIN[0] * 60e3, b = ts + MC_WIN[1] * 60e3;
@@ -85,7 +88,7 @@ const mcGlTxt = g => g.length ? g.map(x => `<span class="tag mc-gl"><b class="nu
 function mcUseHTML(u, open) {
   const g = mcGlucose(u.ts), ins = mcInsulin(u.ts), meal = blMeal(u.meal);
   return `<details class="mc-use"${open ? ' open' : ''}><summary><span><b>${fmtDate(u.date)} · ${esc(u.time)}</b><small>${esc(u.mn || 'Refeição')}${meal ? ' · ' + esc(meal.short) : ''}</small></span><span class="mc-sv num">${mcFmt(u.net, 0)}<small>g líq.</small></span></summary>
-    <div class="mc-ub">${u.its ? `<ul class="mc-ul">${u.its.map(i => `<li><span>${esc(i.n)}</span><b class="num">${esc(mcPortion(i))}</b></li>`).join('')}</ul>` : ''}
+    <div class="mc-ub">${u.its ? `<ul class="mc-ul">${u.its.map(i => `<li><span>${esc(i.n)}</span><b class="num">${esc(blhPortion(i))}</b></li>`).join('')}</ul>` : ''}
     <p class="mc-line"><span>Total ${mcFmt(u.carb, 0)} g · fibras ${mcFmt(u.fiber, 0)} g · prot. ${mcFmt(u.prot, 0)} g · gord. ${mcFmt(u.fat, 0)} g · ${mcFmt(u.kcal, 0)} kcal</span></p>
     <div class="mc-sub"><b>Bolus calculado</b>${blLogCalc(u) ? `<span class="tag">${blLogCalc(u).kind === 'exact' ? 'cálculo do app (resultado matemático, não é dose aplicada): ' : 'cálculo anterior, arredondado (não é dose aplicada): '}${blLogShort(u)}</span>` : '<span class="dim">sem bolus calculado neste registro</span>'}</div>
     <div class="mc-sub"><b>Insulina aplicada</b>${blAppTag(u)}${ins.map(i => `<span class="tag">${esc(i.n)} ${fn(i.u, 1)} Ui · ${i.t} (registro de insulina)</span>`).join('')}</div>
@@ -100,7 +103,7 @@ function mcCmpHTML(uses) {
 function mcHistSheet(mid) {
   const m = mid ? mcSaved().find(x => x.id === mid) : null, uses = mid ? mcUses(mid) : blMeals().filter(x => x.mid).sort((a, b) => b.ts - a.ts);
   const title = m ? m.name : 'Histórico de refeições compostas';
-  return `<h2>${esc(title)}</h2><p class="hint" style="margin:0 0 10px">${uses.length ? `${uses.length} utilização${uses.length > 1 ? 'ões' : ''} registrada${uses.length > 1 ? 's' : ''} em "Refeição feita". As medições aparecem pelo horário real do registro (de 2 h antes a 4 h depois); medições fora dessa janela não são associadas.` : 'Ainda não há utilizações registradas. Use a refeição no bolus e toque em "Refeição feita" para ela entrar aqui.'}</p>
+  return `<h2>${esc(title)}</h2><p class="hint" style="margin:0 0 10px">${uses.length ? `${uses.length} utilização${uses.length > 1 ? 'ões' : ''} registrada${uses.length > 1 ? 's' : ''} no histórico. As medições aparecem pelo horário real do registro (de 2 h antes a 4 h depois); medições fora dessa janela não são associadas.` : 'Ainda não há utilizações registradas. Use a refeição no Bolus e salve o cálculo no histórico.'}</p>
     ${mid ? mcCmpHTML(uses) : ''}${uses.length ? `<div class="mc-uses">${uses.slice(0, 40).map((u, i) => mcUseHTML(u, i === 0 && uses.length === 1)).join('')}</div>${uses.length > 40 ? '<p class="hint">Mostrando as 40 mais recentes.</p>' : ''}` : ''}
     <p class="hint mc-caveat">Isto mostra o que foi registrado ao mesmo tempo. Não prova que um alimento causou a variação da glicemia: horário, atividade, insulina e outros fatores também influenciam.</p>
     <button class="btn full" type="button" data-act="close" style="margin-top:10px">Fechar</button>`;
@@ -185,7 +188,7 @@ function mcSaveDraft() {
 function mcUseSheet(mid, target) {
   const m = mcSaved().find(x => x.id === mid); if (!m || !mcIsComp(m)) return;
   const t = mcTotals(m.items), tg = BL_MEALS.some(x => x.id === target) ? target : (BL_MEALS.some(x => x.id === m.meal) ? m.meal : mcGuessMeal());
-  openSheet(`<h2>${esc(m.name)}</h2>${mcSumHTML(t)}
+  openSheet(`<h2>${esc(m.name)}</h2><p class="hint" style="margin:0">${mcVal(t, 'net', 1)} g de carboidratos líquidos${t.est ? ' (inclui estimados)' : ''}${t.missBy.length || t.gone.length ? ' · * dados incompletos' : ''}</p>
     <details class="mc-det" style="margin-top:10px"><summary>Alimentos e quantidades (${m.items.length})</summary><ul class="mc-ul">${m.items.map(i => `<li><span>${esc(mcNames([i])[0])}</span><b class="num">${esc(mcPortion(i))}</b></li>`).join('')}</ul></details>
     <div class="field" style="margin-top:12px"><label class="fl" for="mc-tg">Usar em</label><select class="in" id="mc-tg">${BL_MEALS.map(x => `<option value="${x.id}"${x.id === tg ? ' selected' : ''}>${x.name}</option>`).join('')}</select></div>
     <p class="hint" style="margin:8px 0 0">Os alimentos entram na refeição do dia e você ajusta as quantidades lá. A refeição salva não muda. O bolus é calculado pelo fluxo de sempre, com a sua razão.</p>
@@ -199,6 +202,7 @@ function mcLoad(mid, target, mode) {
   m.items.forEach(i => { const f = blFood(i.f); if (f && (mcNum(f.carb) == null || mcNum(f.fiber) == null)) bad.push(f.name); });
   if (gone.length) return fail('Alimento removido do cadastro: ' + gone.map(i => i.n || 'sem nome').join(', ') + '. Edite a refeição antes de usar.');
   if (bad.length) return fail('Faltam carboidratos ou fibras no cadastro de: ' + bad.join(', ') + '. Complete em Alimentos para o bolus receber o total correto.');
+  const fl = S.blUi.flow; S.blUi.date = fl && fl.meal === target && fl.date !== blToday() ? fl.date : null; /* hoje, ou o dia da refeição em andamento */
   const mm = blM(true); let list = blL(mm, target);
   if (mode === 'replace') list = mm[target] = [];
   m.items.forEach(i => {
@@ -225,22 +229,20 @@ function mcSortList(l) {
   return l.slice().sort((a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || ((u[b.id] || 0) - (u[a.id] || 0)) || ((b.lu || b.up || b.at || 0) - (a.lu || a.up || a.at || 0)) || a.name.localeCompare(b.name, 'pt-BR'));
 }
 function mcCardHTML(m) {
-  const n = blMeals().filter(x => x.mid === m.id).length;
   if (!mcIsComp(m)) return `<article class="mc-card legacy" data-n="${esc(blNm(m.name + ' ' + (m.desc || '')))}" data-id="${m.id}"><div class="mc-ch"><div class="mc-ct"><b>${esc(m.name)}</b><small>${esc([m.meal ? MEALS[m.meal] : '', m.carbs != null ? fn(m.carbs, 0) + ' g de carboidratos' : '', m.desc || ''].filter(Boolean).join(' · ') || 'Atalho sem detalhes')}</small></div></div><div class="mc-ca"><button class="btn sm" type="button" data-act="meal-edit" data-id="${m.id}">Editar</button></div></article>`;
   const t = mcTotals(m.items), meal = blMeal(m.meal);
   return `<article class="mc-card${m.fav ? ' fav' : ''}" data-n="${esc(blNm(m.name + ' ' + mcNames(m.items).join(' ')))}" data-id="${m.id}">
-    <div class="mc-ch"><button type="button" class="mc-fav" data-mc="fav" data-id="${m.id}" aria-pressed="${!!m.fav}" aria-label="${m.fav ? 'Remover dos favoritos' : 'Marcar como favorita'}">★</button><div class="mc-ct"><b>${esc(m.name)}</b><small>${[meal ? esc(meal.short) : '', t.n + (t.n === 1 ? ' alimento' : ' alimentos'), n ? 'usada ' + n + '×' : 'nunca usada'].filter(Boolean).join(' · ')}${n >= 3 ? ' · <span class="mc-freq">frequente</span>' : ''}</small></div><div class="mc-cv num">${mcVal(t, 'net', 1)}<small>g líq.</small></div></div>
-    <div class="mc-ck"><span>tot. <b class="num">${mcVal(t, 'carb', 0)}</b> g</span><span>fibras <b class="num">${mcVal(t, 'fiber', 0)}</b> g</span><span>prot. <b class="num">${mcVal(t, 'prot', 0)}</b> g</span><span>gord. <b class="num">${mcVal(t, 'fat', 0)}</b> g</span><span><b class="num">${mcVal(t, 'kcal', 0)}</b> kcal</span></div>
+    <div class="mc-ch"><button type="button" class="mc-fav" data-mc="fav" data-id="${m.id}" aria-pressed="${!!m.fav}" aria-label="${m.fav ? 'Remover dos favoritos' : 'Marcar como favorita'}">★</button><div class="mc-ct"><b>${esc(m.name)}</b><small>${[meal ? esc(meal.short) : '', t.n + (t.n === 1 ? ' alimento' : ' alimentos')].filter(Boolean).join(' · ')}</small></div><div class="mc-cv num">${mcVal(t, 'net', 1)}<small>g líq.</small></div></div>
     ${t.missBy.length || t.gone.length ? '<p class="mc-warn">Dados nutricionais incompletos (* parcial). Abra a refeição para ver o que falta.</p>' : ''}
     <details class="mc-ing"><summary>Ingredientes (${m.items.length})</summary><ul class="mc-ul">${m.items.map(i => `<li><span>${esc(mcNames([i])[0])}</span><b class="num">${esc(mcPortion(i))}</b></li>`).join('')}</ul></details>
-    <div class="mc-ca"><button class="btn sm pri" type="button" data-mc="use" data-id="${m.id}">Usar no bolus</button><button class="btn sm" type="button" data-mc="edit" data-id="${m.id}">Editar</button><button class="btn sm" type="button" data-mc="dup" data-id="${m.id}">Duplicar</button><button class="btn sm" type="button" data-mc="hist" data-id="${m.id}">Histórico</button><button class="btn sm" type="button" data-mc="del" data-id="${m.id}">Excluir</button></div></article>`;
+    <div class="mc-ca"><button class="btn sm pri" type="button" data-mc="use" data-id="${m.id}">Usar no bolus</button><button class="btn sm" type="button" data-mc="edit" data-id="${m.id}">Editar</button><button class="btn sm" type="button" data-mc="dup" data-id="${m.id}">Duplicar</button><button class="btn sm" type="button" data-mc="del" data-id="${m.id}">Excluir</button></div></article>`;
 }
-function mcListHTML() { const l = mcSortList(mcSaved()); return l.length ? l.map(mcCardHTML).join('') : '<p class="hint" style="margin:0">Nenhuma refeição salva ainda. Monte uma refeição com vários alimentos ou use "Salvar como refeição salva" na aba de uma refeição.</p>'; }
+function mcListHTML() { const l = mcSortList(mcSaved()); return l.length ? l.map(mcCardHTML).join('') : '<p class="hint" style="margin:0">Nenhuma refeição salva ainda. Crie uma aqui ou use "Salvar como refeição" na revisão da montagem.</p>'; }
 function mcAreaHTML() {
   const l = mcSaved(), open = blGoOpen('__sv');
   return `<details class="bl-grp bl-svg" data-gk="__sv"${open ? ' open' : ''}><summary class="bl-gs"><span class="bl-gn">Refeições salvas</span><span class="bl-gc" id="mc-count">${l.length}</span></summary><div class="bl-sbody">
     <p class="hint" style="margin:0 0 10px">Monte refeições com vários alimentos, salve e reutilize no bolus ou nos registros. Os totais vêm do cadastro de alimentos, que nunca é alterado por aqui.</p>
-    <div class="row"><button class="btn pri grow" type="button" data-mc="new">Montar refeição</button><button class="btn" type="button" data-mc="hist" data-id="">Histórico</button></div>
+    <div class="row"><button class="btn pri grow" type="button" data-mc="new">Nova refeição salva</button></div>
     ${l.length > 3 ? '<input class="in" type="search" id="mc-q" placeholder="Buscar refeição pelo nome" aria-label="Buscar refeição salva" autocomplete="off" enterkeyhint="search" style="margin-top:10px">' : ''}
     <div class="mc-list" id="mc-list">${mcListHTML()}</div><p class="hint" id="mc-none" style="margin:8px 0 0" hidden>Nenhuma refeição encontrada.</p></div></details>`;
 }

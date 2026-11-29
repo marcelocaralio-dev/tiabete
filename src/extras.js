@@ -840,7 +840,7 @@ async function applyBackupState(st, replace) {
     }
     const r = st.rewards;
     if (r && r.got && typeof r.got === 'object') { const cur = rwState(); try { cwRestore(r, replace); } catch (e) { console.error(e); } for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d; cur.init = true; await rwSave(); }
-    if (Array.isArray(st.saved)) { const have = new Set((S.saved || []).map(m => m.id)); S.saved = (S.saved || []).concat(st.saved.filter(m => m && m.id && m.name && !have.has(m.id))); await savedSave(); }
+    if (Array.isArray(st.saved)) { const have = new Set((S.saved || []).map(m => m.id)), map = (S._blRes && S._blRes.map) || {}; /* alimento reaproveitado na união: a refeição salva restaurada aponta para o local */ S.saved = (S.saved || []).concat(st.saved.filter(m => m && m.id && m.name && !have.has(m.id)).map(m => Array.isArray(m.items) ? { ...m, items: m.items.map(i => i && map[i.f] ? { ...i, f: map[i.f] } : i) } : m)); await savedSave(); }
   } catch (e) { console.error(e); }
 }
 async function askPersist() { try { if (navigator.storage && navigator.storage.persist) { S.persisted = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } } catch (e) { } }
