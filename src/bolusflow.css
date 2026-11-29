@@ -241,3 +241,32 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blr-cf { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--brand); background: color-mix(in srgb, var(--brand) 8%, var(--s1)); font-size: 14.5px; font-weight: 600; }
 .blr-cf input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--brand); }
 .blf-lks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 6px; }
+/* Etapa 5 · Minha configuração: parâmetros individuais, separados da montagem da refeição */
+.blc-st { margin: 0 0 14px; padding: 16px; border-radius: 20px; border: 1px solid var(--line); background: var(--s1); }
+.blc-st.warn { border-color: var(--warn-bd); background: var(--warn-bg); }
+.blc-sth { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.blc-eb { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mut2); }
+.blc-stp { margin: 8px 0 0; font-size: 14.5px; line-height: 1.5; }
+.blc-is { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.blc-is li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--mut); }
+.blc-back { display: inline-flex; align-items: center; gap: 4px; padding-left: 0; }
+.blc-back svg { width: 18px; height: 18px; }
+.blc-tag.ok { color: var(--good-st, var(--good)); border-color: var(--good-bd); }
+.blc-tag.warn { color: var(--red-t); border-color: var(--warn-bd); }
+.blc-p { padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--s1); }
+.blc-ph, .blc-rn { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.blc-ph b { font-size: 16px; }
+.blc-pd { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; color: var(--mut); }
+.blc-pb { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.blc-pv { min-width: 0; font-size: 17px; font-weight: 600; } .blc-pv em { font-style: normal; font-size: 14.5px; font-weight: 600; color: var(--red-t); } .blc-pv .dim { font-size: 13.5px; font-weight: 500; }
+.blc-card { padding: 6px 16px 14px; }
+.blc-r { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.blc-r:first-of-type { border-top: 0; }
+.blc-r .blc-pv { grid-column: 1; font-size: 15px; } .blc-r .btn { grid-column: 2; grid-row: 1 / span 2; }
+.blc-r:not(:has(.btn)) { grid-template-columns: 1fr; }
+.blc-nav { display: flex; flex-direction: column; border-radius: 18px; border: 1px solid var(--line); background: var(--s1); overflow: hidden; }
+.blc-nav button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); text-align: left; font: inherit; }
+.blc-nav button:last-child { border-bottom: 0; }
+.blc-nav small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--mut); } .blc-nav svg { color: var(--mut2); }
+.blc-det { margin-top: 14px; } .blc-det > summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 650; color: var(--red-t); cursor: pointer; }
+.blc-lg { margin-bottom: 14px; }

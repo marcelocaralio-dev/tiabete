@@ -42,7 +42,7 @@ function blDefault() { return blNorm(blSeed(blDefault0())); }
 function blDefault0() { if (BL_PUBLIC) return { v: 1, ratio: null, ratioSrc: null, bolusOn: { cafe: true, almoco: true, lanche: false, jantar: false, ceia: false }, foods: [], tpl: { sem: blEmptyM(), fds: blEmptyM() }, days: {}, meals: [], ratios: {}, rhist: [], rlog: [] };
   return { v: 1, ratio: null, ratioSrc: null, bolusOn: { cafe: true, almoco: true, lanche: false, jantar: false, ceia: false }, foods: blClone(BL_FOODS), tpl: { sem: blClone(BL_TPL), fds: blClone(BL_TPL) }, days: {}, meals: [], ratios: {}, rhist: [], rlog: [] }; }
 S.bl = blDefault();
-S.blUi = { area: null, flow: null, recent: [], date: null, pend: null, busy: false, msg: {} }; /* area: null = assistente (Entrada e passos) | 'razao' | 'alimentos' | 'dia'; flow: ver src/bolusflow.js */
+S.blUi = { area: null, flow: null, recent: [], date: null, pend: null, busy: false, msg: {} }; /* area: null = assistente (Entrada e passos) | 'razao' (= Minha configuração; cfgPage: null | 'learn' | 'track') | 'alimentos' | 'dia'; flow: ver src/bolusflow.js */
 let blTimer = null;
 function blSave() { clearTimeout(blTimer); blTimer = setTimeout(blFlush, 120); }
 let blReady = false; /* só grava depois de ler o que já estava salvo: evita sobrescrever os dados com o padrão se o app for ao segundo plano durante a abertura */
@@ -255,7 +255,7 @@ const blDayHero = (ui, parts, miss, adj, bad) => { miss = miss || []; bad = bad 
 /* ---- Transparência do cálculo: o que entrou na conta e o que falta (só descreve; não altera nenhum valor) ---- */
 function blLimits(id, list) {
   const items = list || blM()[id] || [], out = [], nm = it => blFood(it.f).name;
-  if (blOn(id) && !blRule(id)) out.push(blLegacy() ? 'A razão 1:' + fn(S.bl.ratio, 1) + ' de uma versão anterior não foi confirmada: confirme ou digite a sua na aba Razão. Sem ela o app não calcula o bolus.' : 'Razão insulina/carboidrato não configurada: informe a sua, conforme o plano de tratamento. Sem ela o app não calcula o bolus.');
+  if (blOn(id) && !blRule(id)) out.push(blLegacy() ? 'A razão 1:' + fn(S.bl.ratio, 1) + ' de uma versão anterior não foi confirmada: confirme ou digite a sua em Minha configuração. Sem ela o app não calcula o bolus.' : 'Razão insulina/carboidrato não configurada: informe a sua, conforme o plano de tratamento. Sem ela o app não calcula o bolus.');
   const noq = items.filter(it => blFood(it.f) && (blCalc(it).why === 'qtd' || blCalc(it).why === 'vazia')).map(nm); if (noq.length) out.push('Sem quantidade válida: ' + noq.join(', ') + '. Enquanto houver item assim o bolus não é calculado: informe a quantidade ou remova o item.');
   const nou = items.filter(it => blFood(it.f) && blCalc(it).why === 'unid').map(nm); if (nou.length) out.push('Quantidade em gramas, mas o alimento não tem "g por unidade" cadastrado: ' + nou.join(', ') + '. Cadastre em Alimentos ou troque a unidade; sem isso o bolus não é calculado.');
   const nod = items.filter(it => blFood(it.f) && blCalc(it).why === 'dado').map(nm); if (nod.length) out.push('Carboidrato ou fibra inválido/ausente no cadastro: ' + nod.join(', ') + '. O bolus não é calculado até completar em Alimentos.');
@@ -457,7 +457,7 @@ function blFoodsList() {
 function blFoodsRefresh() { const l = $('#bl-flist'); if (l) { l.innerHTML = blFoodsList(); blApplyFlt(); } }
 function blFoodsView() {
   const saved = mcAreaHTML();
-  const rz = `<div class="card soft bl-rzl"><p class="hint" style="margin:0">A sua razão insulina/carboidratos fica na aba <b>Razão</b>.</p><button class="btn" data-bl="tab" data-tab="razao">Abrir Minha razão</button></div>`;
+  const rz = `<div class="card soft bl-rzl"><p class="hint" style="margin:0">Razões e demais parâmetros individuais ficam em <b>Minha configuração</b>, separados da montagem da refeição.</p><button class="btn" data-bl="tab" data-tab="razao">Abrir Minha configuração</button></div>`;
   blSecPrep();
   return rz + `<h2 class="sec">Minha alimentação</h2><p class="hint" style="margin:0 2px 8px">Biblioteca única do app: bolus, refeições e registros usam estes mesmos alimentos. Itens estimados vêm de tabelas médias: troque pelos números do rótulo.</p><div id="bl-quick">${blQuick()}</div>${blFoodFilter()}<div class="bl-gctl"><button type="button" class="btn sm" data-bl="gall" data-v="1">Expandir grupos</button><button type="button" class="btn sm" data-bl="gall" data-v="0">Recolher grupos</button></div><div class="stack bl-flist" id="bl-flist">${blFoodsList()}</div><p class="hint" id="bl-fnone" style="margin:10px 2px 0" hidden>Nenhum alimento encontrado.</p>
     <div class="stack bl-flist" style="margin-top:12px">${saved}
@@ -585,32 +585,9 @@ const BL_TUT = [
   ['Como ela é representada', '<p>Costuma ser escrita assim: <b>1:15</b> ou “1 Ui para 15 g”. Isso quer dizer que 1 Ui cobre 15 g de carboidrato. Quanto menor o segundo número, mais insulina para a mesma quantidade de carboidrato.</p><p>Só para entender a conta (não é recomendação): numa razão de 1:15, uma refeição com 60 g de carboidratos líquidos dá 60 ÷ 15 = 4. É essa divisão que o app faz com a razão que <b>você</b> informou.</p><p>Carboidrato líquido = carboidratos totais − fibras.</p>'],
   ['Onde encontrar essa informação', '<p>Ela vem da <b>sua equipe de saúde</b>: endocrinologista, educador em diabetes ou nutricionista. Procure:</p><ul><li>na receita ou no plano de insulina que você recebeu;</li><li>nas anotações ou no relatório da última consulta;</li><li>nas configurações da bomba de insulina ou do aplicativo dela, em “relação insulina/carboidrato” (I:C);</li><li>no portal do seu plano de saúde ou do hospital, se houver.</li></ul><p>Se você não achar ou tiver dúvida, <b>pergunte à equipe</b>. Não use o número de outra pessoa e não tente descobrir por conta própria.</p>'],
   ['Como conversar com o endocrinologista', '<p>Leve seus registros daqui (doses, carboidratos, glicemias antes e depois) e pergunte:</p><ul><li>Qual é a minha razão em cada período do dia? Vale para os lanches?</li><li>Quanto tempo antes da refeição devo aplicar?</li><li>Em que momento devo medir a glicemia depois de comer?</li><li>Como corrijo uma glicemia alta? (isso é outro cálculo, com outro fator)</li><li>Quando devo revisar a razão e que sinais pedem contato antes da consulta?</li></ul><p>Peça que a razão e as orientações venham <b>por escrito</b>.</p>'],
-  ['Como registrar no aplicativo', '<ol><li>Na aba <b>Razão</b>, digite a razão que a sua equipe definiu. Se ela muda por período, preencha o café, o almoço e o jantar.</li><li>Depois da refeição, toque em <b>Registrar dose e refeição</b>.</li><li>Informe o período, a insulina rápida usada (e o tipo), os carboidratos líquidos e os horários da refeição e da aplicação.</li><li>Anote a glicemia de antes e, no tempo combinado com a sua equipe, a de depois.</li><li>Use as observações para o que pode ter influenciado (atividade, refeição gordurosa, estresse, local da aplicação).</li></ol>'],
+  ['Como registrar no aplicativo', '<ol><li>Em <b>Minha configuração</b>, informe a razão que a sua equipe definiu. Se ela muda por período, preencha o café, o almoço e o jantar.</li><li>Depois da refeição, toque em <b>Registrar dose e refeição</b>.</li><li>Informe o período, a insulina rápida usada (e o tipo), os carboidratos líquidos e os horários da refeição e da aplicação.</li><li>Anote a glicemia de antes e, no tempo combinado com a sua equipe, a de depois.</li><li>Use as observações para o que pode ter influenciado (atividade, refeição gordurosa, estresse, local da aplicação).</li></ol>'],
   ['Como interpretar os registros', '<p>Olhe o <b>conjunto</b>, não um dia só. Em <b>Acompanhamento</b>, compare a razão cadastrada com a observada e veja a variação média da glicemia depois das refeições.</p><p>Um dia ruim costuma ter explicação: gordura e proteína em excesso, atividade, doença, estresse, horário da aplicação, insulina vencida ou mal armazenada, local da injeção.</p><p>Se glicemias altas ou baixas se repetirem nos mesmos períodos, ou se a razão observada mudar bastante e de forma constante, <b>leve os registros ao seu endocrinologista</b>. Só ele decide se a razão deve mudar. O app não ajusta nada sozinho.</p><p>Hipoglicemia: siga o plano da sua equipe. Em emergência, ligue 192 (SAMU).</p>']
 ];
-function blRazaoView() {
-  const g = blGen(), lg = blLegacy(), per = BL_MEALS.filter(m => blValid(S.bl.ratios && S.bl.ratios[m.id]));
-  const hero = `<div class="card red hero ic-hero"><div class="eyebrow">Minha razão insulina/carboidratos</div>
-    <div class="ic-big">${g ? `<span class="num">1</span><small>Ui</small><span class="ic-c">:</span><span class="num">${fn(g, 1)}</span><small>g</small>` : '<span class="num">—</span>'}</div>
-    <div class="hr-d" style="text-align:center">${g ? '1 unidade de insulina rápida para cada ' + fn(g, 1) + ' g de carboidratos líquidos' : 'Nenhuma razão configurada. Informe abaixo a razão definida pelo seu plano de tratamento: sem ela o app não calcula o bolus.'}</div>
-    ${per.length ? `<div class="ic-per">${per.map(m => `<span><small>${esc(m.short)}</small><b class="num">1 : ${fn(S.bl.ratios[m.id], 1)}</b></span>`).join('')}</div>` : ''}</div>`;
-  const legacy = lg ? `<div class="card" role="alert"><b>Razão de uma versão anterior, não confirmada</b><p class="hint" style="margin:6px 0 10px">Foi encontrada a razão geral 1:${fn(S.bl.ratio, 1)}, que as versões antigas do app preenchiam sozinhas. Ela está guardada, mas <b>não está sendo usada</b> e nenhuma dose é calculada com ela. Se esse é o valor do seu plano de tratamento, confirme. Senão, digite a sua razão abaixo ou descarte este valor.</p><div class="stack" style="gap:8px"><button class="btn pri full" data-bl="ratio-ok">Confirmar 1:${fn(S.bl.ratio, 1)} como minha razão</button><button class="btn full" data-bl="ratio-drop">Descartar este valor</button></div></div>` : '';
-  const form = legacy + `<div class="card"><p class="hint" style="margin:0 0 12px"><b>Quem define a razão é a sua equipe de saúde.</b> O app nunca a calcula, sugere ou altera sozinho: ele só faz a conta com o número que você digitar. O GLUXO não substitui a consulta.</p>
-    <div class="field"><label class="fl" for="bl-ratio">Razão geral: 1 Ui cobre quantos gramas de carboidrato líquido?</label><input class="in num" id="bl-ratio" type="number" inputmode="decimal" step="any" min="1" max="200" value="${g || ''}" placeholder="Obrigatória: conforme o seu plano de tratamento"></div>
-    <div class="fl" style="margin:14px 0 4px">Razão por período (opcional)</div><p class="hint" style="margin:0 0 8px">Preencha só se a sua equipe indicou razões diferentes. Em branco, vale a razão geral.</p>
-    <div class="bl-grid">${BL_MEALS.map(m => `<label class="bl-fl">${m.name}<input class="in num" type="number" inputmode="decimal" step="any" min="1" max="200" data-blrp="${m.id}" value="${S.bl.ratios && S.bl.ratios[m.id] || ''}" placeholder="${g ? 'geral ' + fn(g, 1) : 'g por Ui'}"></label>`).join('')}</div>
-    <div class="fl" style="margin:14px 0 8px">Refeições com bolus</div><div class="row">${BL_MEALS.map(m => `<label class="bl-chk"><input type="checkbox" data-blon="${m.id}" ${blOn(m.id) ? 'checked' : ''}><span>${m.short}</span></label>`).join('')}</div></div>${blHistHTML()}`;
-  const log = blRlog().slice().sort((a, b) => b.ts - a.ts), reg = `<div class="card"><p class="hint" style="margin:0 0 12px">Anote cada refeição e a insulina que você de fato aplicou (ou que não aplicou): quantidade, carboidratos, horários e glicemias de antes e depois. Esses dados ajudam você e a sua equipe a acompanhar a razão.</p><button class="btn pri full" data-bl="rlogadd">+ Registrar dose e refeição</button></div>
-    ${log.length ? `<div class="stack" style="gap:8px;margin-top:12px">${log.slice(0, 20).map(rlogHTML).join('')}</div>${log.length > 20 ? `<p class="hint" style="margin:8px 2px 0">Mostrando os 20 mais recentes de ${log.length}.</p>` : ''}` : ''}`;
-  const tut = `<div class="card soft" style="margin-bottom:10px"><p class="hint" style="margin:0"><b>Segurança.</b> Este conteúdo é educativo. A definição e os ajustes da razão são feitos com o profissional que cuida do seu tratamento. O app não substitui a consulta.</p></div>
-    ${BL_TUT.map(([t, b], i) => `<details class="ic-tut"><summary>${i + 1}. ${t}</summary><div class="ic-tb">${b}</div></details>`).join('')}`;
-  return `<h2 class="sec">Minha razão insulina/carboidratos</h2>${hero}<div style="height:12px"></div>${form}
-    <h2 class="sec">Registros de dose (insulina aplicada)</h2>${reg}
-    <h2 class="sec">Acompanhamento</h2>${blTrackHTML()}
-    <h2 class="sec">Tutorial: entenda a sua razão</h2>${tut}`;
-}
-
-
 /* ---- Backup: o que conta como dado do bolus e como unir um backup sem perder nem duplicar ---- */
 /* No app completo os alimentos e modelos de fábrica são dados do usuário; precisam ir no backup mesmo sem edição (a versão do APK começa vazia). */
 const blExport = () => !BL_PUBLIC || blDirty();
@@ -662,7 +639,7 @@ document.addEventListener('click', e => {
   if (a === 'rlogedit') { const r = blRlog().find(x => x.id === b.dataset.id); if (r) openSheet(rlogForm(r)); return; }
   if (a === 'ratio-ok') { if (blLegacy()) { blRh('geral', S.bl.ratio); S.bl.ratioSrc = 'user'; blSave(); render(); toast('Razão confirmada.'); } return; }
   if (a === 'ratio-drop') { if (blLegacy()) { S.bl.ratio = null; S.bl.ratioSrc = null; blSave(); render(); toast('Valor descartado. Informe a sua razão.'); } return; }
-  if (a === 'tab') { U.area = ['razao', 'alimentos', 'dia'].includes(b.dataset.tab) ? b.dataset.tab : null; U.pend = null; render(); window.scrollTo(0, 0); return; }
+  if (a === 'tab') { U.area = ['razao', 'alimentos', 'dia'].includes(b.dataset.tab) ? b.dataset.tab : null; U.pend = null; U.cfgPage = null; render(); window.scrollTo(0, 0); return; }
   if (a === 'fx') { U.fopen = U.fopen || {}; const id = b.dataset.food, o = !U.fopen[id]; U.fopen[id] = o; const el = document.querySelector('#bl-flist [data-fid="' + id + '"]'); if (el) { el.classList.toggle('open', o); const bd = el.querySelector('.bl-fbody'); if (bd) bd.hidden = !o; b.setAttribute('aria-expanded', o); } return; }
   if (a === 'fedit') { U.fopen = U.fopen || {}; U.fedit = U.fedit || {}; const id = b.dataset.food; U.fedit[id] = !U.fedit[id]; if (U.fedit[id]) U.fopen[id] = true; blFoodsRefresh(); return; }
   if (a === 'dup') { const c = blDupFood(b.dataset.food); if (!c) return; blSave(); U.fopen = U.fopen || {}; U.fedit = U.fedit || {}; U.fopen[c.id] = U.fedit[c.id] = true; U.ff = 'todos'; U.fq = ''; (U.go = U.go || {})[blGrpOf(c)] = true; render(); toast('Alimento duplicado. Ajuste o nome ou os valores.'); setTimeout(() => { const el = document.querySelector('#bl-flist [data-fid="' + c.id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return; }
@@ -690,11 +667,6 @@ document.addEventListener('change', e => {
   const t = e.target; if (!t.closest || !t.closest('#bl')) return;
   if (t.id === 'bl-fsort') { S.blUi.fsort = t.value; blFoodsRefresh(); return; }
   if (t.id === 'bl-day') { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { S.blUi.date = t.value; S.blUi.pend = null; render(); } return; }
-  if (t.id === 'bl-ratio') { const txt = String(t.value).trim(), n = blNumV(txt);
-    if (!txt) { if (S.bl.ratio != null) { if (blGen() != null) blRh('geral', null); S.bl.ratio = null; S.bl.ratioSrc = null; blSave(); } } /* campo vazio remove a razão geral */
-    else if (blValid(n)) { if (n !== blGen()) blRh('geral', n); S.bl.ratio = n; S.bl.ratioSrc = 'user'; blSave(); } else toast('Informe um valor entre 1 e 200 g por Ui.'); render(); return; }
-  if (t.dataset.blrp) { const id = t.dataset.blrp, txt = String(t.value).trim(), n = blNumV(txt), cur = S.bl.ratios && S.bl.ratios[id] || null; S.bl.ratios = S.bl.ratios || {};
-    if (!txt) { if (cur) { delete S.bl.ratios[id]; blRh(id, null); blSave(); } } else if (blValid(n)) { if (n !== cur) { S.bl.ratios[id] = n; blRh(id, n); blSave(); } } else toast('Informe um valor entre 1 e 200 g por Ui.'); render(); return; }
   if (t.dataset.blon) { S.bl.bolusOn[t.dataset.blon] = t.checked; blSave(); return; }
   if (t.dataset.food === undefined || !t.dataset.field) return;
   const f = blFood(t.dataset.food); if (!f) return; const k = t.dataset.field;

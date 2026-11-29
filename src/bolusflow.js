@@ -11,7 +11,7 @@
    Os totais mostrados vêm sempre de blSum/blCalc (valores não arredondados); blN só formata na hora de exibir. */
 const BLF_ORDER = ['meal', 'foods', 'qty', 'review', 'result'];
 const BLF_LBL = { meal: 'Refeição', foods: 'Montagem', qty: 'Montagem', review: 'Revisão', result: 'Resultado' };
-const BLF_AREAS = { razao: 'Ajustes do Bolus', alimentos: 'Alimentos', dia: 'Histórico do Bolus' };
+const BLF_AREAS = { razao: 'Minha configuração', alimentos: 'Alimentos', dia: 'Histórico do Bolus' };
 const BLF_MAXQ = 10000;
 const BLF_PG = { meal: 1, foods: 2, qty: 2, review: 3, result: 4 };
 const BLF_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,10 +120,10 @@ function blfHome() {
     <div class="blf-acts"><button type="button" class="btn pri full blf-big" data-bf="${act ? 'resume' : 'new'}">${act ? 'Continuar refeição' : first ? 'Montar minha primeira refeição' : 'Nova refeição'}</button>
       ${act ? `<div class="blf-two">${blfLk('new', 'Começar outra')}${blfLk('discard', 'Descartar')}</div>` : ''}
       ${first ? '<p class="blf-hint">Antes do primeiro cálculo você informa a sua razão insulina/carboidrato, definida com a sua equipe de saúde.</p>' : ''}</div>
-    ${pend ? `<div class="blf-pend"><span>${pend}</span>${blfLk('area', 'Configurar', ' data-area="razao"')}</div>` : ''}
+    ${pend ? `<div class="blf-pend"><span>${pend}</span>${blfLk('area', 'Abrir Minha configuração', ' data-area="razao"')}</div>` : ''}
     ${!act && rec.length ? `<div class="blf-rec"><span class="blf-cap">Repetir</span><div class="blf-chips">${rec.map((r, i) => `<button type="button" class="blf-chip" data-bf="rep" data-i="${(U.recent || []).indexOf(r)}">${esc(blMeal(r.meal).short)} · ${blfDay(r.date)}</button>`).join('')}</div></div>` : ''}
     ${ls ? (() => { const lm = blMeals().find(x => x.id === ls.id), has = !!blAppU(lm); return `<div class="blf-ok" role="status"><span>${BLF_I.ck}${has ? 'Cálculo e aplicação registrados' : 'Cálculo salvo · aplicação não registrada'} · ${esc(blMeal(ls.meal).short)}</span><span class="blf-lks">${has ? '' : `<button type="button" class="blf-lk" data-bf="regrec" data-id="${ls.id}">Registrar aplicação</button>`}${blfLk('undo', 'Desfazer')}</span></div>`; })() : ''}
-    <nav class="blf-foot" aria-label="Outras áreas do Bolus">${[['dia', 'Histórico'], ['alimentos', 'Alimentos'], ['razao', 'Ajustes']].map(a => `<button type="button" data-bf="area" data-area="${a[0]}">${a[1]}${BLF_I.chev}</button>`).join('')}</nav></div>`;
+    <nav class="blf-foot" aria-label="Outras áreas do Bolus">${[['dia', 'Histórico'], ['alimentos', 'Alimentos'], ['razao', 'Minha configuração']].map(a => `<button type="button" data-bf="area" data-area="${a[0]}">${a[1]}${BLF_I.chev}</button>`).join('')}</nav></div>`;
 }
 /* ---- Passo 1: refeição ---- */
 function blfStepMeal() {
@@ -399,7 +399,7 @@ function blfDetailsHTML(f, items, st) { /* seção recolhida: tudo o que explica
   return `<details class="blr-dt" id="blr-dt"><summary><span>Como foi calculado?</span>${BLF_I.chev}</summary><div class="blr-db"><dl class="blr-dl">${rows}</dl>
     ${extra.length ? `<div class="blr-lim"><b>Informações ausentes ou limitações</b><ul>${extra.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<p class="blr-nt">Nenhuma informação ausente foi detectada nos dados cadastrados. Confira se as quantidades correspondem ao que você realmente comeu.</p>'}
     <p class="blr-nt">A glicemia atual não entra no cálculo. O resultado calculado não é uma aplicação: só vale como aplicação o que você confirmar e informar.</p>
-    <div class="blr-dlk">${has ? `<button type="button" class="blf-lk" data-bf="hist" data-meal="${f.meal}">Histórico e comparação</button>` : ''}<button type="button" class="blf-lk" data-bf="area" data-area="razao">Ajustes da razão</button></div></div></details>`;
+    <div class="blr-dlk">${has ? `<button type="button" class="blf-lk" data-bf="hist" data-meal="${f.meal}">Histórico e comparação</button>` : ''}<button type="button" class="blf-lk" data-bf="area" data-area="razao">Minha configuração</button></div></div></details>`;
 }
 function blfStepResult() {
   const f = blfF(), st = blfCalcState(), mn = blMeal(f.meal), items = blfItems();
@@ -419,17 +419,16 @@ function blfStepResult() {
   }
   if (st.k === 'stale') return blfResMsg(f, { tone: 'warn', tag: 'Atualização necessária', title: 'O resultado anterior está desatualizado', text: 'A refeição foi alterada depois do cálculo. O resultado anterior não vale mais para os alimentos de agora, por isso ele não aparece. Revise a refeição para atualizar o cálculo.', cta: blfResBtn('Revisar e atualizar', 'toreview'), links: edit + end });
   if (st.k === 'off') return blfResMsg(f, { tag: 'Sem cálculo', title: 'Esta refeição está sem bolus', text: `${esc(mn.name)} está marcada sem bolus, então não há resultado para mostrar. Você ainda pode salvar a refeição no histórico.`, body: `<div class="blr-fix">${blfLk('bolon', 'Ativar o cálculo nesta refeição')}</div>`, cta: blfResBtn('Salvar refeição no histórico', 'reg'), links: edit + end });
-  if (st.k === 'ratio') {
+  if (st.k === 'ratio') { /* a montagem só consulta a configuração: a razão não é digitada nem confirmada aqui, e o app nunca sugere um valor */
     const lg = blLegacy();
-    return blfResMsg(f, { tag: lg ? 'Razão a confirmar' : 'Razão não configurada', title: lg ? 'Confirme a sua razão' : 'Falta a sua razão',
-      text: lg ? `Uma versão anterior guardou 1 Ui : ${fn(S.bl.ratio, 1)} g. Confirme só se essa for a razão definida pela sua equipe de saúde.` : 'Para fazer o cálculo, informe quantos gramas de carboidrato 1 Ui cobre. Esse número é definido pela sua equipe de saúde.',
-      body: `${lg ? `<div class="blr-fix">${blfLk('rok', `Confirmar 1 Ui : ${fn(S.bl.ratio, 1)} g`)}</div>` : ''}<label class="blf-fl" for="blf-ratio">1 Ui cobre quantos gramas?</label><div class="blf-qin sm"><input id="blf-ratio" class="blf-qn num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 15" aria-label="Razão: gramas de carboidrato por Ui"><span class="blf-qu">g</span></div>
-      <p class="blf-qmsg" id="blf-rmsg" role="alert"></p><p class="blf-hint">Vale entre 1 e 200. Razões diferentes por período ficam em Ajustes.</p>`,
-      cta: blfResBtn('Salvar e calcular', 'rsave'), links: edit + end });
+    return blfResMsg(f, { tag: lg ? 'Razão a confirmar' : 'Razão não configurada', title: lg ? 'A sua razão precisa ser confirmada' : 'Falta configurar a razão',
+      text: lg ? 'Uma versão anterior guardou uma razão que ainda não foi confirmada por você e, por isso, não é usada. A confirmação é feita em Minha configuração.' : `Para calcular o bolus de ${esc(mn.name.toLowerCase())}, o app precisa da razão insulina/carboidrato definida pela sua equipe de saúde. Ela é configurada em Minha configuração, fora da montagem da refeição.`,
+      body: '<p class="blf-hint">A refeição montada continua guardada. Depois de configurar, volte para ver o resultado.</p>',
+      cta: blfResBtn('Abrir Minha configuração', 'area', ' data-area="razao"'), links: edit + end });
   }
   if (st.k === 'badcfg') {
     const c = st.cfg, who = c.bp && c.bg ? 'Os valores guardados para a razão não são válidos' : c.bp ? `O valor guardado para a razão do ${esc(mn.short.toLowerCase())} não é válido` : 'O valor guardado para a razão geral não é válido';
-    return blfResMsg(f, { tone: 'warn', tag: 'Configuração inválida', title: 'A razão guardada não pode ser usada', text: `${who}, por isso o app não faz o cálculo. O valor aceito vai de 1 a 200 gramas por Ui e é definido pela sua equipe de saúde.`, cta: blfResBtn('Corrigir a razão', 'area', ' data-area="razao"'), links: edit + end });
+    return blfResMsg(f, { tone: 'warn', tag: 'Configuração inválida', title: 'A razão guardada não pode ser usada', text: `${who}, por isso o app não faz o cálculo. O valor aceito vai de 1 a 200 gramas por Ui e é definido pela sua equipe de saúde.`, cta: blfResBtn('Abrir Minha configuração', 'area', ' data-area="razao"'), links: edit + end });
   }
   if (st.k === 'data' || st.k === 'empty') {
     const is = st.k === 'data' ? blfIssues(items) : [];
@@ -445,12 +444,13 @@ function blfDayBar() {
   return `<div class="bl-date"><button class="btn" data-bl="prev" aria-label="Dia anterior">‹</button><input class="in" type="date" id="bl-day" value="${d}" aria-label="Escolher o dia"><button class="btn" data-bl="next" aria-label="Próximo dia">›</button></div>
     <div class="row" style="margin:10px 2px 0;gap:6px"><span class="tag">${WD[wd]} · ${fmtDate(d)}</span><span id="bl-dstat" class="tag ${com ? 'on' : ''}">${com ? 'Registrado' : 'Não registrado'}</span><span class="tag">${blWeekend(d) ? 'Fim de semana' : 'Dia de semana'}</span>${isT ? '' : '<button class="btn sm" data-bl="today">Ir para hoje</button>'}</div><div style="height:14px"></div>`;
 }
-const BLF_SAFE = 'Carboidrato líquido = carboidratos totais − fibras. A dose é calculada só com a sua razão insulina/carboidrato (em Ajustes, definida com a sua equipe de saúde). O app faz apenas esse cálculo matemático: o resultado é a divisão exata, sem arredondamento, e não confirma nenhuma aplicação (a insulina aplicada só é registrada se você informar). O app não usa a glicemia para sugerir correção de dose e não substitui a orientação da sua equipe de saúde: a quantidade a aplicar segue o plano individual e a precisão do seu dispositivo. Confira sempre o resultado antes de aplicar. Em emergência, ligue 192 (SAMU).';
+const BLF_SAFE = 'Carboidrato líquido = carboidratos totais − fibras. A dose é calculada só com a sua razão insulina/carboidrato (configurada em Minha configuração, definida com a sua equipe de saúde). O app faz apenas esse cálculo matemático: o resultado é a divisão exata, sem arredondamento, e não confirma nenhuma aplicação (a insulina aplicada só é registrada se você informar). O app não usa a glicemia para sugerir correção de dose e não substitui a orientação da sua equipe de saúde: a quantidade a aplicar segue o plano individual e a precisão do seu dispositivo. Confira sempre o resultado antes de aplicar. Em emergência, ligue 192 (SAMU).';
+const BLF_SAFE_CFG = 'Quem define estes valores é a sua equipe de saúde. O GLUXO nunca sugere, calcula ou altera uma razão sozinho e não substitui a consulta. Em emergência, ligue 192 (SAMU).';
 function blfSub(area) {
-  const body = area === 'razao' ? blRazaoView() : area === 'alimentos' ? blFoodsView() : blfDayBar() + blDayView();
+  const body = area === 'razao' ? blcView() : area === 'alimentos' ? blFoodsView() : blfDayBar() + blDayView();
   return `<div class="blf-sub"><header class="blf-hd2"><button type="button" class="blf-ic" data-bf="area" data-area="" aria-label="Voltar ao Bolus">${BLF_I.back}</button><h2>${BLF_AREAS[area]}</h2></header>
-    <nav class="blf-sn" aria-label="Áreas">${[['dia', 'Histórico'], ['alimentos', 'Alimentos'], ['razao', 'Ajustes']].map(a => `<button type="button" data-bf="area" data-area="${a[0]}" aria-current="${a[0] === area}">${a[1]}</button>`).join('')}</nav>
-    <div class="stack" style="gap:0;margin-top:14px">${body}</div><p class="hint" style="margin:18px 2px 0">${BLF_SAFE}</p></div>`;
+    <nav class="blf-sn" aria-label="Áreas">${[['dia', 'Histórico'], ['alimentos', 'Alimentos'], ['razao', 'Configuração']].map(a => `<button type="button" data-bf="area" data-area="${a[0]}" aria-current="${a[0] === area}">${a[1]}</button>`).join('')}</nav>
+    <div class="stack" style="gap:0;margin-top:14px">${body}</div><p class="hint" style="margin:18px 2px 0">${area === 'razao' ? BLF_SAFE_CFG : BLF_SAFE}</p></div>`;
 }
 /* ---- composição ---- */
 function blfInner() {
@@ -501,7 +501,7 @@ function blfRegSheet(mode, rec) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-bf]'); if (!b) return; const a = b.dataset.bf, U = S.blUi, f = blfF();
-  if (a === 'area') { const ar = b.dataset.area || null; if (ar) { closeSheet(); } U.area = ar; U.pend = null; if (S.route !== 'bolus') go('bolus'); else blfRender(null, true); return; }
+  if (a === 'area') { const ar = b.dataset.area || null; if (ar) { closeSheet(); } U.area = ar; U.pend = null; U.cfgPage = null; if (S.route !== 'bolus') go('bolus'); else blfRender(null, true); return; }
   if (a === 'new') { U.area = null; U.flow = { step: 'meal', meal: null, date: blToday(), idx: 0, ret: null, home: false }; blfPersist(); blfRender('f', true); return; }
   if (a === 'resume') { if (f) { f.home = false; blfPersist(); blfRender('f', true); } return; }
   if (a === 'discard') { if (b.dataset.sure) { U.flow = null; blfPersist(); blfRender(null, true); } else { b.dataset.sure = '1'; b.textContent = 'Toque para descartar'; b.classList.add('warn'); } return; }
@@ -566,12 +566,6 @@ document.addEventListener('click', e => {
   }
   if (a === 'toreview') { blfStep('review', 'b'); return; }
   if (a === 'bolon') { S.bl.bolusOn[f.meal] = true; blSave(); blfRender(null); return; }
-  if (a === 'rok') { if (blLegacy()) { blRh('geral', S.bl.ratio); S.bl.ratioSrc = 'user'; blSave(); toast('Razão confirmada.'); blfRender(null); } return; }
-  if (a === 'rsave') {
-    const inp = $('#blf-ratio'), msg = $('#blf-rmsg'), n = inp ? blNumV(String(inp.value).trim()) : NaN;
-    if (!blValid(n)) { if (msg) msg.textContent = 'Informe um valor entre 1 e 200 gramas por Ui.'; return; }
-    if (n !== blGen()) blRh('geral', n); S.bl.ratio = n; S.bl.ratioSrc = 'user'; blSave(); blfRender(null); return;
-  }
   if (a === 'finish') { blfRemember(); U.flow = null; blfPersist(); blfRender(null, true); return; }
   if (a === 'reg') { blfRegSheet('calc'); return; }
   if (a === 'regap') { blfRegSheet('app'); return; }
