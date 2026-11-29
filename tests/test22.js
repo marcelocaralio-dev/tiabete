@@ -52,7 +52,7 @@ ok(B(30).pm.n === 60 && B(7).pm.n === 14, 'período anterior calculado');
 const sr = M.mtSeries(recs, 30, NOW, G, 'tir'); ok(sr.length === 6 && sr.reduce((s, x) => s + x.n, 0) === 60, 'série de 30 dias: 6 barras que cobrem todas as medições');
 ok(M.mtSeries(recs, 7, NOW, G, 'tir').length === 7 && M.mtSeries(recs, 90, NOW, G, 'tir').length === 6 && M.mtSeries(recs, 14, NOW, G, 'tir').length === 7, 'séries de 7/14/90 dias');
 const gap = M.mtSeries(recs.filter(r => r.ts < NOW - 3 * DAY), 7, NOW, G, 'cv'); ok(gap.some(x => x.v === null && x.n === 0), 'dia sem medição fica vazio (não é preenchido)');
-const tod = M.mtTod([{ glucose: 50, time: '02:00' }, { glucose: 50, time: '13:00' }, { glucose: 50, noTime: true }, { glucose: 100, time: '13:00' }], r => r.glucose < 70); ok(tod.rows[0].ev === 1 && tod.rows[2].ev === 1 && tod.rows[2].tot === 2 && tod.notime === 1 && tod.evNo === 1, 'distribuição por horário');
+const tod = M.mtTod([{ glucose: 50, time: '02:00' }, { glucose: 50, time: '13:00' }, { glucose: 50, noTime: true }, { glucose: 100, time: '13:00' }], r => r.glucose < 70); ok(tod.rows[0].ev === 1 && tod.rows[3].ev === 1 && tod.rows[3].tot === 2 && tod.notime === 1 && tod.evNo === 1, 'distribuição por horário');
 /* indicador geral */
 const AMBMK = (n, pIn, pLow, days = 10) => { const r = []; let s = 3; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; for (let i = 0; i < n; i++) { const x = rnd(), g = x < pLow ? 55 : x < pLow + pIn ? 110 : 230, ts = NOW - (i % days) * DAY - i * 6e4; r.push({ id: i, glucose: g, ts, date: L.isoDate(new Date(ts)), context: 'antes', source: 'manual' }); } return r; };
 const as = (r, p, g) => M.mtAmbientClassify(r, NOW, p, g || G).state;
@@ -139,7 +139,7 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   await sleep(300);
   ok(await pg.evaluate(() => !document.querySelector('.mt-blk').classList.contains('locked')), 'vitalícia: bloco liberado sem recarregar');
   await pg.click('.mt-blk'); await sleep(900);
-  const c1 = await pg.evaluate(() => ({ r: S.route, rows: document.querySelectorAll('.mt-row').length, tir: document.querySelector('.mt-tir .mt-ring-c b').textContent, txt: document.querySelector('#view').innerText, ov: document.documentElement.scrollWidth > innerWidth + 1 }));
+  const c1 = await pg.evaluate(() => ({ r: S.route, rows: document.querySelectorAll('.mt-row:not(.mt-nc)').length, tir: document.querySelector('.mt-tir .mt-ring-c b').textContent, txt: document.querySelector('#view').innerText, ov: document.documentElement.scrollWidth > innerWidth + 1 }));
   ok(c1.r === 'metricas' && c1.rows === 5 && /50/.test(c1.tir) && !c1.ov, 'Central abre com os cinco indicadores, TIR=50% (2 de 4 por dia na faixa), sem rolagem horizontal (' + c1.tir + ')');
   ok(/Análise glicêmica avançada/.test(c1.txt) && /Central de Métricas/i.test(c1.txt) && /percentuais das suas medições/.test(c1.txt), 'títulos e aviso de percentual de medições');
   /* filtros */

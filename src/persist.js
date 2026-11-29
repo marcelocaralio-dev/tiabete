@@ -6,7 +6,7 @@
    2) Escolhas de visualização (período do painel, intervalo/agrupamento da análise, critério de rótulo) agora sobrevivem ao fechamento.
    3) Gravação imediata ao sair da tela (visibilitychange/pagehide) e `tbCfgReady`: as sincronizações nativas só rodam depois de as
       configurações serem lidas do banco (antes, rodavam com valores padrão e podiam cancelar lembretes que a pessoa tinha configurado). */
-const PS_LS = ['tb-pnl', 'tb-inicio', 'tb-ana-open', 'tb-mt-period', 'tb-pr-off', 'tb-hypo-off', 'tb-hyper-off', 'tb-hypo-alert', 'tb-lock', 'tb-gx', 'tb-modo'];
+const PS_LS = ['tb-pnl', 'tb-inicio', 'tb-ana-open', 'tb-mt-period', 'tb-mt-custom', 'tb-mt-cmp', 'tb-pr-off', 'tb-hypo-off', 'tb-hyper-off', 'tb-hypo-alert', 'tb-lock', 'tb-gx', 'tb-modo'];
 const PS_ID = 'ls-mirror';
 let psReady = false, psTimer = null;
 const psSel = () => ({ period: S.period, anaRange: S.ana && S.ana.range, anaAgg: S.ana && S.ana.agg, ruleMode: S.ruleMode, ruleN: S.ruleN });
@@ -39,7 +39,7 @@ async function psRestore() {
       /* valores lidos uma única vez quando os scripts carregaram: lê de novo agora que o localStorage está completo */
       try { S.hypoOff = JSON.parse(localStorage.getItem('tb-hypo-off') || '{}') || {}; } catch (e) { }
       try { S.hyperOff = JSON.parse(localStorage.getItem('tb-hyper-off') || '{}') || {}; } catch (e) { }
-      try { const p = +localStorage.getItem('tb-mt-period'); if (S.mt && typeof MT_PERIODS !== 'undefined' && MT_PERIODS.includes(p)) S.mt.period = p; } catch (e) { }
+      try { if (S.mt && typeof mtLoadPrefs === 'function') mtLoadPrefs(); } catch (e) { }
       try { if (typeof pnlGet === 'function') pnlMode = pnlGet(); } catch (e) { }
     }
     const s = v && v.sel;
