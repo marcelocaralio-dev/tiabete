@@ -395,6 +395,13 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 #bl .blr-mean::before { box-shadow: 0 0 10px rgba(var(--brand-rgb), calc(var(--bz-lit) * .9)); }
 #bl .blf-st b { color: var(--fg); }
 
+/* botão "Continuar / Nova refeição": a regra antiga .blf-big (alinhamento por linha de base) deixava o texto colado no topo; centraliza na vertical */
+#bl .btn.blf-big { align-items: center; line-height: 1.25; }
+/* totais nutricionais da refeição (revisão): mesmo cartão do resumo acima */
+#bl .blf-nu { margin: 8px 0 6px; padding: 14px 16px 12px; border: 1px solid var(--line); border-radius: var(--ds-r-lg); background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 3.5%, var(--s1)), var(--s1) 60%); box-shadow: var(--ds-sh-1); }
+#bl .blf-nu .blf-smk { margin-bottom: 10px; }
+#bl .blf-nu .bs { gap: 10px; }
+
 @media (max-width: 360px) { #bl .blr-hero { padding: 16px 12px 14px; } #bl :is(.blh-row, .bla-nav, .bla-r) { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { #bl :is(button, summary), .blf-sh :is(button, summary), #bl .blf-pg i, #bl .bla-bar i, #bl :is(.blf-search, .blf-lqn, .blf-qin) { transition: none; }
   #bl :is(.blf-chip, .blf-pill, .blf-cat, .blf-ch button, .blf-seg button, .blf-mr, .blh-row, .bla-nav, .blf-ic, .blf-add, .blf-fr, .blf-itm):active { transform: none; } }

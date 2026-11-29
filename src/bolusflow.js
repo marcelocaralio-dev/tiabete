@@ -170,6 +170,10 @@ const blfStale = (f, items) => f.step === 'result' ? f.sig !== blfSig(items) : (
    Os números vêm de blSum/blCalc (sem arredondar); blN só formata ao exibir. Total incompleto (item sem quantidade ou sem dados) ou com
    valores estimados nunca aparece como exato: ganha o selo "parcial" ou o "≈" e um aviso curto.
    A montagem mostra só o que o cálculo usa; distribuição nutricional e fórmulas ficam no Histórico e na Análise. */
+/* totais nutricionais da refeição (só na revisão): os mesmos números de blSum usados no cálculo; dado ausente aparece com "*" e total parcial com aviso */
+function blfNutriHTML(t) {
+  return `<section class="blf-nu" aria-label="Informações nutricionais da refeição"><p class="blf-smk">Informações nutricionais</p>${blSumCompact(t, null, { noNet: true })}</section>`;
+}
 function blfSummaryHTML() {
   const f = blfF(), items = blfItems(), n = items.length; if (!n) return '';
   const t = blSum(f.meal), rows = t.rows, none = !rows.length || rows.every(r => r.inv), part = t.inv > 0;
@@ -177,7 +181,7 @@ function blfSummaryHTML() {
     <div class="blf-smv"><span class="num">${none ? '—' : (t.est ? '≈ ' : '') + blN(t.net)}</span><small>g</small></div>
     <p class="blf-smn">${n} ${n === 1 ? 'alimento' : 'alimentos'}</p>
     ${part ? `<p class="blf-smw" role="status">Total incompleto: ${t.inv === 1 ? '1 item precisa' : t.inv + ' itens precisam'} de atenção antes do cálculo.</p>` : ''}
-    ${t.est ? '<p class="blf-smw est">Inclui valores estimados: o total é aproximado.</p>' : ''}</section>`;
+    ${t.est ? '<p class="blf-smw est">Inclui valores estimados: o total é aproximado.</p>' : ''}</section>${f.step === 'review' ? blfNutriHTML(t) : ''}`;
 }
 function blfRowSub(it, fd, x) {
   if (!fd) return 'Não existe mais no cadastro';
