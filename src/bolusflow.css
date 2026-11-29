@@ -228,3 +228,16 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 .blr-fix { margin: 10px 0 4px -6px; }
 .blr-msg .blf-fl { display: block; margin: 18px 0 8px; }
 @media (max-width: 360px) { .blr-mt { font-size: 20px; } .blr-links { flex-wrap: wrap; } }
+/* Etapa 4 · prompt 2: resultado calculado × aplicação (estados visualmente distintos) */
+.blr-kind { position: relative; display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--line); font-size: 11.5px; font-weight: 650; color: var(--mut); }
+.blr-ap { margin: 18px 0 0; padding: 14px; border-radius: 16px; border: 1px dashed var(--line); background: transparent; }
+.blr-aps { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 700; color: var(--mut); }
+.blr-aps i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--mut2); flex: none; }
+.blr-apt { margin: 8px 0 12px; font-size: 13px; line-height: 1.5; color: var(--mut); }
+.blr-sh { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; }
+.blr-sh span { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut2); }
+.blr-sh b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.blr-sh small { font-size: 12.5px; color: var(--mut); }
+.blr-cf { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--brand); background: color-mix(in srgb, var(--brand) 8%, var(--s1)); font-size: 14.5px; font-weight: 600; }
+.blr-cf input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--brand); }
+.blf-lks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 6px; }

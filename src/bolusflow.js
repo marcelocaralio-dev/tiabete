@@ -122,7 +122,7 @@ function blfHome() {
       ${first ? '<p class="blf-hint">Antes do primeiro cálculo você informa a sua razão insulina/carboidrato, definida com a sua equipe de saúde.</p>' : ''}</div>
     ${pend ? `<div class="blf-pend"><span>${pend}</span>${blfLk('area', 'Configurar', ' data-area="razao"')}</div>` : ''}
     ${!act && rec.length ? `<div class="blf-rec"><span class="blf-cap">Repetir</span><div class="blf-chips">${rec.map((r, i) => `<button type="button" class="blf-chip" data-bf="rep" data-i="${(U.recent || []).indexOf(r)}">${esc(blMeal(r.meal).short)} · ${blfDay(r.date)}</button>`).join('')}</div></div>` : ''}
-    ${ls ? `<div class="blf-ok" role="status"><span>${BLF_I.ck}Refeição registrada · ${esc(blMeal(ls.meal).short)}</span>${blfLk('undo', 'Desfazer')}</div>` : ''}
+    ${ls ? (() => { const lm = blMeals().find(x => x.id === ls.id), has = !!blAppU(lm); return `<div class="blf-ok" role="status"><span>${BLF_I.ck}${has ? 'Cálculo e aplicação registrados' : 'Cálculo salvo · aplicação não registrada'} · ${esc(blMeal(ls.meal).short)}</span><span class="blf-lks">${has ? '' : `<button type="button" class="blf-lk" data-bf="regrec" data-id="${ls.id}">Registrar aplicação</button>`}${blfLk('undo', 'Desfazer')}</span></div>`; })() : ''}
     <nav class="blf-foot" aria-label="Outras áreas do Bolus">${[['dia', 'Histórico'], ['alimentos', 'Alimentos'], ['razao', 'Ajustes']].map(a => `<button type="button" data-bf="area" data-area="${a[0]}">${a[1]}${BLF_I.chev}</button>`).join('')}</nav></div>`;
 }
 /* ---- Passo 1: refeição ---- */
@@ -389,17 +389,16 @@ function blfResMsg(f, o) { /* estados sem número: etiqueta, título, explicaç�
 function blfDetailsHTML(f, items, st) { /* seção recolhida: tudo o que explica o número, sem repetir o que já está em destaque */
   const t = st.t, cd = st.cd, r = cd.ratio, ex = cd.exact, mn = blMeal(f.meal), pn = mn.name.toLowerCase(), src = blRatioSrc(f.meal), rr = blRoundRule(), lim = blLimits(f.meal, items), cfg = blfRatioCfg(f.meal);
   const row = (k, v, sub) => `<div class="blr-r"><dt>${k}</dt><dd><span class="num">${v}</span>${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
-  const rows = row('Carboidratos considerados', `${fn(t.net, 4)} g`, `carboidratos líquidos da refeição · totais ${fn(t.carb, 4)} g · fibras ${fn(t.fiber, 4)} g${t.est ? ' · inclui valores estimados' : ''}`)
+  const rows = row('Carboidratos considerados', `${fn(t.net, 4)} g`, `carboidratos totais (${fn(t.carb, 4)} g) menos fibras (${fn(t.fiber, 4)} g)${t.est ? ' · inclui valores estimados' : ''}`)
     + row('Razão utilizada', `1 Ui para ${fn(r, 4)} g`, src === 'periodo' ? `razão cadastrada para ${esc(pn)}` : `razão geral (não há razão própria para ${esc(pn)})`)
-    + row('Operação matemática', `${fn(t.net, 4)} ÷ ${fn(r, 4)} = ${fn(ex, 4)}`, 'carboidratos líquidos ÷ razão')
-    + row('Resultado sem formatação', `${blfRaw(ex)} Ui`, 'valor completo, mantido no cálculo')
-    + row('Precisão utilizada', `${BL_PREC} casas decimais na tela`, 'a formatação só vale para exibir: o app não arredonda o resultado')
-    + (rr ? row('Regra de arredondamento', esc(blRuleTxt(rr)), 'configurada por você') + (cd.adjusted != null ? row('Ajustado pela sua regra', `${fn(cd.adjusted, 3)} Ui`, 'só existe porque você configurou a regra') : '') : row('Regra de arredondamento', 'nenhuma configurada', 'o app não arredonda nem sugere arredondamento'));
+    + row('Operação matemática', `${fn(t.net, 4)} ÷ ${fn(r, 4)}`, 'carboidratos considerados ÷ gramas que 1 Ui cobre')
+    + row('Resultado matemático', `${blfRaw(ex)} Ui`, 'resultado exato da divisão; é o valor guardado no cálculo')
+    + row('Precisão e arredondamento', `${BL_PREC} casas decimais na tela`, rr ? `a tela só formata o valor. Você configurou a regra “${esc(blRuleTxt(rr))}”${cd.adjusted != null ? `, que dá ${fn(cd.adjusted, 3)} Ui; o resultado matemático original é mantido` : ''}` : 'a tela só formata o valor. Nenhuma regra de arredondamento está configurada, então o app não arredonda');
   const extra = lim.concat(cfg.bp ? ['A razão cadastrada para ' + pn + ' tem valor inválido: foi usada a razão geral.'] : []);
   const has = blMeals().some(x => x.meal === f.meal);
-  return `<details class="blr-dt" id="blr-dt"><summary><span>Detalhes do cálculo</span>${BLF_I.chev}</summary><div class="blr-db"><dl class="blr-dl">${rows}</dl>
+  return `<details class="blr-dt" id="blr-dt"><summary><span>Como foi calculado?</span>${BLF_I.chev}</summary><div class="blr-db"><dl class="blr-dl">${rows}</dl>
     ${extra.length ? `<div class="blr-lim"><b>Informações ausentes ou limitações</b><ul>${extra.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<p class="blr-nt">Nenhuma informação ausente foi detectada nos dados cadastrados. Confira se as quantidades correspondem ao que você realmente comeu.</p>'}
-    <p class="blr-nt">A glicemia atual não entra no cálculo. O resultado não é registrado como aplicação: só vale como insulina aplicada o que você informar.</p>
+    <p class="blr-nt">A glicemia atual não entra no cálculo. O resultado calculado não é uma aplicação: só vale como aplicação o que você confirmar e informar.</p>
     <div class="blr-dlk">${has ? `<button type="button" class="blf-lk" data-bf="hist" data-meal="${f.meal}">Histórico e comparação</button>` : ''}<button type="button" class="blf-lk" data-bf="area" data-area="razao">Ajustes da razão</button></div></div></details>`;
 }
 function blfStepResult() {
@@ -410,15 +409,16 @@ function blfStepResult() {
     if (lim.length) notes.push(lim.length === 1 ? '1 aviso sobre os dados' : lim.length + ' avisos sobre os dados');
     if (cd.rule && cd.adjusted != null) notes.push('a sua regra de arredondamento');
     return `<div class="blf-scr blf-focus blf-res blr">${blfResHead(f)}
-      <section class="blr-hero" aria-label="Resultado do cálculo"><p class="blr-lbl">Resultado do cálculo</p><div class="blr-val" id="blr-val"><span class="num">${blXtxt(cd.exact)}</span><small>Ui</small></div></section>
-      <p class="blr-mean">É o resultado matemático dos carboidratos desta refeição com a razão que você configurou. Não é uma prescrição médica.</p>
-      <p class="blr-guide"><b>Orientação</b>Antes de aplicar, confira o valor e siga o plano combinado com a sua equipe de saúde.</p>
+      <section class="blr-hero" aria-label="Resultado do cálculo"><p class="blr-lbl">Resultado calculado</p><p class="blr-kind">Cálculo do app · não é uma aplicação</p><div class="blr-val" id="blr-val"><span class="num">${blXtxt(cd.exact)}</span><small>Ui</small></div></section>
+      <p class="blr-mean">É o resultado matemático dos carboidratos desta refeição com a razão que você configurou. Não é uma prescrição médica nem uma dose aplicada.</p>
+      <p class="blr-guide"><b>Orientação</b>O GLUXO é uma ferramenta de apoio ao registro e ao cálculo e não substitui o seu plano individual de tratamento. Siga o plano combinado com a sua equipe de saúde.</p>
       ${notes.length ? `<p class="blr-see">Veja nos detalhes: ${notes.join(' e ')}.</p>` : ''}
       ${blfDetailsHTML(f, items, st)}
-      ${blfResActs(blfResBtn('Registrar refeição', 'reg'), edit + end)}</div>`;
+      <section class="blr-ap" aria-label="Aplicação de insulina"><p class="blr-aps"><i aria-hidden="true"></i>Aplicação não registrada</p><p class="blr-apt">Nenhuma aplicação foi registrada para este cálculo. Se você realmente aplicou insulina, pode registrar a quantidade aplicada. É opcional.</p><button type="button" class="btn full" data-bf="regap">Registrar aplicação realizada</button></section>
+      ${blfResActs(blfResBtn('Salvar cálculo no histórico', 'reg'), edit + end)}</div>`;
   }
   if (st.k === 'stale') return blfResMsg(f, { tone: 'warn', tag: 'Atualização necessária', title: 'O resultado anterior está desatualizado', text: 'A refeição foi alterada depois do cálculo. O resultado anterior não vale mais para os alimentos de agora, por isso ele não aparece. Revise a refeição para atualizar o cálculo.', cta: blfResBtn('Revisar e atualizar', 'toreview'), links: edit + end });
-  if (st.k === 'off') return blfResMsg(f, { tag: 'Sem cálculo', title: 'Esta refeição está sem bolus', text: `${esc(mn.name)} está marcada sem bolus, então não há resultado para mostrar. Você ainda pode registrar a refeição.`, body: `<div class="blr-fix">${blfLk('bolon', 'Ativar o cálculo nesta refeição')}</div>`, cta: blfResBtn('Registrar refeição', 'reg'), links: edit + end });
+  if (st.k === 'off') return blfResMsg(f, { tag: 'Sem cálculo', title: 'Esta refeição está sem bolus', text: `${esc(mn.name)} está marcada sem bolus, então não há resultado para mostrar. Você ainda pode salvar a refeição no histórico.`, body: `<div class="blr-fix">${blfLk('bolon', 'Ativar o cálculo nesta refeição')}</div>`, cta: blfResBtn('Salvar refeição no histórico', 'reg'), links: edit + end });
   if (st.k === 'ratio') {
     const lg = blLegacy();
     return blfResMsg(f, { tag: lg ? 'Razão a confirmar' : 'Razão não configurada', title: lg ? 'Confirme a sua razão' : 'Falta a sua razão',
@@ -478,16 +478,26 @@ function blfNewSheet(name) {
     <details class="mc-det" style="margin-top:10px"><summary>Mais dados (opcional)</summary><div class="form-grid" style="margin-top:8px"><div class="field"><label class="fl" for="blf-n-prot">Proteínas (g)</label><input class="in num" id="blf-n-prot" inputmode="decimal"></div><div class="field"><label class="fl" for="blf-n-fat">Gorduras (g)</label><input class="in num" id="blf-n-fat" inputmode="decimal"></div><div class="field"><label class="fl" for="blf-n-kcal">Calorias (kcal)</label><input class="in num" id="blf-n-kcal" inputmode="decimal"></div></div></details>
     <p class="err" id="blf-nf-err" role="alert"></p><div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">Criar e informar a quantidade</button><button class="btn full" type="button" data-act="close">Cancelar</button></div></form>`);
 }
-function blfRegSheet() {
-  const f = blfF(); blfSync(); const now = new Date(), t = blSum(f.meal); if (!t.rows.length || t.inv) { toast('Corrija os alimentos antes de registrar.'); return; }
-  const tm = f.date === isoDate(now) ? HM(now.getTime()) : '12:00', ap = blAppFields('fl', null).replace(/^<div class="field full">[\s\S]*?<\/select><\/div>/, '');
-  openSheet(`<h2>Você aplicou insulina?</h2><p class="hint" style="margin:0 0 12px">${esc(blMeal(f.meal).name)} · ${blfDay(f.date)}. Se preferir, registre só a refeição.</p>
-    <form id="blf-reg" novalidate><select id="fl-ap" data-apsel="fl" hidden><option value="ni" selected>ni</option><option value="sim">sim</option><option value="nao">nao</option></select>
-    <div class="blf-ch" role="group" aria-label="Aplicação de insulina"><button type="button" data-bf="apc" data-v="sim" aria-pressed="false">Sim, apliquei</button><button type="button" data-bf="apc" data-v="nao" aria-pressed="false">Não apliquei</button><button type="button" data-bf="apc" data-v="ni" aria-pressed="true">Não informar</button></div>
+const BLF_APNOTE = 'O GLUXO é uma ferramenta de apoio ao registro e ao cálculo e não substitui o seu plano individual de tratamento.';
+/* Folha de registro. modo 'calc': salva só o cálculo (aplicação não registrada). modo 'app': o usuário confirma que aplicou e informa a quantidade aplicada (campo vazio, nunca preenchido com o cálculo).
+   rec: id de um registro já salvo, que recebe a aplicação sem criar outro registro e sem tocar no cálculo guardado. */
+function blfRegSheet(mode, rec) {
+  const f = blfF(), m = rec ? blMeals().find(x => x.id === rec) : null, app = mode === 'app';
+  if (rec && !m) { toast('Registro não encontrado.'); return; }
+  let calcTxt = '', mealTxt = '';
+  if (m) { calcTxt = blLogCalc(m) ? blLogShort(m) : ''; mealTxt = `${esc((blMeal(m.meal) || {}).name || 'Refeição')} · ${fmtDate(m.date)} · ${esc(m.time)}`; }
+  else { if (!f) return; blfSync(); const t = blSum(f.meal); if (!t.rows.length || t.inv) { toast('Corrija os alimentos antes de registrar.'); return; } const cd = blOn(f.meal) && blRule(f.meal) ? blDoseOf(t, f.meal) : null; calcTxt = cd && cd.exact != null ? blXtxt(cd.exact) + ' Ui' : ''; mealTxt = `${esc(blMeal(f.meal).name)} · ${blfDay(f.date)}`; }
+  const now = new Date(), tm = f && f.date === isoDate(now) ? HM(now.getTime()) : '12:00';
+  const ap = app ? blAppFields('fl', { st: 'sim', u: '', it: '', tm: '' }).replace(/^<div class="field full">[\s\S]*?<\/select><\/div>/, '') : '';
+  openSheet(`<h2>${app ? 'Registrar aplicação realizada' : 'Salvar cálculo no histórico'}</h2><p class="hint" style="margin:0 0 12px">${mealTxt}</p>
+    ${calcTxt ? `<div class="blr-sh"><span>Resultado calculado</span><b class="num">${esc(calcTxt)}</b><small>Não é uma aplicação e não é alterado pelo registro.</small></div>` : ''}
+    <form id="blf-reg" data-mode="${app ? 'app' : 'calc'}" data-rec="${m ? m.id : ''}" novalidate><select id="fl-ap" data-apsel="fl" hidden><option value="ni"${app ? '' : ' selected'}>ni</option><option value="sim"${app ? ' selected' : ''}>sim</option></select>
+    ${app ? `<label class="blr-cf"><input type="checkbox" id="blf-conf"><span>Confirmo que realizei esta aplicação de insulina.</span></label>
     <div class="form-grid" style="margin-top:12px">${ap}</div>
-    <div class="field" style="margin-top:12px"><label class="fl" for="blf-tm">Horário da refeição</label><input class="in" type="time" id="blf-tm" value="${tm}"></div>
-    <p class="hint" style="margin:8px 0 0">O resultado do cálculo nunca vira insulina aplicada: só o que você informar aqui é registrado.</p>
-    <p class="err" id="blf-reg-err" role="alert"></p><div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">Salvar</button><button class="btn full" type="button" data-act="close">Agora não</button></div></form>`);
+    <p class="hint" style="margin:8px 0 0">Informe a quantidade que você realmente aplicou. Ela pode ser diferente do resultado calculado: os dois valores ficam guardados, cada um no seu lugar.</p>` : `<p class="hint" style="margin:0 0 4px">Só o cálculo é salvo. A aplicação fica como “não registrada”; você pode registrá-la depois, se aplicou.</p>`}
+    ${m ? '' : `<div class="field" style="margin-top:12px"><label class="fl" for="blf-tm">Horário da refeição</label><input class="in" type="time" id="blf-tm" value="${tm}"></div>`}
+    <p class="hint" style="margin:10px 0 0">${BLF_APNOTE}</p>
+    <p class="err" id="blf-reg-err" role="alert"></p><div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">${app ? (m ? 'Salvar aplicação' : 'Salvar cálculo e aplicação') : 'Salvar cálculo'}</button><button class="btn full" type="button" data-act="close">Agora não</button></div></form>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-bf]'); if (!b) return; const a = b.dataset.bf, U = S.blUi, f = blfF();
@@ -498,6 +508,7 @@ document.addEventListener('click', e => {
   if (a === 'rep') { const r = (U.recent || [])[+b.dataset.i]; if (!r) return; const its = r.items.filter(i => blFood(i.f)); if (!its.length) { toast('Os alimentos desta refeição não existem mais.'); return; } const d = blToday(); U.date = null; blM(true)[r.meal] = blClone(its); if (U.comp) delete U.comp[r.meal]; blfPick = blfPickNew(); U.flow = { step: 'foods', meal: r.meal, date: d, idx: 0, ret: null, home: false }; blSave(); blfPersist(); blfRender('f', true); return; }
   if (a === 'undo') { const ls = U.lastSaved; if (ls) { S.bl.meals = blMeals().filter(x => x.id !== ls.id); U.lastSaved = null; blSave(); toast('Registro desfeito.'); blfRender(null, true); } return; }
   if (a === 'hist') { openSheet(blCalcHistSheet(b.dataset.meal || '')); return; }
+  if (a === 'regrec') { blfRegSheet('app', b.dataset.id); return; }
   if (!f && a !== 'dsave') return;
   if (a === 'exit') { if (f.meal && f.step !== 'meal') { f.home = true; blfPersist(); blfRender(null, true); } else { U.flow = null; blfPersist(); blfRender(null, true); } return; }
   if (a === 'back') {
@@ -562,7 +573,8 @@ document.addEventListener('click', e => {
     if (n !== blGen()) blRh('geral', n); S.bl.ratio = n; S.bl.ratioSrc = 'user'; blSave(); blfRender(null); return;
   }
   if (a === 'finish') { blfRemember(); U.flow = null; blfPersist(); blfRender(null, true); return; }
-  if (a === 'reg') { blfRegSheet(); return; }
+  if (a === 'reg') { blfRegSheet('calc'); return; }
+  if (a === 'regap') { blfRegSheet('app'); return; }
   if (a === 'apc') { const v = b.dataset.v, sel = $('#fl-ap'); if (!sel) return; sel.value = v; document.querySelectorAll('.blf-ch [data-bf="apc"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); document.querySelectorAll('[data-apf="fl"]').forEach(x => { x.hidden = v !== 'sim'; }); return; }
 });
 document.addEventListener('input', e => {
@@ -591,13 +603,19 @@ document.addEventListener('submit', e => {
     const fd = { id: 'f' + Date.now().toString(36), name: name.slice(0, 60), basis, unit: basis === 'g' ? 'g' : ($('#blf-n-unit').value.trim() || 'un'), gpu: basis === 'g' ? 0 : (gpu > 0 ? gpu : 0), kcal: o('kcal'), carb, prot: o('prot'), fat: o('fat'), fiber, est: false, at: Date.now(), usr: true };
     S.bl.foods.push(fd); blSave(); blfPick.q = ''; closeSheet(); blfRender(null); blfFoodSheet(fd.id); return;
   }
+  const fm = e.target, app = fm.dataset.mode === 'app', rid = fm.dataset.rec, err = m => { $('#blf-reg-err').textContent = m; };
+  let ar = { app: null };
+  if (app) { if (!$('#blf-conf').checked) return err('Marque a confirmação de que você realizou a aplicação, ou toque em “Agora não”.'); ar = blAppRead('fl'); if (ar.err) return err(ar.err); }
+  if (rid) { /* aplicação em registro já salvo: atualiza o mesmo registro; o cálculo guardado (ex, adj, rnd, ratio, calcTs) não é tocado */
+    const m = blMeals().find(x => x.id === rid); if (!m) { closeSheet(); return; } if (!ar.app) return err('Informe a aplicação realizada.');
+    m.app = ar.app; blSave(); closeSheet(); render(); toast('Aplicação registrada.'); return;
+  }
   const f = blfF(); if (!f) { closeSheet(); return; } blfSync();
-  const err = m => { $('#blf-reg-err').textContent = m; }, tm = $('#blf-tm').value, dt = f.date;
+  const tm = $('#blf-tm').value, dt = f.date;
   if (!/^\d{2}:\d{2}$/.test(tm)) return err('Informe o horário da refeição.');
   const ts = mkTs(dt, tm); if (ts > Date.now() + 60000) return err('O horário não pode estar no futuro.');
-  const ar = blAppRead('fl'); if (ar.err) return err(ar.err);
   const t = blSum(f.meal); if (!t.rows.length || t.inv) return err('Há alimentos sem quantidade válida. Corrija antes de registrar.');
   const rec = blMealAdd(f.meal, dt, tm, ts, ar.app, t); blfRemember();
   S.blUi.lastSaved = { id: rec.id, meal: f.meal, until: Date.now() + 90000 }; S.blUi.flow = null; blSave(); blfPersist(); closeSheet(); blfRender(null, true);
-  toast(ar.app && ar.app.st === 'sim' ? 'Refeição registrada com a insulina aplicada.' : 'Refeição registrada.');
+  toast(ar.app ? 'Cálculo e aplicação registrados.' : 'Cálculo salvo. Aplicação não registrada.');
 });
