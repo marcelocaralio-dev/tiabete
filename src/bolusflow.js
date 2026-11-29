@@ -5,12 +5,15 @@
    Os alimentos da refeição em montagem ficam onde sempre ficaram: S.bl.days[data][refeição]. Assim a refeição não se perde ao navegar,
    e o Dia/Histórico, as refeições salvas e a IA continuam lendo a mesma lista. O que é novo (e só de interface) é o ponteiro do fluxo:
    S.blUi.flow = { step, meal, date, idx, ret, home } e os atalhos "recentes", guardados à parte (meta "bolusflow"), fora do backup.
-   Passos: meal → foods → qty → review → result; o registro da aplicação (opcional) abre sobre o resultado. */
+   Passos (Etapa 3): meal → foods (montagem: lista compacta + resumo de carboidratos + busca) → review → result; o registro da aplicação (opcional) abre sobre o resultado.
+   O passo antigo "qty" não existe mais: a quantidade se altera na própria lista (um flow salvo com step "qty" é lido como "foods").
+   Refeição salva = modelo. Usar uma refeição salva (ou uma recente) copia alimentos e quantidades para a refeição em montagem; o modelo nunca é alterado por essa cópia.
+   Os totais mostrados vêm sempre de blSum/blCalc (valores não arredondados); blN só formata na hora de exibir. */
 const BLF_ORDER = ['meal', 'foods', 'qty', 'review', 'result'];
-const BLF_LBL = { meal: 'Refeição', foods: 'Alimentos', qty: 'Quantidades', review: 'Revisão', result: 'Resultado' };
+const BLF_LBL = { meal: 'Refeição', foods: 'Montagem', qty: 'Montagem', review: 'Revisão', result: 'Resultado' };
 const BLF_AREAS = { razao: 'Ajustes do Bolus', alimentos: 'Alimentos', dia: 'Histórico do Bolus' };
 const BLF_MAXQ = 10000;
-const BLF_PG = { meal: 1, foods: 2, qty: 2, review: 3, result: 4 }; /* o passo de quantidade é só ajuste: conta como Alimentos */
+const BLF_PG = { meal: 1, foods: 2, qty: 2, review: 3, result: 4 };
 const BLF_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const BLF_I = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -20,6 +23,8 @@ const BLF_I = {
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
   drop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.2 6 7.2 6 11a6 6 0 01-12 0c0-3.8 3-6.8 6-11z"/></svg>'
 };
 const blfF = () => S.blUi.flow;
@@ -32,7 +37,7 @@ const blfItemsW = () => { const f = blfF(); return blL(blM(true), f.meal); };
 function blfPersist() { try { Store.put('meta', { id: 'bolusflow', value: { flow: S.blUi.flow, recent: S.blUi.recent || [] } }); } catch (e) { } }
 function blfLoad(v) {
   const U = S.blUi; if (!v || typeof v !== 'object') return; const f = v.flow;
-  if (f && typeof f === 'object' && BLF_ORDER.includes(f.step) && BLF_ISO.test(f.date) && (f.step === 'meal' || BL_MEALS.some(m => m.id === f.meal))) U.flow = { step: f.step, meal: f.meal || null, date: f.date, idx: Math.max(0, f.idx | 0), ret: f.ret === 'review' ? 'review' : null, home: !!f.home };
+  if (f && typeof f === 'object' && BLF_ORDER.includes(f.step) && BLF_ISO.test(f.date) && (f.step === 'meal' || BL_MEALS.some(m => m.id === f.meal))) U.flow = { step: f.step === 'qty' ? 'foods' : f.step, meal: f.meal || null, date: f.date, idx: 0, ret: null, home: !!f.home, ...(f.step === 'result' && typeof f.sig === 'string' ? { sig: f.sig } : {}) };
   U.recent = (Array.isArray(v.recent) ? v.recent : []).filter(r => r && BL_MEALS.some(m => m.id === r.meal) && BLF_ISO.test(r.date) && Array.isArray(r.items)).slice(0, 6)
     .map(r => ({ meal: r.meal, date: r.date, ts: +r.ts || 0, items: r.items.filter(i => i && typeof i.f === 'string' && typeof i.q === 'number' && i.q > 0).map(i => ({ f: i.f, q: i.q, ...(i.u === 'g' ? { u: 'g' } : {}) })) })).filter(r => r.items.length);
 }
@@ -41,22 +46,27 @@ function blfRemember() {
   const f = blfF(); if (!f || !f.meal) return; const items = blfItems().filter(it => blFood(it.f) && it.q > 0).map(it => ({ f: it.f, q: it.q, ...(it.u === 'g' ? { u: 'g' } : {}) })); if (!items.length) return;
   S.blUi.recent = [{ meal: f.meal, date: f.date, ts: Date.now(), items }].concat((S.blUi.recent || []).filter(r => r.meal !== f.meal)).slice(0, 6);
 }
+const blfPickNew = () => ({ q: '', cat: '', id: null, g: false, ex: {}, nd: false, undo: null });
 function blfStart(meal, date) { /* refeição nova: a lista do dia para este período começa vazia */
-  const U = S.blUi; blfPick = { q: '', cat: '', id: null, g: false }; U.date = date === blToday() ? null : date; blM(true)[meal] = []; if (U.comp) delete U.comp[meal]; U.area = null; U.pend = null;
+  const U = S.blUi; blfPick = blfPickNew(); U.date = date === blToday() ? null : date; blM(true)[meal] = []; if (U.comp) delete U.comp[meal]; U.area = null; U.pend = null;
   U.flow = { step: 'foods', meal, date, idx: 0, ret: null, home: false }; blSave(); blfPersist();
 }
 function blfOpenMeal(meal, date) { /* "Abrir no Bolus" de outras telas: abre a refeição do dia na revisão (ou nos alimentos, se estiver vazia) */
   const U = S.blUi; date = BLF_ISO.test(date) ? date : blToday(); U.date = date === blToday() ? null : date; U.area = null; U.pend = null;
   const n = (blM()[meal] || []).length; U.flow = { step: n ? 'review' : 'foods', meal, date, idx: 0, ret: null, home: false }; blfPersist(); go('bolus');
 }
-function blfAfterLoad(meal) { /* refeição salva carregada: segue direto para a revisão */
-  const U = S.blUi; U.area = null; U.pend = null; U.flow = { step: 'review', meal, date: blDate(), idx: 0, ret: null, home: false }; blfPersist();
+function blfAfterLoad(meal) { /* refeição salva carregada: fica na montagem, para ajustar quantidades antes de revisar */
+  const U = S.blUi; U.area = null; U.pend = null; blfPick.undo = null; U.flow = { step: 'foods', meal, date: blDate(), idx: 0, ret: null, home: false }; blfPersist();
   if (S.route !== 'bolus') go('bolus'); else render();
 }
 function blfGuard() {
   const U = S.blUi, f = U.flow; if (!f) return null;
   if (f.step !== 'meal' && !blMeal(f.meal)) { U.flow = null; return null; }
-  if (f.step !== 'meal') { blfSync(); const n = blfItems().length; if (!n && f.step !== 'foods') f.step = 'foods'; else if (f.step === 'qty') f.idx = Math.max(0, Math.min(f.idx, n - 1)); }
+  if (f.step === 'qty') f.step = 'foods';
+  if (f.step !== 'meal') {
+    blfSync(); const items = blfItems(), n = items.length; if (!n && f.step !== 'foods') f.step = 'foods';
+    else if (f.step === 'result' && f.sig !== blfSig(items)) { f.step = 'review'; f.chg = true; delete f.sig; blfPersist(); } /* a refeição mudou depois da revisão: revisar de novo antes de mostrar o resultado */
+  }
   return f;
 }
 /* ---- problemas que impedem o cálculo, vindos de blCalc (mesmas causas de BL_WHY), com texto curto ---- */
@@ -118,7 +128,7 @@ function blfStepMeal() {
    A busca é o caminho principal. Recentes, favoritos e categorias só aceleram o uso recorrente. Ao tocar num alimento abre-se uma folha
    curta com nome, medida, quantidade e "Adicionar"; os dados nutricionais ficam numa área recolhida. Nada aqui altera cadastro nem cálculo. */
 const BLF_CATS = { cereal: 'Cereais', pao: 'Pães', amil: 'Raízes', leg: 'Leguminosas', verd: 'Legumes', fruta: 'Frutas', prot: 'Proteínas', lat: 'Laticínios', beb: 'Bebidas', gord: 'Gorduras', ole: 'Castanhas', dce: 'Doces', sopa: 'Sopas', outros: 'Outros' };
-let blfPick = { q: '', cat: '', id: null, g: false };
+let blfPick = { q: '', cat: '', id: null, g: false, ex: {}, nd: false, undo: null };
 const blfAlpha = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
 const blfQtyShort = (f, it) => `${blfFmtQ(it.q)} ${f.basis === 'g' || it.u === 'g' ? 'g' : blUnit(f)}`;
 function blfRow(x, it) {
@@ -146,20 +156,143 @@ function blfZone() {
     + `<p class="blf-cap blf-cap2">${head}</p><div class="blf-fl2">${rows(list)}</div>`;
 }
 const blfFoodsCtaTxt = n => n ? `Revisar · ${n} ${n === 1 ? 'alimento' : 'alimentos'}` : 'Escolha um alimento';
+const blfSig = items => JSON.stringify(items.map(i => [i.f, i.q, i.u || '']));
+const blfKey = it => it.f + (it.u === 'g' ? ':g' : '');
+/* ---- montagem: resumo de carboidratos, lista compacta e reaproveitamento ----
+   Os números vêm de blSum/blCalc (sem arredondar); blN só formata ao exibir. Total incompleto (item sem quantidade ou sem dados) ou com
+   valores estimados nunca aparece como exato: ganha o selo "parcial" ou o "≈" e um aviso curto. */
+function blfNut(t) {
+  const rows = t.rows || [];
+  const c = (l, k, u, d) => { const q = rows.filter(r => !isFinite(r[k])).length, none = !rows.length || q === rows.length; return `<span class="blf-nc"><i>${l}</i><b class="num">${none ? '—' : blN(t[k], d)}${none ? '' : `<small> ${u}</small>`}${q && !none ? '<em>*</em>' : ''}</b></span>`; };
+  const part = rows.some(r => ['carb', 'fiber', 'prot', 'fat', 'kcal'].some(k => !isFinite(r[k])));
+  return `<div class="blf-nut">${c('Carb. totais', 'carb', 'g', 1)}${c('Fibras', 'fiber', 'g', 1)}${c('Proteínas', 'prot', 'g', 1)}${c('Gorduras', 'fat', 'g', 1)}${c('Calorias', 'kcal', 'kcal', 0)}</div>${part ? '<p class="blf-hint">* Total parcial: há alimento sem esse dado cadastrado.</p>' : ''}`;
+}
+function blfSummaryHTML() {
+  const f = blfF(), items = blfItems(), n = items.length; if (!n) return '';
+  const t = blSum(f.meal), rows = t.rows, none = !rows.length || rows.every(r => r.inv), part = t.inv > 0;
+  return `<section class="blf-sm${part ? ' part' : ''}" aria-label="Resumo da refeição"><p class="blf-smk">Carboidratos considerados${part ? '<span class="blf-bdg">parcial</span>' : ''}</p>
+    <div class="blf-smv"><span class="num">${none ? '—' : (t.est ? '≈ ' : '') + blN(t.net)}</span><small>g</small></div>
+    <p class="blf-smn">líquidos (totais − fibras) · ${n} ${n === 1 ? 'alimento' : 'alimentos'}</p>
+    ${part ? `<p class="blf-smw" role="status">Total incompleto: ${t.inv === 1 ? '1 item precisa' : t.inv + ' itens precisam'} de atenção antes do cálculo.</p>` : ''}
+    ${t.est ? '<p class="blf-smw est">Inclui valores estimados: o total é aproximado.</p>' : ''}
+    <details class="blf-nd" id="blf-nd"${blfPick.nd ? ' open' : ''}><summary>Outros nutrientes</summary>${blfNut(t)}</details></section>`;
+}
+function blfRowSub(it, fd, x) {
+  if (!fd) return 'Não existe mais no cadastro';
+  if (x) { const w = blCalc(it) && blCalc(it).why; return x.k === 'qty' ? 'Informe a quantidade' : w === 'unid' ? 'Falta o peso da unidade' : 'Cadastro sem carboidratos ou fibras'; }
+  const eq = blfQtyLine(it, fd);
+  return (eq ? esc(eq) : '') + (fd.est ? (eq ? ' · ' : '') + '<em class="blf-est">estimado</em>' : '');
+}
+function blfInfoHTML(it, fd) {
+  const c = blCalc(it), gOn = fd.basis === 'g' || it.u === 'g';
+  const seg = fd.basis !== 'g' && fd.gpu > 0 ? `<div class="blf-seg" role="group" aria-label="Unidade de medida"><button type="button" data-bf="iunit" data-k="${esc(blfKey(it))}" data-u="un" aria-pressed="${!gOn}">${esc(fd.unit || 'un')}</button><button type="button" data-bf="iunit" data-k="${esc(blfKey(it))}" data-u="g" aria-pressed="${gOn}">gramas</button></div>` : '';
+  return `${c && it.q > 0 ? blNutri(c, blPortion(fd, it.q, it.u)) : '<p class="hint" style="margin:0">Informe a quantidade para ver os valores.</p>'}${fd.est ? '<p class="blf-estn">Valores estimados, de tabelas médias. Se tiver o rótulo, ajuste o alimento em Alimentos.</p>' : ''}${seg}`;
+}
+function blfItemRow(it, i, is) {
+  const fd = blFood(it.f), x = is.find(y => y.i === i), open = !!blfPick.ex[blfKey(it)] && !!fd, unit = fd ? (fd.basis === 'g' || it.u === 'g' ? 'g' : blUnit(fd)) : '', nm = fd ? fd.name : 'Alimento removido';
+  return `<div class="blf-li${x ? ' bad' : ''}${open ? ' open' : ''}" role="listitem"><div class="blf-lr"><div class="blf-rn"><b>${esc(nm)}</b><small id="blf-s-${i}">${blfRowSub(it, fd, x)}</small></div>
+    ${fd ? `<label class="blf-lq"><input class="blf-lqn num" id="blf-q-${i}" type="text" inputmode="decimal" autocomplete="off" value="${blfFmtQ(it.q)}" placeholder="0" data-bf-ri="${i}" aria-label="Quantidade de ${esc(nm)}"${x && x.k === 'qty' ? ' aria-invalid="true"' : ''}><span class="blf-lu">${esc(unit)}</span></label>
+    <button type="button" class="blf-ib" data-bf="iinfo" data-i="${i}" aria-expanded="${open}" aria-label="Informações de ${esc(nm)}">${BLF_I.info}</button>` : ''}
+    <button type="button" class="blf-rm" data-bf="rm" data-i="${i}" aria-label="Remover ${esc(nm)}">${BLF_I.x}</button></div>
+    <p class="blf-lm" id="blf-m-${i}" role="alert"></p>${open ? `<div class="blf-inf" id="blf-inf-${i}">${blfInfoHTML(it, fd)}</div>` : ''}</div>`;
+}
+const blfUndoHTML = () => blfPick.undo ? `<div class="blf-ok blf-undo" role="status"><span>${esc(blfPick.undo.name)} removido</span>${blfLk('uundo', 'Desfazer')}</div>` : '';
+function blfListHTML() {
+  const items = blfItems(), is = blfIssues(items);
+  if (!items.length) return `<div class="blf-emp"><b>Nenhum alimento ainda</b><p>Busque abaixo, escolha pelas categorias ou reutilize uma refeição.</p></div>${blfUndoHTML()}`;
+  return `<div class="blf-ls" role="list">${items.map((it, i) => blfItemRow(it, i, is)).join('')}</div>${blfUndoHTML()}`;
+}
+/* refeições reutilizáveis: recentes (último "Repetir" de cada período) e salvas (favoritas e mais usadas primeiro), numa só fileira compacta */
+function blfRecents(meal) { return (S.blUi.recent || []).map((r, i) => ({ r, i })).filter(x => x.r.items.length && x.r.items.every(it => blFood(it.f))).sort((a, b) => ((b.r.meal === meal) - (a.r.meal === meal)) || (b.r.ts - a.r.ts)); }
+const blfSavedList = () => typeof mcSaved === 'function' ? mcSortList(mcSaved().filter(mcIsComp)) : [];
+function blfReuseHTML() {
+  if (blfItems().length) return '';
+  const f = blfF(), sv = blfSavedList(), rec = blfRecents(f.meal).slice(0, 3); if (!sv.length && !rec.length) return '';
+  return `<p class="blf-cap">Reutilizar</p><div class="blf-sc">${rec.map(x => `<button type="button" class="blf-pill" data-bf="reuse" data-k="r:${x.i}"><i aria-hidden="true">↺</i>${esc(blMeal(x.r.meal).short)} · ${blfDay(x.r.date)}</button>`).join('')}${sv.slice(0, 4).map(m => `<button type="button" class="blf-pill" data-bf="reuse" data-k="s:${esc(m.id)}">${m.fav ? '<i aria-hidden="true">★</i>' : ''}${esc(m.name)}</button>`).join('')}<button type="button" class="blf-pill blf-all" data-bf="svlist">Ver todas</button></div>`;
+}
+function blfQuickHTML() {
+  const f = blfF(), n = blfItems().length, tpl = (blTpl(f.date)[f.meal] || []).filter(it => blFood(it.f)).length, any = blfSavedList().length || blfRecents(f.meal).length;
+  return `${!n && tpl ? blfLk('tpl', `Usar o modelo habitual (${tpl})`) : ''}${n && any ? blfLk('svlist', 'Usar refeição salva') : ''}${n ? blfLk('saveml', 'Salvar como refeição') : ''}${blfLk('newfood', 'Criar alimento', ' data-name=""')}`;
+}
+function blfSumRefresh() {
+  const s = $('#blf-sum'); if (s) s.innerHTML = blfSummaryHTML();
+  const n = blfItems().length, go = $('#blf-go'); if (go) { go.disabled = !n; go.textContent = blfFoodsCtaTxt(n); }
+}
+function blfListRefresh() { /* lista, atalhos e resumo (não mexe na busca); só depois de um toque, nunca durante a digitação de uma quantidade */
+  const l = $('#blf-list'); if (l) l.innerHTML = blfListHTML();
+  const r = $('#blf-reuse'); if (r) r.innerHTML = blfReuseHTML();
+  const q = $('#blf-quick'); if (q) q.innerHTML = blfQuickHTML();
+  blfSumRefresh();
+}
 function blfZoneRefresh() {
   const z = $('#blf-zone'); if (!z) return; const sc = z.querySelector('.blf-cats'), x = sc ? sc.scrollLeft : 0, y = window.scrollY;
   z.innerHTML = blfZone(); const n2 = z.querySelector('.blf-cats'); if (n2) n2.scrollLeft = x; window.scrollTo(0, y);
   const n = blfItems().length, go = $('#blf-go'); if (go) { go.disabled = !n; go.textContent = blfFoodsCtaTxt(n); }
 }
+const blfAfterChange = () => { blfZoneRefresh(); blfListRefresh(); };
+/* a quantidade é lida do campo da lista e gravada no item na hora; valor inválido vira "sem quantidade" (nunca fica um número parcial) */
+function blfRowRead(i, inp) {
+  const it = blfItemsW()[i], fd = it && blFood(it.f); if (!it || !inp) return;
+  const raw = String(inp.value).trim(), v = raw === '' ? null : blNumV(raw); let err = '';
+  if (raw !== '' && !(isFinite(v) && v >= 0)) err = 'Digite só números, por exemplo 100 ou 1,5.';
+  else if (v > BLF_MAXQ) err = 'Quantidade muito alta. Confira o valor.';
+  else if (raw !== '' && v === 0) err = 'A quantidade precisa ser maior que zero.';
+  const ok = !err && v > 0; it.q = ok ? v : null; delete it.r; blSave();
+  const li = inp.closest('.blf-li'), m = $('#blf-m-' + i), s = $('#blf-s-' + i), bad = !ok;
+  inp.setAttribute('aria-invalid', String(bad)); if (li) li.classList.toggle('bad', bad);
+  if (m) m.textContent = err || (raw === '' ? 'Informe a quantidade.' : '');
+  if (s && fd) s.innerHTML = ok ? blfRowSub(it, fd, (blfIssues([it])[0] || null) && { k: 'food' }) : 'Informe a quantidade';
+  const inf = $('#blf-inf-' + i); if (inf && fd) inf.innerHTML = blfInfoHTML(it, fd);
+  blfSumRefresh();
+}
 function blfStepFoods() {
-  const f = blfF(), n = blfItems().length, saved = typeof mcSaved === 'function' ? mcSaved().filter(mcIsComp).length : 0, tpl = (blTpl(f.date)[f.meal] || []).filter(it => blFood(it.f)).length;
-  const ai = typeof aiState === 'function' && aiState() === 'ok';
-  return `<div class="blf-scr blf-focus">${blfHead('foods')}<h2 class="blf-t">O que você vai comer?</h2>
+  const f = blfF(), n = blfItems().length, ai = typeof aiState === 'function' && aiState() === 'ok';
+  return `<div class="blf-scr blf-focus">${blfHead('foods')}<h2 class="blf-t">Sua refeição</h2>
+    <div id="blf-sum">${blfSummaryHTML()}</div>
+    <div id="blf-list">${blfListHTML()}</div>
+    <div id="blf-reuse">${blfReuseHTML()}</div>
+    <p class="blf-cap">Adicionar alimento</p>
     <label class="blf-sb"><span class="blf-si" aria-hidden="true">${BLF_I.search}</span><input class="blf-search" id="blf-s" type="search" placeholder="Buscar alimento" aria-label="Buscar alimento" autocomplete="off" enterkeyhint="search" value="${esc(blfPick.q)}" data-bf-search="1"></label>
     <div id="blf-zone">${blfZone()}</div>
-    <div class="blf-quick">${!n && tpl ? blfLk('tpl', `Usar o modelo habitual (${tpl})`) : ''}${saved ? `<button type="button" class="blf-lk" data-mc="pick" data-meal="${f.meal}">Usar refeição salva</button>` : ''}${blfLk('newfood', 'Criar alimento', ' data-name=""')}</div>
+    <div class="blf-quick" id="blf-quick">${blfQuickHTML()}</div>
     ${ai ? `<details class="blf-ai"${S.blUi.busy || (S.blUi.msg && S.blUi.msg[f.meal]) ? ' open' : ''}><summary>Descrever a refeição com IA</summary>${blAiBlock(f.meal)}</details>` : ''}
     ${blfCta(blfFoodsCtaTxt(n), { dis: !n })}</div>`;
+}
+/* ---- refeições salvas e recentes: sempre cópia de trabalho; o modelo salvo não é alterado ---- */
+function blfReuseItems(key) {
+  const k = String(key || ''), id = k.slice(2);
+  if (k[0] === 's') { const m = mcSaved().find(x => x.id === id); return m && mcIsComp(m) ? { name: m.name, mid: m.id, src: m.items } : null; }
+  if (k[0] === 'r') { const r = (S.blUi.recent || [])[+id]; return r ? { name: `${blMeal(r.meal).short} · ${blfDay(r.date)}`, src: r.items } : null; }
+  return null;
+}
+function blfReuseApply(key, mode) {
+  const f = blfF(), s = blfReuseItems(key); if (!f || !s) { closeSheet(); return; }
+  const live = s.src.filter(i => i && blFood(i.f) && i.q > 0), gone = s.src.length - live.length;
+  if (!live.length) { toast('Os alimentos desta refeição não existem mais.'); return; }
+  blfSync(); const mm = blM(true); let list = blL(mm, f.meal); if (mode !== 'add') list = mm[f.meal] = [];
+  live.forEach(i => { const u = i.u === 'g' ? 'g' : 'un', ex = list.find(x => x.f === i.f && (x.u === 'g' ? 'g' : 'un') === u); if (ex) ex.q = Math.round(((ex.q || 0) + i.q) * 100) / 100; else list.push({ f: i.f, q: i.q, ...(u === 'g' ? { u: 'g' } : {}) }); });
+  const U = S.blUi; U.comp = U.comp || {};
+  if (s.mid && mode !== 'add') { U.comp[f.meal] = { mid: s.mid, name: s.name, date: blDate() }; const m = mcSaved().find(x => x.id === s.mid); if (m) { m.lu = Date.now(); savedSave(); } } else delete U.comp[f.meal];
+  blfPick.undo = null; blSave(); closeSheet(); blfRender(null);
+  toast(gone ? `${s.name} carregada. ${gone} ${gone === 1 ? 'alimento não existe mais e ficou de fora' : 'alimentos não existem mais e ficaram de fora'}.` : `${s.name} carregada. Ajuste as quantidades se precisar.`);
+}
+function blfReuseGo(key) {
+  const f = blfF(), s = blfReuseItems(key); if (!s) { toast('Refeição não encontrada.'); return; }
+  const n = blfItems().length; if (!n) { blfReuseApply(key, 'replace'); return; }
+  openSheet(`<h2>${esc(s.name)}</h2><p class="hint" style="margin:0 0 12px">Sua refeição já tem ${n} ${n === 1 ? 'alimento' : 'alimentos'}. Alimentos repetidos têm as quantidades somadas. A refeição de origem não muda.</p>
+    <div class="stack"><button class="btn pri full" type="button" data-bf="rapply" data-k="${esc(key)}" data-mode="add">Adicionar à refeição</button><button class="btn full" type="button" data-bf="rapply" data-k="${esc(key)}" data-mode="replace">Substituir a refeição</button><button class="btn full" type="button" data-act="close">Cancelar</button></div>`);
+}
+function blfSavedSheet() {
+  const f = blfF(), sv = blfSavedList(), rec = blfRecents(f ? f.meal : '').slice(0, 5), del = blfPick.sdel;
+  const row = m => { const t = mcTotals(m.items), u = mcUses(m.id).length, nm = esc(m.name);
+    if (del === m.id) return `<div class="blf-sv del" data-n="${esc(blNm(m.name))}"><p>Excluir “${nm}”? O histórico já registrado é mantido.</p><div class="blf-two"><button type="button" class="btn sm" data-bf="sdelno">Cancelar</button><button type="button" class="btn sm danger" data-bf="sdelok" data-id="${esc(m.id)}">Excluir</button></div></div>`;
+    return `<div class="blf-sv" data-n="${esc(blNm(m.name + ' ' + mcNames(m.items).join(' ')))}"><button type="button" class="blf-svm" data-bf="reuse" data-k="s:${esc(m.id)}"><span class="blf-rn"><b>${m.fav ? '★ ' : ''}${nm}</b><small>${t.n} ${t.n === 1 ? 'alimento' : 'alimentos'}${u ? ' · usada ' + u + '×' : ''}</small></span><span class="blf-svv num">${mcVal(t, 'net', 1)}<small>g líq.</small></span></button><button type="button" class="blf-ib" data-bf="sedit" data-id="${esc(m.id)}" aria-label="Editar ${nm}">${BLF_I.pen}</button><button type="button" class="blf-ib" data-bf="sdel" data-id="${esc(m.id)}" aria-label="Excluir ${nm}">${BLF_I.trash}</button></div>`; };
+  openSheet(`<div class="blf-sh"><h2>Refeições para reutilizar</h2>
+    ${rec.length ? `<p class="blf-cap">Recentes</p>${rec.map(x => { const t = mcTotals(x.r.items); return `<div class="blf-sv"><button type="button" class="blf-svm" data-bf="reuse" data-k="r:${x.i}"><span class="blf-rn"><b>↺ ${esc(blMeal(x.r.meal).name)} · ${blfDay(x.r.date)}</b><small>${esc(mcNames(x.r.items).slice(0, 3).join(', '))}${x.r.items.length > 3 ? '…' : ''}</small></span><span class="blf-svv num">${mcVal(t, 'net', 1)}<small>g líq.</small></span></button></div>`; }).join('')}` : ''}
+    <p class="blf-cap">Salvas${sv.length ? ' · ' + sv.length : ''}</p>${sv.length > 6 ? '<input class="in" type="search" id="blf-svq" placeholder="Buscar pelo nome" aria-label="Buscar refeição salva" autocomplete="off" enterkeyhint="search" style="margin-bottom:6px">' : ''}
+    <div id="blf-svl">${sv.length ? sv.map(row).join('') : '<p class="hint" style="margin:0">Nenhuma refeição salva ainda. Monte a refeição e use “Salvar como refeição”.</p>'}</div><p class="hint" id="blf-svn" hidden style="margin:8px 0 0">Nenhuma refeição encontrada.</p>
+    <p class="hint" style="margin:12px 0 0">Tocar numa refeição copia os alimentos para a sua refeição. Para renomear, mudar alimentos ou quantidades da refeição salva, use o lápis.</p>
+    <button class="btn full" type="button" data-act="close" style="margin-top:12px">Fechar</button></div>`);
 }
 /* ---- folha de quantidade: nome, medida, quantidade, adicionar; nutrientes só se o usuário abrir ---- */
 function blfPutQty(meal, fid, q, g) { /* grava a quantidade escolhida (substitui se o alimento já está na refeição) */
@@ -211,42 +344,21 @@ function blfQtyLine(it, fd) {
   const c = blCalc(it); if (!c || c.inv || !(it.q > 0)) return '';
   return fd.basis !== 'g' && it.u !== 'g' && fd.gpu > 0 ? `≈ ${blfFmtQ(it.q * fd.gpu)} g` : '';
 }
-function blfStepQty() {
-  const f = blfF(), items = blfItems(), i = f.idx, it = items[i], fd = blFood(it.f), n = items.length;
-  if (!fd) return `<div class="blf-scr blf-focus">${blfHead('qty')}<h2 class="blf-t">Alimento removido</h2><p class="blf-p">Este alimento não existe mais no cadastro.</p>${blfCta('Remover da refeição', { act: 'qrm' })}</div>`;
-  const gOn = fd.basis === 'g' || it.u === 'g', unit = gOn ? 'g' : (fd.unit || 'un'), cp = blfChipsFor(it, fd), chips = cp.chips, cur = it.q > 0 ? it.q : 0;
-  const tog = fd.basis !== 'g' && fd.gpu > 0 ? `<div class="blf-seg" role="group" aria-label="Unidade de medida"><button type="button" data-bf="unit" data-u="un" aria-pressed="${!gOn}">${esc(fd.unit || 'un')}</button><button type="button" data-bf="unit" data-u="g" aria-pressed="${gOn}">gramas</button></div>` : '';
-  return `<div class="blf-scr blf-focus">${blfHead('qty')}<p class="blf-eyebrow">Alimento ${i + 1} de ${n}</p><h2 class="blf-t">${esc(fd.name)}</h2>
-    <div class="blf-qin"><input id="blf-q" class="blf-qn num" type="text" inputmode="decimal" autocomplete="off" value="${blfFmtQ(cur)}" placeholder="0" data-bf-q="1" aria-label="Quantidade de ${esc(fd.name)}" autofocus><span class="blf-qu">${esc(unit)}</span></div>
-    ${tog}<p class="blf-qline" id="blf-qline" aria-live="polite">${esc(blfQtyLine(it, fd))}</p>
-    <div class="blf-chips" id="blf-qchips">${chips.map(v => `<button type="button" class="blf-chip${cur === v ? ' on' : ''}" data-bf="qchip" data-v="${v}">${cp.ref && v === cp.ref ? 'Padrão · ' : ''}${blfFmtQ(v)}${gOn ? ' g' : ''}</button>`).join('')}</div>
-    <p class="blf-qmsg" id="blf-qmsg" role="alert">${it.r ? 'Porção padrão. Confirme a quantidade que você realmente vai comer.' : ''}</p>
-    <div class="blf-dots" aria-hidden="true">${items.map((_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>
-    ${blfCta(f.ret === 'review' || i === n - 1 ? 'Revisar' : 'Próximo', { dis: !(cur > 0) })}</div>`;
-}
-/* lê o campo da quantidade e grava no item (sem recriar a tela, para não perder o foco) */
-function blfQtyRead() {
-  const f = blfF(), it = blfItems()[f.idx], inp = $('#blf-q'); if (!it || !inp) return;
-  const raw = String(inp.value).trim(), v = raw === '' ? null : blNumV(raw), fd = blFood(it.f), msg = $('#blf-qmsg'), go = $('#blf-go');
-  let err = '';
-  if (raw !== '' && !(isFinite(v) && v >= 0)) err = 'Digite só números, por exemplo 100 ou 1,5.';
-  else if (v > BLF_MAXQ) err = 'Quantidade muito alta. Confira o valor.';
-  const ok = !err && v > 0; const itw = blfItemsW()[f.idx];
-  itw.q = ok ? v : null; delete itw.r; blSave();
-  if (msg) msg.textContent = err || (raw !== '' && v === 0 ? 'A quantidade precisa ser maior que zero.' : '');
-  if (go) go.disabled = !ok;
-  const ln = $('#blf-qline'); if (ln && fd) ln.textContent = ok ? blfQtyLine(itw, fd) : '';
-  document.querySelectorAll('#blf-qchips .blf-chip').forEach(c => c.classList.toggle('on', ok && +c.dataset.v === v));
-}
 /* ---- Passo 4: revisão ---- */
 function blfStepReview() {
-  const f = blfF(), items = blfItems(), is = blfIssues(items), first = is[0];
-  const rows = items.map((it, i) => { const fd = blFood(it.f), bad = is.some(x => x.i === i); return `<div class="blf-it${bad ? ' bad' : ''}"><button type="button" class="blf-itm" data-bf="edit" data-i="${i}" aria-label="Editar ${esc(fd ? fd.name : 'alimento')}"><span class="blf-rn"><b>${esc(fd ? fd.name : 'Alimento removido')}</b><small>${fd ? (it.q > 0 ? esc(blPortion(fd, it.q, it.u)) : 'sem quantidade') : 'não existe mais'}</small></span><i class="blf-pen">${BLF_I.pen}</i></button><button type="button" class="blf-rm" data-bf="rm" data-i="${i}" aria-label="Remover ${esc(fd ? fd.name : 'alimento')}">${BLF_I.x}</button></div>`; }).join('');
+  const f = blfF(), items = blfItems(), is = blfIssues(items), first = is[0], t = blSum(f.meal), n = items.length;
+  const rows = items.map((it, i) => {
+    const fd = blFood(it.f), x = is.find(y => y.i === i), c = fd ? blCalc(it) : null, ok = c && !c.inv && isFinite(c.net), nm = fd ? fd.name : 'Alimento removido';
+    const sub = fd ? (it.q > 0 ? esc(blPortion(fd, it.q, it.u)) : 'sem quantidade') + (fd.est ? ' · <em class="blf-est">estimado</em>' : '') : 'não existe mais';
+    return `<div class="blf-it${x ? ' bad' : ''}" role="listitem"><button type="button" class="blf-itm" data-bf="edit" data-i="${i}" aria-label="Editar ${esc(nm)}"><span class="blf-rn"><b>${esc(nm)}</b><small>${sub}</small></span><span class="blf-iv num">${ok ? (fd.est ? '≈ ' : '') + blN(c.net) + '<small> g</small>' : '—'}</span><i class="blf-pen">${BLF_I.pen}</i></button><button type="button" class="blf-rm" data-bf="rm" data-i="${i}" aria-label="Remover ${esc(nm)}">${BLF_I.x}</button></div>`;
+  }).join('');
   const warn = first ? `<div class="blf-warn" role="alert"><span>${esc(first.msg)}${is.length > 1 ? ` <em>+${is.length - 1}</em>` : ''}</span><button type="button" class="blf-lk" data-bf="fix" data-i="${first.i}">${first.k === 'food' ? 'Completar' : first.k === 'gone' ? 'Remover' : 'Informar'}</button></div>` : '';
-  return `<div class="blf-scr blf-focus">${blfHead('review')}<h2 class="blf-t">Está tudo certo?</h2>
-    <div class="blf-rv">${rows}</div>
-    <div class="blf-quick">${blfLk('addmore', '+ Adicionar alimento')}${blfLk('saveml', 'Salvar como refeição salva')}</div>${warn}
-    ${blfCta('Calcular bolus', { dis: !!is.length })}</div>`;
+  const chg = f.chg ? '<div class="blf-pend" role="status"><span>A refeição mudou depois da revisão anterior. Confira de novo antes de calcular.</span></div>' : '';
+  return `<div class="blf-scr blf-focus">${blfHead('review')}<h2 class="blf-t">Está tudo certo?</h2>${chg}
+    <div id="blf-sum">${blfSummaryHTML()}</div>
+    <p class="blf-cap">O que você adicionou · carb. líquidos por item</p><div class="blf-rv" role="list">${rows}</div>${blfUndoHTML()}
+    <div class="blf-quick">${blfLk('addmore', 'Voltar e editar')}${blfLk('saveml', 'Salvar como refeição')}</div>${warn}
+    ${blfCta('Calcular bolus', { dis: !!is.length || !n })}</div>`;
 }
 /* ---- Passo 5: resultado e estados especiais ---- */
 function blfStepResult() {
@@ -291,15 +403,16 @@ function blfSub(area) {
 function blfInner() {
   const U = S.blUi; if (U.area) return blfSub(U.area);
   const f = blfGuard(); if (!f || f.home) return blfHome();
-  return { meal: blfStepMeal, foods: blfStepFoods, qty: blfStepQty, review: blfStepReview, result: blfStepResult }[f.step]();
+  return { meal: blfStepMeal, foods: blfStepFoods, review: blfStepReview, result: blfStepResult }[f.step]();
 }
 function viewBolus() { return `<div id="bl" class="blf">${blfInner()}</div>`; }
 function blfRender(dir, full) {
   const r = $('#bl'); if (!r || S.route !== 'bolus' || full || S.blUi.area) { render(); window.scrollTo(0, 0); return; }
   r.innerHTML = blfInner(); const s = r.firstElementChild; if (s && dir) s.classList.add(dir === 'b' ? 'blf-bk' : 'blf-fw');
-  window.scrollTo(0, 0); const a = r.querySelector('#blf-q:not([type="search"])'); if (a) setTimeout(() => { try { a.focus({ preventScroll: true }); a.select && a.select(); } catch (e) { } }, 80);
+  window.scrollTo(0, 0); const fi = blfPick.focus; blfPick.focus = null; /* "Editar" na revisão: leva ao campo da quantidade daquele item */
+  if (fi != null) { const a = r.querySelector('#blf-q-' + fi); if (a) setTimeout(() => { try { a.scrollIntoView({ block: 'center' }); a.focus({ preventScroll: true }); a.select && a.select(); } catch (e) { } }, 80); }
 }
-function blfStep(step, dir, o) { const f = blfF(); if (!f) return; f.step = step; if (o && o.idx != null) f.idx = o.idx; if (o && 'ret' in o) f.ret = o.ret; blfPersist(); blfRender(dir || 'f'); }
+function blfStep(step, dir) { const f = blfF(); if (!f) return; f.step = step; blfPick.undo = null; blfPersist(); blfRender(dir || 'f'); }
 /* ---- ações ---- */
 function blfNewSheet(name) {
   openSheet(`<h2>Criar alimento</h2><p class="hint" style="margin:0 0 12px">Use os valores do rótulo. Fibras: digite 0 se não houver.</p>
@@ -334,16 +447,15 @@ document.addEventListener('click', e => {
   if (a === 'new') { U.area = null; U.flow = { step: 'meal', meal: null, date: blToday(), idx: 0, ret: null, home: false }; blfPersist(); blfRender('f', true); return; }
   if (a === 'resume') { if (f) { f.home = false; blfPersist(); blfRender('f', true); } return; }
   if (a === 'discard') { if (b.dataset.sure) { U.flow = null; blfPersist(); blfRender(null, true); } else { b.dataset.sure = '1'; b.textContent = 'Toque para descartar'; b.classList.add('warn'); } return; }
-  if (a === 'rep') { const r = (U.recent || [])[+b.dataset.i]; if (!r) return; const its = r.items.filter(i => blFood(i.f)); if (!its.length) { toast('Os alimentos desta refeição não existem mais.'); return; } const d = blToday(); U.date = null; blM(true)[r.meal] = blClone(its); if (U.comp) delete U.comp[r.meal]; U.flow = { step: 'review', meal: r.meal, date: d, idx: 0, ret: null, home: false }; blSave(); blfPersist(); blfRender('f', true); return; }
+  if (a === 'rep') { const r = (U.recent || [])[+b.dataset.i]; if (!r) return; const its = r.items.filter(i => blFood(i.f)); if (!its.length) { toast('Os alimentos desta refeição não existem mais.'); return; } const d = blToday(); U.date = null; blM(true)[r.meal] = blClone(its); if (U.comp) delete U.comp[r.meal]; blfPick = blfPickNew(); U.flow = { step: 'foods', meal: r.meal, date: d, idx: 0, ret: null, home: false }; blSave(); blfPersist(); blfRender('f', true); return; }
   if (a === 'undo') { const ls = U.lastSaved; if (ls) { S.bl.meals = blMeals().filter(x => x.id !== ls.id); U.lastSaved = null; blSave(); toast('Registro desfeito.'); blfRender(null, true); } return; }
   if (a === 'hist') { openSheet(blCalcHistSheet(b.dataset.meal || '')); return; }
   if (!f && a !== 'dsave') return;
   if (a === 'exit') { if (f.meal && f.step !== 'meal') { f.home = true; blfPersist(); blfRender(null, true); } else { U.flow = null; blfPersist(); blfRender(null, true); } return; }
   if (a === 'back') {
     if (f.step === 'meal') { U.flow = null; blfPersist(); blfRender('b', true); return; }
-    if (f.step === 'foods') { if (f.ret === 'review') blfStep('review', 'b', { ret: null }); else blfStep('meal', 'b'); return; }
-    if (f.step === 'qty') { if (f.idx > 0) blfStep('qty', 'b', { idx: f.idx - 1 }); else blfStep(f.ret === 'review' ? 'review' : 'foods', 'b', { ret: null }); return; }
-    if (f.step === 'review') { blfStep('foods', 'b', { ret: null }); return; }
+    if (f.step === 'foods') { if (blfItems().length) { f.home = true; blfPersist(); blfRender(null, true); } else blfStep('meal', 'b'); return; } /* com alimentos na lista, voltar não leva à escolha da refeição (que recomeça a lista): a refeição fica "em andamento" */
+    if (f.step === 'review') { blfStep('foods', 'b'); return; }
     if (f.step === 'result') { blfStep('review', 'b'); return; }
   }
   if (a === 'dsheet') { openSheet(`<h2>Em que dia foi?</h2><div class="field"><label class="fl" for="blf-d">Dia da refeição</label><input class="in" type="date" id="blf-d" value="${f.date}" max="${blToday()}"></div><div class="stack" style="margin-top:12px"><button class="btn pri full" type="button" data-bf="dsave">Usar este dia</button><button class="btn full" type="button" data-act="close">Cancelar</button></div>`); return; }
@@ -353,33 +465,44 @@ document.addEventListener('click', e => {
   if (a === 'fcat') { blfPick.cat = b.dataset.cat || ''; blfZoneRefresh(); return; }
   if (a === 'sunit') { const fd = blFood(blfPick.id), inp = $('#blf-sq'); if (!fd || !inp || !(fd.gpu > 0)) return; const toG = b.dataset.u === 'g'; if (toG === blfPick.g) return; const v = blNumV(String(inp.value).trim()); if (v > 0) inp.value = blfFmtQ(Math.round((toG ? v * fd.gpu : v / fd.gpu) * 100) / 100); blfPick.g = toG; const u = $('#blf-su'); if (u) u.textContent = toG ? 'g' : (fd.unit || 'un'); document.querySelectorAll('.blf-sh [data-bf="sunit"]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.u === 'g') === toG)); blfSheetRead(); return; }
   if (a === 'sqchip') { const inp = $('#blf-sq'); if (inp) { inp.value = blfFmtQ(+b.dataset.v); blfSheetRead(); } return; }
-  if (a === 'sfav') { const fd = blFood(blfPick.id); if (fd) { fd.fav = !fd.fav; blSave(); b.classList.toggle('on', !!fd.fav); b.textContent = fd.fav ? '★' : '☆'; b.setAttribute('aria-pressed', !!fd.fav); b.setAttribute('aria-label', fd.fav ? 'Remover dos favoritos' : 'Marcar como favorito'); blfZoneRefresh(); } return; }
-  if (a === 'sadd') { const r = blfSheetRead(), fd = blFood(blfPick.id); if (!r.ok || !fd) return; const had = blfItems().some(i => i.f === fd.id); blfPutQty(f.meal, fd.id, r.v, r.g); closeSheet(); blfZoneRefresh(); toast(had ? `${fd.name} atualizado.` : `${fd.name} adicionado.`); return; }
-  if (a === 'srm') { const list = blfItemsW(), i = list.findIndex(x => x.f === blfPick.id); if (i >= 0) { list.splice(i, 1); blSave(); } closeSheet(); blfZoneRefresh(); return; }
+  if (a === 'sfav') { const fd = blFood(blfPick.id); if (fd) { fd.fav = !fd.fav; blSave(); b.classList.toggle('on', !!fd.fav); b.textContent = fd.fav ? '★' : '☆'; b.setAttribute('aria-pressed', !!fd.fav); b.setAttribute('aria-label', fd.fav ? 'Remover dos favoritos' : 'Marcar como favorito'); blfAfterChange(); } return; }
+  if (a === 'sadd') { const r = blfSheetRead(), fd = blFood(blfPick.id); if (!r.ok || !fd) return; const had = blfItems().some(i => i.f === fd.id); blfPutQty(f.meal, fd.id, r.v, r.g); blfPick.undo = null; closeSheet(); blfAfterChange(); toast(had ? `${fd.name} atualizado.` : `${fd.name} adicionado.`); return; }
+  if (a === 'srm') { const list = blfItemsW(), i = list.findIndex(x => x.f === blfPick.id); if (i >= 0) { list.splice(i, 1); blSave(); } closeSheet(); blfAfterChange(); return; }
   if (a === 'newfood') { blfNewSheet(b.dataset.name || ''); return; }
-  if (a === 'tpl') { const t = (blTpl(f.date)[f.meal] || []).filter(it => blFood(it.f)).map(it => ({ f: it.f, q: it.q, ...(it.u === 'g' ? { u: 'g' } : {}) })); if (!t.length) return; blM(true)[f.meal] = t; blSave(); blfStep('review', 'f'); return; }
-  if (a === 'unit') { const it = blfItemsW()[f.idx], fd = it && blFood(it.f); if (fd && fd.gpu > 0) { const toG = b.dataset.u === 'g', fromG = it.u === 'g'; if (toG !== fromG) { if (it.q > 0) it.q = Math.round((toG ? it.q * fd.gpu : it.q / fd.gpu) * 100) / 100; it.u = toG ? 'g' : 'un'; delete it.r; blSave(); blfRender(null); } } return; }
-  if (a === 'qchip') { const inp = $('#blf-q'); if (inp) { inp.value = blfFmtQ(+b.dataset.v); blfQtyRead(); } return; }
-  if (a === 'qrm') { blfItemsW().splice(f.idx, 1); blSave(); blfStep(blfItems().length ? 'qty' : 'foods', 'f', { idx: 0 }); return; }
-  if (a === 'edit') { blfStep('qty', 'f', { idx: +b.dataset.i, ret: 'review' }); return; }
-  if (a === 'rm') { blfItemsW().splice(+b.dataset.i, 1); blSave(); if (!blfItems().length) blfStep('foods', 'b', { ret: null }); else blfRender(null); return; }
-  if (a === 'addmore') { blfStep('foods', 'f', { ret: 'review' }); return; }
+  if (a === 'tpl') { const t = (blTpl(f.date)[f.meal] || []).filter(it => blFood(it.f)).map(it => ({ f: it.f, q: it.q, ...(it.u === 'g' ? { u: 'g' } : {}) })); if (!t.length) return; blM(true)[f.meal] = t; blSave(); blfPick.undo = null; blfRender(null); return; }
+  if (a === 'iinfo') { const it = blfItems()[+b.dataset.i]; if (it) { const k = blfKey(it); blfPick.ex[k] = !blfPick.ex[k]; blfListRefresh(); } return; }
+  if (a === 'iunit') {
+    const list = blfItemsW(), it = list.find(x => blfKey(x) === b.dataset.k), fd = it && blFood(it.f);
+    if (fd && fd.gpu > 0) { const toG = b.dataset.u === 'g', fromG = it.u === 'g'; if (toG !== fromG) { const ex = blfPick.ex[blfKey(it)]; if (it.q > 0) it.q = Math.round((toG ? it.q * fd.gpu : it.q / fd.gpu) * 100) / 100; if (toG) it.u = 'g'; else delete it.u; delete it.r; if (ex) { delete blfPick.ex[b.dataset.k]; blfPick.ex[blfKey(it)] = true; } blSave(); blfListRefresh(); } }
+    return;
+  }
+  if (a === 'edit') { blfPick.focus = +b.dataset.i; blfStep('foods', 'b'); return; }
+  if (a === 'rm') {
+    const i = +b.dataset.i, list = blfItemsW(), it = list[i]; if (!it) return; const fd = blFood(it.f), un = { it: blClone(it), i, name: fd ? fd.name : 'Alimento' };
+    list.splice(i, 1); blSave(); blfPick.ex = {};
+    if (f.step === 'foods') { blfPick.undo = un; blfAfterChange(); } else if (!list.length) { blfStep('foods', 'b'); blfPick.undo = un; blfRender(null); } else { blfPick.undo = un; blfRender(null); }
+    return;
+  }
+  if (a === 'uundo') { const u = blfPick.undo; if (u) { const list = blfItemsW(); list.splice(Math.min(u.i, list.length), 0, u.it); blfPick.undo = null; blSave(); if (f.step === 'foods') blfAfterChange(); else blfRender(null); } return; }
+  if (a === 'addmore') { blfStep('foods', 'b'); return; }
+  if (a === 'svlist') { blfPick.sdel = null; blfSavedSheet(); return; }
+  if (a === 'reuse') { blfReuseGo(b.dataset.k); return; }
+  if (a === 'rapply') { blfReuseApply(b.dataset.k, b.dataset.mode); return; }
+  if (a === 'sedit') { closeSheet(); mcOpen(b.dataset.id); return; }
+  if (a === 'sdel') { blfPick.sdel = b.dataset.id; blfSavedSheet(); return; }
+  if (a === 'sdelno') { blfPick.sdel = null; blfSavedSheet(); return; }
+  if (a === 'sdelok') { const id = b.dataset.id; blfPick.sdel = null; S.saved = mcSaved().filter(x => x.id !== id); if (S.blUi.comp) Object.keys(S.blUi.comp).forEach(k => { if (S.blUi.comp[k] && S.blUi.comp[k].mid === id) delete S.blUi.comp[k]; }); savedSave(); toast('Refeição excluída. O histórico já registrado foi mantido.'); blfSavedSheet(); return; }
   if (a === 'saveml') { mcOpenFromCalc(f.meal); return; }
   if (a === 'fix') {
     const is = blfIssues(blfItems()), x = is.find(y => y.i === +b.dataset.i); if (!x) return;
-    if (x.k === 'gone') { blfItemsW().splice(x.i, 1); blSave(); blfRender(null); } else if (x.k === 'qty') blfStep('qty', 'f', { idx: x.i, ret: 'review' });
+    if (x.k === 'gone') { blfItemsW().splice(x.i, 1); blSave(); blfRender(null); } else if (x.k === 'qty') { blfPick.focus = x.i; blfStep('foods', 'b'); }
     else { U.fopen = U.fopen || {}; U.fedit = U.fedit || {}; U.fopen[x.id] = U.fedit[x.id] = true; U.ff = 'todos'; U.fq = ''; const fd = blFood(x.id); (U.go = U.go || {})[fd && fd.fav ? 'fav' : fd ? blGrpOf(fd) : 'outros'] = true; U.area = 'alimentos'; blfRender(null, true); }
     return;
   }
   if (a === 'next') {
     const items = blfItems();
-    if (f.step === 'foods') { if (!items.length) return; const pend = items.findIndex(it => { const c = blCalc(it); return it.r || !c || c.inv; }); if (pend < 0) blfStep('review', 'f', { ret: null }); else blfStep('qty', 'f', { idx: pend, ret: f.ret }); return; }
-    if (f.step === 'qty') {
-      blfQtyRead(); const it = items[f.idx]; if (!it || !(it.q > 0)) return;
-      if (f.ret === 'review') { const pend = items.findIndex((x, k) => { const c = blCalc(x); return k !== f.idx && (x.r || !c || c.inv); }); if (pend >= 0 && pend > f.idx) blfStep('qty', 'f', { idx: pend }); else blfStep('review', 'f', { ret: null }); return; }
-      if (f.idx < items.length - 1) blfStep('qty', 'f', { idx: f.idx + 1 }); else blfStep('review', 'f'); return;
-    }
-    if (f.step === 'review') { if (blfIssues(items).length) return; blfRemember(); blfStep('result', 'f'); return; }
+    if (f.step === 'foods') { if (!items.length) return; blfStep('review', 'f'); return; }
+    if (f.step === 'review') { if (!items.length || blfIssues(items).length) return; blfRemember(); f.sig = blfSig(items); delete f.chg; blfStep('result', 'f'); return; }
     return;
   }
   if (a === 'toreview') { blfStep('review', 'b'); return; }
@@ -397,12 +520,14 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t || !t.dataset) return;
-  if (t.dataset.bfQ) { blfQtyRead(); return; }
+  if (t.dataset.bfRi !== undefined) { blfRowRead(+t.dataset.bfRi, t); return; }
+  if (t.id === 'blf-svq') { const q = blNm(t.value); let n = 0; document.querySelectorAll('#blf-svl .blf-sv').forEach(c => { const v = !q || (c.dataset.n || '').includes(q); c.hidden = !v; if (v) n++; }); const e2 = $('#blf-svn'); if (e2) e2.hidden = n > 0; return; }
   if (t.dataset.bfSq) { blfSheetRead(); return; }
   if (t.dataset.bfSearch) { blfPick.q = t.value; blfZoneRefresh(); }
 });
 document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'blf-n-basis') document.querySelectorAll('#blf-nf [data-nfu]').forEach(x => { x.hidden = t.value !== 'un'; }); });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.dataset && (e.target.dataset.bfQ || e.target.dataset.bfSq)) { e.preventDefault(); const g = $(e.target.dataset.bfSq ? '#blf-sadd' : '#blf-go'); if (g && !g.disabled) g.click(); } });
+document.addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' || !t || !t.dataset) return; if (t.dataset.bfRi !== undefined) { e.preventDefault(); t.blur(); return; } if (t.dataset.bfSq) { e.preventDefault(); const g = $('#blf-sadd'); if (g && !g.disabled) g.click(); } });
+document.addEventListener('toggle', e => { if (e.target && e.target.id === 'blf-nd') blfPick.nd = e.target.open; }, true);
 document.addEventListener('submit', e => {
   const id = e.target.id; if (id !== 'blf-nf' && id !== 'blf-reg') return; e.preventDefault();
   if (id === 'blf-nf') {
