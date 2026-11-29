@@ -13,7 +13,7 @@ const recs = [], gt = {};
 for (let i = 40; i >= 1; i--) {
   const d = day(i);
   /* café: log às 07:00 com pré 06:50 "antes" e pós 09:00 "depois" (pós +60 nos dias pares, +20 nos ímpares) */
-  bl.meals.push({ id: 'm' + i, ts: mkTs(d, '07:00'), date: d, time: '07:00', meal: 'cafe', net: 56.4, carb: 60.4, fiber: 4, prot: 14, fat: 11, kcal: 370, ui: 4 });
+  bl.meals.push({ id: 'm' + i, ts: mkTs(d, '07:00'), date: d, time: '07:00', meal: 'cafe', net: 56.4, carb: 60.4, fiber: 4, prot: 14, fat: 11, kcal: 370, app: { st: 'sim', u: 4 } }); /* insulina APLICADA informada (m.ui antigo é cálculo e não conta como aplicação) */
   recs.push(rec(d, '06:50', 100, { context: 'antes', meal: 'cafe' })); recs.push(rec(d, '09:00', i % 2 ? 120 : 160, { context: 'depois', meal: 'cafe' }));
   if (i % 2 === 0) { bl.meals.push({ id: 'a' + i, ts: mkTs(d, '12:00'), date: d, time: '12:00', meal: 'almoco', net: 50, carb: 52, fiber: 2, prot: 4, fat: 1, kcal: 240, ui: null }); recs.push(rec(d, '11:50', 110, { context: 'antes', meal: 'almoco' })); recs.push(rec(d, '14:00', i % 8 === 0 ? 200 : 130, { context: 'depois', meal: 'almoco' })); }
 }

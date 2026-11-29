@@ -87,14 +87,15 @@ function mcUseHTML(u, open) {
   return `<details class="mc-use"${open ? ' open' : ''}><summary><span><b>${fmtDate(u.date)} · ${esc(u.time)}</b><small>${esc(u.mn || 'Refeição')}${meal ? ' · ' + esc(meal.short) : ''}</small></span><span class="mc-sv num">${mcFmt(u.net, 0)}<small>g líq.</small></span></summary>
     <div class="mc-ub">${u.its ? `<ul class="mc-ul">${u.its.map(i => `<li><span>${esc(i.n)}</span><b class="num">${esc(mcPortion(i))}</b></li>`).join('')}</ul>` : ''}
     <p class="mc-line"><span>Total ${mcFmt(u.carb, 0)} g · fibras ${mcFmt(u.fiber, 0)} g · prot. ${mcFmt(u.prot, 0)} g · gord. ${mcFmt(u.fat, 0)} g · ${mcFmt(u.kcal, 0)} kcal</span></p>
-    <div class="mc-sub"><b>Insulina</b>${blLogCalc(u) ? `<span class="tag">${blLogCalc(u).kind === 'exact' ? 'cálculo do app (resultado matemático): ' : 'cálculo anterior, arredondado: '}${blLogShort(u)}</span>` : ''}${ins.map(i => `<span class="tag">${esc(i.n)} ${fn(i.u, 1)} Ui · ${i.t}</span>`).join('')}${!blLogCalc(u) && !ins.length ? '<span class="dim">sem informação de insulina neste contexto</span>' : ''}</div>
+    <div class="mc-sub"><b>Bolus calculado</b>${blLogCalc(u) ? `<span class="tag">${blLogCalc(u).kind === 'exact' ? 'cálculo do app (resultado matemático, não é dose aplicada): ' : 'cálculo anterior, arredondado (não é dose aplicada): '}${blLogShort(u)}</span>` : '<span class="dim">sem bolus calculado neste registro</span>'}</div>
+    <div class="mc-sub"><b>Insulina aplicada</b>${blAppTag(u)}${ins.map(i => `<span class="tag">${esc(i.n)} ${fn(i.u, 1)} Ui · ${i.t} (registro de insulina)</span>`).join('')}</div>
     <div class="mc-sub"><b>Glicemia próxima ao horário</b>${mcGlTxt(g)}</div></div></details>`;
 }
 function mcCmpHTML(uses) {
   const l = uses.slice(0, 6); if (l.length < 2) return '';
   const near = (g, lo, hi) => { const c = g.filter(x => x.off >= lo && x.off <= hi); return c.length ? c.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a) : null; };
   const rows = l.map(u => { const g = mcGlucose(u.ts), b = near(g, -120, 15), a = g.filter(x => x.off >= 60); return `<tr><td>${fmtDate(u.date).slice(0, 5)}<small>${esc(u.time)}</small></td><td class="num">${mcFmt(u.net, 0)}</td><td class="num">${blLogCalc(u) ? (blLogCalc(u).kind === 'exact' ? blFmtX(u.ex) : u.ui + '<small>arred.</small>') : '—'}</td><td class="num">${b ? fn(b.v, 0) + '<small>' + mcOff(b.off) + '</small>' : '—'}</td><td class="num">${a.length ? a.slice(0, 2).map(x => fn(x.v, 0) + '<small>' + mcOff(x.off) + '</small>').join('') : '—'}</td></tr>`; }).join('');
-  return `<h3 class="mc-h3">Comparar utilizações</h3><div class="mc-tw"><table class="mc-t"><thead><tr><th>Data</th><th>Líq. (g)</th><th>Ui</th><th>Antes (mg/dL)</th><th>Depois (mg/dL)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<h3 class="mc-h3">Comparar utilizações</h3><div class="mc-tw"><table class="mc-t"><thead><tr><th>Data</th><th>Líq. (g)</th><th>Ui calc.</th><th>Antes (mg/dL)</th><th>Depois (mg/dL)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function mcHistSheet(mid) {
   const m = mid ? mcSaved().find(x => x.id === mid) : null, uses = mid ? mcUses(mid) : blMeals().filter(x => x.mid).sort((a, b) => b.ts - a.ts);

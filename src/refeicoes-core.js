@@ -65,7 +65,7 @@ function rfBuild(records, bl, opt) {
   /* 1. refeições feitas (Bolus) com horário: escolhem a glicemia anterior marcada "antes" mais próxima */
   const anchors = [];
   mm.meals.forEach(m => {
-    const ep = mk({ kind: 'log', meal: m.meal, date: m.date, ts: m.ts, time: m.time, logId: m.id, carbs: m.carb > 0 ? { v: m.carb, k: 'total' } : null, net: m.net, fiber: m.fiber, kcal: m.kcal, prot: m.prot, fat: m.fat, ui: typeof m.ui === 'number' ? m.ui : null, ex: typeof m.ex === 'number' ? m.ex : null }); /* ui = só registros antigos (já arredondado); ex = resultado matemático exato dos novos. Nenhum dos dois é dose aplicada. */
+    const ep = mk({ kind: 'log', meal: m.meal, date: m.date, ts: m.ts, time: m.time, logId: m.id, carbs: m.carb > 0 ? { v: m.carb, k: 'total' } : null, net: m.net, fiber: m.fiber, kcal: m.kcal, prot: m.prot, fat: m.fat, ui: m.app && m.app.st === 'sim' && m.app.u > 0 ? m.app.u : null, ex: typeof m.ex === 'number' ? m.ex : null }); /* ui = só a insulina APLICADA que a pessoa informou (m.app). m.ui (registros antigos, já arredondado) e ex (resultado exato) são cálculo do app, não dose aplicada. */
     ep.insReg = ep.ui != null && ep.ui > 0;
     const fd = rfFoodsOf(m, bl, calc); if (fd) { ep.foods = fd.rows; ep.foodsSrc = fd.src; }
     eps.push(ep); if (m.time) anchors.push(ep); else ep.flags.push('sem-horario');
