@@ -189,3 +189,67 @@ button.bl-isum::after { content: '›'; position: absolute; right: 3px; top: 50%
   .bl-top > #bl-facts { flex: 6 1 300px; display: flex; flex-direction: column; justify-content: center; border-top: 0; border-left: 1px solid rgba(255,255,255,.09); }
   .bl-top > #bl-facts:empty { display: none; }
 }
+
+/* ===== Integração visual da tela de bolus (só apresentação) =====
+   Uma linguagem só: módulos externos com raio 20, blocos internos com raio 12, filetes na cor de linha do app,
+   vermelho apenas na unidade do resultado, no marcador de seção e no botão de registro. */
+#bl { --bl-r1: 20px; --bl-r2: 12px; --bl-ease: cubic-bezier(.2, .7, .2, 1); }
+/* 1. painel principal: mais compacto; razão e conta na mesma linha */
+.bl-px { padding: 12px 16px; gap: 6px; }
+.bl-px-hd { padding-bottom: 8px; }
+.bl-px-meal { font-size: 15px; font-weight: 700; }
+.bl-px-facts { margin-top: 0; }
+.bl-px-facts > div { padding-top: 8px; padding-bottom: 0; }
+.bl-px-facts dd.bl-px-eq { font-family: var(--f-mono); font-size: 13.5px; font-weight: 600; }
+.bl-px-e, .bl-px-c { gap: 4px; }
+/* mostrador do dia: mesma superfície escura do painel da refeição, sem ornamento */
+.card.red.hero.bl-h2 { background: #121014; border: 1px solid rgba(255,255,255,.09); border-radius: var(--bl-r1, 20px); box-shadow: 0 8px 24px -12px rgba(0,0,0,.6); }
+.card.red.hero.bl-h2::after, .bl-h2::after { display: none; }
+.bl-h2-v small { color: var(--red-t, #FF5361); }
+/* 2. lista de alimentos: respostas de toque e áreas de toque confortáveis */
+#bl h2.sec.bl-sec { margin-top: 12px; border-radius: var(--bl-r1) var(--bl-r1) 0 0; }
+#bl h2.sec.bl-sec[aria-expanded="false"] { border-radius: var(--bl-r1); }
+button.bl-isum { border-radius: 10px; transition: background .12s ease; }
+button.bl-isum:active { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.bl-ih .bl-x { width: 40px; height: 40px; transition: transform .12s ease, color .12s ease; }
+.bl-ih .bl-x:active { transform: scale(.88); }
+.bl-bar .btn, .bl-done .bl-reg, .bl-px-btn { border-radius: var(--bl-r2, 12px); transition: transform .12s ease, background .12s ease, border-color .12s ease; }
+.bl-bar .btn:active, .bl-done .bl-reg:not([disabled]):active, .bl-px-btn:active { transform: scale(.98); }
+.bl-qr .bl-q, .bl-qr .bl-unit { scroll-margin-block: 110px; }
+#bl :is(button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--brand-l); outline-offset: 2px; }
+/* alimento recém-adicionado e remoção discreta */
+.bl-it2.bl-new { animation: bl-new .9s ease-out; }
+@keyframes bl-new { 0% { opacity: 0; transform: translateY(-4px); background: color-mix(in srgb, var(--brand) 16%, transparent); } 25% { opacity: 1; transform: none; } 100% { background: transparent; } }
+#bl .bl-items .bl-it2.bl-out { opacity: 0; transform: translateX(-8px); pointer-events: none; transition: opacity .14s ease, transform .14s ease; }
+/* total que mudou: pulso curto no número, sem deslocar o layout */
+.bl-upd { animation: bl-upd .26s ease-out; }
+@keyframes bl-upd { from { opacity: .45; } to { opacity: 1; } }
+/* 3. transparência do cálculo: discreta, sem cartão cheio; aberta, em grupos curtos */
+#bl .bl-tr { margin-top: 10px; background: transparent; border-radius: var(--bl-r2, 12px); padding: 0 12px; transition: background .16s ease; }
+#bl .bl-tr[open] { background: color-mix(in srgb, var(--s1) 60%, transparent); }
+#bl .bl-trs { min-height: 44px; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--mut); transition: color .12s ease; }
+#bl .bl-tr[open] > .bl-trs, #bl .bl-trs:active { color: var(--fg); }
+#bl .bl-trs > span:first-child::before { content: "i"; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 8px; border: 1px solid currentColor; border-radius: 50%; font: italic 700 11px/1 Georgia, serif; vertical-align: 1px; }
+#bl .bl-trs .tag { font-size: 11.5px; }
+.bl-tg { padding: 10px 0 4px; } .bl-tg + .bl-tg { border-top: 1px solid var(--line); }
+.bl-tg > h4 { margin: 0 0 2px; font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.bl-tr-r { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13.5px; }
+.bl-tr-r > span { min-width: 0; flex: 1 1 auto; }
+.bl-tr-r small { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--mut); }
+.bl-tr-r > b { flex: none; max-width: 62%; text-align: right; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.bl-tr-r.k > b { font-weight: 700; color: var(--fg); } .bl-tr-r.eq > b { font-family: var(--f-mono); }
+.bl-tn { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--mut); }
+#bl .bl-tr .bl-lim { margin-top: 10px; border-radius: var(--bl-r2, 12px); font-size: 13px; }
+/* 4. registro da refeição: bloco próprio, sem repetir o cartão da lista; o botão é a única ação em vermelho cheio */
+#bl h2.sec.bl-sec-reg { margin: 18px 0 8px; padding: 0 2px; background: none; border: 0; border-radius: 0; font-family: var(--f-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+#bl h2.sec.bl-sec-reg::before { display: none; }
+#bl .bl-done { background: none; border: 0; border-radius: 0; padding: 0; }
+/* 5. IA: carregamento com a mesma linguagem (pulso no botão enquanto calcula) */
+.bl-ai.busy .btn { animation: bl-busy 1.2s ease-in-out infinite; }
+@keyframes bl-busy { 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  .bl-it2.bl-new, .bl-upd, .bl-ai.busy .btn { animation: none; }
+  #bl .bl-items .bl-it2.bl-out, button.bl-isum, .bl-ih .bl-x, .bl-bar .btn, .bl-done .bl-reg, .bl-px-btn, #bl .bl-tr, #bl .bl-trs { transition: none; }
+  .bl-bar .btn:active, .bl-done .bl-reg:active, .bl-px-btn:active, .bl-ih .bl-x:active { transform: none; }
+}
+@media (max-width: 340px) { .bl-px { padding: 10px 12px; } .bl-tr-r > b { max-width: 55%; } }
