@@ -125,9 +125,8 @@ if (window.TB_PUBLIC && window.TB_AI) {
     return `<div class="iaf iaf-focus"><div class="iaf-scr ${an === 'bk' ? 'bk' : an === 'fw' ? 'fw' : ''}">
       <div class="iaf-hd"><button type="button" class="iaf-ic" data-act="ai-back" aria-label="Voltar">${svg(I.back)}</button></div>
       <div class="iaf-hero"><div class="iaf-mark">${svg(I.spark)}</div><h2 class="iaf-h">Ative a IA do GLUXO</h2>
-        <p class="iaf-p">Com a IA você lê exames, pergunta sobre os seus registros e estima os carboidratos dos alimentos.</p>
-        <p class="iaf-p">Ela <b>não calcula doses</b> e não substitui a sua equipe de saúde.</p>
-        <p class="iaf-p">Para ligar, você vai criar uma <b>chave</b>: uma senha pessoal que o provedor da IA gera para você. <b>Não a compartilhe.</b> Eu guio cada passo.</p></div>
+        <p class="iaf-p">Leia exames, pergunte sobre os seus registros e estime carboidratos. Ela <b>não calcula doses</b> e não substitui a sua equipe de saúde.</p>
+        <p class="iaf-p">Você vai criar uma <b>chave</b>, uma senha pessoal do provedor da IA. <b>Não a compartilhe.</b> Eu guio cada passo.</p></div>
       ${msgBox()}
       <div class="iaf-cta">${go1('ai-start', 'Começar')}<p class="iaf-hint iaf-c">Sua chave fica guardada cifrada, só neste aparelho, e não entra nas cópias de segurança.</p></div></div></div>`;
   }
@@ -166,7 +165,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
     let body;
     if (a.busy === 'verify') body = `${baseF}<div class="iaf-wait" role="status">${spin}<span>Verificando a chave…</span></div>`;
     else if (has || kept) body = `${baseF}<div class="iaf-keyc"><span class="iaf-kic">${svg(I.key)}</span><div><b>${has ? 'Chave colada' : 'Chave salva neste aparelho'}</b><code>${has ? esc(maskKey(a.keyBuf)) : '••••••••'}</code></div></div>${keyHint() ? `<p class="iaf-note">${esc(keyHint())}</p>` : ''}${msgBox()}<div class="iaf-two">${lk('ai-paste', 'Colar outra chave')}${lk('ai-open', 'Abrir a página da chave', `data-url="${P.keys}"`)}</div>`;
-    else body = `${baseF}${msgBox()}<details class="iaf-more"${a.keyOpen ? ' open' : ''}><summary>Colar manualmente</summary><div class="iaf-stack"><div class="iaf-keyrow"><input class="in" id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${pre ? 'começa com ' + esc(pre) : 'cole a chave aqui'}" value=""><button type="button" class="btn" data-act="ai-eye" aria-label="Mostrar ou ocultar chave">${svg(I.eye)}</button></div><p class="iaf-hint" id="ai-keyhint">Sem espaços antes ou depois.</p>${bt('ai-keygo', 'Continuar', '', 'pri')}</div></details>
+    else body = `${baseF}${msgBox()}<details class="iaf-more"${a.keyOpen ? ' open' : ''}><summary>Colar manualmente</summary><div class="iaf-stack"><div class="iaf-keyrow"><input class="in" id="ai-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${pre ? 'começa com ' + esc(pre) : 'cole a chave aqui'}" value=""><button type="button" class="btn" data-act="ai-eye" aria-label="Mostrar ou ocultar chave">${svg(I.eye)}</button></div><p class="iaf-hint" id="ai-keyhint">Sem espaços antes ou depois.</p></div></details>
       ${P.keys ? `<div class="iaf-c">${lk('ai-open', 'Ainda não copiei: abrir a página da chave', `data-url="${P.keys}"`)}</div>` : ''}`;
     const cta = a.busy === 'verify' ? go1('ai-noop', spin + 'Verificando…') : has || kept ? go1('ai-keygo', 'Continuar', `data-kept="${kept ? 1 : 0}"`) : go1('ai-paste', svg(I.paste) + 'Colar chave copiada');
     return frame('key', 'Cole a chave aqui', `Copie a chave no site${pre ? ' (ela começa com <b>' + esc(pre) + '</b>)' : ''} e toque no botão. ${a.provider === 'custom' ? 'Informe também o endereço do serviço.' : ''}`, resumeNote() + body, cta);
@@ -215,13 +214,16 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const v = iaView();
     return [v.tone === 'ok' ? 'ok' : v.tone === 'bad' ? 'bad' : v.st === 'chk' ? 'chk' : 'wait', v.title];
   }
+  /* No painel não existe "Verificar agora" nem a etiqueta: a orientação aponta só para botões que estão nesta tela */
+  const PANEL_FIX = { ai_auth: 'Abra “Alterar configuração” e escolha “Trocar a chave”.', ai_model: 'Abra “Alterar configuração” e escolha “Trocar o modelo”.', ai_billing: 'Adicione crédito no site do provedor ou troque de provedor em “Alterar configuração”.' };
+  const panelFix = v => { const c = typeof IAS !== 'undefined' ? IAS.code : ''; return v.st === 'untested' ? 'Toque em “Testar conexão” para confirmar.' : PANEL_FIX[c] && (v.st === 'auth' || v.st === 'model' || c === 'ai_billing') ? PANEL_FIX[c] : v.fix; };
   function connNote() {
     const a = A(), v = iaView(), t = a.tested;
     const full = t && t.ok && t.ts && (!t.fp || t.fp === fpOf(a)) ? 'Último teste completo em ' + new Date(t.ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.' : '';
     if (a.busy === 'retest') return 'Aguarde a resposta do provedor.';
     if (v.st === 'chk') return 'Conferindo com o provedor…';
     if (v.st === 'ok') return [v.okNote, full || (iaView().okNote.startsWith('O teste completo') ? '' : 'Toque em “Testar conexão” para um teste completo.')].filter(Boolean).join(' ');
-    return [v.why, v.fix].filter(Boolean).join(' ');
+    return [v.why, panelFix(v)].filter(Boolean).join(' ');
   }
   const connBlock = () => {
     const [k, tx] = connState(), v = iaView(), tech = v.detail && v.tone === 'bad' && A().busy !== 'retest' ? `<details class="iaf-more"><summary>Detalhes técnicos</summary><p class="iaf-hint">${esc(scrub(v.detail))}</p></details>` : '';
@@ -363,10 +365,15 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const c = document.getElementById('ai-consent'); if (c) a.consent = c.checked;
     const b2 = v('ai-base2'); if (b2 !== null) a.base = b2;
   };
+  /* o botão principal da etapa da chave acompanha o campo: vazio = "Colar chave copiada"; com texto = "Continuar" (nunca dois botões disputando a ação) */
+  const keyCta = has => { const b = document.querySelector('.iaf-cta .iaf-go'); if (!b || A().step !== 'key' || A().busy) return; const act = has ? 'ai-keygo' : 'ai-paste'; if (b.dataset.act === act) return; b.dataset.act = act; b.dataset.kept = '0'; b.innerHTML = has ? 'Continuar' : svg(I.paste) + 'Colar chave copiada'; };
   let dt = null;
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || S.route !== 'ia' || !e.target || e.target.id !== 'ai-key') return; e.preventDefault(); const b = document.querySelector('.iaf-cta [data-act="ai-keygo"]'); if (b) b.click(); });
+  /* teclado virtual: o campo focado sobe para o meio da área visível, sem ficar atrás do botão fixo da base */
+  document.addEventListener('focusin', e => { const t = e.target; if (S.route !== 'ia' || !t || !t.matches || !t.matches('.iaf input.in')) return; setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }, 300); });
   document.addEventListener('input', e => {
     const a = A(), id = e.target.id; if (S.route !== 'ia') return;
-    if (id === 'ai-key') { const k = e.target.value.trim(); a.keyBuf = k; const h = document.getElementById('ai-keyhint'); if (h) h.textContent = keyHint() || 'Sem espaços antes ou depois.'; clearTimeout(dt); dt = setTimeout(() => keepDraft(k), 500); }
+    if (id === 'ai-key') { const k = e.target.value.trim(); a.keyBuf = k; const h = document.getElementById('ai-keyhint'); if (h) h.textContent = keyHint() || 'Sem espaços antes ou depois.'; keyCta(!!k); clearTimeout(dt); dt = setTimeout(() => keepDraft(k), 500); }
     else if (id === 'ai-base2') { a.base = e.target.value.trim(); clearTimeout(dt); dt = setTimeout(saveWiz, 500); }
   });
   document.addEventListener('change', e => { if (e.target.id === 'ai-consent' && S.route === 'ia') A().consent = e.target.checked; });
@@ -387,6 +394,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
       if (act === 'ai-copy') { const t = d.t || ''; if (!t) { toast('Não há endereço para copiar.'); return; } await copy(t); return; }
       if (act === 'ai-eye') { const i = document.getElementById('ai-key'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; return; }
       if (act === 'ai-paste') {
+        const mi = document.getElementById('ai-key'); if (mi && mi.value.trim()) { a.keyBuf = mi.value.trim(); await keepDraft(a.keyBuf); await verifyKey(false); return; } /* chave já digitada/colada no campo: segue com ela, sem ler a área de transferência */
         let t = ''; try { t = ((await navigator.clipboard.readText()) || '').trim(); } catch (x) { a.keyOpen = true; a.keyBuf = ''; a.msg = 'Não consegui ler a área de transferência. Cole a chave manualmente.'; a.ok = false; a.errCode = ''; render(); setTimeout(() => { const i = document.getElementById('ai-key'); if (i) i.focus(); }, 80); return; }
         if (!t) { toast('A área de transferência está vazia. Copie a chave primeiro.'); return; }
         a.keyBuf = t; a.msg = ''; a.errCode = ''; await keepDraft(t);
@@ -530,7 +538,9 @@ body:has(.iaf-focus){padding-bottom:8px}
 .iaf-menu{margin-top:14px;border-top:1px solid var(--line)}
 .iaf-row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:58px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--fg);font:inherit;padding:8px 4px;text-align:left;cursor:pointer}.iaf-row span{display:flex;flex-direction:column;min-width:0}.iaf-row b{font-size:15px}.iaf-row small{color:var(--mut);font-size:12.5px}.iaf-row:disabled{opacity:.5;cursor:default}
 .iaf-row>svg{transition:transform .15s ease}.iaf-row[aria-expanded="true"]>svg,.iaf-adv[open]>summary>svg{transform:rotate(90deg)}
-.iaf-sw{padding:0 0 10px 14px;border-bottom:1px solid var(--line)}.iaf-sw[hidden]{display:none}.iaf-sw .iaf-row{min-height:52px}
+.iaf-sw{padding:0 0 10px 14px;border-bottom:1px solid var(--line)}.iaf-sw[hidden]{display:none}.iaf-sw .iaf-row{min-height:52px}.iaf-sw .iaf-row:last-of-type{border-bottom:0}
+.iaf .in{scroll-margin-bottom:120px}
+.iaf-ic:focus-visible,.iaf-lk:focus-visible,.iaf-row:focus-visible,.iaf-opt:focus-visible,.iaf-m:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .iaf-adv>summary{list-style:none}.iaf-adv>summary::-webkit-details-marker{display:none}.iaf-adv>.iaf-stack{padding:4px 4px 14px;border-bottom:1px solid var(--line)}
 .iaf-h3{margin:12px 0 0;font-size:14px;font-weight:700}
 .iaf-off{width:100%;margin-top:18px;background:transparent}

@@ -725,7 +725,7 @@ input.swt:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; 
 .ai-ok.ai-bad .ai-dot{background:#d0384a;box-shadow:0 0 0 3px rgba(208,56,74,.22)}
 .ai-ok.ai-wait .ai-dot{background:#e0a21e;box-shadow:0 0 0 3px rgba(224,162,30,.22)}
 .ai-ok.ai-none .ai-dot{background:#8a8f98;box-shadow:0 0 0 3px rgba(138,143,152,.22)}
-.ai-ok .ai-lk{flex:none;background:none;border:0;padding:4px 2px;font:inherit;font-weight:600;color:var(--red,#e5333f);cursor:pointer}
+.ai-ok .ai-lk{flex:none;background:none;border:0;padding:12px 8px;margin:-8px -6px;min-height:44px;font:inherit;font-weight:600;color:var(--red,#e5333f);cursor:pointer}
 .bl-add + .ai-ok{margin-top:14px}
 
 /* razão insulina/carboidratos */
