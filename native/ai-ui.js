@@ -49,8 +49,11 @@ if (window.TB_PUBLIC && window.TB_AI) {
     step: 'intro', hist: [], anim: '', edit: '', showAll: false, resume: false, justDone: false, delAsk: false, cfgOpen: false, advOpen: false, advDraft: null, msgAt: '', tested: null, w: { prov: false, keyp: false, model: false } };
   const A = () => S.ai;
   const SEC = () => window.TB_SECURE;
-  const scrub = m => String(m || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca mostrar pedaços de chave em mensagens
+  const scrub = m => TB_AI.scrub(m); // nunca mostrar pedaços de chave em mensagens
   const fpOf = a => a.provider + '|' + a.model;
+  /* quem recebe os dados: o nome do provedor; no serviço próprio, o endereço dele */
+  const provName = () => { const a = A(); if (a.provider === 'custom' && a.base) { try { return new URL(a.base).host; } catch (e) { } } return PV[a.provider].name; };
+  const consentText = () => `Entendo que, ao usar a IA, dados de saúde (como glicemias, exames e alimentos) podem ser enviados a <b>${esc(provName())}</b>, e que o tratamento deles também segue a política dessa empresa.`;
   const keyKept = () => { const a = A(); return a.hasKey && (!a.cfg || a.cfg.provider === a.provider); }; // a chave guardada vale para o provedor atual?
   const maskKey = k => k ? (k.length > 10 ? k.slice(0, 4) + '••••' + k.slice(-4) : '••••••••') : '';
   const saveWiz = async () => { const a = A(); try { await SEC().setCfg('ai-wiz', { provider: a.provider, base: a.base, model: a.model, step: a.step, w: Object.assign({}, a.w, { tested: a.tested }), ts: Date.now() }); } catch (e) { } };
@@ -73,8 +76,8 @@ if (window.TB_PUBLIC && window.TB_AI) {
       if (wz) { a.provider = PV[wz.provider] ? wz.provider : a.provider; a.base = wz.base || ''; a.model = wz.model || ''; Object.assign(a.w, { prov: !!(wz.w && wz.w.prov), keyp: !!(wz.w && wz.w.keyp), model: !!(wz.w && wz.w.model) }); a.tested = (wz.w && wz.w.tested) || null; }
       if (c && live) { a.cfg = c; a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; a.consent = !!c.consent; a.saved = true; }
       else { a.cfg = null; a.consent = false; a.saved = false; }
-      if (a.saved) { a.keyBuf = ''; SEC().del('ai-key-draft').catch(() => { }); a.step = 'done'; } /* rascunho de chave antigo não interfere numa configuração que já funciona */
-      else { const dk = await SEC().get('ai-key-draft'); if (dk && !a.keyBuf) a.keyBuf = dk; a.step = wz ? deriveStep(wz) : 'intro'; a.resume = a.step !== 'intro'; }
+      if (a.saved) { a.keyBuf = ''; TB_AI.draft.del().catch(() => { }); a.step = 'done'; } /* rascunho de chave antigo não interfere numa configuração que já funciona */
+      else { const dk = await TB_AI.draft.get(); if (dk && !a.keyBuf) a.keyBuf = dk; a.step = wz ? deriveStep(wz) : 'intro'; a.resume = a.step !== 'intro'; }
       a.hist = [];
     } catch (e) { a.msg = 'Não foi possível ler as configurações guardadas.'; }
     if (S.route === 'ia') render();
@@ -126,7 +129,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
         <p class="iaf-p">Para ligar, você vai criar uma <b>chave</b>: uma senha que o provedor da IA gera para você. Eu guio cada passo.</p></div>
       ${msgBox()}
       <details class="iaf-more"><summary>O que é uma chave de API?</summary><p class="iaf-hint">É uma senha longa e pessoal, gerada no site do provedor. Ela mostra que o pedido é seu e define a cobrança (ou o limite gratuito). <b>Não compartilhe a sua chave.</b></p></details>
-      <div class="iaf-cta">${go1('ai-start', 'Começar')}<p class="iaf-hint iaf-c">Sua chave fica guardada cifrada, só neste aparelho.</p></div></div></div>`;
+      <div class="iaf-cta">${go1('ai-start', 'Começar')}<p class="iaf-hint iaf-c">Sua chave fica guardada cifrada, só neste aparelho, e não entra nas cópias de segurança.</p></div></div></div>`;
   }
 
   /* ---- 1. Provedor ---- */
@@ -196,7 +199,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const alts = failed && st === 'model' ? (a.alts || []).filter(x => x.id !== a.model) : [];
     const body = `${resumeNote()}<div class="iaf-sum"><div class="iaf-sr">${logo(a.provider)}<div><b>${esc(P.name)}</b><small>${esc(nm)}${a.auto ? ' · escolhido automaticamente' : ''}</small>${m ? tg(priceTag(m)) : ''}</div></div></div>
       <div class="iaf-c">${lk('ai-fix', 'Trocar o modelo', 'data-s="model"')}</div>
-      <label class="iaf-chk"><input type="checkbox" id="ai-consent" ${a.consent ? 'checked' : ''}><span>Entendo que, ao usar a IA, dados de saúde são enviados ao provedor que escolhi.</span></label>
+      <label class="iaf-chk"><input type="checkbox" id="ai-consent" ${a.consent ? 'checked' : ''}><span>${consentText()}</span></label>
       ${a.busy === 'test' ? `<div class="iaf-wait" role="status">${spin}<span>Testando a conexão de verdade…</span></div>` : msgBox()}
       ${failed && st === 'auth' ? `<div class="iaf-c">${lk('ai-fix', 'Trocar a chave', 'data-s="key"')}</div>` : ''}${failed && st === 'billing' ? `<div class="iaf-c">${lk('ai-fix', 'Escolher outro provedor', 'data-s="choose"')}</div>` : ''}
       ${alts.length ? `<div class="iaf-cap">Alternativas compatíveis</div><div class="iaf-list">${alts.map(x => `<button type="button" class="iaf-m sm" data-act="ai-alt" data-m="${esc(x.id)}"><b>${esc(mname(x))}</b>${tg(priceTag(x))}</button>`).join('')}</div>` : ''}${failed && st === 'model' ? `<div class="iaf-c">${lk('ai-fix', 'Ver outros modelos', 'data-s="model"')}</div>` : ''}
@@ -256,7 +259,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
       <section class="iaf-card" aria-label="Conexão com a IA">
         ${connBlock()}
         <dl class="iaf-dl"><div><dt>Provedor</dt><dd>${esc(P.name)}</dd></div><div><dt>Modelo</dt><dd>${esc(modelLabel())}</dd></div></dl>
-        <div class="iaf-act">${bt('ai-retest', testing ? spin + 'Testando…' : svg(I.pulse) + 'Testar conexão', '', k === 'ok' || testing ? 'full' : 'pri full')}${testing ? '' : '<p class="iaf-hint">O teste completo faz um pedido curto ao provedor e pode usar uma fração mínima do seu crédito ou limite. Ele só roda quando você toca aqui.</p>'}${inAdv ? '' : result}</div>
+        <div class="iaf-act">${a.cfg && a.cfg.consent !== true ? `<label class="iaf-chk"><input type="checkbox" id="ai-consent" ${a.consent ? 'checked' : ''}><span>${consentText()} Sem esta ciência a IA fica pausada.</span></label>` : ''}${bt('ai-retest', testing ? spin + 'Testando…' : svg(I.pulse) + 'Testar conexão', '', k === 'ok' || testing ? 'full' : 'pri full')}${testing ? '' : '<p class="iaf-hint">O teste completo faz um pedido curto ao provedor e pode usar uma fração mínima do seu crédito ou limite. Ele só roda quando você toca aqui.</p>'}${inAdv ? '' : result}</div>
       </section>
       <div class="iaf-menu">
         <button type="button" class="iaf-row" data-act="ai-cfg" aria-expanded="${a.cfgOpen}" aria-controls="iaf-sw" ${off}><span><b>Alterar configuração</b><small>Modelo, chave ou provedor</small></span>${svg(I.chev)}</button>
@@ -270,7 +273,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
           <div class="field"><label class="fl" for="ai-url">Abrir um endereço</label><input class="in" id="ai-url" type="url" inputmode="url" autocomplete="off" placeholder="https://aistudio.google.com" value="${esc(a.lastUrl)}"><div class="iaf-two" style="margin-top:8px">${bt('ai-browse', svg(I.ext) + 'Abrir')}${bt('ai-copy', svg(I.copy) + 'Copiar endereço', 'data-from="ai-url"')}</div><p class="iaf-hint">Abre numa aba do navegador do Android, por cima do GLUXO. O GLUXO não vê as páginas, senhas nem a chave: quem copia e cola é você.</p></div>
           <h3 class="iaf-h3">Limites, cobrança e privacidade</h3>
           <p class="iaf-hint"><b>Limites:</b> ${esc(P.limits)}</p><p class="iaf-hint"><b>Cobrança:</b> ${esc(P.cost)}</p>${P.warn ? `<p class="iaf-hint"><b>Atenção:</b> ${esc(P.warn)}</p>` : ''}<p class="iaf-hint">Conferido em ${CHECKED}; as condições mudam.</p>
-          <ul class="iaf-ul"><li>A chave fica <b>cifrada</b> neste aparelho e <b>não entra</b> em cópias, relatórios, Google Drive nem mensagens de erro.</li><li>Os pedidos vão <b>direto do seu celular ao provedor</b>, só por https. O GLUXO não tem servidor.</li><li>Ao usar a IA, o conteúdo necessário (resumos de registros, texto de exames sem CPF e e-mail, nomes de alimentos) é enviado ao provedor.</li><li>Se achar que a chave vazou, apague-a no site do provedor e use “Desconectar IA”.</li></ul></div></details>
+          <ul class="iaf-ul"><li>A chave fica <b>cifrada</b> neste aparelho e <b>não entra</b> em cópias, relatórios, Google Drive nem mensagens de erro.</li><li>Os pedidos vão <b>direto do seu celular ao provedor</b>, só por https. O GLUXO não tem servidor.</li><li>Ao usar a IA, só o conteúdo necessário é enviado a <b>${esc(provName())}</b>: a sua pergunta e os registros que a IA consultar para responder (glicemias, insulina, etiquetas e observações), o texto ou a foto do exame e os nomes de alimentos. Do texto do exame saem CPF, e-mail, telefone, endereço e nome do paciente; as fotos seguem sem localização e sem dados da câmera. Depois do envio, o tratamento segue a política do provedor.</li><li>Se achar que a chave vazou, apague-a no site do provedor e use “Desconectar IA”.</li></ul></div></details>
       </div>
       ${danger}
       <p class="iaf-hint iaf-c">As respostas da IA podem conter erros. Não use para decidir doses nem mudar o tratamento: siga sempre o plano da sua equipe de saúde. Em emergência, ligue 192 (SAMU).</p></div></div>`;
@@ -283,8 +286,10 @@ if (window.TB_PUBLIC && window.TB_AI) {
   };
 
   /* ---- navegação da jornada ---- */
+  /* nada da configuração antiga (provedor, modelo, endereço, ciência, testes, rascunho) pode sobrar para a próxima */
+  const clearAll = () => Object.assign(A(), { busy: '', hasKey: false, saved: false, cfg: null, keyBuf: '', tested: null, models: [], pick: '', alts: [], hist: [], msg: '', ok: false, errCode: '', info: null, justDone: false, model: '', base: '', consent: false, auto: false, suggest: '', keyForce: false, keyOpen: false, loadM: false, provider: RECO, edit: '', showAll: false, resume: false, lastUrl: '', w: { prov: false, keyp: false, model: false } });
   const resetPanel = () => Object.assign(A(), { delAsk: false, cfgOpen: false, advOpen: false, advDraft: null, msgAt: '' });
-  const restoreCfg = () => { const a = A(), c = a.cfg; a.edit = ''; a.keyBuf = ''; a.models = []; a.msg = ''; a.errCode = ''; resetPanel(); if (c && a.saved) { a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; } SEC().del('ai-key-draft').catch(() => { }); };
+  const restoreCfg = () => { const a = A(), c = a.cfg; a.edit = ''; a.keyBuf = ''; a.models = []; a.msg = ''; a.errCode = ''; resetPanel(); if (c && a.saved) { a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; } TB_AI.draft.del().catch(() => { }); };
   function nav(step, dir, noPush) {
     const a = A(); if (step === a.step) { render(); return; }
     if (dir !== 'bk' && !noPush && a.step) a.hist.push(a.step);
@@ -306,12 +311,14 @@ if (window.TB_PUBLIC && window.TB_AI) {
     if (a.step !== 'done') { restoreCfg(); a.step = 'done'; a.hist = []; }
     else if (!a.busy) { resetPanel(); a.msg = ''; a.errCode = ''; a.info = null; a.justDone = false; }
   });
+  /* configuração removida por outro caminho (ex.: Apagar tudo, Esqueci o PIN): a tela não pode continuar mostrando chave, rascunho ou ciência antigos */
+  window.addEventListener('tb-ai-config', ev => { const d = (ev && ev.detail) || {}, a = A(); if (d.kind !== 'removed' || a.busy || !a.loaded) return; clearAll(); resetPanel(); a.step = 'intro'; a.hist = []; if (S.route === 'ia') render(); });
   document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('iaf-adv')) A().advOpen = e.target.open; }, true);
 
   /* ---- ações ---- */
   const done = (ok, msg, code, info) => { const a = A(); a.busy = ''; a.ok = ok; a.msg = msg; a.errCode = ok ? '' : (code || ''); a.info = ok ? null : (info || null); render(); };
   const keepNote = () => A().saved ? ' A configuração anterior foi mantida.' : '';
-  const check = (base, provider) => (base && !/^https:\/\//i.test(base)) ? 'O endereço precisa começar com https://.' : (provider === 'custom' && !base) ? 'Informe o endereço da API.' : '';
+  const check = (base, provider) => { const be = TB_AI.baseErr(base); return be ? be.msg : (provider === 'custom' && !base) ? 'Informe o endereço da API.' : ''; };
   const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Endereço copiado.'); } catch (e) { toast('Não foi possível copiar. Selecione o endereço e copie.'); } };
   const B = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser;
   let browserHooked = false;
@@ -325,20 +332,20 @@ if (window.TB_PUBLIC && window.TB_AI) {
   }
   function setProvider(p) {
     const a = A();
-    if (a.provider !== p) { a.provider = p; a.models = []; a.pick = ''; a.alts = []; a.base = ''; a.model = ''; a.auto = false; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; if (!a.saved) a.tested = null; a.keyBuf = ''; a.w.keyp = false; a.w.model = false; SEC().del('ai-key-draft').catch(() => { }); }
+    if (a.provider !== p) { a.provider = p; a.models = []; a.pick = ''; a.alts = []; a.base = ''; a.model = ''; a.auto = false; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; if (!a.saved) a.tested = null; a.keyBuf = ''; a.w.keyp = false; a.w.model = false; TB_AI.draft.del().catch(() => { }); }
     a.w.prov = true;
   }
   const takeList = l => { const a = A(); a.models = l.models; a.pick = l.pick; if (!a.model && l.pick) { a.model = l.pick; a.auto = true; } };
   async function loadModelsBg(force) {
-    const a = A(); if (a.models.length && !force) return; const k = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''); if (!k || check(a.base, a.provider)) return;
+    const a = A(); if (a.models.length && !force) return; if (!(a.keyBuf || keyKept()) || check(a.base, a.provider)) return;
     const p = a.provider; a.loadM = true; if (S.route === 'ia') render();
-    try { const l = await TB_AI.discover(p, a.base, k); if (A().provider === p) takeList(l); } catch (e) { }
+    try { const l = await TB_AI.discover(p, a.base, a.keyBuf || null); if (A().provider === p) takeList(l); } catch (e) { }
     a.loadM = false; if (S.route === 'ia' && a.step === 'model') render();
   }
   /* Valida o formato da chave, confere com o provedor (consulta de modelos: não gera texto nem gasta crédito) e já escolhe o modelo. */
   async function verifyKey(useKept) {
     const a = A(), err = check(a.base, a.provider); if (err) return done(false, err);
-    const k = useKept ? await SEC().get('ai-key') : a.keyBuf, kc = TB_AI.keyCheck(a.provider, k);
+    const k = useKept ? null : a.keyBuf, kc = useKept ? { ok: true } : TB_AI.keyCheck(a.provider, k); /* chave guardada: já foi conferida ao salvar e não sai do cofre */
     if (!kc.ok && !(kc.level === 'other' && a.keyForce)) { a.suggest = kc.suggest || ''; return done(false, kc.msg); }
     a.keyForce = false; a.suggest = ''; a.busy = 'verify'; a.msg = ''; a.errCode = ''; a.info = null; render();
     let list = null;
@@ -354,7 +361,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   /* depois que o TB_AI.connect gravou com sucesso: só atualiza o estado da tela */
   async function afterSaved() {
     const a = A(); a.hasKey = true; a.cfg = { provider: a.provider, base: a.base, model: a.model, consent: true }; a.saved = true; a.w.model = true; a.edit = ''; a.keyBuf = ''; a.alts = []; a.suggest = '';
-    try { await SEC().del('ai-key-draft'); } catch (e) { }
+    try { await TB_AI.draft.del(); } catch (e) { }
   }
   const grab = () => {
     const a = A(), v = id => { const e = document.getElementById(id); return e ? e.value.trim() : null; };
@@ -364,7 +371,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   let dt = null;
   document.addEventListener('input', e => {
     const a = A(), id = e.target.id; if (S.route !== 'ia') return;
-    if (id === 'ai-key') { const k = e.target.value.trim(); a.keyBuf = k; const h = document.getElementById('ai-keyhint'); if (h) h.textContent = keyHint() || 'Sem espaços antes ou depois.'; clearTimeout(dt); dt = setTimeout(async () => { try { if (k) await SEC().set('ai-key-draft', k); else await SEC().del('ai-key-draft'); } catch (x) { } }, 500); }
+    if (id === 'ai-key') { const k = e.target.value.trim(); a.keyBuf = k; const h = document.getElementById('ai-keyhint'); if (h) h.textContent = keyHint() || 'Sem espaços antes ou depois.'; clearTimeout(dt); dt = setTimeout(async () => { try { if (k) await TB_AI.draft.set(k); else await TB_AI.draft.del(); } catch (x) { } }, 500); }
     else if (id === 'ai-base2') { a.base = e.target.value.trim(); clearTimeout(dt); dt = setTimeout(saveWiz, 500); }
   });
   document.addEventListener('change', e => { if (e.target.id === 'ai-consent' && S.route === 'ia') A().consent = e.target.checked; });
@@ -388,27 +395,27 @@ if (window.TB_PUBLIC && window.TB_AI) {
       if (act === 'ai-paste') {
         let t = ''; try { t = ((await navigator.clipboard.readText()) || '').trim(); } catch (x) { a.keyOpen = true; a.keyBuf = ''; a.msg = 'Não consegui ler a área de transferência. Cole a chave manualmente.'; a.ok = false; a.errCode = ''; render(); setTimeout(() => { const i = document.getElementById('ai-key'); if (i) i.focus(); }, 80); return; }
         if (!t) { toast('A área de transferência está vazia. Copie a chave primeiro.'); return; }
-        a.keyBuf = t; a.msg = ''; a.errCode = ''; try { await SEC().set('ai-key-draft', t); } catch (x) { }
+        a.keyBuf = t; a.msg = ''; a.errCode = ''; try { await TB_AI.draft.set(t); } catch (x) { }
         await verifyKey(false); return;
       }
       if (act === 'ai-keygo') {
         if (d.kept === '1') { await verifyKey(true); return; }
-        const i = document.getElementById('ai-key'); if (i && i.value.trim()) { a.keyBuf = i.value.trim(); try { await SEC().set('ai-key-draft', a.keyBuf); } catch (x) { } }
+        const i = document.getElementById('ai-key'); if (i && i.value.trim()) { a.keyBuf = i.value.trim(); try { await TB_AI.draft.set(a.keyBuf); } catch (x) { } }
         if (!a.keyBuf) { a.keyOpen = true; return done(false, 'Cole a chave para continuar.'); }
         await verifyKey(false); return;
       }
-      if (act === 'ai-swp') { const k = a.keyBuf || (document.getElementById('ai-key') || {}).value || ''; setProvider(d.p); a.keyBuf = String(k).trim(); try { if (a.keyBuf) await SEC().set('ai-key-draft', a.keyBuf); } catch (x) { } await verifyKey(false); return; }
+      if (act === 'ai-swp') { const k = a.keyBuf || (document.getElementById('ai-key') || {}).value || ''; setProvider(d.p); a.keyBuf = String(k).trim(); try { if (a.keyBuf) await TB_AI.draft.set(a.keyBuf); } catch (x) { } await verifyKey(false); return; }
       if (act === 'ai-keyforce') { a.keyForce = true; a.suggest = ''; await verifyKey(false); return; }
       if (act === 'ai-mpick') { a.model = d.m; a.auto = false; a.w.model = true; if (!a.saved) a.tested = null; saveWiz(); render(); return; }
       if (act === 'ai-alt') { a.model = d.m; a.auto = false; if (!a.saved) a.tested = null; a.alts = []; a.msg = ''; a.errCode = ''; a.info = null; saveWiz(); render(); return; }
       if (act === 'ai-muse') { const v = (document.getElementById('ai-mname') || {}).value; if (!v || !v.trim()) { toast('Digite o nome do modelo.'); return; } a.model = v.trim(); a.auto = false; a.w.model = true; if (!a.saved) a.tested = null; saveWiz(); render(); return; }
       if (act === 'ai-mgo') { if (!a.model) { toast('Escolha um modelo.'); return; } a.w.model = true; nav('test'); return; }
       if (act === 'ai-models') {
-        const k = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''), err = check(a.base, a.provider); if (err) return done(false, err); if (!k) return done(false, 'Cole a chave antes de carregar a lista de modelos.');
-        a.loadM = true; render(); try { takeList(await TB_AI.discover(a.provider, a.base, k)); } catch (x) { a.loadM = false; const i = TB_AI.explain(x); return done(false, i.what, i.code, i); }
+        const err = check(a.base, a.provider); if (err) return done(false, err); if (!(a.keyBuf || keyKept())) return done(false, 'Cole a chave antes de carregar a lista de modelos.');
+        a.loadM = true; render(); try { takeList(await TB_AI.discover(a.provider, a.base, a.keyBuf || null)); } catch (x) { a.loadM = false; const i = TB_AI.explain(x); return done(false, i.what, i.code, i); }
         a.loadM = false; render(); return;
       }
-      if (act === 'ai-fix') { if (d.s === 'key') { a.edit = 'key'; a.keyBuf = ''; SEC().del('ai-key-draft').catch(() => { }); } nav(d.s); return; }
+      if (act === 'ai-fix') { if (d.s === 'key') { a.edit = 'key'; a.keyBuf = ''; TB_AI.draft.del().catch(() => { }); } nav(d.s); return; }
       if (act === 'ai-edit') { /* da tela de resumo para a etapa escolhida; a configuração em uso só muda quando o teste passar */
         a.edit = d.s === 'key' ? 'key' : d.s === 'model' ? 'model' : 'provider'; a.hist = ['done']; a.keyBuf = ''; a.anim = 'fw';
         if (d.s === 'choose') { a.showAll = false; }
@@ -417,9 +424,9 @@ if (window.TB_PUBLIC && window.TB_AI) {
       if (act === 'ai-test') {
         if (!a.consent) return done(false, 'Marque a caixa de ciência sobre o envio de dados para continuar.');
         const err = check(a.base, a.provider); if (err) return done(false, err);
-        const key = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''); if (!key || !a.model) return done(false, 'Faltam a chave ou o modelo. Volte e confira.');
+        const useStored = !a.keyBuf && keyKept(); if (!(a.keyBuf || useStored) || !a.model) return done(false, 'Faltam a chave ou o modelo. Volte e confira.');
         a.busy = 'test'; a.msg = ''; a.errCode = ''; a.info = null; render();
-        const r = await TB_AI.connect({ provider: a.provider, base: a.base, key, model: a.model, consent: true });
+        const r = await TB_AI.connect({ provider: a.provider, base: a.base, key: a.keyBuf, useStored, model: a.model, consent: true });
         if (!r.ok) { a.alts = r.alternatives || []; if (!a.saved) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: r.err.code }; await saveWiz(); return done(false, r.err.what + keepNote(), r.err.code, r.err); }
         a.tested = passed(r.ms); await afterSaved(); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; render(); return;
       }
@@ -430,10 +437,11 @@ if (window.TB_PUBLIC && window.TB_AI) {
           const bs = (document.getElementById('ai-base') || {}).value, ms = (document.getElementById('ai-model') || {}).value;
           nb = (bs || '').trim(); nm = (ms || '').trim(); a.advOpen = true; a.advDraft = { base: nb, model: nm }; const err = check(nb, a.provider); if (err) return done(false, err); if (!nm) return done(false, 'Informe o nome do modelo.'); if (!a.hasKey) return done(false, 'Falta a chave. Use “Alterar configuração” e troque a chave.');
         }
-        const key = await SEC().get('ai-key'); if (!key || !nm) return done(false, 'Falta a chave ou o modelo.');
+        if (!a.hasKey || !nm) return done(false, 'Falta a chave ou o modelo.');
+        if (a.cfg && a.cfg.consent !== true && !a.consent) return done(false, 'Marque a caixa de ciência sobre o envio de dados para continuar.');
         const same = !a.cfg || (a.cfg.model === nm && (a.cfg.base || '') === nb);
         a.busy = 'retest'; a.msg = ''; a.errCode = ''; a.info = null; render();
-        const r = await TB_AI.connect({ provider: a.provider, base: nb, key, model: nm, consent: true });
+        const r = await TB_AI.connect({ provider: a.provider, base: nb, useStored: true, model: nm, consent: true });
         if (!r.ok) { if (same) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: a.provider + '|' + nm, code: r.err.code }; await saveWiz(); return done(false, r.err.what + (same ? '' : keepNote()), r.err.code, r.err); }
         a.base = nb; a.model = nm; a.cfg = { provider: a.provider, base: nb, model: nm, consent: true }; a.saved = true; a.consent = true; a.tested = passed(r.ms); a.advDraft = null;
         await saveWiz(); return done(true, act === 'ai-adv-save' ? 'Alterações salvas e conexão testada.' : 'A IA respondeu ao teste.');
@@ -447,7 +455,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
         try { await TB_AI.disconnect(); }
         catch (x) { a.delAsk = false; return done(false, (x && x.aiMsg) || 'Não consegui apagar a configuração da IA. Tente de novo.', x && x.code); } /* nada é dado como desconectado se a remoção falhou */
         /* Remoção efetiva: nada da configuração antiga (provedor, modelo, endereço, consentimento, testes, rascunho) pode sobrar para a próxima. */
-        Object.assign(a, { busy: '', hasKey: false, saved: false, cfg: null, keyBuf: '', tested: null, models: [], pick: '', alts: [], hist: [], msg: '', ok: false, errCode: '', info: null, justDone: false, model: '', base: '', consent: false, auto: false, suggest: '', keyForce: false, keyOpen: false, loadM: false, provider: RECO, edit: '', showAll: false, resume: false, lastUrl: '', w: { prov: false, keyp: false, model: false } });
+        clearAll();
         resetPanel(); a.step = 'intro'; a.anim = 'bk'; toast('IA desconectada. A chave e a configuração foram apagadas deste aparelho.'); render(); window.scrollTo(0, 0); return;
       }
     } catch (x) { console.error(x && x.code ? x.code : 'erro'); done(false, 'Algo deu errado. Tente de novo.'); }

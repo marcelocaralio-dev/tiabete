@@ -988,11 +988,13 @@ const ASK_TIPS = [
   'Meus dias de perna e sem treino mudam a glicemia?',
 ];
 function askData() { const real = S.records.filter(r => r.source !== 'exemplo'); return real.length ? real : S.records; }
+/* texto livre que a pessoa digitou (observações, descrição de refeição, eventos) pode conter dados pessoais: sai sem CPF, e-mail e telefone */
+const askTxt = v => typeof redact === 'function' ? redact(String(v)) : String(v);
 function askRec(r) {
   const o = { data: fmtDate(r.date), dia_semana: WD[new Date(r.date + 'T12:00:00').getDay()], hora: r.noTime ? null : r.time, glicemia_mg_dl: r.glucose };
   if (r.context) o.contexto = CONTEXTS[r.context]; if (r.meal) o.refeicao = MEALS[r.meal];
   if (r.carbs != null) o.carboidratos_g = r.carbs; if (r.insMeal != null) o.insulina_rapida_U = r.insMeal; if (r.insCorr != null) o.correcao_U = r.insCorr; if (r.insBasal != null) o.basal_U = r.insBasal;
-  const mk = markTxt(r); if (mk.length) o.etiquetas = mk; if (r.notes) o.observacao = String(r.notes).slice(0, 200); if (r.mealDesc) o.refeicao_descricao = String(r.mealDesc).slice(0, 120);
+  const mk = markTxt(r); if (mk.length) o.etiquetas = mk; if (r.notes) o.observacao = askTxt(String(r.notes).slice(0, 200)); if (r.mealDesc) o.refeicao_descricao = askTxt(String(r.mealDesc).slice(0, 120));
   return o;
 }
 function askFilter(a) {
@@ -1017,13 +1019,13 @@ const ASK_TOOLS = () => {
     { name: 'registros_insulina', description: 'Registros do card de insulinas (horário e unidades que o usuário anotou; tipos: basal, jejum, almoço, jantar).', inputSchema: { type: 'object', properties: { de: flt.de, ate: flt.ate, tipo: { type: 'string', enum: ['basal', 'fast', 'lunch', 'dinner'] }, limite: { type: 'integer' } } },
       execute: a => { let l = S.inslog.slice(); if (a && a.de) l = l.filter(x => x.date >= a.de); if (a && a.ate) l = l.filter(x => x.date <= a.ate); if (a && a.tipo) l = l.filter(x => x.kind === a.tipo); const lim = Math.min(+(a && a.limite) || 40, 200); return { total: l.length, registros: l.slice(-lim).map(x => ({ data: fmtDate(x.date), hora: HM(x.ts), tipo: INS_KIND[x.kind], unidades: x.units != null ? x.units : null })) }; } },
     { name: 'hba1c_eventos_esquemas', description: 'HbA1c de laboratório, eventos (ex.: gripe, viagem) e esquemas de tratamento cadastrados.', inputSchema: { type: 'object', properties: {} },
-      execute: () => ({ hba1c: S.hba.filter(x => x.source !== 'exemplo').slice(-20).map(x => ({ data: fmtDate(x.date), valor_percent: x.value })), eventos: S.events.slice(-30).map(x => ({ data: fmtDate(x.date), texto: x.text })), esquemas: S.schemes.filter(x => x.source !== 'exemplo').map(x => ({ nome: x.name, inicio: fmtDate(x.start), fim: x.end ? fmtDate(x.end) : null })) }) },
+      execute: () => ({ hba1c: S.hba.filter(x => x.source !== 'exemplo').slice(-20).map(x => ({ data: fmtDate(x.date), valor_percent: x.value })), eventos: S.events.slice(-30).map(x => ({ data: fmtDate(x.date), texto: askTxt(x.text) })), esquemas: S.schemes.filter(x => x.source !== 'exemplo').map(x => ({ nome: x.name, inicio: fmtDate(x.start), fim: x.end ? fmtDate(x.end) : null })) }) },
     { name: 'resumo_dos_dados', description: 'Quantidade total de medições e período coberto. Útil para saber o que existe antes de buscar.', inputSchema: { type: 'object', properties: {} },
       execute: () => { const l = askData(), ex = l.length && l.every(r => r.source === 'exemplo'); return { total_medicoes: l.length, primeira: l.length ? fmtDate(l[0].date) : null, ultima: l.length ? fmtDate(l[l.length - 1].date) : null, apenas_dados_de_exemplo: ex }; } },
   ];
 };
 function askSystem() {
-  return `Você é o assistente de análise de dados do aplicativo GLUXO (controle de glicemia, em mg/dL) e conversa em português do Brasil com o próprio usuário, que tem diabetes tipo MODY. Hoje é ${fmtDate(isoDate(new Date()))} (${WD[new Date().getDay()]}), ${nowHM()}.
+  return `Você é o assistente de análise de dados do aplicativo GLUXO (controle de glicemia, em mg/dL) e conversa em português do Brasil com o próprio usuário, que acompanha o diabetes. Hoje é ${fmtDate(isoDate(new Date()))} (${WD[new Date().getDay()]}), ${nowHM()}.
 Responda sempre com base nos dados do usuário: use as ferramentas para buscar medições, estatísticas e registros de insulina ANTES de afirmar números. Nunca invente valores; se faltar dado, diga o que falta.
 REGRAS: (1) Descreva o que os números mostram, com datas e valores; padrões são coincidências observadas, não causas. (2) NUNCA recomende, calcule ou ajuste doses de insulina, nem mudança de tratamento ou de remédio. (3) Não faça diagnóstico. Para decisões de tratamento ou números preocupantes, sugira conversar com a equipe médica; em sintomas graves, procurar atendimento (SAMU 192). (4) Contexto "depois"+refeição "jantar" é o depois do jantar; "jejum" é a glicemia em jejum. (5) Faixas do app: baixa < 70; alta > 180 (jejum > 130); muito baixa < 54; muito alta > 250. (6) Seja objetivo: respostas curtas, sem tabelas Markdown (use listas curtas), no máximo cerca de 200 palavras salvo se pedirem mais.`;
 }

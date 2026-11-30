@@ -766,7 +766,7 @@ function viewBackup() {
 }
 function wipeSheet(w) {
   const nR = S.records.length, all = w === 'all';
-  const what = all ? `${nR} medições, ${S.hba.length} resultados de HbA1c, ${S.schemes.length} esquemas e ${S.exams.length} exames` : `${nR} medições (HbA1c, esquemas e exames ficam)`;
+  const what = all ? `${nR} medições, ${S.hba.length} resultados de HbA1c, ${S.schemes.length} esquemas e ${S.exams.length} exames, além da chave e da configuração da IA` : `${nR} medições (HbA1c, esquemas e exames ficam)`;
   openSheet(`<h2>${all ? 'Apagar tudo?' : 'Apagar todas as medições?'}</h2><p style="margin:0 0 10px">Serão apagados: <b>${what}</b>. Isso não pode ser desfeito.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="wipe-go" data-act="wipe-do" data-w="${w}" disabled>Apagar definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
 async function wipeData(w) {
@@ -774,6 +774,7 @@ async function wipeData(w) {
   try { if (typeof dcWipe === 'function') dcWipe(); } catch (e) { }
   await Store.delMany('records', S.records.map(r => r.id));
   if (w === 'all') { await Store.delMany('hba1c', S.hba.map(r => r.id)); await Store.delMany('schemes', S.schemes.map(r => r.id)); await Store.delMany('exams', S.exams.map(r => r.id)); await Store.delMany('events', S.events.map(r => r.id)); await Store.delMany('inslog', S.inslog.map(r => r.id)); S.inslog = []; S.ins = { basalTs: null, day: isoDate(new Date()), fast: null, lunch: null, dinner: null, dinnerMin: S.ins.dinnerMin }; await Store.put('meta', { id: 'insulin', ...S.ins }); }
+  if (w === 'all') { try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { } } /* chave e configuração da IA saem junto: "apagar tudo" não pode deixar credencial no aparelho */
   S.imp = null; S.rest = null; S.day = null; if (S.ex) { S.ex.sel = null; S.ex.narr = {}; S.ex.queue = []; if (w === 'all') S.ex.id = null; }
   await loadAll(); closeSheet(); go(w === 'all' ? 'painel' : 'backup'); toast(w === 'all' ? 'Todos os dados foram apagados.' : 'Todas as medições foram apagadas.');
 }

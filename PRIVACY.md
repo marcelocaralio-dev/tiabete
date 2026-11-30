@@ -30,7 +30,14 @@ Alterações nesta política aparecem neste arquivo, com a data da versão. Últ
 
 ## Recursos opcionais (desligados até você configurar)
 
-**IA com chave própria (Mais → Inteligência artificial).** Quando você usa a análise de exames, as perguntas sobre os registros ou o cálculo de carboidratos, o conteúdo necessário é enviado **direto do aparelho ao provedor que você escolheu** (Anthropic, OpenAI, Google, OpenRouter ou outro). O GLUXO não tem servidor e não recebe esses dados. A chave da API fica cifrada no aparelho (WebCrypto, chave não exportável), fora de backups e relatórios. Só são aceitos endereços https://. Cada provedor tem sua própria política de dados; em planos gratuitos alguns usam o conteúdo para melhorar produtos.
+**IA com chave própria (Mais → Inteligência artificial).** Quando você usa a análise de exames, as perguntas sobre os registros ou o cálculo de carboidratos, o conteúdo necessário é enviado **direto do aparelho ao provedor que você escolheu** (Anthropic, OpenAI, Google, OpenRouter ou outro). O GLUXO não tem servidor e não recebe esses dados. Nada é enviado antes de você marcar a ciência sobre o envio e testar a conexão.
+
+- **O que pode ser enviado, e só quando você usa o recurso:** a sua pergunta e os registros que a IA consultar para respondê-la (glicemias, insulina anotada, etiquetas, observações); o texto ou a foto do exame; os nomes e as quantidades dos alimentos que você pede para estimar.
+- **O que é retirado antes do envio:** do texto de exames saem CPF, e-mail, telefone, CEP e o conteúdo de campos como nome, nascimento, RG, endereço, convênio e prontuário. Nas observações e eventos enviados, saem CPF, e-mail e telefone. Fotos de exame perdem a localização e os dados da câmera (ficam só os pixels e a orientação). O texto digitado em observações e a imagem em si seguem como você os escreveu ou fotografou: não escreva nem fotografe o que não quer enviar.
+- **O que não é enviado:** a lista completa dos seus alimentos cadastrados, o perfil (nome, foto, tipo de diabetes), relatórios e cópias de segurança.
+- **Política do provedor:** depois do envio, o tratamento dos dados segue a política da empresa escolhida. Cada provedor tem a sua; em planos gratuitos alguns usam o conteúdo para melhorar produtos.
+- **A chave:** fica cifrada no aparelho (WebCrypto, chave não exportável), **não entra em cópias de segurança** (arquivo, Google Drive ou relatórios) e nunca aparece em mensagens de erro. A restauração de uma cópia não altera a chave nem a configuração da IA. Só são aceitos endereços https://, sem senha ou parâmetros no endereço.
+- **Remover:** Mais → Inteligência artificial → Desconectar IA apaga chave, provedor, modelo e ciência. "Apagar tudo" e "Esqueci o PIN" também apagam a chave e a configuração da IA.
 
 **Backup no Google Drive (Mais → Backup e dados).** Login Google (OAuth com PKCE) com a permissão `drive.file`: o app só acessa os arquivos que criou, na pasta "GLUXO Backups" do **seu** Drive. O token fica cifrado no aparelho. Nada é enviado sem você conectar a conta; o backup automático só roda se você ligar.
 

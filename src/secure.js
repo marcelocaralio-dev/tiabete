@@ -112,7 +112,7 @@ document.addEventListener('submit', async e => {
     inp.value = ''; msg.textContent = c.until > Date.now() ? `PIN incorreto. Aguarde ${lkWait()} s para tentar de novo.` : 'PIN incorreto.'; inp.focus();
   } else if (f.dataset.lkForm === 'wipe') {
     if (f.querySelector('input').value.trim().toUpperCase() !== 'APAGAR') return;
-    lkSave(null); try { await Store.del('meta', 'enc-key'); } catch (er) { } SEC.drvOn = false; lkHide(); await wipeData('all');
+    lkSave(null); try { await Store.del('meta', 'enc-key'); } catch (er) { } SEC.drvOn = false; lkHide(); await wipeData('all'); /* wipeData('all') também desconecta a IA */
   }
 });
 document.addEventListener('click', e => {

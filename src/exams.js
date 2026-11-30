@@ -80,8 +80,15 @@ async function extractPdf(file, wantImages) {
   }
   return { images: imgs, kind: 'pdf-imagem', pages: max, cut: pdf.numPages > max };
 }
+/* Antes de enviar texto à IA: tira o que identifica a pessoa e não ajuda a ler o exame (CPF, e-mail, telefone, CEP, e o valor de campos como nome, nascimento, RG, endereço, convênio e prontuário). Idade e sexo ficam, porque mudam a referência. */
+const RD_LABEL = /(^|[ \t>*•|-])(nome(?: completo| do paciente| da m[ãa]e| social)?|paciente|nasc(?:imento|\.)?|data (?:de )?nasc(?:imento|\.)?|d\.?\s?n\.?|rg|identidade|cpf|endere[çc]o|logradouro|bairro|cidade|munic[íi]pio|cep|telefone|fone|celular|whatsapp|e-?mail|conv[êe]nio|carteir(?:a|inha)|matr[íi]cula|prontu[áa]rio|registro|atendimento|protocolo|m[ãa]e|respons[áa]vel)([ \t]*[:：][ \t]*)([^\n]+?)(?=[ \t]{2,}[^\s:\n][^:\n]{0,30}:|$)/gim;
 function redact(t) {
-  return t.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[CPF removido]').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail removido]');
+  return String(t == null ? '' : t)
+    .replace(RD_LABEL, (m, a, k, c) => a + k + c + '[removido]')
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[CPF removido]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail removido]')
+    .replace(/(?:\+?55[\s.-]?)?\(?\b\d{2}\)?[\s.-]?9?\d{4}[\s.-]\d{4}\b/g, '[telefone removido]')
+    .replace(/\b\d{5}-\d{3}\b/g, '[CEP removido]');
 }
 
 /* ---------- pedido ao Claude ---------- */

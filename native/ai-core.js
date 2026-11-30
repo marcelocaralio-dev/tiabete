@@ -58,7 +58,17 @@
       },
     };
   })();
-  window.TB_SECURE = SEC;
+  /* Os segredos da IA ("ai-key" e o rascunho "ai-key-draft") só são lidos e gravados aqui dentro. Os demais módulos (Drive, licença, telas) recebem o cofre
+     sem acesso a eles: nenhuma tela precisa ler a chave, e nenhuma consegue por esse caminho. */
+  const PROT = /^ai-key/, prot = n => PROT.test(String(n)), denied = () => Promise.reject(new Error('protected'));
+  window.TB_SECURE = Object.freeze({
+    get: n => prot(n) ? Promise.resolve(null) : SEC.get(n),
+    has: n => prot(n) ? Promise.resolve(false) : SEC.has(n),
+    set: (n, v) => prot(n) ? denied() : SEC.set(n, v),
+    del: n => prot(n) ? denied() : SEC.del(n),
+    getCfg: n => SEC.getCfg(n), setCfg: (n, v) => SEC.setCfg(n, v), delCfg: n => SEC.delCfg(n),
+    batch: o => o && [].concat(Object.keys(o.secrets || {}), o.delSecrets || []).some(prot) ? denied() : SEC.batch(o),
+  });
 
   /* ---------- HTTP (nativo quando possível, para não esbarrar em CORS) ---------- */
   const isHttps = u => /^https:\/\//i.test(u);
@@ -102,7 +112,7 @@
   };
   window.TB_PROVIDERS = PROVIDERS;
 
-  const scrub = t => String(t || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca deixar pedaços de chave em mensagens
+  const scrub = t => String(t || '').replace(/\b(?:sk-|gsk_|AIza)[A-Za-z0-9_\-.*•]{4,}/g, '•••').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca deixar pedaços de chave em mensagens (inclusive chaves mascaradas que o provedor devolve)
   const ERR = {
     notcfg: { code: 'ai_not_configured', aiMsg: 'A IA ainda não está configurada. Abra Mais → Inteligência artificial para ativar.' },
     auth: { code: 'ai_auth', aiMsg: 'O provedor não aceitou a sua chave. Ela pode estar incompleta, ter sido apagada ou ser de outro provedor. Cole a chave de novo em Mais → Inteligência artificial.' },
@@ -114,6 +124,7 @@
     capTools: { code: 'ai_capability', aiMsg: 'O modelo escolhido não executa ferramentas, que são necessárias para perguntar sobre os seus registros. Escolha um modelo compatível em Mais → Inteligência artificial.' },
     capImage: { code: 'ai_capability', aiMsg: 'O modelo escolhido não lê imagens. Envie o PDF ou cole o texto do exame, ou escolha um modelo que leia fotos em Mais → Inteligência artificial.' },
     cut: { code: 'ai_truncated', aiMsg: 'A resposta da IA veio cortada por ser longa demais. Tente de novo com menos conteúdo (por exemplo, menos páginas) ou escolha outro modelo.' },
+    consent: { code: 'ai_consent', aiMsg: 'Falta a sua ciência sobre o envio de dados ao provedor. Abra Mais → Inteligência artificial, marque a caixa de ciência e toque em “Testar conexão”.' },
     refused: { code: 'refused', aiMsg: 'A IA não quis responder a este pedido. Tente descrever de outro jeito.' },
   };
   /* Erro HTTP do provedor → erro com mensagem simples (aiMsg). Código HTTP e texto do provedor ficam só em "detail" (área técnica). */
@@ -140,6 +151,8 @@
     ai_network: ['net', 'Na sua internet', 'Confira a conexão do aparelho e tente de novo.'],
     ai_timeout: ['net', 'Na sua internet ou no provedor', 'Confira a conexão e tente de novo.'],
     ai_insecure: ['cfg', 'Na configuração', 'O endereço precisa começar com https://.'],
+    ai_base: ['cfg', 'Na configuração', 'Use só o endereço do serviço. A chave vai no campo da chave.'],
+    ai_consent: ['cfg', 'No GLUXO', 'Marque a caixa de ciência em Mais → Inteligência artificial e toque em “Testar conexão”.'],
     ai_incomplete: ['cfg', 'Na configuração', 'Preencha o que falta e tente de novo.'],
     ai_key_shape: ['cfg', 'Na chave informada', 'Copie a chave de novo, inteira.'],
     ai_store: ['gluxo', 'No GLUXO', 'Tente de novo. Se continuar, reinicie o aplicativo.'],
@@ -155,14 +168,24 @@
   }
 
   const b64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+  /* Endereço do serviço: só https e SEM senha, chave ou parâmetros. O endereço fica guardado sem cifra (não é segredo), então uma credencial colocada nele ficaria exposta. */
+  function baseErr(base) {
+    if (!base) return null;
+    if (!isHttps(base)) return { code: 'ai_insecure', msg: 'O endereço precisa começar com https://.' };
+    let u; try { u = new URL(base); } catch (e) { return { code: 'ai_base', msg: 'Endereço inválido. Confira e tente de novo.' }; }
+    if (u.username || u.password || u.search || u.hash) return { code: 'ai_base', msg: 'O endereço não pode ter senha, chave nem parâmetros (? ou #). Informe só o endereço do serviço; a chave vai no campo próprio.' };
+    return null;
+  }
+  /* Uso interno (inclui a chave). Nada fora deste arquivo recebe este objeto: ver api.config, que não leva a chave. */
   async function config() {
     const c = await SEC.getCfg('ai'), key = await SEC.get('ai-key');
     if (!c || !key || !c.model) return null;
     const P = PROVIDERS[c.provider]; if (!P) return null;
-    return { provider: c.provider, kind: P.kind, base: (c.base || P.base || '').replace(/\/+$/, ''), model: c.model, key, rev: c.rev || 0, caps: c.caps || null };
+    const base = (c.base || P.base || '').replace(/\/+$/, ''); if (baseErr(base)) return null; /* configuração antiga com credencial no endereço: não é usada */
+    return { provider: c.provider, kind: P.kind, base, model: c.model, key, rev: c.rev || 0, caps: c.caps || null, consent: c.consent === true };
   }
   /* Só os dados não secretos da configuração em uso (null = IA não configurada). A chave precisa estar legível, senão conta como não configurada. */
-  async function peek() { const c = await config().catch(() => null); return c ? { provider: c.provider, base: c.base, model: c.model, rev: c.rev } : null; }
+  async function peek() { const c = await config().catch(() => null); return c ? { provider: c.provider, base: c.base, model: c.model, rev: c.rev, consent: c.consent } : null; }
   /* Avisa as telas (estado da IA) de que a configuração mudou ou de que o teste real da configuração em uso falhou. */
   function notify(kind, err) { try { window.dispatchEvent(new CustomEvent('tb-ai-config', { detail: { kind, code: err && err.code, aiMsg: err && err.what, detail: err && err.detail } })); } catch (e) { } }
 
@@ -209,9 +232,57 @@
     gemini: (c, out) => ({ functionResponse: { name: c.name, response: { result: out } } }),
   };
 
+  /* Fotos de exame: antes de sair do aparelho, JPEG e PNG perdem os metadados (localização GPS, modelo do celular, data e hora da foto, miniatura).
+     No JPEG só fica a orientação, para a foto não chegar deitada. Se algo não for reconhecido, a imagem segue como estava (nada é ampliado). */
+  function exifOrient(t) {
+    try {
+      const le = t[0] === 0x49; if (!(le || t[0] === 0x4d)) return 0;
+      const dv = new DataView(t.buffer, t.byteOffset, t.byteLength), g16 = o => dv.getUint16(o, le), g32 = o => dv.getUint32(o, le);
+      if (g16(2) !== 42) return 0; let o = g32(4); const n = g16(o); o += 2;
+      for (let i = 0; i < n; i++, o += 12) if (g16(o) === 0x0112) { const v = g16(o + 8); return v >= 2 && v <= 8 ? v : 0; }
+    } catch (e) { }
+    return 0;
+  }
+  function cleanJpeg(u) {
+    if (u.length < 4 || u[0] !== 0xFF || u[1] !== 0xD8) return u;
+    const keep = []; let i = 2, ori = 0;
+    while (i + 4 <= u.length) {
+      if (u[i] !== 0xFF) return u;
+      const m = u[i + 1];
+      if (m === 0xFF) { i++; continue; }
+      if (m === 0xDA) break; /* início da imagem: o resto é copiado como está */
+      if (m === 0xD9) return u;
+      const len = (u[i + 2] << 8) | u[i + 3]; if (len < 2 || i + 2 + len > u.length) return u;
+      const seg = u.subarray(i, i + 2 + len);
+      if (m === 0xFE || (m >= 0xE1 && m <= 0xEF && m !== 0xE2 && m !== 0xEE)) { if (m === 0xE1 && seg[4] === 0x45 && seg[5] === 0x78 && seg[6] === 0x69 && seg[7] === 0x66) ori = exifOrient(seg.subarray(10)) || ori; }
+      else keep.push(seg);
+      i += 2 + len;
+    }
+    if (i >= u.length) return u;
+    const head = ori ? [Uint8Array.from([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, ori, 0, 0, 0, 0, 0, 0])] : [];
+    const parts = [u.subarray(0, 2)].concat(head, keep, [u.subarray(i)]), out = new Uint8Array(parts.reduce((a, x) => a + x.length, 0)); let o = 0; parts.forEach(x => { out.set(x, o); o += x.length; });
+    return out;
+  }
+  function cleanPng(u) {
+    if (u.length < 16 || u[0] !== 0x89 || u[1] !== 0x50 || u[2] !== 0x4e || u[3] !== 0x47) return u;
+    const DROP = ['eXIf', 'tEXt', 'iTXt', 'zTXt', 'tIME'], parts = [u.subarray(0, 8)]; let i = 8;
+    while (i + 12 <= u.length) {
+      const len = ((u[i] << 24) | (u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]) >>> 0, end = i + 12 + len; if (end > u.length) return u;
+      if (!DROP.includes(String.fromCharCode(u[i + 4], u[i + 5], u[i + 6], u[i + 7]))) parts.push(u.subarray(i, end));
+      i = end;
+    }
+    if (i !== u.length) return u;
+    const out = new Uint8Array(parts.reduce((a, x) => a + x.length, 0)); let o = 0; parts.forEach(x => { out.set(x, o); o += x.length; }); return out;
+  }
+  async function cleanImage(b) {
+    try {
+      const u = new Uint8Array(await b.arrayBuffer()), c = u[0] === 0xFF ? cleanJpeg(u) : u[0] === 0x89 ? cleanPng(u) : u;
+      return c === u ? b : new Blob([c], { type: b.type || 'image/jpeg' });
+    } catch (e) { return b; }
+  }
   async function initialMessages(kind, input, images) {
     const list = typeof input === 'string' ? [{ role: 'user', content: input }] : input.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
-    const imgs = []; for (const b of images || []) imgs.push({ mime: b.type || 'image/jpeg', data: await b64(b) });
+    const imgs = []; for (const b of images || []) imgs.push({ mime: b.type || 'image/jpeg', data: await b64(await cleanImage(b)) });
     return list.map((m, i) => {
       const last = i === list.length - 1 && m.role === 'user', mine = last ? imgs : [];
       if (kind === 'anthropic') return { role: m.role, content: mine.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.mime, data: x.data } })).concat([{ type: 'text', text: m.content }]) };
@@ -232,6 +303,7 @@
     opts = opts || {};
     if (typeof window.TB_GATE === 'function' && !window.TB_GATE('ia')) throw { code: 'premium_required', aiMsg: 'Os recursos de IA fazem parte do plano premium. Seus registros, histórico e exportação continuam gratuitos (Mais → Perfil e configurações → Licença).' };
     const cfg = await config(); if (!cfg) throw ERR.notcfg;
+    if (!cfg.consent) throw ERR.consent; /* nada com dados do usuário sai sem a ciência registrada */
     const tools = opts.tools || [], nImg = (opts.images || []).length;
     /* recurso que o provedor informou que o modelo NÃO tem: avisa antes de gastar um pedido (desconhecido nunca bloqueia) */
     if (tools.length && cfg.caps && cfg.caps.tools === false) throw ERR.capTools;
@@ -297,6 +369,8 @@
   }
   async function fetchList(provider, base, key) {
     const P = PROVIDERS[provider]; base = (base || P.base || '').replace(/\/+$/, '');
+    if (key == null) key = await SEC.get('ai-key'); /* sem chave informada: usa a guardada, que não sai deste arquivo */
+    const be = baseErr(base); if (be) throw { code: be.code, aiMsg: be.msg };
     if (!P || !base || !key) throw { code: 'ai_incomplete', aiMsg: 'Faltam o endereço ou a chave para consultar os modelos.' };
     let r;
     if (P.kind === 'anthropic') r = await http(base + '/models?limit=100', { method: 'GET', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, timeout: 30000 });
@@ -361,14 +435,17 @@
   }
   /* Valida, testa de verdade e só então salva. Chave e configuração entram juntas, numa transação só: se algo falhar, a configuração anterior continua intacta. */
   async function saveConfig(c) {
-    await SEC.batch({ secrets: { 'ai-key': c.key }, cfgs: { ai: { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent !== false, rev: Date.now(), caps: c.caps || null } }, delSecrets: ['ai-key-draft'] });
+    await SEC.batch({ secrets: { 'ai-key': c.key }, cfgs: { ai: { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent === true, rev: Date.now(), caps: c.caps || null } }, delSecrets: ['ai-key-draft'] });
   }
   async function connect(o) {
-    const t0 = Date.now(), P = PROVIDERS[o.provider], base = String(o.base || '').trim().replace(/\/+$/, ''), key = String(o.key || '').trim(), model = String(o.model || '').trim();
+    const t0 = Date.now(), P = PROVIDERS[o.provider], base = String(o.base || '').trim().replace(/\/+$/, ''), model = String(o.model || '').trim();
+    let key = String(o.key || '').trim(); if (!key && o.useStored) { try { key = String(await SEC.get('ai-key') || '').trim(); } catch (x) { } } /* chave guardada: lida aqui, nunca entregue à tela */
     const bad = (code, msg) => ({ ok: false, ms: 0, err: explain({ code, aiMsg: msg }) });
     if (!P) return bad('ai_incomplete', 'Escolha um provedor.');
-    if (base && !isHttps(base)) return bad('ai_insecure', 'O endereço precisa começar com https://.');
+    if (o.consent !== true) return bad('ai_consent', ERR.consent.aiMsg);
+    const be = baseErr(base); if (be) return bad(be.code, be.msg);
     if (o.provider === 'custom' && !base) return bad('ai_incomplete', 'Informe o endereço do serviço.');
+    if (!key) return bad('ai_incomplete', 'Falta a chave. Cole a chave para continuar.');
     const kc = keyCheck(o.provider, key); if (!kc.ok) return bad('ai_key_shape', kc.msg);
     if (!model) return bad('ai_incomplete', 'Falta escolher o modelo.');
     let same = false; /* teste da própria configuração em uso: não regrava nada */
@@ -380,7 +457,7 @@
       return { ok: false, ms: Date.now() - t0, err, alternatives };
     }
     if (same) { /* configuração já salva sem os recursos do modelo (versões anteriores): completa só isso, sem mudar mais nada */
-      try { const cur = await SEC.getCfg('ai'), cp = capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model); if (cur && !cur.caps && cp) await SEC.batch({ cfgs: { ai: Object.assign({}, cur, { caps: cp }) } }); } catch (x) { }
+      try { const cur = await SEC.getCfg('ai'), cp = capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model); if (cur && ((!cur.caps && cp) || cur.consent !== true)) await SEC.batch({ cfgs: { ai: Object.assign({}, cur, !cur.caps && cp ? { caps: cp } : {}, { consent: true }) } }); } catch (x) { }
     } else {
       try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent, caps: capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model) }); }
       catch (x) { return { ok: false, ms: Date.now() - t0, err: explain({ code: 'ai_store', aiMsg: 'Não consegui guardar a configuração neste aparelho.', detail: String(x && x.message || x).slice(0, 80) }) }; }
@@ -394,8 +471,13 @@
     if ((await SEC.has('ai-key')) || (await SEC.getCfg('ai'))) throw { code: 'ai_store', aiMsg: 'Não consegui apagar a configuração da IA neste aparelho. Tente de novo.' };
     window.TB_AI.meta = {}; notify('removed'); return true;
   }
+  /* O que as telas podem ver da configuração: nunca a chave. */
+  const pubConfig = async () => { const c = await config(); if (!c) return null; const { key, ...pub } = c; return pub; };
+  /* Consulta gratuita (lista de modelos) com a chave guardada, sem entregá-la a quem pede. null = IA não configurada. */
+  const verify = async () => { const c = await config(); return c ? check(c.provider, c.base, c.key, c.model) : null; };
+  const draft = { get: () => SEC.get('ai-key-draft'), set: v => SEC.set('ai-key-draft', v), del: () => SEC.del('ai-key-draft') };
   const api = window.TB_AI = {
-    run, parseJson, config, peek, check, keyCheck, discover, connect, disconnect, saveConfig, explain,
+    run, parseJson, config: pubConfig, verify, draft, scrub, baseErr, hasKey: () => SEC.has('ai-key'), peek, check, keyCheck, discover, connect, disconnect, saveConfig, explain,
     async listModels(provider, base, key) { return (await discover(provider, base, key)).models.map(m => m.id); },
     async test(provider, base, key, model) {
       const P = PROVIDERS[provider], cfg = { kind: P.kind, base: (base || P.base || '').replace(/\/+$/, ''), model, key, timeout: 45000 };

@@ -33,7 +33,8 @@ A IA do GLUXO precisa de uma **chave** (uma senha de acesso) de um provedor de I
 4. No app: **Ver outras opções** → **ChatGPT (OpenAI)**, cole a chave, escolha um modelo pequeno (`mini`), marque a ciência e toque em **Testar e ativar**.
 
 ## Dicas
-- A chave fica guardada cifrada **só neste aparelho** e nunca entra em backups.
+- A chave fica guardada cifrada **só neste aparelho** e nunca entra em backups. "Desconectar IA", "Apagar tudo" e "Esqueci o PIN" a apagam.
+- Ao usar a IA, só o conteúdo necessário vai ao provedor escolhido (a sua pergunta e os registros consultados, o texto ou a foto do exame e nomes de alimentos), e o tratamento depois do envio segue a política dele. Antes do envio, o app retira CPF, e-mail, telefone e dados de identificação do texto de exames e tira localização e dados da câmera das fotos.
 - Se der erro de "modelo não encontrado", toque em **Escolher outro modelo** e selecione outro.
 - Se der "sobrecarregado", espere uns minutos ou troque de modelo.
 - Nunca compartilhe a chave. Se vazar, apague-a no site do provedor e crie outra.

@@ -33,9 +33,9 @@ const IA_TITLE = { chk: 'Verificando conexão...', ok: 'IA conectada', untested:
 const IA_OKTX = { check: 'A chave foi aceita pelo provedor. Créditos só são conferidos quando a IA é usada ou no teste completo.', test: 'O teste completo com o provedor deu certo.', use: 'A IA respondeu normalmente na última vez em que foi usada.' };
 const IA_GRANT = ['not_declared', 'sampling_disabled', 'capability_disabled', 'capability_removed', 'not_granted'];
 /* falhas que não dizem nada sobre a conexão (pedido grande, resposta fora do formato, plano, formulário): não mexem no indicador */
-const IA_IGNORE = ['aborted', 'invalid_json', 'prompt_too_large', 'empty_completion', 'ai_incomplete', 'ai_http', 'ai_insecure', 'ai_key_shape', 'ai_store', 'premium_required', 'refused', 'image_rejected', 'images_unavailable', 'ai_capability', 'ai_truncated'];
+const IA_IGNORE = ['aborted', 'invalid_json', 'prompt_too_large', 'empty_completion', 'ai_incomplete', 'ai_http', 'ai_insecure', 'ai_key_shape', 'ai_store', 'ai_base', 'ai_consent', 'premium_required', 'refused', 'image_rejected', 'images_unavailable', 'ai_capability', 'ai_truncated'];
 const iaIsRoute = r => IA_ROUTES.includes(r);
-const iaScrub = t => String(t || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); /* nunca mostrar pedaços de chave */
+const iaScrub = t => window.TB_AI && window.TB_AI.scrub ? window.TB_AI.scrub(t) : String(t || '').replace(/\b(?:sk-|gsk_|AIza)[A-Za-z0-9_\-.*•]{4,}/g, '•••').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); /* nunca mostrar pedaços de chave */
 const iaInfoObj = (c, e) => { const i = IA_INFO[c] || IA_INFO.ai_unknown; return { code: c, what: i[1], why: i[2], fix: i[3], detail: iaScrub([c, e && (e.detail || '')].filter(Boolean).join(' · ')), st: i[0] }; };
 function iaCodeOf(e) {
   const c = (e && e.code) || '';
@@ -102,15 +102,16 @@ async function iaCheck(force) {
     try {
       if (!HAS_CLAUDE) return iaSet('off', iaInfoObj('none'), '');
       if (window.TB_AI && window.TB_AI.config) {
-        const c = await window.TB_AI.config().catch(() => null);
+        const c = await window.TB_AI.peek().catch(() => null); /* só dados não secretos: a chave não sai do cofre da IA */
         if (g !== IAS.gen) return;
         IAS.cfg = !!c; IAS.fp = iaFpOf(c);
         if (!c) return iaNone();
         if (navigator.onLine === false) return iaFail({ code: 'ai_network' }, g, 'check');
         if (!IAS.st || (IAS.st === 'untested' && !IAS.checkedAt) || (force && IAS.st !== 'ok')) iaSet('chk', {}, '');
         try {
-          const r = await window.TB_AI.check(c.provider, c.base, c.key, c.model);
+          const r = await window.TB_AI.verify();
           if (g !== IAS.gen) return;
+          if (!r) return iaNone();
           if (r.model === false) iaFail({ code: 'ai_model' }, g, 'check'); else iaOk('check', g);
         } catch (e) {
           if (g !== IAS.gen) return; const k = e && e.code;
