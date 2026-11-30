@@ -183,7 +183,8 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     try { await SEC.setCfg('g-profile', null); } catch (e) { console.error(e); }
     try { await SEC.setCfg('login-skip', false); } catch (e) { console.error(e); }
     G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.busy = false; G.msg = '';
-    S.drv.auto = false; S.drv.folderId = null; S.drv.list = null; try { await drvSavePref(); } catch (e) { }
+    /* Sair da conta NÃO desliga "Fazer cópia ao abrir o app": a preferência é da pessoa. Só a pasta/lista da conta antiga são zeradas; ao conectar de novo a cópia volta a rodar. */
+    S.drv.folderId = null; S.drv.list = null; try { await drvSavePref(); } catch (e) { }
     toast('Você saiu da conta Google.'); render(); notify('disconnected');
   }
   document.addEventListener('click', e => {

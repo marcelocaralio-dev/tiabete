@@ -78,7 +78,7 @@ function boot(rt, extra) {
   c.run('S.drv.auto = true; S.drv.lastTs = 0; DATA = null; drvAuto()'); await sleep(100); ok(GF.uploads === 2, 'C6 sem dados reais: não envia');
   c.run('DATA = { records: 9 }; S.drv.lastTs = 0; S.drv.checkedAt = 0'); c.ctxSave = c.run('S.drv.auto');
   const c2 = boot(true); c2.meta.set('drive-pref', c.meta.get('drive-pref')); await c2.run('TB_DRV.ready()');
-  await c2.run("(async()=>{ const dp = (await Store.all('meta')).find(x => x.id === 'drive-pref'); Object.assign(S.drv, { auto: !!dp.auto, lastTs: dp.lastTs || 0, lastHash: dp.lastHash || '', freq: String(dp.freq) }); })()");
+  await c2.run('drvLoadPref()');
   ok(c2.run('S.drv.auto') === true && c2.run('S.drv.lastHash.length') === 64, 'C7 configuração salva e recuperada (ativada, frequência, impressão digital)');
   const dispatched = []; c2.addEventListener('tb-drv-fail', e => dispatched.push(e.detail)); c2.run('DATA={records:11}; S.drv.lastTs=0; S.drv.checkedAt=0'); GF.mode = '503'; c2.run('drvAuto()'); await sleep(150);
   ok(c2.run('S.drv.lastStatus') === 'fail' && c2.run('S.drv.lastMsg') && dispatched.length === 1 && !c2.run('S.drv.busy'), 'C8 falha da cópia automática: registra erro, avisa e libera');
@@ -107,11 +107,36 @@ function boot(rt, extra) {
   await c.run('Promise.all([drvBackup(true), drvBackup(true), drvBackup(true)])'); ok(GF.uploads === 1, 'F1 três cliques seguidos geram um único envio');
   /* G) upload sem confirmação do Drive não conta como sucesso */
   GF.noId = true; c = boot(true); await c.run('TB_DRV.ready()'); ok(await c.run('drvBackup(true)') === false && c.run('S.drv.lastStatus') === 'fail', 'G1 Drive não confirmou o arquivo: falha (não finge sucesso)'); GF.noId = false;
-  /* H) ligar a chave sem permissão desliga; falha temporária mantém */
-  c = boot(); await c.run('TB_DRV.ready()'); c.run('window.__ev={target:{id:"drv-auto",checked:true}}'); const ch = c.L.change; for (const f of ch) await f({ target: { id: 'drv-auto', checked: true } });
-  ok(c.run('S.drv.auto') === false, 'H1 sem conta conectada a chave volta a desligada (não finge estar ligada)');
-  GF.mode = '503'; c = boot(true); await c.run('TB_DRV.ready()'); for (const f of c.L.change) await f({ target: { id: 'drv-auto', checked: true } });
-  ok(c.run('S.drv.auto') === true, 'H2 falha temporária ao ligar: a chave continua ligada e tentará de novo'); GF.mode = 'ok';
+  /* H) a preferência NUNCA é desligada por erro (conta, permissão, rede, Drive); só pela própria pessoa */
+  const tog = async (cx, v) => { for (const f of cx.L.change) await f({ target: { id: 'drv-auto', checked: v } }); };
+  const saved = cx => cx.meta.get('drive-pref') && cx.meta.get('drive-pref').auto;
+  c = boot(); await c.run('TB_DRV.ready()'); await tog(c, true);
+  ok(c.run('S.drv.auto') === true && saved(c) === true, 'H1 sem conta conectada: a chave continua ligada e salva (não desliga sozinha)');
+  GF.mode = '503'; c = boot(true); await c.run('TB_DRV.ready()'); await tog(c, true);
+  ok(c.run('S.drv.auto') === true && saved(c) === true, 'H2 falha temporária ao ligar: continua ligada e salva'); GF.mode = 'ok';
+  GF.tokenMode = 'invalid_grant'; c = boot(true); await c.run('TB_DRV.ready()'); await tog(c, true);
+  ok(c.run('S.drv.auto') === true && saved(c) === true && c.run('S.drv.lastStatus') === 'fail', 'H3 sessão expirada (invalid_grant): falha registrada, chave preservada'); GF.tokenMode = 'ok';
+  GF.mode = '403'; c = boot(true); await c.run('TB_DRV.ready()'); await tog(c, true);
+  ok(c.run('S.drv.auto') === true && saved(c) === true, 'H4 permissão insuficiente: chave preservada'); GF.mode = 'ok';
+  /* J) sobrevive a fechar/abrir várias vezes, falhas e sair da conta; desligar manualmente persiste e para a cópia */
+  c = boot(true); await c.run('TB_DRV.ready()'); GF.files = []; GF.uploads = 0; await tog(c, true);
+  ok(saved(c) === true && GF.uploads === 1, 'J1 ligar salva na hora e faz a cópia');
+  let cur = c;
+  for (let k = 1; k <= 3; k++) { const nx = boot(true); nx.meta.set('drive-pref', cur.meta.get('drive-pref')); await nx.run('TB_DRV.ready()'); await nx.run('drvLoadPref()'); ok(nx.run('S.drv.auto') === true, 'J2.' + k + ' reabrir o app: continua ligada'); cur = nx; }
+  GF.mode = 'offline'; await cur.run('S.drv.lastTs = 0; S.drv.failAt = 0; S.drv.checkedAt = 0; S.drv.lastHash = ""; drvBackup(false)'); await sleep(50);
+  ok(cur.run('S.drv.auto') === true && saved(cur) === true && cur.run('S.drv.lastStatus') === 'fail', 'J3 sem conexão durante a cópia ao abrir: continua ligada'); GF.mode = 'ok';
+  await cur.run('G = TB_DRV_STATE; 1'); const out = cur.L.click || []; /* sair da conta pelo mesmo caminho do botão */
+  for (const f of out) { try { await f({ target: { closest: sel => (/g-out/.test(sel) ? { dataset: { act: 'g-out' } } : null) } }); } catch (e) { } }
+  await sleep(30); cur.run('drvSavePref()'); await sleep(10); ok(saved(cur) === true, 'J4 sair da conta Google não desliga a chave');
+  /* leitura falhou na abertura (meta ilegível): nada é gravado por cima com o valor padrão */
+  const bad = boot(true); bad.meta.set('drive-pref', { id: 'drive-pref', auto: true, freq: '7', custom: 3, notify: true }); let reads = 0; const allOk = bad.Store.all; bad.Store.all = async (...a) => { if (reads++ < 2) throw new Error('meta-unreadable'); return allOk(...a); };
+  await bad.run('TB_DRV.ready()'); ok(await bad.run('drvLoadPref()') === false, 'J5 leitura falhou: reconhece que não carregou');
+  await bad.run('S.drv.lastStatus = "fail"; drvSavePref()'); ok(saved(bad) === true, 'J6 gravação secundária (resultado de cópia) não cobre o valor salvo com "desligado"');
+  ok(await bad.run('drvLoadPref()') === true && bad.run('S.drv.auto') === true, 'J7 após a leitura funcionar, o estado da tela = o estado salvo');
+  c = boot(true); await c.run('TB_DRV.ready()'); GF.files = []; GF.uploads = 0; await tog(c, true); await tog(c, false);
+  ok(saved(c) === false && c.run('S.drv.auto') === false, 'J8 desligar manualmente persiste desligado');
+  c.run('S.drv.lastTs = 0; S.drv.checkedAt = 0; S.drv.failAt = 0; S.drv.lastHash = ""; DATA = { records: 5 }; drvAuto()'); await sleep(60);
+  ok(GF.uploads === 1, 'J9 desligada: a cópia ao abrir deixa de rodar (só a do momento em que ligou)');
   /* I) arquivos de interface */
   ok(/gx-out-wrap/.test(rd('native/drive.js')) && /gx-out-wrap/.test(rd('src/readmore.js')) && /\.gx-out-wrap/.test(rd('src/conta.css')), 'I1 botão de sair fica por último no cartão (textos recolhíveis não passam à frente)');
   console.log(fail ? 'test52: ' + fail + ' falha(s) de ' + n : 'test52 ok (' + n + ' verificações)'); process.exit(fail ? 1 : 0);

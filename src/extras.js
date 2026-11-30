@@ -1190,7 +1190,31 @@ function drvErrTxt(e) {
   return 'Não foi possível falar com o Drive' + (e && e.message ? ': ' + String(e.message).slice(0, 80) : '.');
 }
 const drvFiles = p => (p && Array.isArray(p.files)) ? p.files : Array.isArray(p) ? p : [];
-async function drvSavePref() { const d = S.drv; try { await Store.put('meta', { id: 'drive-pref', auto: d.auto, folderId: d.folderId, lastTs: d.lastTs, freq: d.freq, custom: d.custom, notify: d.notify, lastStatus: d.lastStatus, lastMsg: d.lastMsg, lastAt: d.lastAt, failSeen: d.failSeen, lastHash: d.lastHash || '' }); } catch (e) { } }
+/* FONTE ÚNICA DA VERDADE de "Fazer cópia ao abrir o app": o registro 'drive-pref' em meta (IndexedDB). S.drv.auto é só o espelho em memória.
+   - A chave só muda por drvSetAuto (a própria pessoa mexeu na chave). Qualquer outra gravação (resultado de cópia, pasta, frequência…) PRESERVA o que está salvo.
+   - Nada é gravado antes de a preferência salva ter sido lida (senão o valor padrão "desligado" cobriria o valor salvo).
+   - Falha do Drive, da conta Google ou da internet nunca mexe na chave. */
+let drvPrefReady = false, drvPrefQ = Promise.resolve();
+async function drvLoadPref() {
+  if (drvPrefReady) return true;
+  try {
+    const dp = (await Store.all('meta')).find(x => x.id === 'drive-pref');
+    if (dp) Object.assign(S.drv, { auto: !!dp.auto, folderId: dp.folderId || null, lastTs: dp.lastTs || 0, freq: ['1', '7', '15', '30', 'custom'].includes(String(dp.freq)) ? String(dp.freq) : '1', custom: dp.custom >= 1 && dp.custom <= 90 ? dp.custom : 3, notify: dp.notify !== false, lastStatus: dp.lastStatus || '', lastMsg: dp.lastMsg || '', lastAt: dp.lastAt || 0, failSeen: dp.failSeen || 0, lastHash: dp.lastHash || '' });
+    drvPrefReady = true; return true;
+  } catch (e) { return false; }
+}
+function drvSavePref(setAuto) {
+  const run = async () => {
+    const d = S.drv;
+    if (!(await drvLoadPref())) return false;
+    let cur = null; try { cur = (await Store.all('meta')).find(x => x.id === 'drive-pref') || null; } catch (e) { return false; }
+    const auto = typeof setAuto === 'boolean' ? setAuto : (cur ? !!cur.auto : !!d.auto);
+    try { await Store.put('meta', { id: 'drive-pref', auto, folderId: d.folderId, lastTs: d.lastTs, freq: d.freq, custom: d.custom, notify: d.notify, lastStatus: d.lastStatus, lastMsg: d.lastMsg, lastAt: d.lastAt, failSeen: d.failSeen, lastHash: d.lastHash || '' }); } catch (e) { return false; }
+    d.auto = auto; return true;
+  };
+  const p = drvPrefQ.then(run, run); drvPrefQ = p.catch(() => { }); return p;
+}
+const drvSetAuto = async v => { const ok = await drvSavePref(!!v); if (ok) S.drv.failAt = 0; return ok; };
 async function drvFolder(create) {
   if (S.drv.folderId) return S.drv.folderId;
   const find = nm => drvCall('search_files', { query: `title = '${nm}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and owner = 'me'`, excludeContentSnippets: true, pageSize: 5 });
@@ -1235,6 +1259,7 @@ async function drvBackup(manual) {
 }
 /* Cópia programada: roda com o app aberto (ao abrir, ao voltar ao app, ao conectar a conta e a cada 15 min). O Android/navegador não deixam o app agir fechado. */
 function drvAuto() {
+  if (!drvPrefReady) { drvLoadPref().then(ok => { if (ok) { setTimeout(drvAuto, 0); if (S.route === 'backup') render(); } }); return; }
   const d = S.drv; if (!(window.TB_DRV || HAS_CLAUDE) || !d.auto || drvIsBusy() || !hasRealData()) return;
   const quick = /^(drv_timeout|drv_network|upstream_error)$/.test(d.lastCode || '');
   if (Date.now() - d.lastTs < drvGap() || Date.now() - d.failAt < (quick ? 10 : 30) * 60000 || Date.now() - (d.checkedAt || 0) < 15 * 60000) return;
@@ -1306,17 +1331,18 @@ document.addEventListener('change', async e => {
   if (id === 'drv-freq') { S.drv.freq = e.target.value; await drvSavePref(); render(); return; }
   if (id === 'drv-custom') { const n = Math.round(+e.target.value); if (n >= 1 && n <= 90) { S.drv.custom = n; await drvSavePref(); render(); } else { toast('Informe de 1 a 90 dias.'); e.target.value = S.drv.custom; } return; }
   if (id === 'drv-notify') { S.drv.notify = e.target.checked; await drvSavePref(); return; }
-  S.drv.auto = e.target.checked; S.drv.failAt = 0; await drvSavePref();
-  if (S.drv.auto) {
+  const want = e.target.checked;
+  if (!(await drvSetAuto(want))) { toast('Não consegui salvar esta opção agora. Feche e abra o app e tente de novo.'); render(); return; } /* a tela sempre mostra o que está realmente salvo */
+  if (want) {
     const ok = await drvBackup(true);
     if (ok) toast('Cópia programada ligada.');
-    else if (/^(drv_not_connected|needs_reauth|drv_forbidden|drv_auth|no_mcp|not_granted|server_not_connected|consent_required|approval_required)$/.test(S.drv.lastCode || '')) { S.drv.auto = false; await drvSavePref(); render(); } /* sem permissão: não finge que está ligada */
+    else if (/^(drv_not_connected|needs_reauth|drv_forbidden|drv_auth|no_mcp|not_granted|server_not_connected|consent_required|approval_required)$/.test(S.drv.lastCode || '')) { toast('Cópia programada ligada. Falta autorizar a conta Google: a cópia começa assim que ela for conectada.'); render(); } /* a chave NUNCA é desligada por erro de conta/permissão */
     else { toast('Cópia programada ligada. A primeira cópia será tentada de novo em breve.'); render(); }
   }
   else toast('Cópia programada desligada.');
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(drvAuto, 1500); });
-window.addEventListener('tb-auth', ev => { const t = ev && ev.detail && ev.detail.type; if (t === 'restored' || t === 'connected') setTimeout(drvAuto, 1500); });
+window.addEventListener('tb-auth', ev => { const t = ev && ev.detail && ev.detail.type; if (t === 'connected') S.drv.failAt = 0; if (t === 'restored' || t === 'connected') setTimeout(drvAuto, 1500); });
 setInterval(drvAuto, 15 * 60000);
 
 
