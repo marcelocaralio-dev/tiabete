@@ -1,15 +1,16 @@
 /* GLUXO (APK) · tela "Inteligência artificial" (Mais): jornada guiada de configuração, uma etapa por vez.
-   Fluxo: intro → 1 Provedor → 2 Conta e chave → 3 Colar chave → 4 Modelo → 5 Testar e ativar → pronto (tela de resumo).
+   Fluxo: intro → 1 Provedor → 2 Conta e chave → 3 Colar chave → 4 Testar e ativar → pronto (tela de resumo). O modelo é escolhido sozinho a partir da lista real do provedor; a tela "Modelo" é opcional.
+   Testar e salvar é um processo só (TB_AI.connect): nada é gravado antes de o teste passar, e uma falha nunca apaga a configuração anterior que funcionava.
    Quem já tem a IA configurada abre direto no resumo e só entra na jornada se quiser trocar algo.
    A chave é guardada cifrada no aparelho (ver ai-core.js) e nunca entra em backups, relatórios ou mensagens de erro.
    O progresso (etapa, provedor, modelo) é salvo sozinho; a chave em rascunho também, mas cifrada no cofre.
    Só a interface mudou: provedores, cofre, teste, lista de modelos e navegador continuam sendo os de ai-core.js. */
 if (window.TB_PUBLIC && window.TB_AI) {
   TITLES.ia = 'Inteligência artificial';
-  const CHECKED = '11/11/2026'; // data da última conferência das condições dos provedores (ver PV e MODELS)
-  const TIER = { free: ['Gratuito', 'free'], lim: ['Gratuito com limites', 'lim'], paid: ['Pago', 'paid'], cred: ['Requer créditos', 'cred'] };
-  const ORDER = ['intro', 'choose', 'account', 'key', 'model', 'test'];
-  const NUM = { choose: 1, account: 2, key: 3, model: 4, test: 5 }, TOTAL = 5;
+  const CHECKED = '11/11/2026'; // data da última conferência das condições dos provedores (ver PV)
+  const TIER = { unk: ['Preço não informado', 'unk'], free: ['Gratuito', 'free'], lim: ['Gratuito com limites', 'lim'], paid: ['Pago', 'paid'], cred: ['Requer créditos', 'cred'] };
+  const ORDER = ['intro', 'choose', 'account', 'key', 'test'];
+  const NUM = { choose: 1, account: 2, key: 3, model: 4, test: 4 }, TOTAL = 4;
   const LBL = { choose: 'Provedor', account: 'Conta e chave', key: 'Colar a chave', model: 'Modelo', test: 'Testar e ativar' };
   /* rate: critérios objetivos da recomendação (0 a 3): ease = facilidade de ativar; avail = disponibilidade (conta/região/estabilidade);
      cost = custo para o usuário (3 = gratuito); compat = recursos do GLUXO (texto, ferramentas e imagem) com modelos conferidos.
@@ -35,22 +36,13 @@ if (window.TB_PUBLIC && window.TB_AI) {
       limits: 'Os limites dependem do crédito e do histórico da conta.', cost: 'Cobrança por uso, descontada do crédito.', warn: '' },
     custom: { name: 'Outro (compatível com OpenAI)', ini: '+', col: '#6b7280', tier: 'paid', grp: 'adv', rate: { ease: 0, avail: 1, cost: 1, compat: 1 }, short: 'Para serviços próprios, no formato da OpenAI.', lim1: 'Exige o endereço https:// do serviço e o nome do modelo.', sum: 'Para serviços próprios ou de terceiros que usam o mesmo formato da OpenAI, com endereço https://.', site: '', siteTx: '', keys: '', pre: '', steps: [], limits: 'Dependem do serviço escolhido.', cost: 'Dependem do serviço escolhido.', warn: '' },
   };
-  /* Modelos conferidos em CHECKED. c: compatibilidade com o GLUXO (ok = texto, ferramentas e imagem; part = falta algo; unk = não conferida). */
-  const MODELS = {
-    gemini: [['gemini-3.8-flash', 'Gemini 3.8 Flash', 'lim', 'ok', 'Mais indicado: rápido e completo.', 1], ['gemini-3.6-flash', 'Gemini 3.6 Flash', 'lim', 'ok', 'Alternativa se o 3.8 estiver ocupado.', 1], ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite', 'lim', 'ok', 'Mais leve e econômico em limites.', 0], ['gemini-3.1-flash-lite', 'Gemini 3.1 Flash-Lite', 'lim', 'ok', 'Versão leve anterior.', 0]],
-    openrouter: [['google/gemma-4-26b-a4b-it:free', 'Gemma 4 26B (Google)', 'lim', 'ok', 'Lê imagens e usa ferramentas.', 1], ['thinkingmachines/inkling-2-small:free', 'Inkling 2 Small', 'lim', 'ok', 'Lê imagens e usa ferramentas.', 1], ['nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL (NVIDIA)', 'lim', 'ok', 'Lê imagens e usa ferramentas.', 0], ['nvidia/nemotron-3-ultra-550b-a55b:free', 'Nemotron 3 Ultra (NVIDIA)', 'lim', 'part', 'Só texto.', 0], ['liquid/lfm-3-1.7b:free', 'LFM 3 1.7B (Liquid)', 'lim', 'part', 'Pequeno, usa ferramentas; sem imagens.', 0], ['openrouter/free', 'Gratuito automático', 'lim', 'part', 'O OpenRouter escolhe um modelo gratuito a cada pedido.', 0]],
-    groq: [['openai/gpt-oss-120b', 'GPT-OSS 120B', 'lim', 'unk', 'Confira o limite na sua conta.', 1], ['openai/gpt-oss-20b', 'GPT-OSS 20B', 'lim', 'unk', 'Versão menor e mais rápida.', 0], ['qwen/qwen3.8-27b', 'Qwen 3.8 27B', 'lim', 'unk', 'Confira o limite na sua conta.', 0]],
-    mistral: [['mistral-small-latest', 'Mistral Small (versão atual)', 'lim', 'unk', 'Modelo geral e econômico.', 1]],
-    anthropic: [['claude-haiku-5-5', 'Claude Haiku 5.5', 'cred', 'ok', 'Rápido e barato. Mais indicado.', 1], ['claude-sonnet-5-5', 'Claude Sonnet 5.5', 'cred', 'ok', 'Mais capaz e mais caro.', 0]],
-    openai: [], custom: [],
-  };
-  const COMPAT = { ok: ['Compatível', 'ok'], part: ['Compatível em parte', 'part'], unk: ['Compatibilidade não conferida', 'unk'] };
+  const COMPAT = { ok: ['Compatível com tudo', 'ok'], part: ['Compatível em parte', 'part'], unk: ['Não confirmado', 'unk'] };
   /* Recomendação principal: maior soma dos critérios objetivos (facilidade, disponibilidade, custo, compatibilidade); empate fica com o primeiro da lista. */
   const score = k => { const r = PV[k].rate; return r.ease + r.avail + r.cost + r.compat; };
   const RECO = Object.keys(PV).reduce((b, k) => (score(k) > score(b) ? k : b), 'openrouter');
   const why = k => { const r = PV[k].rate, o = []; if (r.ease >= 3) o.push('Fácil de ativar'); if (r.cost >= 3) o.push('Dá para usar de graça'); if (r.compat >= 3) o.push('Lê fotos e usa todos os recursos do GLUXO'); if (r.avail >= 3) o.push('Costuma estar disponível'); return o; };
 
-  S.ai = { loaded: false, provider: RECO, base: '', model: '', hasKey: false, saved: false, cfg: null, models: [], busy: '', msg: '', ok: false, consent: false, keyBuf: '', lastUrl: '', errCode: '',
+  S.ai = { loaded: false, provider: RECO, base: '', model: '', pick: '', auto: false, alts: [], info: null, suggest: '', keyForce: false, hasKey: false, saved: false, cfg: null, models: [], busy: '', msg: '', ok: false, consent: false, keyBuf: '', lastUrl: '', errCode: '',
     step: 'intro', hist: [], anim: '', edit: '', showAll: false, resume: false, justDone: false, delAsk: false, tested: null, w: { prov: false, keyp: false, model: false } };
   const A = () => S.ai;
   const SEC = () => window.TB_SECURE;
@@ -60,7 +52,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   const keyKept = () => { const a = A(); return a.hasKey && (!a.cfg || a.cfg.provider === a.provider); }; // a chave guardada vale para o provedor atual?
   const maskKey = k => k ? (k.length > 10 ? k.slice(0, 4) + '••••' + k.slice(-4) : '••••••••') : '';
   const saveWiz = async () => { const a = A(); try { await SEC().setCfg('ai-wiz', { provider: a.provider, base: a.base, model: a.model, step: a.step, w: Object.assign({}, a.w, { tested: a.tested }), ts: Date.now() }); } catch (e) { } };
-  const defModel = p => { const m = (MODELS[p] || []).find(x => x[5]); return m ? m[0] : (TB_PROVIDERS[p] && TB_PROVIDERS[p].model) || ''; };
+  const defModel = p => (TB_PROVIDERS[p] && TB_PROVIDERS[p].model) || ''; /* só como reserva quando a lista do provedor não pôde ser lida */
   /* progresso salvo por versões anteriores (sem "step"): deduz a etapa pelo que já estava marcado */
   function deriveStep(wz) {
     const a = A(), w = wz.w || {};
@@ -76,7 +68,6 @@ if (window.TB_PUBLIC && window.TB_AI) {
       const c = await SEC().getCfg('ai'), wz = await SEC().getCfg('ai-wiz'); a.hasKey = await SEC().has('ai-key');
       if (wz) { a.provider = PV[wz.provider] ? wz.provider : a.provider; a.base = wz.base || ''; a.model = wz.model || ''; Object.assign(a.w, { prov: !!(wz.w && wz.w.prov), keyp: !!(wz.w && wz.w.keyp), model: !!(wz.w && wz.w.model) }); a.tested = (wz.w && wz.w.tested) || null; }
       if (c) { a.cfg = c; a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; a.consent = !!c.consent; a.saved = !!(a.hasKey && c.model); }
-      if (!a.model) a.model = defModel(a.provider);
       const dk = await SEC().get('ai-key-draft'); if (dk && !a.keyBuf) a.keyBuf = dk;
       if (a.saved) { a.step = 'done'; }
       else { a.step = wz ? deriveStep(wz) : 'intro'; a.resume = a.step !== 'intro'; }
@@ -102,9 +93,11 @@ if (window.TB_PUBLIC && window.TB_AI) {
   const spin = '<span class="ia-spin" aria-hidden="true"></span>';
   const go1 = (act, label, extra) => bt(act, label, extra, 'pri iaf-go');
   const lk = (act, label, extra, cls) => `<button type="button" class="iaf-lk ${cls || ''}" data-act="${act}" ${extra || ''} ${A().busy ? 'disabled' : ''}>${label}</button>`;
-  const msgBox = () => { const a = A(); return a.msg ? `<p class="iaf-msg ${a.ok ? 'ok' : 'bad'}" role="${a.ok ? 'status' : 'alert'}">${esc(scrub(a.msg))}</p>${a.errCode && HELP[a.errCode] ? `<p class="iaf-hint"><b>O que fazer:</b> ${esc(HELP[a.errCode])}</p>` : ''}` : ''; };
-  const HELP = { ai_auth: 'A chave foi recusada. Confira se copiou ela inteira, sem espaços, e se é do provedor escolhido.', rate_limited: 'Você atingiu o limite de pedidos. Espere alguns minutos ou escolha outro modelo.', ai_billing: 'O provedor pede crédito ou cobrança ativa. Confira o saldo na conta dele.', ai_model: 'Esse modelo não existe ou não está liberado para a sua chave. Escolha outro modelo.', ai_network: 'Sem conexão com o provedor. Confira a internet e tente de novo.', ai_busy: 'O modelo está ocupado agora. Tente de novo em alguns minutos ou troque de modelo.', ai_insecure: 'O endereço precisa começar com https://.' };
-
+  const HELP = { ai_auth: 'Copie a chave inteira de novo no site do provedor, sem espaços.', rate_limited: 'Espere alguns minutos ou escolha outro modelo.', ai_billing: 'Confira o saldo ou a cobrança na conta do provedor.', ai_model: 'Escolha outro modelo.', ai_network: 'Confira a internet e tente de novo.', ai_busy: 'Tente de novo em alguns minutos ou troque de modelo.', ai_insecure: 'O endereço precisa começar com https://.' };
+  const msgBox = () => {
+    const a = A(); if (!a.msg) return ''; const i = a.info, fix = a.ok ? '' : ((i && i.fix) || HELP[a.errCode] || '');
+    return `<p class="iaf-msg ${a.ok ? 'ok' : 'bad'}" role="${a.ok ? 'status' : 'alert'}">${esc(scrub(a.msg))}</p>${!a.ok && i && i.where ? `<p class="iaf-hint"><b>Onde está o problema:</b> ${esc(i.where)}</p>` : ''}${fix ? `<p class="iaf-hint"><b>O que fazer:</b> ${esc(fix)}</p>` : ''}${!a.ok && a.suggest && PV[a.suggest] ? `<div class="iaf-two">${lk('ai-swp', 'Usar ' + esc(PV[a.suggest].name), `data-p="${a.suggest}"`)}${lk('ai-keyforce', 'É essa mesma, continuar')}</div>` : ''}${!a.ok && i && i.detail ? `<details class="iaf-more"><summary>Detalhes técnicos</summary><p class="iaf-hint">${esc(scrub(i.detail))}</p></details>` : ''}`;
+  };
   /* moldura de uma etapa numerada: cabeçalho (voltar, progresso, sair), título, explicação curta, conteúdo e ação principal fixa na base */
   function frame(step, title, lead, body, cta) {
     const a = A(), n = NUM[step], an = a.anim; a.anim = '';
@@ -172,50 +165,54 @@ if (window.TB_PUBLIC && window.TB_AI) {
     return frame('key', 'Cole a chave aqui', `Copie a chave no site${pre ? ' (ela começa com <b>' + esc(pre) + '</b>)' : ''} e toque no botão. ${a.provider === 'custom' ? 'Informe também o endereço do serviço.' : ''}`, resumeNote() + body, cta);
   }
 
-  /* ---- 4. Modelo ---- */
-  const guessModel = list => { const bad = /audio|realtime|transcribe|tts|image|search|embed|moderation|whisper|dall|vision-preview|instruct-\d/i; return (list.find(m => /mini/i.test(m) && !bad.test(m)) || list.find(m => !bad.test(m)) || ''); };
-  const needsModel = () => { const a = A(), kn = MODELS[a.provider] || []; return !((a.edit === 'key' && a.model) || (kn.length === 1 && a.model)); };
-  const mCard = m => `<button type="button" class="iaf-m ${A().model === m[0] ? 'on' : ''}" data-act="ai-mpick" data-m="${esc(m[0])}" aria-pressed="${A().model === m[0]}"><span class="iaf-mh"><b>${esc(m[1])}</b>${m[5] ? '<span class="iaf-rec">Recomendado</span>' : ''}</span><span class="iaf-mi">${tier(m[2])}<span class="iaf-c2 ${COMPAT[m[3]][1]}">${COMPAT[m[3]][0]}</span></span><small>${esc(m[4])}</small></button>`;
+  /* ---- 4. Modelo (opcional: o GLUXO já escolhe sozinho) ---- */
+  const priceTag = m => m.free === true ? (A().provider === 'openrouter' ? TIER.lim : TIER.free) : m.free === false ? TIER.paid : (PV[A().provider].tier === 'cred' ? TIER.cred : TIER.unk);
+  const mname = m => (m.name && m.name !== m.id ? m.name : m.id);
+  const mnote = m => (m.compat === 'ok' ? 'Usa ferramentas e lê fotos.' : m.compat === 'part' ? (m.image === false ? 'Usa ferramentas, mas não lê fotos (estimar alimentos por foto não funciona).' : 'Usa ferramentas; leitura de fotos não confirmada.') : 'Não consegui confirmar se usa ferramentas: pode falhar em algumas telas.') + (m.stable ? '' : ' Versão de teste do provedor.');
+  const tg = t => `<span class="iaf-t ${t[1]}">${t[0]}</span>`;
+  const mCard = (m, first) => `<button type="button" class="iaf-m ${A().model === m.id ? 'on' : ''}" data-act="ai-mpick" data-m="${esc(m.id)}" aria-pressed="${A().model === m.id}"><span class="iaf-mh"><b>${esc(mname(m))}</b>${first ? '<span class="iaf-rec">Recomendado</span>' : ''}</span><span class="iaf-mi">${tg(priceTag(m))}<span class="iaf-c2 ${COMPAT[m.compat][1]}">${COMPAT[m.compat][0]}</span></span><small>${esc(mnote(m))}</small></button>`;
+  const oRow = m => `<button type="button" class="iaf-m sm ${A().model === m.id ? 'on' : ''}" data-act="ai-mpick" data-m="${esc(m.id)}"><b>${esc(mname(m))}</b>${tg(priceTag(m))}</button>`;
   function viewModel() {
-    const a = A(), kn = MODELS[a.provider] || [], known = new Set(kn.map(m => m[0])), isOR = a.provider === 'openrouter', meta = window.TB_AI.meta || {};
-    let sug = [], rest = a.models.filter(m => !known.has(m)).slice(0, 80);
-    if (!kn.length) { sug = a.provider === 'openai' ? rest.filter(m => /mini/i.test(m) && !/audio|realtime|transcribe|tts|image|search/i.test(m)).slice(0, 4) : rest.slice(0, 3); if (a.model && !sug.includes(a.model) && a.models.includes(a.model)) sug.unshift(a.model); rest = rest.filter(m => !sug.includes(m)); }
-    const oRow = id => { const free = isOR && meta[id] ? meta[id].free : null, k = free === true ? 'lim' : free === false ? 'paid' : null; return `<button type="button" class="iaf-m sm ${a.model === id ? 'on' : ''}" data-act="ai-mpick" data-m="${esc(id)}"><b>${esc(id)}</b>${k ? tier(k) : ''}</button>`; };
-    const curOther = a.model && !known.has(a.model) && !sug.includes(a.model) ? `<div class="iaf-list">${oRow(a.model)}</div>` : '';
-    const main = kn.length ? `<div class="iaf-list">${kn.slice(0, 3).map(mCard).join('')}</div>` : sug.length ? `<div class="iaf-list">${sug.map(oRow).join('')}</div>` : (a.loadM ? `<div class="iaf-wait">${spin}<span>Buscando os modelos da sua conta…</span></div>` : '<p class="iaf-hint">Não consegui listar os modelos agora. Digite o nome abaixo, em “Outros modelos”.</p>');
-    const more = kn.slice(3).map(mCard).join('');
-    const body = `${resumeNote()}${main}${curOther}
-      <details class="iaf-more"><summary>Outros modelos</summary><div class="iaf-stack">${more ? `<div class="iaf-list">${more}</div>` : ''}${rest.length ? `<div class="iaf-list">${rest.map(oRow).join('')}</div>` : ''}
-        ${!a.models.length ? `<div>${bt('ai-models', 'Carregar lista do provedor')}</div>` : ''}
-        <div class="field"><label class="fl" for="ai-mname">Digitar o nome do modelo</label><div class="iaf-keyrow"><input class="in" id="ai-mname" autocomplete="off" placeholder="${esc(defModel(a.provider) || 'nome-do-modelo')}" value=""><button type="button" class="btn" data-act="ai-muse">Usar</button></div></div>
-        ${isOR ? '<p class="iaf-hint">No OpenRouter, o rótulo “Gratuito com limites” vem do preço zero informado por ele.</p>' : ''}</div></details>
-      <p class="iaf-hint">Conferido em ${CHECKED}. Modelos antigos podem ser desativados pelo provedor.</p>`;
-    const nm = (() => { const m = kn.find(x => x[0] === a.model); return m ? m[1] : a.model; })();
-    return frame('model', 'Escolha o modelo', 'O modelo é o “cérebro” da IA. Deixei o mais indicado selecionado.', body, a.model ? go1('ai-mgo', 'Continuar com ' + esc(nm)) : go1('ai-mgo', 'Continuar', 'disabled'));
+    const a = A(), ms = a.models || [], recs = ms.filter(m => m.rec).slice(0, 3), main = recs.length ? recs : ms.filter(m => m.fb).slice(0, 3), shown = new Set(main.map(m => m.id));
+    const others = ms.filter(m => !shown.has(m.id) && m.compat !== 'bad').slice(0, 40), hidden = ms.filter(m => m.compat === 'bad').length, cur = ms.find(m => m.id === a.model);
+    const list = main.length ? `${!recs.length ? '<p class="iaf-hint">Nenhum modelo completo foi encontrado; estes funcionam, mas com limitações.</p>' : ''}<div class="iaf-list">${main.map((m, i) => mCard(m, i === 0 && m.id === a.pick)).join('')}</div>` : (a.loadM ? `<div class="iaf-wait">${spin}<span>Buscando os modelos da sua conta…</span></div>` : `<p class="iaf-hint">Não consegui listar os modelos agora.</p><div>${bt('ai-models', 'Tentar carregar a lista')}</div>`);
+    const curOther = a.model && !shown.has(a.model) && !cur ? `<div class="iaf-list"><button type="button" class="iaf-m sm on" data-act="ai-mpick" data-m="${esc(a.model)}"><b>${esc(a.model)}</b>${tg(TIER.unk)}</button></div>` : '';
+    const body = `${resumeNote()}${list}${curOther}
+      <details class="iaf-more"><summary>Outros modelos</summary><div class="iaf-stack">${others.length ? `<div class="iaf-list">${others.map(oRow).join('')}</div>` : '<p class="iaf-hint">Não há outros modelos compatíveis na lista.</p>'}${hidden ? `<p class="iaf-hint">${hidden} modelo(s) ficaram de fora por não usarem ferramentas, que o GLUXO precisa.</p>` : ''}
+        <div class="field"><label class="fl" for="ai-mname">Avançado: digitar o nome do modelo</label><div class="iaf-keyrow"><input class="in" id="ai-mname" autocomplete="off" placeholder="${esc(defModel(a.provider) || 'nome-do-modelo')}" value=""><button type="button" class="btn" data-act="ai-muse">Usar</button></div><p class="iaf-hint">Só use se souber o nome exato. O teste dirá se funciona.</p></div></div></details>
+      <p class="iaf-hint">Preço e recursos vêm da lista do próprio provedor. Quando ele não informa, aparece “não informado”.</p>`;
+    const nm = cur ? mname(cur) : a.model;
+    return frame('model', 'Escolha o modelo', 'O modelo é o “cérebro” da IA. Mostro só os que funcionam com o GLUXO; o mais indicado vem marcado.', body, a.model ? go1('ai-mgo', 'Continuar com ' + esc(nm)) : go1('ai-mgo', 'Continuar', 'disabled'));
   }
 
-  /* ---- 5. Testar e ativar ---- */
+  /* ---- 4. Testar e ativar ---- */
   function viewTest() {
-    const a = A(), P = PV[a.provider], kn = (MODELS[a.provider] || []).find(x => x[0] === a.model), failed = !!a.errCode;
-    const body = `${resumeNote()}<div class="iaf-sum"><div class="iaf-sr">${logo(a.provider)}<div><b>${esc(P.name)}</b><small>${esc(kn ? kn[1] : a.model || 'sem modelo')}</small></div></div></div>
+    const a = A(), P = PV[a.provider], m = (a.models || []).find(x => x.id === a.model), nm = m ? mname(m) : a.model || 'sem modelo', failed = !!a.errCode && !a.ok && !!a.msg, st = a.info && a.info.state;
+    const cost = P.tier === 'cred' ? 'O teste é um único pedido curto e consome uma fração mínima do seu crédito.' : 'O teste é um único pedido curto e conta no seu limite do provedor.';
+    const alts = failed && st === 'model' ? (a.alts || []).filter(x => x.id !== a.model) : [];
+    const body = `${resumeNote()}<div class="iaf-sum"><div class="iaf-sr">${logo(a.provider)}<div><b>${esc(P.name)}</b><small>${esc(nm)}${a.auto ? ' · escolhido automaticamente' : ''}</small>${m ? tg(priceTag(m)) : ''}</div></div></div>
+      <div class="iaf-c">${lk('ai-fix', 'Trocar o modelo', 'data-s="model"')}</div>
       <label class="iaf-chk"><input type="checkbox" id="ai-consent" ${a.consent ? 'checked' : ''}><span>Entendo que, ao usar a IA, dados de saúde são enviados ao provedor que escolhi.</span></label>
-      ${a.busy === 'test' ? `<div class="iaf-wait" role="status">${spin}<span>Fazendo um pedido real à IA…</span></div>` : msgBox()}
-      ${failed && a.errCode === 'ai_auth' ? `<div class="iaf-c">${lk('ai-fix', 'Trocar a chave', 'data-s="key"')}</div>` : ''}${failed && a.errCode === 'ai_model' ? `<div class="iaf-c">${lk('ai-fix', 'Escolher outro modelo', 'data-s="model"')}</div>` : ''}
-      ${failed ? `<div class="iaf-c">${lk('ai-force', 'Salvar mesmo assim')}</div>` : ''}
-      <p class="iaf-hint">O teste é um pedido <b>real</b> ao provedor, com a sua chave. Se algo falhar, mostro o motivo.</p>`;
+      ${a.busy === 'test' ? `<div class="iaf-wait" role="status">${spin}<span>Testando a conexão de verdade…</span></div>` : msgBox()}
+      ${failed && st === 'auth' ? `<div class="iaf-c">${lk('ai-fix', 'Trocar a chave', 'data-s="key"')}</div>` : ''}${failed && st === 'billing' ? `<div class="iaf-c">${lk('ai-fix', 'Escolher outro provedor', 'data-s="choose"')}</div>` : ''}
+      ${alts.length ? `<div class="iaf-cap">Alternativas compatíveis</div><div class="iaf-list">${alts.map(x => `<button type="button" class="iaf-m sm" data-act="ai-alt" data-m="${esc(x.id)}"><b>${esc(mname(x))}</b>${tg(priceTag(x))}</button>`).join('')}</div>` : ''}${failed && st === 'model' ? `<div class="iaf-c">${lk('ai-fix', 'Ver outros modelos', 'data-s="model"')}</div>` : ''}
+      ${!failed && a.busy !== 'test' ? '<p class="iaf-hint">Situação: chave informada, ainda não testada.</p>' : ''}
+      <p class="iaf-hint">${cost} Só salvo depois que funcionar, e nada do que já estava configurado é perdido se falhar.</p>`;
     return frame('test', 'Testar e ativar', 'Vou confirmar que tudo funciona antes de ligar a IA.', body, a.busy === 'test' ? go1('ai-noop', spin + 'Testando…') : go1('ai-test', failed ? 'Tentar de novo' : 'Testar e ativar'));
   }
 
   /* ---- Pronto: resumo de quem já configurou ---- */
+  const FAILS = { ai_auth: 'Problema de autenticação', ai_billing: 'Falta de créditos', rate_limited: 'Limite de utilização atingido', ai_model: 'Modelo indisponível', ai_network: 'Falha de internet', ai_timeout: 'Falha de internet', ai_busy: 'Provedor sobrecarregado' };
   function connState() {
     const a = A(), t = a.tested;
-    if (!a.hasKey) return ['off', 'Sem chave salva'];
-    if (testedOk()) return ['ok', 'IA conectada'];
-    if (a.errCode) return ['bad', 'Falhou no último teste'];
-    return ['wait', a.saved ? 'Salva, ainda não testada' : 'Falta salvar a configuração'];
+    if (!a.hasKey && !a.keyBuf) return ['off', 'Configuração não iniciada'];
+    if (!a.hasKey) return ['wait', 'Chave informada, mas não validada'];
+    if (testedOk()) return ['ok', 'Conexão funcionando'];
+    if (t && !t.ok && (!t.fp || t.fp === fpOf(a))) return ['bad', FAILS[t.code] || 'Falhou no último teste'];
+    return ['wait', a.saved ? 'Salva, ainda não testada' : 'Chave informada, mas não validada'];
   }
   function viewDone() {
-    const a = A(), P = PV[a.provider], [k, tx] = connState(), t = a.tested, kn = (MODELS[a.provider] || []).find(x => x[0] === a.model), TP = TB_PROVIDERS[a.provider] || {};
+    const a = A(), P = PV[a.provider], [k, tx] = connState(), t = a.tested, km = (a.models || []).find(x => x.id === a.model), kn = km ? [km.id, mname(km)] : null, TP = TB_PROVIDERS[a.provider] || {};
     const row = (act, label, small, extra) => `<button type="button" class="iaf-row" data-act="${act}" ${extra || ''} ${a.busy ? 'disabled' : ''}><span><b>${label}</b><small>${small}</small></span>${svg(I.chev)}</button>`;
     const baseEx = TP.base || 'https://api.exemplo.com/v1';
     return banners() + `<div class="iaf"><div class="iaf-scr">
@@ -248,7 +245,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const a = A(); if (step === a.step) { render(); return; }
     if (dir !== 'bk' && !noPush && a.step) a.hist.push(a.step);
     if (step === 'done' && a.saved) restoreCfg();
-    a.step = step; a.anim = dir === 'bk' ? 'bk' : 'fw'; a.msg = ''; a.errCode = ''; a.delAsk = false; a.justDone = false; if (step !== 'done') a.ok = false;
+    a.step = step; a.anim = dir === 'bk' ? 'bk' : 'fw'; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; a.delAsk = false; a.justDone = false; if (step !== 'done') a.ok = false;
     saveWiz(); render(); window.scrollTo(0, 0);
     if (step === 'model') loadModelsBg();
   }
@@ -256,14 +253,15 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const a = A(), s = a.step;
     if (s === 'intro' || s === 'done') { go('mais'); return; }
     const prev = a.hist.pop(); if (prev) { nav(prev, 'bk', true); return; }
-    let p = ORDER[Math.max(0, ORDER.indexOf(s) - 1)]; if (p === 'account' && !PV[a.provider].keys) p = 'choose';
+    let p = s === 'model' ? 'test' : ORDER[Math.max(0, ORDER.indexOf(s) - 1)]; if (p === 'account' && !PV[a.provider].keys) p = 'choose';
     nav(a.saved ? 'done' : p, 'bk', true);
   }
   function leave() { const a = A(); if (a.saved) { restoreCfg(); a.step = 'done'; } else a.resume = a.step !== 'intro'; a.hist = []; saveWiz(); go('mais'); }
   window.addEventListener('hashchange', () => { const a = A(); if (S.route !== 'ia' && a.loaded && a.saved && a.step !== 'done') { restoreCfg(); a.step = 'done'; a.hist = []; } });
 
   /* ---- ações ---- */
-  const done = (ok, msg, code) => { const a = A(); a.busy = ''; a.ok = ok; a.msg = msg; a.errCode = ok ? '' : (code || ''); render(); };
+  const done = (ok, msg, code, info) => { const a = A(); a.busy = ''; a.ok = ok; a.msg = msg; a.errCode = ok ? '' : (code || ''); a.info = ok ? null : (info || null); render(); };
+  const keepNote = () => A().saved ? ' A configuração anterior foi mantida.' : '';
   const check = (base, provider) => (base && !/^https:\/\//i.test(base)) ? 'O endereço precisa começar com https://.' : (provider === 'custom' && !base) ? 'Informe o endereço da API.' : '';
   const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Endereço copiado.'); } catch (e) { toast('Não foi possível copiar. Selecione o endereço e copie.'); } };
   const B = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser;
@@ -278,42 +276,36 @@ if (window.TB_PUBLIC && window.TB_AI) {
   }
   function setProvider(p) {
     const a = A();
-    if (a.provider !== p) { a.provider = p; a.models = []; a.base = ''; a.model = defModel(p); a.msg = ''; a.errCode = ''; a.tested = null; a.keyBuf = ''; a.w.keyp = false; a.w.model = false; SEC().del('ai-key-draft').catch(() => { }); }
+    if (a.provider !== p) { a.provider = p; a.models = []; a.pick = ''; a.alts = []; a.base = ''; a.model = ''; a.auto = false; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; a.tested = null; a.keyBuf = ''; a.w.keyp = false; a.w.model = false; SEC().del('ai-key-draft').catch(() => { }); }
     a.w.prov = true;
   }
-  const sortModels = (p, l) => { if (p === 'openrouter') l.sort((x, y) => (/:free$/.test(y) ? 1 : 0) - (/:free$/.test(x) ? 1 : 0) || x.localeCompare(y)); return l; };
-  async function loadModelsBg() {
-    const a = A(); if (a.models.length) return; const k = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''); if (!k || check(a.base, a.provider)) return;
+  const takeList = l => { const a = A(); a.models = l.models; a.pick = l.pick; if (!a.model && l.pick) { a.model = l.pick; a.auto = true; } };
+  async function loadModelsBg(force) {
+    const a = A(); if (a.models.length && !force) return; const k = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''); if (!k || check(a.base, a.provider)) return;
     const p = a.provider; a.loadM = true; if (S.route === 'ia') render();
-    try { const l = sortModels(p, await TB_AI.listModels(p, a.base, k)); if (A().provider === p) { a.models = l; if (!a.model) { a.model = guessModel(l); } } } catch (e) { }
+    try { const l = await TB_AI.discover(p, a.base, k); if (A().provider === p) takeList(l); } catch (e) { }
     a.loadM = false; if (S.route === 'ia' && a.step === 'model') render();
   }
+  /* Valida o formato da chave, confere com o provedor (consulta de modelos: não gera texto nem gasta crédito) e já escolhe o modelo. */
   async function verifyKey(useKept) {
     const a = A(), err = check(a.base, a.provider); if (err) return done(false, err);
-    const k = useKept ? await SEC().get('ai-key') : a.keyBuf; if (!k) return done(false, 'Cole a chave para continuar.');
-    a.busy = 'verify'; a.msg = ''; a.errCode = ''; render();
-    try { a.models = sortModels(a.provider, await TB_AI.listModels(a.provider, a.base, k)); }
-    catch (x) {
-      if (x && x.code === 'ai_auth') return done(false, x.aiMsg || 'A chave foi recusada pelo provedor.', 'ai_auth');
-      if (!x || x.code !== 'ai_model') toast('Não consegui confirmar a chave agora. Vamos testar no final.');
-    }
+    const k = useKept ? await SEC().get('ai-key') : a.keyBuf, kc = TB_AI.keyCheck(a.provider, k);
+    if (!kc.ok && !(kc.level === 'other' && a.keyForce)) { a.suggest = kc.suggest || ''; return done(false, kc.msg); }
+    a.keyForce = false; a.suggest = ''; a.busy = 'verify'; a.msg = ''; a.errCode = ''; a.info = null; render();
+    let list = null;
+    try { list = await TB_AI.discover(a.provider, a.base, k); }
+    catch (x) { const i = TB_AI.explain(x); if (['auth', 'billing', 'net', 'cfg'].includes(i.state)) return done(false, i.what, i.code, i); }
     a.busy = ''; a.w.keyp = true;
-    if (!a.model) a.model = guessModel(a.models);
-    nav(a.edit === 'key' ? 'test' : needsModel() ? 'model' : 'test');
+    if (list) {
+      a.models = list.models; a.pick = list.pick;
+      if (!(a.model && list.models.some(m => m.id === a.model && m.compat !== 'bad'))) { if (a.model && a.saved) toast('O modelo anterior não está mais disponível. Escolhi outro.'); a.model = list.pick || ''; a.auto = !!a.model; }
+    } else if (!a.model) { a.model = defModel(a.provider); a.auto = !!a.model; }
+    nav(a.model ? 'test' : 'model');
   }
-  async function persist(key) {
-    const a = A();
-    if (key) { await SEC().set('ai-key', key); a.hasKey = true; await SEC().del('ai-key-draft'); a.keyBuf = ''; }
-    const c = { provider: a.provider, base: a.base, model: a.model, consent: true }; await SEC().setCfg('ai', c); a.cfg = c; a.saved = true; a.w.model = true; a.edit = '';
-  }
-  async function runTest(key, quiet) {
-    const a = A(), t0 = Date.now();
-    try { await TB_AI.test(a.provider, a.base, key, a.model); a.tested = { ok: true, ts: Date.now(), ms: Date.now() - t0, fp: fpOf(a) }; return null; }
-    catch (x) {
-      a.tested = { ok: false, ts: Date.now(), ms: Date.now() - t0, fp: fpOf(a) };
-      if (x && x.code === 'ai_model') { try { a.models = sortModels(a.provider, await TB_AI.listModels(a.provider, a.base, key)); } catch (y) { } return { msg: 'Este modelo não existe mais ou não está liberado para a sua chave. Escolha outro modelo.', code: 'ai_model' }; }
-      return { msg: (x && x.aiMsg) || 'Falha no teste.', code: (x && x.code) || 'ai_http' };
-    }
+  /* depois que o TB_AI.connect gravou com sucesso: só atualiza o estado da tela */
+  async function afterSaved() {
+    const a = A(); a.hasKey = true; a.cfg = { provider: a.provider, base: a.base, model: a.model, consent: true }; a.saved = true; a.w.model = true; a.edit = ''; a.keyBuf = ''; a.alts = []; a.suggest = '';
+    try { await SEC().del('ai-key-draft'); } catch (e) { }
   }
   const statusRefresh = () => { try { if (typeof iaCheck === 'function') iaCheck(true); } catch (e) { } };
   const grab = () => {
@@ -357,12 +349,15 @@ if (window.TB_PUBLIC && window.TB_AI) {
         if (!a.keyBuf) { a.keyOpen = true; return done(false, 'Cole a chave para continuar.'); }
         await verifyKey(false); return;
       }
-      if (act === 'ai-mpick') { a.model = d.m; a.w.model = true; a.tested = null; saveWiz(); render(); return; }
-      if (act === 'ai-muse') { const v = (document.getElementById('ai-mname') || {}).value; if (!v || !v.trim()) { toast('Digite o nome do modelo.'); return; } a.model = v.trim(); a.w.model = true; saveWiz(); render(); return; }
+      if (act === 'ai-swp') { const k = a.keyBuf || (document.getElementById('ai-key') || {}).value || ''; setProvider(d.p); a.keyBuf = String(k).trim(); try { if (a.keyBuf) await SEC().set('ai-key-draft', a.keyBuf); } catch (x) { } await verifyKey(false); return; }
+      if (act === 'ai-keyforce') { a.keyForce = true; a.suggest = ''; await verifyKey(false); return; }
+      if (act === 'ai-mpick') { a.model = d.m; a.auto = false; a.w.model = true; a.tested = null; saveWiz(); render(); return; }
+      if (act === 'ai-alt') { a.model = d.m; a.auto = false; a.tested = null; a.alts = []; a.msg = ''; a.errCode = ''; a.info = null; saveWiz(); render(); return; }
+      if (act === 'ai-muse') { const v = (document.getElementById('ai-mname') || {}).value; if (!v || !v.trim()) { toast('Digite o nome do modelo.'); return; } a.model = v.trim(); a.auto = false; a.w.model = true; a.tested = null; saveWiz(); render(); return; }
       if (act === 'ai-mgo') { if (!a.model) { toast('Escolha um modelo.'); return; } a.w.model = true; nav('test'); return; }
       if (act === 'ai-models') {
         const k = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''), err = check(a.base, a.provider); if (err) return done(false, err); if (!k) return done(false, 'Cole a chave antes de carregar a lista de modelos.');
-        a.loadM = true; render(); try { a.models = sortModels(a.provider, await TB_AI.listModels(a.provider, a.base, k)); } catch (x) { a.loadM = false; return done(false, x.aiMsg || 'Não foi possível carregar a lista.', x.code); }
+        a.loadM = true; render(); try { takeList(await TB_AI.discover(a.provider, a.base, k)); } catch (x) { a.loadM = false; const i = TB_AI.explain(x); return done(false, i.what, i.code, i); }
         a.loadM = false; render(); return;
       }
       if (act === 'ai-fix') { if (d.s === 'key') { a.edit = 'key'; a.keyBuf = ''; SEC().del('ai-key-draft').catch(() => { }); } nav(d.s); return; }
@@ -375,27 +370,24 @@ if (window.TB_PUBLIC && window.TB_AI) {
         if (!a.consent) return done(false, 'Marque a caixa de ciência sobre o envio de dados para continuar.');
         const err = check(a.base, a.provider); if (err) return done(false, err);
         const key = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''); if (!key || !a.model) return done(false, 'Faltam a chave ou o modelo. Volte e confira.');
-        a.busy = 'test'; a.msg = ''; a.errCode = ''; render();
-        const r = await runTest(key);
-        if (r) { await saveWiz(); return done(false, r.msg, r.code); }
-        await persist(key); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; statusRefresh(); render(); return;
-      }
-      if (act === 'ai-force') {
-        if (!a.consent) return done(false, 'Marque a caixa de ciência sobre o envio de dados para continuar.');
-        const key = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''); if (!key || !a.model) return done(false, 'Faltam a chave ou o modelo. Volte e confira.');
-        await persist(key); a.hist = []; a.tested = null; nav('done', 'fw', true); toast('Configuração salva. Teste a conexão quando puder.'); statusRefresh(); return;
+        a.busy = 'test'; a.msg = ''; a.errCode = ''; a.info = null; render();
+        const r = await TB_AI.connect({ provider: a.provider, base: a.base, key, model: a.model, consent: true });
+        if (!r.ok) { a.alts = r.alternatives || []; if (!a.saved) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: r.err.code }; await saveWiz(); return done(false, r.err.what + keepNote(), r.err.code, r.err); }
+        a.tested = { ok: true, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: '' }; await afterSaved(); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; statusRefresh(); render(); return;
       }
       if (act === 'ai-retest' || act === 'ai-adv-save') {
+        let nb = a.base, nm = a.model;
         if (act === 'ai-adv-save') {
           const bs = (document.getElementById('ai-base') || {}).value, ms = (document.getElementById('ai-model') || {}).value;
-          const nb = (bs || '').trim(), nm = (ms || '').trim(), err = check(nb, a.provider); if (err) return done(false, err); if (!nm) return done(false, 'Informe o nome do modelo.'); if (!a.hasKey) return done(false, 'Falta a chave. Use “Trocar a chave”.');
-          a.base = nb; a.model = nm; a.consent = true; await persist(null);
+          nb = (bs || '').trim(); nm = (ms || '').trim(); const err = check(nb, a.provider); if (err) return done(false, err); if (!nm) return done(false, 'Informe o nome do modelo.'); if (!a.hasKey) return done(false, 'Falta a chave. Use “Trocar a chave”.');
         }
-        const key = await SEC().get('ai-key'); if (!key || !a.model) return done(false, 'Falta a chave ou o modelo.');
-        a.busy = 'retest'; a.msg = ''; a.errCode = ''; render();
-        const r = await runTest(key); await saveWiz();
-        if (r) return done(false, r.msg, r.code);
-        a.justDone = false; statusRefresh(); return done(true, 'Conexão funcionando.');
+        const key = await SEC().get('ai-key'); if (!key || !nm) return done(false, 'Falta a chave ou o modelo.');
+        const same = !a.cfg || (a.cfg.model === nm && (a.cfg.base || '') === nb);
+        a.busy = 'retest'; a.msg = ''; a.errCode = ''; a.info = null; render();
+        const r = await TB_AI.connect({ provider: a.provider, base: nb, key, model: nm, consent: true });
+        if (!r.ok) { if (same) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: a.provider + '|' + nm, code: r.err.code }; await saveWiz(); return done(false, r.err.what + (same ? '' : keepNote()), r.err.code, r.err); }
+        a.base = nb; a.model = nm; a.cfg = { provider: a.provider, base: nb, model: nm, consent: true }; a.saved = true; a.consent = true; a.tested = { ok: true, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: '' };
+        await saveWiz(); a.justDone = false; statusRefresh(); return done(true, 'Conexão funcionando.');
       }
       if (act === 'ai-del') {
         if (!a.delAsk) { a.delAsk = true; render(); setTimeout(() => { if (a.delAsk) { a.delAsk = false; if (S.route === 'ia' && a.step === 'done') render(); } }, 4000); return; }
@@ -440,7 +432,7 @@ body:has(.iaf-focus){padding-bottom:8px}
 .iaf-resume{margin:0 0 14px;border:1px solid var(--brand);border-radius:12px;padding:10px 12px;font-size:13.5px;background:var(--low-bg)}.iaf-resume.ok{border-color:var(--good-bd);background:var(--good-bg);color:var(--good)}
 .iaf-logo{width:40px;height:40px;border-radius:12px;color:#fff;font:700 13px var(--f-display);display:inline-flex;align-items:center;justify-content:center;flex:none}
 .iaf-t{display:inline-block;font:600 11.5px var(--f-mono);padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
-.iaf-t.free,.iaf-t.lim{color:var(--good);border-color:var(--good-bd)}.iaf-t.free{background:var(--good-bg)}.iaf-t.paid{color:var(--mut)}.iaf-t.cred{color:var(--red-t);border-color:var(--low-bd);background:var(--low-bg)}
+.iaf-t.free,.iaf-t.lim{color:var(--good);border-color:var(--good-bd)}.iaf-t.free{background:var(--good-bg)}.iaf-t.paid,.iaf-t.unk{color:var(--mut)}.iaf-t.cred{color:var(--red-t);border-color:var(--low-bd);background:var(--low-bg)}
 .iaf-rec{display:inline-block;font:600 11px var(--f-mono);color:#fff;background:var(--brand);padding:2px 8px;border-radius:99px}
 .iaf-reco{border:1px solid color-mix(in srgb,var(--brand) 55%,var(--line));border-radius:18px;background:var(--s1);padding:16px}
 .iaf-rh{display:flex;align-items:center;gap:12px}.iaf-rh b{font-size:17px}.iaf-rh div div{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}

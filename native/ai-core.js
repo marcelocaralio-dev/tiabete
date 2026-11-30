@@ -53,7 +53,7 @@
     const method = o.method || 'POST', headers = Object.assign({}, o.headers), P = window.Capacitor && window.Capacitor.Plugins, CH = P && P.CapacitorHttp;
     const abort = o.signal ? new Promise((_, no) => { if (o.signal.aborted) no({ code: 'aborted' }); o.signal.addEventListener('abort', () => no({ code: 'aborted' })); }) : null;
     /* limite de tempo opcional (o.timeout, em ms): sem ele a chamada pode ficar pendurada para sempre */
-    let tmoId = null, ac = null; const tmo = o.timeout ? new Promise((_, no) => { tmoId = setTimeout(() => { try { ac && ac.abort(); } catch (e) { } no({ code: 'ai_timeout', timeout: true }); }, o.timeout); }) : null;
+    let tmoId = null, ac = null; const tmo = o.timeout ? new Promise((_, no) => { tmoId = setTimeout(() => { try { ac && ac.abort(); } catch (e) { } no({ code: 'ai_timeout', timeout: true, aiMsg: 'O provedor demorou demais para responder. Tente de novo.' }); }, o.timeout); }) : null;
     const run = (async () => {
       if (CH && CH.request && !o.noNative) {
         const r = await CH.request({ url, method, headers, data: o.body, responseType: o.text ? 'text' : 'json', connectTimeout: Math.min(30000, o.timeout || 30000), readTimeout: o.timeout || 180000 });
@@ -70,7 +70,7 @@
     })();
     run.catch(() => { });
     try { return await Promise.race([run].concat(abort ? [abort] : [], tmo ? [tmo] : [])); }
-    catch (e) { if (e && (e.code === 'aborted' || e.code === 'ai_timeout' || e.aiMsg)) throw e; throw { code: 'ai_network', net: true, aiMsg: 'Não consegui falar com o provedor de IA. Verifique a internet e tente de novo.' + (e && (e.message || e.errorMessage) ? ' (' + String(e.message || e.errorMessage).slice(0, 80) + ')' : '') }; }
+    catch (e) { if (e && (e.code === 'aborted' || e.code === 'ai_timeout' || e.aiMsg)) throw e; throw { code: 'ai_network', net: true, aiMsg: 'Não consegui falar com o provedor de IA. Confira a internet do aparelho e tente de novo.', detail: String(e && (e.message || e.errorMessage) || '').slice(0, 120) }; }
     finally { clearTimeout(tmoId); }
   }
   window.TB_HTTP = http;
@@ -87,24 +87,49 @@
   };
   window.TB_PROVIDERS = PROVIDERS;
 
+  const scrub = t => String(t || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca deixar pedaços de chave em mensagens
   const ERR = {
-    notcfg: { code: 'ai_not_configured', aiMsg: 'A IA ainda não está configurada. Abra Mais → Inteligência artificial e informe o provedor e a chave.' },
-    auth: { code: 'ai_auth', aiMsg: 'O provedor recusou a chave. Confira a chave em Mais → Inteligência artificial.' },
-    rate: { code: 'rate_limited', aiMsg: 'Muitas consultas seguidas ou limite do provedor atingido. Aguarde um pouco e tente de novo.' },
-    bill: { code: 'ai_billing', aiMsg: 'O provedor informou falta de crédito ou de cobrança ativa. Verifique o saldo na conta dele.' },
-    model: { code: 'ai_model', aiMsg: 'Modelo não encontrado ou sem acesso. Escolha outro em Mais → Inteligência artificial.' },
+    notcfg: { code: 'ai_not_configured', aiMsg: 'A IA ainda não está configurada. Abra Mais → Inteligência artificial para ativar.' },
+    auth: { code: 'ai_auth', aiMsg: 'O provedor não aceitou a sua chave. Confira se ela está completa e é deste provedor.' },
+    rate: { code: 'rate_limited', aiMsg: 'Você atingiu o limite de uso do provedor por agora. Aguarde um pouco e tente de novo.' },
+    bill: { code: 'ai_billing', aiMsg: 'A conta no provedor está sem crédito ou sem cobrança ativa. Confira o saldo no site dele.' },
+    model: { code: 'ai_model', aiMsg: 'O modelo escolhido não está disponível para a sua chave. Escolha outro em Mais → Inteligência artificial.' },
+    busy: { code: 'ai_busy', aiMsg: 'O provedor está sobrecarregado neste momento. Tente de novo em alguns minutos ou troque de modelo.' },
     big: { code: 'prompt_too_large', aiMsg: 'O conteúdo é grande demais para uma única consulta.' },
   };
+  /* Erro HTTP do provedor → erro com mensagem simples (aiMsg). Código HTTP e texto do provedor ficam só em "detail" (área técnica). */
   function httpErr(r) {
     const st = r.status, d = r.data, m = d && (d.error && (d.error.message || d.error) || d.message) || '';
-    const txt = (typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 200);
-    if (st === 401 || st === 403) return Object.assign({}, ERR.auth, { aiMsg: ERR.auth.aiMsg + (txt ? ' Resposta do provedor: ' + txt : ''), detail: txt });
-    if (st === 402 || /credit|billing|quota|insufficient/i.test(txt)) return st === 429 && !/credit|billing|insufficient/i.test(txt) ? ERR.rate : Object.assign({}, ERR.bill, { detail: txt });
-    if (st === 429) return ERR.rate;
-    if (st >= 500 || /high demand|overloaded|unavailable|try again later/i.test(txt)) return { code: 'ai_busy', aiMsg: 'O modelo escolhido está sobrecarregado no provedor neste momento (isso costuma passar em minutos). Tente de novo ou escolha outro modelo em Mais → Inteligência artificial.', detail: txt };
-    if (st === 404) return Object.assign({}, ERR.model, { aiMsg: ERR.model.aiMsg + (txt ? ' Resposta do provedor: ' + txt : ''), detail: txt });
-    if (st === 413) return ERR.big;
-    return { code: 'ai_http', aiMsg: 'O provedor de IA recusou o pedido' + (txt ? ': ' + txt : ' (erro ' + st + ').'), detail: txt };
+    const txt = scrub((typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 200));
+    const E = (b, x) => Object.assign({}, b, { detail: (txt ? txt + ' ' : '') + '(HTTP ' + st + ')', status: st }, x || {});
+    if (st === 401 || st === 403 || (st === 400 && /api[ _-]?key|invalid.*key|credential|unauthori/i.test(txt))) return E(ERR.auth);
+    if (st === 402 || /credit|billing|quota|insufficient|balance/i.test(txt)) return st === 429 && !/credit|billing|insufficient|balance/i.test(txt) ? E(ERR.rate) : E(ERR.bill);
+    if (st === 429) return E(ERR.rate);
+    if (st >= 500 || /high demand|overloaded|unavailable|try again later/i.test(txt)) return E(ERR.busy);
+    if (st === 404 || (st === 400 && /model/i.test(txt) && /not found|does not exist|not supported|unknown|invalid|no access/i.test(txt))) return E(ERR.model);
+    if (st === 413) return E(ERR.big);
+    return E({ code: 'ai_http', aiMsg: 'O provedor não conseguiu atender este pedido. Tente de novo; se continuar, veja os detalhes técnicos.' });
+  }
+  /* Explica qualquer erro da camada de IA: o que houve, onde está o problema e o que fazer. `state` agrupa os casos que a tela diferencia. */
+  const EXPL = {
+    ai_not_configured: ['none', 'No GLUXO', 'Abra Mais → Inteligência artificial e siga os passos.'],
+    ai_auth: ['auth', 'Na chave informada', 'Copie a chave inteira de novo no site do provedor, sem espaços, ou crie uma nova.'],
+    ai_billing: ['billing', 'No provedor da IA', 'Adicione crédito ou ative a cobrança na conta do provedor. Se preferir, escolha um provedor com plano gratuito.'],
+    rate_limited: ['rate', 'No provedor da IA', 'Espere alguns minutos e tente de novo, ou escolha outro modelo.'],
+    ai_model: ['model', 'No provedor da IA', 'Escolha outro modelo da lista de recomendados.'],
+    ai_busy: ['busy', 'No provedor da IA', 'Tente de novo em alguns minutos ou troque de modelo.'],
+    ai_network: ['net', 'Na sua internet', 'Confira a conexão do aparelho e tente de novo.'],
+    ai_timeout: ['net', 'Na sua internet ou no provedor', 'Confira a conexão e tente de novo.'],
+    ai_insecure: ['cfg', 'Na configuração', 'O endereço precisa começar com https://.'],
+    ai_incomplete: ['cfg', 'Na configuração', 'Preencha o que falta e tente de novo.'],
+    ai_key_shape: ['cfg', 'Na chave informada', 'Copie a chave de novo, inteira.'],
+    ai_store: ['gluxo', 'No GLUXO', 'Tente de novo. Se continuar, reinicie o aplicativo.'],
+    empty_completion: ['busy', 'No provedor da IA', 'Tente de novo ou troque de modelo.'],
+    prompt_too_large: ['other', 'No GLUXO', 'Use menos conteúdo por consulta.'],
+  };
+  function explain(e) {
+    const c = (e && e.code) || 'ai_http', x = EXPL[c] || ['other', 'No provedor da IA', 'Tente de novo. Se continuar, abra os detalhes técnicos.'];
+    return { code: c, state: x[0], where: x[1], fix: x[2], what: (e && e.aiMsg) || 'Algo deu errado ao falar com a IA.', detail: scrub([c, e && e.detail].filter(Boolean).join(' · ')) };
   }
 
   const b64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
@@ -120,7 +145,7 @@
     async anthropic(cfg, st, tools, signal) {
       const body = { model: cfg.model, max_tokens: 8192, messages: st.msgs };
       if (tools.length) body.tools = tools.map(t => ({ name: t.name, description: t.description || '', input_schema: t.inputSchema || { type: 'object', properties: {} } }));
-      const r = await http(cfg.base + '/messages', { headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body, signal });
+      const r = await http(cfg.base + '/messages', { headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body, signal, timeout: cfg.timeout });
       if (r.status >= 300) throw httpErr(r);
       const parts = (r.data && r.data.content) || [], text = parts.filter(p => p.type === 'text').map(p => p.text).join('');
       const calls = parts.filter(p => p.type === 'tool_use');
@@ -130,7 +155,7 @@
     async openai(cfg, st, tools, signal) {
       const body = { model: cfg.model, messages: st.msgs };
       if (tools.length) body.tools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description || '', parameters: t.inputSchema || { type: 'object', properties: {} } } }));
-      const r = await http(cfg.base + '/chat/completions', { headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key }, body, signal });
+      const r = await http(cfg.base + '/chat/completions', { headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key }, body, signal, timeout: cfg.timeout });
       if (r.status >= 300) throw httpErr(r);
       const m = r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message; if (!m) throw { code: 'empty_completion', aiMsg: 'O provedor não devolveu resposta.' };
       st.msgs.push(m);
@@ -140,7 +165,7 @@
     async gemini(cfg, st, tools, signal) {
       const body = { contents: st.msgs };
       if (tools.length) body.tools = [{ functionDeclarations: tools.map(t => { const s = Object.assign({}, t.inputSchema || { type: 'object', properties: {} }); delete s.additionalProperties; return { name: t.name, description: t.description || '', parameters: s }; }) }];
-      const r = await http(cfg.base + '/models/' + encodeURIComponent(cfg.model.replace(/^models\//, '')) + ':generateContent', { headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key }, body, signal });
+      const r = await http(cfg.base + '/models/' + encodeURIComponent(cfg.model.replace(/^models\//, '')) + ':generateContent', { headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key }, body, signal, timeout: cfg.timeout });
       if (r.status >= 300) throw httpErr(r);
       const cand = r.data && r.data.candidates && r.data.candidates[0], parts = cand && cand.content && cand.content.parts;
       if (!parts) throw { code: 'empty_completion', aiMsg: 'O provedor não devolveu resposta (pode ter bloqueado o conteúdo).' };
@@ -174,12 +199,9 @@
     let acc = '';
     for (let round = 0; round < 8; round++) {
       if (opts.signal && opts.signal.aborted) throw { code: 'aborted' };
-      let r, tryN = 0;
-      for (;;) {
-        const keep = st.msgs.length;
-        try { r = await adapters[cfg.kind](cfg, st, tools, opts.signal); break; }
-        catch (e) { st.msgs.length = keep; if (e && (e.code === 'ai_busy' || e.code === 'ai_network') && tryN < 2) { await new Promise(ok => setTimeout(ok, 2500 * (tryN + 1))); tryN++; continue; } throw e; }
-      }
+      /* sem nova tentativa automática: repetir um pedido pode gerar nova cobrança; quem decide tentar de novo é o usuário */
+      let r; const keep = st.msgs.length;
+      try { r = await adapters[cfg.kind](cfg, st, tools, opts.signal); } catch (e) { st.msgs.length = keep; throw e; }
       if (r.text) { acc = r.text; if (opts.onText) { try { opts.onText({ text: acc, delta: r.text }); } catch (e) { } } }
       if (r.done) return { text: acc, truncated: false };
       const outs = [];
@@ -204,24 +226,103 @@
   const sample = (input, opts) => run(input, opts);
   sample.json = async (input, opts) => parseJson((await run(input, opts, { json: true })).text);
   sample.limits = async () => ({ images: { mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], maxInputBytes: 5 * 1024 * 1024, maxCount: 4 } });
-  window.TB_AI = {
-    run, parseJson, config,
-    async listModels(provider, base, key) {
-      const P = PROVIDERS[provider]; base = (base || P.base || '').replace(/\/+$/, '');
-      if (!base || !key) throw { code: 'ai_incomplete', aiMsg: 'Informe o endereço e a chave antes de carregar os modelos.' };
-      let r;
-      if (P.kind === 'anthropic') r = await http(base + '/models?limit=100', { method: 'GET', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
-      else if (P.kind === 'gemini') r = await http(base + '/models?pageSize=200', { method: 'GET', headers: { 'x-goog-api-key': key } });
-      else r = await http(base + '/models', { method: 'GET', headers: { authorization: 'Bearer ' + key } });
-      if (r.status >= 300) throw httpErr(r);
-      const d = r.data || {};
-      if (P.kind === 'gemini') return (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, '')).sort();
-      const meta = (window.TB_AI.meta = {});
-      for (const m of d.data || []) if (m && m.id) meta[m.id] = { free: !!(m.pricing && Number(m.pricing.prompt) === 0 && Number(m.pricing.completion) === 0) || /:free$/.test(m.id), ctx: m.context_length || 0 };
-      return (d.data || []).map(m => m.id).filter(Boolean).sort();
-    },
+  /* ---------- descoberta e escolha de modelos ----------
+     Só é recomendado o que aparece na lista REAL do provedor para a chave do usuário (assim ids antigos nunca viram recomendação).
+     Recursos (ferramentas, imagens) e preço vêm do que o provedor informa; quando ele não informa, só famílias documentadas
+     preenchem o recurso, e o preço fica desconhecido (null). Nunca se presume "gratuito" pelo nome. */
+  const BAD = /embed|moderat|whisper|tts|audio|speech|transcri|realtime|image|imagen|veo|dall|aqa|guard|safeguard|rerank|ocr|orpheus|playai|robotics|computer-use|search|davinci|babbage|instruct-\d|codex|live/i;
+  const FAM = [[/gpt-oss/, { tools: true, image: false }], [/^gpt-[45]/, { tools: true, image: true }], [/^claude-/, { tools: true, image: true }], [/^gemini-/, { tools: true, image: true }], [/llama-4/, { tools: true, image: true }]];
+  const KEYSHAPE = [['anthropic', /^sk-ant-/], ['openrouter', /^sk-or-/], ['gemini', /^AIza/], ['groq', /^gsk_/], ['openai', /^sk-(?!ant-|or-)/]];
+  const pname = k => (PROVIDERS[k] || {}).name || k;
+  function keyCheck(provider, key) {
+    const k = String(key || '').trim();
+    if (!k) return { ok: false, level: 'empty', msg: 'Cole a chave para continuar.' };
+    if (/[^\x21-\x7E]/.test(k)) return { ok: false, level: 'space', msg: 'A chave tem espaço, quebra de linha ou caractere estranho. Copie de novo, inteira, sem espaços.' };
+    if (k.length < 16) return { ok: false, level: 'short', msg: 'A chave parece incompleta (curta demais). Copie de novo, inteira.' };
+    const own = KEYSHAPE.find(x => x[1].test(k));
+    if (own && provider !== 'custom' && own[0] !== provider) return { ok: false, level: 'other', suggest: own[0], msg: 'Esta chave parece ser de outro provedor (' + pname(own[0]) + '), não do ' + pname(provider) + '.' };
+    const exp = KEYSHAPE.find(x => x[0] === provider);
+    if (exp && !exp[1].test(k)) return { ok: true, level: 'warn', msg: 'O formato não é o habitual deste provedor. Se der erro, confira se copiou a chave certa.' };
+    return { ok: true, level: 'ok', msg: '' };
+  }
+  async function fetchList(provider, base, key) {
+    const P = PROVIDERS[provider]; base = (base || P.base || '').replace(/\/+$/, '');
+    if (!P || !base || !key) throw { code: 'ai_incomplete', aiMsg: 'Faltam o endereço ou a chave para consultar os modelos.' };
+    let r;
+    if (P.kind === 'anthropic') r = await http(base + '/models?limit=100', { method: 'GET', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, timeout: 30000 });
+    else if (P.kind === 'gemini') r = await http(base + '/models?pageSize=200', { method: 'GET', headers: { 'x-goog-api-key': key }, timeout: 30000 });
+    else r = await http(base + '/models', { method: 'GET', headers: { authorization: 'Bearer ' + key }, timeout: 30000 });
+    if (r.status >= 300) throw httpErr(r);
+    return r.data || {};
+  }
+  function rate(provider, m) {
+    const fam = (FAM.find(f => f[0].test(m.id)) || [])[1] || {};
+    if (m.tools == null && fam.tools != null) m.tools = fam.tools;
+    if (m.image == null && fam.image != null) m.image = fam.image;
+    m.stable = !/preview|exp(erimental)?(-|$)|beta|alpha/i.test(m.id);
+    const v = m.id.match(/(\d+)(?:[.-](\d{1,2})(?!\d))?/), ver = v ? Number(v[1]) + (v[2] ? Number(v[2]) / 100 : 0) : 0;
+    const fast = /haiku|flash-lite|nano/i.test(m.id) ? 7 : /flash|mini|small/i.test(m.id) ? 10 : /opus|ultra|\bpro\b|large|max|\d{3}b/i.test(m.id) ? -8 : 0;
+    const freeOk = provider !== 'openrouter' || m.free === true; // nunca recomendar sozinho algo que pode cobrar no OpenRouter
+    m.compat = m.tools === false ? 'bad' : m.tools === true && m.image === true ? 'ok' : m.tools === true ? 'part' : 'unk';
+    m.rec = m.tools === true && m.image !== false && m.stable && freeOk;
+    m.fb = m.tools === true && m.stable && freeOk;
+    m.score = (m.tools === true ? 40 : 0) + (m.tools === false ? -100 : 0) + (m.image === true ? 30 : 0) + (m.stable ? 20 : 0) + fast + Math.min(ver, 9) * 2 + (/\d{4}-\d{2}-\d{2}|-\d{8}$/.test(m.id) ? -4 : 0) + (provider === 'openrouter' && m.free === true ? 25 : 0) + (m.ctx && m.ctx < 16000 ? -10 : 0);
+  }
+  async function discover(provider, base, key) {
+    const P = PROVIDERS[provider], d = await fetchList(provider, base, key), out = [];
+    const add = (id, o) => { if (id) out.push(Object.assign({ id, name: id, free: null, tools: null, image: null, ctx: 0 }, o)); };
+    if (P.kind === 'gemini') for (const m of d.models || []) { if ((m.supportedGenerationMethods || []).includes('generateContent')) add(String(m.name).replace(/^models\//, ''), { name: m.displayName || '', ctx: m.inputTokenLimit || 0 }); }
+    else for (const m of d.data || []) {
+      if (!m || !m.id) continue;
+      if (provider === 'openrouter') {
+        const pr = m.pricing, sp = m.supported_parameters, ar = m.architecture || {}, om = ar.output_modalities, im = ar.input_modalities;
+        if (Array.isArray(om) && om.join() !== 'text') continue;
+        add(m.id, { name: m.name || '', ctx: m.context_length || 0, free: pr && pr.prompt != null && pr.completion != null ? Number(pr.prompt) === 0 && Number(pr.completion) === 0 : null, tools: Array.isArray(sp) ? sp.includes('tools') : null, image: Array.isArray(im) ? im.includes('image') : null });
+      } else if (provider === 'mistral') {
+        const c = m.capabilities || {}; if (c.completion_chat === false) continue;
+        add(m.id, { name: m.name || '', ctx: m.max_context_length || 0, tools: c.function_calling == null ? null : !!c.function_calling, image: c.vision == null ? null : !!c.vision });
+      } else if (provider === 'groq') { if (m.active !== false) add(m.id, { ctx: m.context_window || 0 }); }
+      else if (provider === 'openai') { if (/^gpt-/.test(m.id)) add(m.id); }
+      else add(m.id, { name: m.display_name || '' });
+    }
+    const list = provider === 'openrouter' ? out : out.filter(m => !BAD.test(m.id));
+    list.forEach(m => rate(provider, m));
+    list.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+    const meta = (window.TB_AI.meta = {}); list.forEach(m => { meta[m.id] = { free: m.free === true, ctx: m.ctx }; });
+    const pick = (list.find(m => m.rec) || list.find(m => m.fb) || {}).id || '';
+    return { models: list, pick };
+  }
+  /* Valida, testa de verdade e só então salva. Falha nunca apaga a configuração anterior (a gravação é feita por último, com desfazer). */
+  async function saveConfig(c) {
+    const oldKey = await SEC.get('ai-key'), oldCfg = await SEC.getCfg('ai');
+    try { await SEC.set('ai-key', c.key); await SEC.setCfg('ai', { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent !== false }); }
+    catch (e) { try { if (oldKey) await SEC.set('ai-key', oldKey); else await SEC.del('ai-key'); if (oldCfg) await SEC.setCfg('ai', oldCfg); } catch (x) { } throw e; }
+  }
+  async function connect(o) {
+    const t0 = Date.now(), P = PROVIDERS[o.provider], base = String(o.base || '').trim().replace(/\/+$/, ''), key = String(o.key || '').trim(), model = String(o.model || '').trim();
+    const bad = (code, msg) => ({ ok: false, ms: 0, err: explain({ code, aiMsg: msg }) });
+    if (!P) return bad('ai_incomplete', 'Escolha um provedor.');
+    if (base && !isHttps(base)) return bad('ai_insecure', 'O endereço precisa começar com https://.');
+    if (o.provider === 'custom' && !base) return bad('ai_incomplete', 'Informe o endereço do serviço.');
+    const kc = keyCheck(o.provider, key); if (!kc.ok) return bad('ai_key_shape', kc.msg);
+    if (!model) return bad('ai_incomplete', 'Falta escolher o modelo.');
+    try { await api.test(o.provider, base, key, model); }
+    catch (x) {
+      const err = explain(x); let alternatives = [];
+      if (err.state === 'model') { try { alternatives = (await discover(o.provider, base, key)).models.filter(m => m.rec && m.id !== model).slice(0, 4); } catch (y) { } }
+      return { ok: false, ms: Date.now() - t0, err, alternatives };
+    }
+    try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent }); }
+    catch (x) { return { ok: false, ms: Date.now() - t0, err: explain({ code: 'ai_store', aiMsg: 'Não consegui guardar a configuração neste aparelho.', detail: String(x && x.message || x).slice(0, 80) }) }; }
+    return { ok: true, ms: Date.now() - t0 };
+  }
+  const api = window.TB_AI = {
+    run, parseJson, config, keyCheck, discover, connect, saveConfig, explain,
+    async listModels(provider, base, key) { return (await discover(provider, base, key)).models.map(m => m.id); },
     async test(provider, base, key, model) {
-      const P = PROVIDERS[provider], cfg = { kind: P.kind, base: (base || P.base || '').replace(/\/+$/, ''), model, key }, st = { msgs: await initialMessages(P.kind, 'Responda apenas com a palavra: ok', []) };
+      const P = PROVIDERS[provider], cfg = { kind: P.kind, base: (base || P.base || '').replace(/\/+$/, ''), model, key, timeout: 45000 };
+      if (!cfg.base) throw { code: 'ai_incomplete', aiMsg: 'Informe o endereço do serviço.' };
+      const st = { msgs: await initialMessages(P.kind, 'Responda apenas com a palavra: ok', []) };
       const r = await adapters[P.kind](cfg, st, [], null); return r.text || '(sem texto)';
     },
   };
