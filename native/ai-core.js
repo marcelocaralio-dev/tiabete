@@ -167,6 +167,8 @@
     return { code: c, state: x[0], where: x[1], fix: x[2], what: (e && e.aiMsg) || 'Algo deu errado ao falar com a IA.', detail: scrub([c, e && e.detail].filter(Boolean).join(' · ')) };
   }
 
+  /* Endereço efetivo do serviço: o informado ou o padrão do provedor, sem barra no fim (um só lugar para todos os caminhos). */
+  const baseOf = (P, base) => String(base || (P && P.base) || '').replace(/\/+$/, '');
   const b64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
   /* Endereço do serviço: só https e SEM senha, chave ou parâmetros. O endereço fica guardado sem cifra (não é segredo), então uma credencial colocada nele ficaria exposta. */
   function baseErr(base) {
@@ -176,16 +178,14 @@
     if (u.username || u.password || u.search || u.hash) return { code: 'ai_base', msg: 'O endereço não pode ter senha, chave nem parâmetros (? ou #). Informe só o endereço do serviço; a chave vai no campo próprio.' };
     return null;
   }
-  /* Uso interno (inclui a chave). Nada fora deste arquivo recebe este objeto: ver api.config, que não leva a chave. */
+  /* Uso interno (inclui a chave). Nada fora deste arquivo recebe este objeto: ver TB_AI.config, que não leva a chave. */
   async function config() {
     const c = await SEC.getCfg('ai'), key = await SEC.get('ai-key');
     if (!c || !key || !c.model) return null;
     const P = PROVIDERS[c.provider]; if (!P) return null;
-    const base = (c.base || P.base || '').replace(/\/+$/, ''); if (baseErr(base)) return null; /* configuração antiga com credencial no endereço: não é usada */
+    const base = baseOf(P, c.base); if (baseErr(base)) return null; /* configuração antiga com credencial no endereço: não é usada */
     return { provider: c.provider, kind: P.kind, base, model: c.model, key, rev: c.rev || 0, caps: c.caps || null, consent: c.consent === true };
   }
-  /* Só os dados não secretos da configuração em uso (null = IA não configurada). A chave precisa estar legível, senão conta como não configurada. */
-  async function peek() { const c = await config().catch(() => null); return c ? { provider: c.provider, base: c.base, model: c.model, rev: c.rev, consent: c.consent } : null; }
   /* Avisa as telas (estado da IA) de que a configuração mudou ou de que o teste real da configuração em uso falhou. */
   function notify(kind, err) { try { window.dispatchEvent(new CustomEvent('tb-ai-config', { detail: { kind, code: err && err.code, aiMsg: err && err.what, detail: err && err.detail } })); } catch (e) { } }
 
@@ -368,7 +368,7 @@
     return { ok: true, level: 'ok', msg: '' };
   }
   async function fetchList(provider, base, key) {
-    const P = PROVIDERS[provider]; base = (base || P.base || '').replace(/\/+$/, '');
+    const P = PROVIDERS[provider]; base = baseOf(P, base);
     if (key == null) key = await SEC.get('ai-key'); /* sem chave informada: usa a guardada, que não sai deste arquivo */
     const be = baseErr(base); if (be) throw { code: be.code, aiMsg: be.msg };
     if (!P || !base || !key) throw { code: 'ai_incomplete', aiMsg: 'Faltam o endereço ou a chave para consultar os modelos.' };
@@ -428,10 +428,17 @@
     const list = provider === 'openrouter' ? out : out.filter(m => !BAD.test(m.id));
     list.forEach(m => rate(provider, m));
     list.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
-    const meta = (window.TB_AI.meta = {}); list.forEach(m => { meta[m.id] = { free: m.free === true, ctx: m.ctx, tools: m.tools, image: m.image }; });
-    lastDisc = { provider, base: (base || P.base || '').replace(/\/+$/, ''), meta };
+    const meta = {}; list.forEach(m => { meta[m.id] = { free: m.free === true, ctx: m.ctx, tools: m.tools, image: m.image }; });
+    lastDisc = { provider, base: baseOf(P, base), meta };
     const pick = (list.find(m => m.rec) || list.find(m => m.fb) || {}).id || '';
     return { models: list, pick };
+  }
+  /* Teste real: um único pedido curto, sem ferramentas. */
+  async function testCall(provider, base, key, model) {
+    const P = PROVIDERS[provider], cfg = { kind: P.kind, base: baseOf(P, base), model, key, timeout: 45000 };
+    if (!cfg.base) throw { code: 'ai_incomplete', aiMsg: 'Informe o endereço do serviço.' };
+    const st = { msgs: await initialMessages(P.kind, 'Responda apenas com a palavra: ok', []) };
+    const r = await adapters[P.kind](cfg, st, [], null); return r.text || '(sem texto)';
   }
   /* Valida, testa de verdade e só então salva. Chave e configuração entram juntas, numa transação só: se algo falhar, a configuração anterior continua intacta. */
   async function saveConfig(c) {
@@ -450,16 +457,16 @@
     if (!model) return bad('ai_incomplete', 'Falta escolher o modelo.');
     let same = false; /* teste da própria configuração em uso: não regrava nada */
     try { const cur = await SEC.getCfg('ai'); same = !!(cur && cur.provider === o.provider && (cur.base || '') === base && cur.model === model && (await SEC.get('ai-key')) === key); } catch (x) { }
-    try { await api.test(o.provider, base, key, model); }
+    try { await testCall(o.provider, base, key, model); }
     catch (x) {
       const err = explain(x); let alternatives = []; if (same) notify('failed', err);
       if (err.state === 'model') { try { alternatives = (await discover(o.provider, base, key)).models.filter(m => m.rec && m.id !== model).slice(0, 4); } catch (y) { } }
       return { ok: false, ms: Date.now() - t0, err, alternatives };
     }
     if (same) { /* configuração já salva sem os recursos do modelo (versões anteriores): completa só isso, sem mudar mais nada */
-      try { const cur = await SEC.getCfg('ai'), cp = capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model); if (cur && ((!cur.caps && cp) || cur.consent !== true)) await SEC.batch({ cfgs: { ai: Object.assign({}, cur, !cur.caps && cp ? { caps: cp } : {}, { consent: true }) } }); } catch (x) { }
+      try { const cur = await SEC.getCfg('ai'), cp = capsFor(o.provider, baseOf(P, base), model); if (cur && ((!cur.caps && cp) || cur.consent !== true)) await SEC.batch({ cfgs: { ai: Object.assign({}, cur, !cur.caps && cp ? { caps: cp } : {}, { consent: true }) } }); } catch (x) { }
     } else {
-      try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent, caps: capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model) }); }
+      try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent, caps: capsFor(o.provider, baseOf(P, base), model) }); }
       catch (x) { return { ok: false, ms: Date.now() - t0, err: explain({ code: 'ai_store', aiMsg: 'Não consegui guardar a configuração neste aparelho.', detail: String(x && x.message || x).slice(0, 80) }) }; }
     }
     notify('applied');
@@ -469,22 +476,16 @@
   async function disconnect() {
     await SEC.batch({ delSecrets: ['ai-key', 'ai-key-draft'], delCfgs: ['ai', 'ai-wiz'] });
     if ((await SEC.has('ai-key')) || (await SEC.getCfg('ai'))) throw { code: 'ai_store', aiMsg: 'Não consegui apagar a configuração da IA neste aparelho. Tente de novo.' };
-    window.TB_AI.meta = {}; notify('removed'); return true;
+    lastDisc = null; notify('removed'); return true;
   }
   /* O que as telas podem ver da configuração: nunca a chave. */
   const pubConfig = async () => { const c = await config(); if (!c) return null; const { key, ...pub } = c; return pub; };
   /* Consulta gratuita (lista de modelos) com a chave guardada, sem entregá-la a quem pede. null = IA não configurada. */
   const verify = async () => { const c = await config(); return c ? check(c.provider, c.base, c.key, c.model) : null; };
   const draft = { get: () => SEC.get('ai-key-draft'), set: v => SEC.set('ai-key-draft', v), del: () => SEC.del('ai-key-draft') };
-  const api = window.TB_AI = {
-    run, parseJson, config: pubConfig, verify, draft, scrub, baseErr, hasKey: () => SEC.has('ai-key'), peek, check, keyCheck, discover, connect, disconnect, saveConfig, explain,
-    async listModels(provider, base, key) { return (await discover(provider, base, key)).models.map(m => m.id); },
-    async test(provider, base, key, model) {
-      const P = PROVIDERS[provider], cfg = { kind: P.kind, base: (base || P.base || '').replace(/\/+$/, ''), model, key, timeout: 45000 };
-      if (!cfg.base) throw { code: 'ai_incomplete', aiMsg: 'Informe o endereço do serviço.' };
-      const st = { msgs: await initialMessages(P.kind, 'Responda apenas com a palavra: ok', []) };
-      const r = await adapters[P.kind](cfg, st, [], null); return r.text || '(sem texto)';
-    },
+  /* Interface pública. Só o que as telas usam: config (sem a chave), consulta gratuita, descoberta de modelos, conexão/desconexão e utilitários de texto. */
+  window.TB_AI = {
+    config: pubConfig, verify, draft, scrub, baseErr, keyCheck, discover, connect, disconnect, explain,
   };
 
   /* ---------- ponte no formato da plataforma ---------- */

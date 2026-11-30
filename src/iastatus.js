@@ -73,11 +73,11 @@ function iaOk(via, g) {
 const iaFpOf = c => c ? [c.provider, c.model, c.base, c.rev || 0].join('|') : '';
 /* Lê a configuração do cofre local (sem rede) e acerta o estado. */
 async function iaSync() {
-  if (!(window.TB_AI && window.TB_AI.peek)) return;
+  if (!(window.TB_AI && window.TB_AI.config)) return;
   if (IAS.syncing) return IAS.syncing;
   const g = IAS.gen;
   IAS.syncing = (async () => {
-    let p = null; try { p = await window.TB_AI.peek(); } catch (e) { }
+    let p = null; try { p = await window.TB_AI.config(); } catch (e) { }
     if (g !== IAS.gen) return;
     const had = IAS.cfg, fp = iaFpOf(p);
     IAS.cfg = !!p;
@@ -102,7 +102,7 @@ async function iaCheck(force) {
     try {
       if (!HAS_CLAUDE) return iaSet('off', iaInfoObj('none'), '');
       if (window.TB_AI && window.TB_AI.config) {
-        const c = await window.TB_AI.peek().catch(() => null); /* só dados não secretos: a chave não sai do cofre da IA */
+        const c = await window.TB_AI.config().catch(() => null); /* só dados não secretos: a chave não sai do cofre da IA */
         if (g !== IAS.gen) return;
         IAS.cfg = !!c; IAS.fp = iaFpOf(c);
         if (!c) return iaNone();
@@ -158,7 +158,6 @@ function iaView() {
   const st = IAS.st || 'chk', quiet = st === 'ok' || st === 'chk';
   return { st, tone: st === 'off' && IAS.code === 'none' ? 'none' : IA_TONE[st] || 'wait', title: IA_TITLE[st] || IAS.what || 'IA', why: quiet ? '' : IAS.why, fix: quiet ? '' : IAS.fix, detail: IAS.detail, okNote: st === 'ok' ? IA_OKTX[IAS.via] || '' : '' };
 }
-const iaTime = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
 /* texto curto para listas (perfil) */
 function iaLabel() {
   const v = iaView();
