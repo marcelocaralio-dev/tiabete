@@ -395,6 +395,9 @@ body:has(.blf-focus) { padding-bottom: 8px; }
 #bl .blr-mean::before { box-shadow: 0 0 10px rgba(var(--brand-rgb), calc(var(--bz-lit) * .9)); }
 #bl .blf-st b { color: var(--fg); }
 
+/* cartões do topo (IA e aviso de segurança): o cabeçalho do app é fixo e cobria a borda de cima do primeiro cartão quando a tela tinha 1 a 3 px de rolagem; esta folga evita o corte */
+#view:has(.blf) { padding-top: 8px; }
+html:has(.blf) { scroll-padding-top: calc(var(--top-h, 0px) + 8px); }
 /* botão "Continuar / Nova refeição": a regra antiga .blf-big (alinhamento por linha de base) deixava o texto colado no topo; centraliza na vertical */
 #bl .btn.blf-big { align-items: center; line-height: 1.25; }
 /* totais nutricionais da refeição (revisão): mesmo cartão do resumo acima */

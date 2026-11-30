@@ -79,12 +79,34 @@ function iaTagHtml(route) {
   const re = st === 'off' && IAS.code !== 'none' ? '<button class="ia-re" data-ia="retest">Testar de novo</button>' : '';
   return `<div id="ia-tag" class="ia-tag ia-${st}" role="status" aria-live="polite"><span class="ia-ic">${IA_SVG[st] || IA_SVG.chk}</span><span class="ia-tx"><b>${t}</b>${st === 'off' && IAS.why ? `<small>${esc(IAS.why)}</small>` : ''}</span><span class="ia-bt">${re}${btn}</span></div>`;
 }
-function iaPaint() { const el = document.getElementById('ia-tag'); if (!el || !iaIsRoute(S.route)) return; el.outerHTML = iaTagHtml(S.route); }
+/* ---- Altura real do cabeçalho fixo (.top é sticky e a altura varia: aparelho, entalhe, paisagem, fonte). Medida em um só lugar e
+   publicada em --top-h; o CSS usa essa variável em scroll-padding-top/scroll-margin-top, então qualquer rolagem (âncora, scrollIntoView,
+   histórico) deixa o banner abaixo do cabeçalho em todas as telas, sem margem fixa por página. ---- */
+function hdMeasure() {
+  const t = document.querySelector('.top'); if (!t) return 0;
+  const inset = parseFloat(getComputedStyle(t).top) || 0, h = Math.ceil(t.offsetHeight + inset);
+  if (h && document.documentElement.style.getPropertyValue('--top-h') !== h + 'px') document.documentElement.style.setProperty('--top-h', h + 'px');
+  return h;
+}
+(function hdInit() {
+  const t = document.querySelector('.top'); hdMeasure();
+  if (t && window.ResizeObserver) new ResizeObserver(hdMeasure).observe(t);
+  window.addEventListener('resize', hdMeasure); window.addEventListener('orientationchange', () => setTimeout(hdMeasure, 120)); window.addEventListener('load', hdMeasure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(hdMeasure).catch(() => { });
+})();
+/* Se o banner ficou parcialmente atrás do cabeçalho (ex.: rolagem restaurada ao voltar), sobe só o necessário para ele aparecer inteiro. */
+function iaReveal() {
+  const el = document.getElementById('ia-tag'); if (!el) return;
+  const hb = hdMeasure(), r = el.getBoundingClientRect();
+  if (r.height && hb && r.top < hb - 0.5 && r.bottom > hb + 0.5) window.scrollBy(0, r.top - hb - 8);
+}
+function iaPaint() { const el = document.getElementById('ia-tag'); if (!el || !iaIsRoute(S.route)) return; el.outerHTML = iaTagHtml(S.route); requestAnimationFrame(iaReveal); }
 /* Chamado a cada render: coloca a etiqueta no topo da tela de IA e confere o estado quando está velho. */
 function iaMount(view, route) {
   if (!iaIsRoute(route) || !view) return;
   const h = view.querySelector('h1.pg'); if (!h || view.querySelector('#ia-tag')) return;
   h.insertAdjacentHTML('afterend', iaTagHtml(route));
+  hdMeasure(); requestAnimationFrame(iaReveal);
   iaCheck(false);
   if (window.TB_AI && window.TB_AI.config && Date.now() - IAS.w > 1500 && IAS.st) { /* chave/provedor mudaram na tela de configuração? confere de novo */
     IAS.w = Date.now();
