@@ -354,6 +354,17 @@
      preenchem o recurso, e o preço fica desconhecido (null). Nunca se presume "gratuito" pelo nome. */
   const BAD = /embed|moderat|whisper|tts|audio|speech|transcri|realtime|image|imagen|veo|dall|aqa|guard|safeguard|rerank|ocr|orpheus|playai|robotics|computer-use|search|davinci|babbage|instruct-\d|codex|live/i;
   const FAM = [[/gpt-oss/, { tools: true, image: false }], [/^gpt-[45]/, { tools: true, image: true }], [/^claude-/, { tools: true, image: true }], [/^gemini-/, { tools: true, image: true }], [/llama-4/, { tools: true, image: true }]];
+  /* Plano gratuito de Gemini, Groq e Mistral: só o que a documentação oficial do provedor cobre vira "Gratuito com limites" (conferido em 30/11/2026).
+     Gemini: tabela de preços (coluna Free Tier) → família Flash e Flash-Lite, Gemini 2.5 Pro e Gemma; os Pro 3.x e os modelos de imagem não têm plano gratuito.
+     Groq: modelos de texto com limite listado na página de rate limits (gpt-oss 120b/20b e qwen3.8-27b).
+     Mistral: plano Experiment cobre os modelos abertos, Ministral e Small; os de "fronteira" (Medium, Large...) são do plano pago Scale.
+     Fora da lista o preço continua desconhecido (null): nunca se presume gratuito. */
+  const FREE_PLAN = {
+    gemini: id => /^gemini-(?:\d+(?:\.\d+)?-)?flash(?:-lite)?(?:-latest|-preview(?:-[\w.-]+)?|-\d{2}-\d{4})?$/.test(id) || id === 'gemini-2.5-pro' || /^gemma-/.test(id),
+    groq: id => ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].includes(id),
+    mistral: id => /^(open-mistral|open-mixtral|ministral|mistral-small|magistral-small)/.test(id)
+  };
+  const freeCovered = (provider, id) => !!(FREE_PLAN[provider] && FREE_PLAN[provider](String(id || '').replace(/^models\//, '')));
   const KEYSHAPE = [['anthropic', /^sk-ant-/], ['openrouter', /^sk-or-/], ['gemini', /^AIza/], ['groq', /^gsk_/], ['openai', /^sk-(?!ant-|or-)/]];
   const pname = k => (PROVIDERS[k] || {}).name || k;
   function keyCheck(provider, key) {
@@ -399,7 +410,7 @@
     m.compat = m.tools === false ? 'bad' : m.tools === true && m.image === true ? 'ok' : m.tools === true ? 'part' : 'unk';
     m.rec = m.tools === true && m.image !== false && m.stable && freeOk;
     m.fb = m.tools === true && m.stable && freeOk;
-    m.score = (m.tools === true ? 40 : 0) + (m.tools === false ? -100 : 0) + (m.image === true ? 30 : 0) + (m.stable ? 20 : 0) + fast + Math.min(ver, 9) * 2 + (/\d{4}-\d{2}-\d{2}|-\d{8}$/.test(m.id) ? -4 : 0) + (provider === 'openrouter' && m.free === true ? 25 : 0) + (m.ctx && m.ctx < 16000 ? -10 : 0);
+    m.score = (m.tools === true ? 40 : 0) + (m.tools === false ? -100 : 0) + (m.image === true ? 30 : 0) + (m.stable ? 20 : 0) + fast + Math.min(ver, 9) * 2 + (/\d{4}-\d{2}-\d{2}|-\d{8}$/.test(m.id) ? -4 : 0) + (m.free === true ? (FREE_PLAN[provider] ? 100 : 25) : 0) + (m.ctx && m.ctx < 16000 ? -10 : 0);
   }
   let lastDisc = null; /* última lista real de modelos lida: de onde vêm os recursos (ferramentas, imagem) do modelo que for salvo */
   /* Recursos do modelo: o que o provedor informou na lista; sem isso, só famílias documentadas. true/false/null (null = não se sabe e nada é bloqueado). */
@@ -426,11 +437,12 @@
       else add(m.id, { name: m.display_name || '' });
     }
     const list = provider === 'openrouter' ? out : out.filter(m => !BAD.test(m.id));
+    if (FREE_PLAN[provider]) list.forEach(m => { if (freeCovered(provider, m.id)) m.free = true; });
     list.forEach(m => rate(provider, m));
     list.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
     const meta = {}; list.forEach(m => { meta[m.id] = { free: m.free === true, ctx: m.ctx, tools: m.tools, image: m.image }; });
     lastDisc = { provider, base: baseOf(P, base), meta };
-    const pick = (list.find(m => m.rec) || list.find(m => m.fb) || {}).id || '';
+    const pick = (list.find(m => m.rec && m.free === true) || list.find(m => m.rec) || list.find(m => m.fb && m.free === true) || list.find(m => m.fb) || {}).id || '';
     return { models: list, pick };
   }
   /* Teste real: um único pedido curto, sem ferramentas. */

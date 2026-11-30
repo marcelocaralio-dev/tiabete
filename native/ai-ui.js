@@ -10,7 +10,7 @@
    Só a interface mudou: provedores, cofre, teste, lista de modelos e navegador continuam sendo os de ai-core.js. */
 if (window.TB_PUBLIC && window.TB_AI) {
   TITLES.ia = 'Inteligência artificial';
-  const CHECKED = '11/11/2026'; // data da última conferência das condições dos provedores (ver PV)
+  const CHECKED = '30/11/2026'; // data da última conferência das condições dos provedores (ver PV)
   const TIER = { unk: ['Preço não informado', 'unk'], free: ['Gratuito', 'free'], lim: ['Gratuito com limites', 'lim'], paid: ['Pago', 'paid'], cred: ['Requer créditos', 'cred'] };
   const ORDER = ['intro', 'choose', 'account', 'key', 'test'];
   const NUM = { choose: 1, account: 2, key: 3, model: 4, test: 4 }, TOTAL = 4;
@@ -172,7 +172,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   }
 
   /* ---- 4. Modelo (opcional: o GLUXO já escolhe sozinho) ---- */
-  const priceTag = m => m.free === true ? (A().provider === 'openrouter' ? TIER.lim : TIER.free) : m.free === false ? TIER.paid : (PV[A().provider].tier === 'cred' ? TIER.cred : TIER.unk);
+  const priceTag = m => m.free === true ? (PV[A().provider].tier === 'lim' ? TIER.lim : TIER.free) : m.free === false ? TIER.paid : (PV[A().provider].tier === 'cred' ? TIER.cred : TIER.unk);
   const mname = m => (m.name && m.name !== m.id ? m.name : m.id);
   const mnote = m => (m.compat === 'ok' ? 'Usa ferramentas e lê fotos.' : m.compat === 'part' ? (m.image === false ? 'Usa ferramentas, mas não lê fotos (estimar alimentos por foto não funciona).' : 'Usa ferramentas; leitura de fotos não confirmada.') : 'Não consegui confirmar se usa ferramentas: pode falhar em algumas telas.') + (m.stable ? '' : ' Versão de teste do provedor.');
   const tg = t => `<span class="iaf-t ${t[1]}">${t[0]}</span>`;
@@ -186,7 +186,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const body = `${resumeNote()}${list}${curOther}
       <details class="iaf-more"><summary>Outros modelos</summary><div class="iaf-stack">${others.length ? `<div class="iaf-list">${others.map(oRow).join('')}</div>` : '<p class="iaf-hint">Não há outros modelos compatíveis na lista.</p>'}${hidden ? `<p class="iaf-hint">${hidden} modelo(s) ficaram de fora por não usarem ferramentas, que o GLUXO precisa.</p>` : ''}
         <div class="field"><label class="fl" for="ai-mname">Avançado: digitar o nome do modelo</label><div class="iaf-keyrow"><input class="in" id="ai-mname" autocomplete="off" placeholder="${esc(defModel(a.provider) || 'nome-do-modelo')}" value=""><button type="button" class="btn" data-act="ai-muse">Usar</button></div><p class="iaf-hint">Só use se souber o nome exato. O teste dirá se funciona.</p></div></div></details>
-      <p class="iaf-hint">Preço e recursos vêm da lista do próprio provedor. Quando ele não informa, aparece “não informado”.</p>`;
+      <p class="iaf-hint">Preço e recursos vêm da lista do próprio provedor. Quando ele não informa, aparece “não informado”. No Gemini, na Groq e na Mistral, “Gratuito com limites” vale para os modelos que o plano gratuito do provedor cobre; os demais ficam como “Preço não informado”.</p>`;
     const nm = cur ? mname(cur) : a.model;
     return frame('model', 'Escolha o modelo', 'O modelo é o “cérebro” da IA. Mostro só os que funcionam com o GLUXO; o mais indicado vem marcado.', body, a.model ? go1('ai-mgo', 'Continuar com ' + esc(nm)) : go1('ai-mgo', 'Continuar', 'disabled'));
   }
