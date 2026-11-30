@@ -26,8 +26,8 @@ let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('
   ok(bad.length === 0, 'I8: ícones sem fill/traço próprio (herdam o padrão 1,8): ' + bad.join(','));
   /* nas telas: a página da IA não repete ícone de seção, e as telas abrem sem erro */
   await pg.evaluate(() => go('ia')); await sleep(400);
-  const ia = await pg.evaluate(() => [...document.querySelectorAll('h2.sec svg')].map(s => s.innerHTML.replace(/\s+/g, '')));
-  ok(ia.length >= 6 && new Set(ia).size === ia.length, 'I9: seções da tela de IA com ícones todos diferentes (' + new Set(ia).size + '/' + ia.length + ')');
+  const ia = await pg.evaluate(() => [...document.querySelectorAll('#view .iaf svg')].map(s => s.innerHTML.replace(/\s+/g, '')));
+  ok(ia.length >= 2 && new Set(ia).size === ia.length && await pg.evaluate(() => !document.querySelector('#view h2.sec')), 'I9: tela de IA em etapas, sem seções empilhadas e com ícones todos diferentes (' + new Set(ia).size + '/' + ia.length + ')');
   for (const r of await pg.evaluate(() => Object.keys(VIEWS))) { try { await pg.evaluate(r => go(r), r); await sleep(120); } catch (e) { errs.push('rota ' + r + ': ' + e.message); } }
   ok(errs.length === 0, 'I10: sem erros ao abrir todas as telas: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? `${fail} falha(s) em ${n}` : `test19 ok (${n} verificações)`); process.exit(fail ? 1 : 0);
