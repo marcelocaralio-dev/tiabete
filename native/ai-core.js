@@ -41,6 +41,21 @@
       /* configurações que não são segredo (provedor, modelo, ID de cliente) */
       async getCfg(name) { try { return (await raw.get('c:' + name)) || null; } catch (e) { return null; } },
       async setCfg(name, v) { await raw.set('c:' + name, v); },
+      async delCfg(name) { await raw.del('c:' + name); },
+      /* Várias gravações/remoções numa só transação do banco: ou tudo vale, ou nada muda (nunca fica chave de um provedor com modelo de outro). */
+      async batch(o) {
+        o = o || {}; const enc = {}, names = Object.keys(o.secrets || {}), mk = names.length ? await master() : null;
+        for (const n of names) { const iv = crypto.getRandomValues(new Uint8Array(12)); enc[n] = { iv, ct: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, mk, new TextEncoder().encode(o.secrets[n])) }; }
+        const db = await open();
+        return new Promise((ok, no) => {
+          const t = db.transaction('k', 'readwrite'), st = t.objectStore('k');
+          names.forEach(n => st.put(enc[n], 's:' + n));
+          Object.keys(o.cfgs || {}).forEach(n => st.put(o.cfgs[n], 'c:' + n));
+          (o.delSecrets || []).forEach(n => st.delete('s:' + n));
+          (o.delCfgs || []).forEach(n => st.delete('c:' + n));
+          t.oncomplete = () => ok(true); t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error('abort'));
+        });
+      },
     };
   })();
   window.TB_SECURE = SEC;
@@ -90,9 +105,9 @@
   const scrub = t => String(t || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca deixar pedaços de chave em mensagens
   const ERR = {
     notcfg: { code: 'ai_not_configured', aiMsg: 'A IA ainda não está configurada. Abra Mais → Inteligência artificial para ativar.' },
-    auth: { code: 'ai_auth', aiMsg: 'O provedor não aceitou a sua chave. Confira se ela está completa e é deste provedor.' },
+    auth: { code: 'ai_auth', aiMsg: 'O provedor não aceitou a sua chave. Ela pode estar incompleta, ter sido apagada ou ser de outro provedor. Cole a chave de novo em Mais → Inteligência artificial.' },
     rate: { code: 'rate_limited', aiMsg: 'Você atingiu o limite de uso do provedor por agora. Aguarde um pouco e tente de novo.' },
-    bill: { code: 'ai_billing', aiMsg: 'A conta no provedor está sem crédito ou sem cobrança ativa. Confira o saldo no site dele.' },
+    bill: { code: 'ai_billing', aiMsg: 'A conta no provedor está sem crédito ou sem cobrança ativa. Adicione crédito no site dele ou troque de provedor em Mais → Inteligência artificial.' },
     model: { code: 'ai_model', aiMsg: 'O modelo escolhido não está disponível para a sua chave. Escolha outro em Mais → Inteligência artificial.' },
     busy: { code: 'ai_busy', aiMsg: 'O provedor está sobrecarregado neste momento. Tente de novo em alguns minutos ou troque de modelo.' },
     big: { code: 'prompt_too_large', aiMsg: 'O conteúdo é grande demais para uma única consulta.' },
@@ -137,8 +152,12 @@
     const c = await SEC.getCfg('ai'), key = await SEC.get('ai-key');
     if (!c || !key || !c.model) return null;
     const P = PROVIDERS[c.provider]; if (!P) return null;
-    return { provider: c.provider, kind: P.kind, base: (c.base || P.base || '').replace(/\/+$/, ''), model: c.model, key };
+    return { provider: c.provider, kind: P.kind, base: (c.base || P.base || '').replace(/\/+$/, ''), model: c.model, key, rev: c.rev || 0 };
   }
+  /* Só os dados não secretos da configuração em uso (null = IA não configurada). A chave precisa estar legível, senão conta como não configurada. */
+  async function peek() { const c = await config().catch(() => null); return c ? { provider: c.provider, base: c.base, model: c.model, rev: c.rev } : null; }
+  /* Avisa as telas (estado da IA) de que a configuração mudou ou de que o teste real da configuração em uso falhou. */
+  function notify(kind, err) { try { window.dispatchEvent(new CustomEvent('tb-ai-config', { detail: { kind, code: err && err.code, aiMsg: err && err.what, detail: err && err.detail } })); } catch (e) { } }
 
   /* ---------- um turno de conversa, por família de API ---------- */
   const adapters = {
@@ -255,6 +274,15 @@
     if (r.status >= 300) throw httpErr(r);
     return r.data || {};
   }
+  /* Consulta gratuita (lista de modelos): confere internet, serviço e chave sem gerar texto nem gastar crédito.
+     model: true/false só quando a lista é completa e conclusiva; null quando não dá para afirmar (ex.: serviço próprio, lista paginada). */
+  async function check(provider, base, key, model) {
+    const d = await fetchList(provider, base, key), P = PROVIDERS[provider], more = !!(d.has_more || d.nextPageToken);
+    const ids = (P.kind === 'gemini' ? (d.models || []).map(m => m && m.name) : (d.data || []).map(m => m && m.id)).filter(Boolean).map(x => String(x).replace(/^models\//, ''));
+    const want = String(model || '').replace(/^models\//, ''); let m = null;
+    if (ids.length && want && provider !== 'custom') { if (ids.includes(want)) m = true; else if (!more && !(provider === 'openrouter' && /:/.test(want))) m = false; }
+    return { model: m, count: ids.length };
+  }
   function rate(provider, m) {
     const fam = (FAM.find(f => f[0].test(m.id)) || [])[1] || {};
     if (m.tools == null && fam.tools != null) m.tools = fam.tools;
@@ -292,11 +320,9 @@
     const pick = (list.find(m => m.rec) || list.find(m => m.fb) || {}).id || '';
     return { models: list, pick };
   }
-  /* Valida, testa de verdade e só então salva. Falha nunca apaga a configuração anterior (a gravação é feita por último, com desfazer). */
+  /* Valida, testa de verdade e só então salva. Chave e configuração entram juntas, numa transação só: se algo falhar, a configuração anterior continua intacta. */
   async function saveConfig(c) {
-    const oldKey = await SEC.get('ai-key'), oldCfg = await SEC.getCfg('ai');
-    try { await SEC.set('ai-key', c.key); await SEC.setCfg('ai', { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent !== false }); }
-    catch (e) { try { if (oldKey) await SEC.set('ai-key', oldKey); else await SEC.del('ai-key'); if (oldCfg) await SEC.setCfg('ai', oldCfg); } catch (x) { } throw e; }
+    await SEC.batch({ secrets: { 'ai-key': c.key }, cfgs: { ai: { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent !== false, rev: Date.now() } }, delSecrets: ['ai-key-draft'] });
   }
   async function connect(o) {
     const t0 = Date.now(), P = PROVIDERS[o.provider], base = String(o.base || '').trim().replace(/\/+$/, ''), key = String(o.key || '').trim(), model = String(o.model || '').trim();
@@ -306,18 +332,29 @@
     if (o.provider === 'custom' && !base) return bad('ai_incomplete', 'Informe o endereço do serviço.');
     const kc = keyCheck(o.provider, key); if (!kc.ok) return bad('ai_key_shape', kc.msg);
     if (!model) return bad('ai_incomplete', 'Falta escolher o modelo.');
+    let same = false; /* teste da própria configuração em uso: não regrava nada */
+    try { const cur = await SEC.getCfg('ai'); same = !!(cur && cur.provider === o.provider && (cur.base || '') === base && cur.model === model && (await SEC.get('ai-key')) === key); } catch (x) { }
     try { await api.test(o.provider, base, key, model); }
     catch (x) {
-      const err = explain(x); let alternatives = [];
+      const err = explain(x); let alternatives = []; if (same) notify('failed', err);
       if (err.state === 'model') { try { alternatives = (await discover(o.provider, base, key)).models.filter(m => m.rec && m.id !== model).slice(0, 4); } catch (y) { } }
       return { ok: false, ms: Date.now() - t0, err, alternatives };
     }
-    try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent }); }
-    catch (x) { return { ok: false, ms: Date.now() - t0, err: explain({ code: 'ai_store', aiMsg: 'Não consegui guardar a configuração neste aparelho.', detail: String(x && x.message || x).slice(0, 80) }) }; }
+    if (!same) {
+      try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent }); }
+      catch (x) { return { ok: false, ms: Date.now() - t0, err: explain({ code: 'ai_store', aiMsg: 'Não consegui guardar a configuração neste aparelho.', detail: String(x && x.message || x).slice(0, 80) }) }; }
+    }
+    notify('applied');
     return { ok: true, ms: Date.now() - t0 };
   }
+  /* Desconectar: apaga de verdade chave, rascunho de chave, provedor/modelo/endereço/consentimento e o progresso do assistente. */
+  async function disconnect() {
+    await SEC.batch({ delSecrets: ['ai-key', 'ai-key-draft'], delCfgs: ['ai', 'ai-wiz'] });
+    if ((await SEC.has('ai-key')) || (await SEC.getCfg('ai'))) throw { code: 'ai_store', aiMsg: 'Não consegui apagar a configuração da IA neste aparelho. Tente de novo.' };
+    window.TB_AI.meta = {}; notify('removed'); return true;
+  }
   const api = window.TB_AI = {
-    run, parseJson, config, keyCheck, discover, connect, saveConfig, explain,
+    run, parseJson, config, peek, check, keyCheck, discover, connect, disconnect, saveConfig, explain,
     async listModels(provider, base, key) { return (await discover(provider, base, key)).models.map(m => m.id); },
     async test(provider, base, key, model) {
       const P = PROVIDERS[provider], cfg = { kind: P.kind, base: (base || P.base || '').replace(/\/+$/, ''), model, key, timeout: 45000 };

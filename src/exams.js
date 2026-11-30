@@ -16,31 +16,23 @@ const exSorted = () => [...S.exams].sort((a, b) => (b.date || '').localeCompare(
 /* ---------- acesso ao Claude (capacidade "sample") ---------- */
 async function getSample() { try { return iaWrap(window.claude && window.claude.use ? await window.claude.use('sample') : null); } catch (e) { return null; } }
 /* ---- Dependência da IA: estado e cartão de orientação (exames e bolus) ---- */
-/* 'ok' = IA pronta · 'notcfg' = falta configurar (app Android) · 'none' = indisponível neste ambiente */
-let AI_CFG, AI_T = 0;
-function aiRefresh() {
-  if (!(window.TB_AI && window.TB_AI.config) || Date.now() - AI_T < 1500) return; AI_T = Date.now();
-  Promise.resolve().then(() => window.TB_AI.config()).then(c => { const v = !!c; if (v !== AI_CFG) { AI_CFG = v; try { render(); } catch (e) {} } }).catch(() => { if (AI_CFG !== false) { AI_CFG = false; try { render(); } catch (e) {} } });
-}
+/* 'ok' = IA configurada (se está funcionando, quem diz é o estado central) · 'notcfg' = falta configurar (app Android) · 'none' = indisponível neste ambiente.
+   A configuração e o estado vêm de src/iastatus.js: a mesma fonte da etiqueta, do perfil e do painel da IA (nada é consultado aqui). */
 function aiState() {
   if (!HAS_CLAUDE) return 'none';
-  if (window.TB_AI && window.TB_AI.config) { aiRefresh(); return AI_CFG === false ? 'notcfg' : 'ok'; }
+  if (window.TB_AI && window.TB_AI.config) return iaConfigured() === false ? 'notcfg' : 'ok';
   return 'ok';
 }
 function aiCard(ctx) {
   const st = aiState();
-  if (st === 'ok') {
-    const nat = !!(window.TB_AI && window.TB_AI.config), can = !!(typeof VIEWS !== 'undefined' && VIEWS.ia);
-    const what = ctx === 'exames' ? 'A análise dos exames depende da IA.' : 'O cálculo inteligente depende da IA. Sem ela, cadastre os alimentos à mão.';
-    return `<div class="ai-ok"><span class="ai-dot" aria-hidden="true"></span><span class="ai-tx"><b>IA ${nat ? 'configurada' : 'ativa'}</b> · ${what}</span>${nat && can ? '<button class="ai-lk" data-act="go" data-r="ia">Ajustar</button>' : ''}</div>`;
-  }
+  if (st === 'ok') return iaCardHtml(ctx);
   const canCfg = !!(typeof VIEWS !== 'undefined' && VIEWS.ia);
   const need = ctx === 'exames'
     ? 'A <b>análise e a interpretação dos exames</b> dependem da integração com a IA. Sem ela, o app não lê os laudos.'
     : 'O <b>cálculo inteligente de bolus</b> depende da integração com a IA: ela identifica os alimentos que você descreve e estima os carboidratos. Sem a IA, você precisa <b>cadastrar à mão</b> cada alimento, com seus carboidratos, e informar a quantidade de cada um (aba Alimentos).';
   if (st === 'none' || !canCfg) return `<div class="card soft ai-need"><b>IA indisponível aqui</b><p class="hint" style="margin:6px 0 0">${need}</p><p class="hint" style="margin:8px 0 0">Este recurso só funciona quando o app é aberto dentro do Claude ou no aplicativo para Android, com a IA configurada.</p></div>`;
   return `<div class="card soft ai-need" role="alert"><b>Configure a IA para usar este recurso</b><p class="hint" style="margin:6px 0 0">${need}</p>
-    <ol class="hint" style="margin:8px 0 10px;padding-left:20px"><li>Toque em <b>Configurar a IA agora</b>.</li><li>Escolha um provedor e cole a sua chave da API. A tela explica, passo a passo, como obter uma (há opções gratuitas).</li><li>Marque a caixa de ciência, toque em <b>Salvar</b> e depois em <b>Testar conexão</b>. Volte aqui quando aparecer “conectado”.</li></ol>
+    <ol class="hint" style="margin:8px 0 10px;padding-left:20px"><li>Toque em <b>Configurar a IA agora</b>.</li><li>Escolha um provedor e cole a sua chave da API. A tela explica, passo a passo, como obter uma (há opções gratuitas).</li><li>Marque a caixa de ciência e toque em <b>Testar e ativar</b>. A IA só liga se o teste passar. Volte aqui quando aparecer “IA conectada”.</li></ol>
     <button class="btn pri full" data-act="go" data-r="ia">Configurar a IA agora</button></div>`;
 }
 function sampleErrMsg(e) {

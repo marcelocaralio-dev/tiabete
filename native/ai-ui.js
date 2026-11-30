@@ -3,6 +3,8 @@
    Testar e salvar é um processo só (TB_AI.connect): nada é gravado antes de o teste passar, e uma falha nunca apaga a configuração anterior que funcionava.
    Duas experiências separadas: sem IA configurada aparece o assistente; com IA configurada aparece o painel de gerenciamento
    (estado, provedor, modelo, testar, alterar, desconectar). "Alterar configuração" volta às etapas do mesmo assistente.
+   O estado da conexão mostrado no painel é o estado central (src/iastatus.js), o mesmo da etiqueta e dos cartões das outras telas; não é mais deduzido de um teste antigo.
+   Desconectar apaga de verdade chave, rascunho, provedor/modelo/endereço, consentimento e progresso do assistente (TB_AI.disconnect, numa transação só).
    A chave é guardada cifrada no aparelho (ver ai-core.js) e nunca entra em backups, relatórios ou mensagens de erro.
    O progresso (etapa, provedor, modelo) é salvo sozinho; a chave em rascunho também, mas cifrada no cofre.
    Só a interface mudou: provedores, cofre, teste, lista de modelos e navegador continuam sendo os de ai-core.js. */
@@ -49,7 +51,6 @@ if (window.TB_PUBLIC && window.TB_AI) {
   const SEC = () => window.TB_SECURE;
   const scrub = m => String(m || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca mostrar pedaços de chave em mensagens
   const fpOf = a => a.provider + '|' + a.model;
-  const testedOk = () => { const a = A(), t = a.tested; return !!(t && t.ok && (!t.fp || t.fp === fpOf(a))); };
   const keyKept = () => { const a = A(); return a.hasKey && (!a.cfg || a.cfg.provider === a.provider); }; // a chave guardada vale para o provedor atual?
   const maskKey = k => k ? (k.length > 10 ? k.slice(0, 4) + '••••' + k.slice(-4) : '••••••••') : '';
   const saveWiz = async () => { const a = A(); try { await SEC().setCfg('ai-wiz', { provider: a.provider, base: a.base, model: a.model, step: a.step, w: Object.assign({}, a.w, { tested: a.tested }), ts: Date.now() }); } catch (e) { } };
@@ -66,12 +67,14 @@ if (window.TB_PUBLIC && window.TB_AI) {
   async function aiLoad() {
     const a = A(); a.loaded = true;
     try {
-      const c = await SEC().getCfg('ai'), wz = await SEC().getCfg('ai-wiz'); a.hasKey = await SEC().has('ai-key');
+      const c = await SEC().getCfg('ai'), wz = await SEC().getCfg('ai-wiz'), live = await TB_AI.peek(); a.hasKey = !!live; /* só conta como configurada com chave legível e modelo */
+      /* sobra de configuração sem chave utilizável (ex.: desconexão feita por versões antigas): não vale como configurada, e o consentimento antigo não passa para uma nova */
+      if (c && !live) { try { await SEC().delCfg('ai'); } catch (e) { } }
       if (wz) { a.provider = PV[wz.provider] ? wz.provider : a.provider; a.base = wz.base || ''; a.model = wz.model || ''; Object.assign(a.w, { prov: !!(wz.w && wz.w.prov), keyp: !!(wz.w && wz.w.keyp), model: !!(wz.w && wz.w.model) }); a.tested = (wz.w && wz.w.tested) || null; }
-      if (c) { a.cfg = c; a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; a.consent = !!c.consent; a.saved = !!(a.hasKey && c.model); }
-      const dk = await SEC().get('ai-key-draft'); if (dk && !a.keyBuf) a.keyBuf = dk;
-      if (a.saved) { a.step = 'done'; }
-      else { a.step = wz ? deriveStep(wz) : 'intro'; a.resume = a.step !== 'intro'; }
+      if (c && live) { a.cfg = c; a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; a.consent = !!c.consent; a.saved = true; }
+      else { a.cfg = null; a.consent = false; a.saved = false; }
+      if (a.saved) { a.keyBuf = ''; SEC().del('ai-key-draft').catch(() => { }); a.step = 'done'; } /* rascunho de chave antigo não interfere numa configuração que já funciona */
+      else { const dk = await SEC().get('ai-key-draft'); if (dk && !a.keyBuf) a.keyBuf = dk; a.step = wz ? deriveStep(wz) : 'intro'; a.resume = a.step !== 'intro'; }
       a.hist = [];
     } catch (e) { a.msg = 'Não foi possível ler as configurações guardadas.'; }
     if (S.route === 'ia') render();
@@ -204,14 +207,27 @@ if (window.TB_PUBLIC && window.TB_AI) {
 
   /* ---- Painel de gerenciamento: o que aparece quando a IA já está configurada ---- */
   const FAILS = { ai_auth: 'Problema de autenticação', ai_billing: 'Falta de créditos', rate_limited: 'Limite de utilização atingido', ai_model: 'Modelo indisponível', ai_network: 'Falha de internet', ai_timeout: 'Falha de internet', ai_busy: 'Provedor sobrecarregado' };
-  /* Estado da configuração salva, conforme o último teste real feito com este provedor e modelo. */
+  /* Estado mostrado no painel: o MESMO estado central da etiqueta e dos cartões (src/iastatus.js), e não o resultado de um teste antigo guardado. */
   function connState() {
-    const a = A(), t = a.tested;
-    if (a.busy === 'retest') return ['chk', 'Testando a conexão…'];
-    if (testedOk()) return ['ok', 'Conexão funcionando'];
-    if (t && !t.ok && (!t.fp || t.fp === fpOf(a))) return ['bad', FAILS[t.code] || 'Falhou no último teste'];
-    return ['wait', 'Configurada, ainda não testada'];
+    if (A().busy === 'retest') return ['chk', 'Testando a conexão…'];
+    const v = iaView();
+    return [v.tone === 'ok' ? 'ok' : v.tone === 'bad' ? 'bad' : v.st === 'chk' ? 'chk' : 'wait', v.title];
   }
+  function connNote() {
+    const a = A(), v = iaView(), t = a.tested;
+    const full = t && t.ok && t.ts && (!t.fp || t.fp === fpOf(a)) ? 'Último teste completo em ' + new Date(t.ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.' : '';
+    if (a.busy === 'retest') return 'Aguarde a resposta do provedor.';
+    if (v.st === 'chk') return 'Conferindo com o provedor…';
+    if (v.st === 'ok') return [v.okNote, full || (iaView().okNote.startsWith('O teste completo') ? '' : 'Toque em “Testar conexão” para um teste completo.')].filter(Boolean).join(' ');
+    return [v.why, v.fix].filter(Boolean).join(' ');
+  }
+  const connBlock = () => {
+    const [k, tx] = connState(), v = iaView(), tech = v.detail && v.tone === 'bad' && A().busy !== 'retest' ? `<details class="iaf-more"><summary>Detalhes técnicos</summary><p class="iaf-hint">${esc(scrub(v.detail))}</p></details>` : '';
+    return `<div class="iaf-conn ${k}" role="status"><i aria-hidden="true"></i><div><b>${esc(tx)}</b><small>${esc(connNote())}</small>${tech}</div></div>`;
+  };
+  /* o estado mudou (consulta, uso real em outra tela, internet): troca só o cartão de conexão, sem redesenhar a tela nem perder o que está sendo digitado */
+  const paintConn = () => { if (S.route !== 'ia') return; const a = A(); if (!a.loaded || a.step !== 'done') return; const el = document.querySelector('.iaf-conn'); if (el) el.outerHTML = connBlock(); };
+  if (typeof iaOnChange === 'function') iaOnChange(paintConn);
   /* Nome legível do modelo: o informado pelo provedor; sem ele (configurações antigas), é deduzido do identificador, que fica só na área avançada. */
   const listName = m => (m && m.name && m.name !== m.id ? m.name : '');
   function niceModel(id) {
@@ -225,24 +241,22 @@ if (window.TB_PUBLIC && window.TB_AI) {
   const passed = ms => { const a = A(), t = a.tested, name = listName((a.models || []).find(x => x.id === a.model)) || (t && t.fp === fpOf(a) && t.name) || ''; return { ok: true, ts: Date.now(), ms, fp: fpOf(a), code: '', name }; };
 
   function viewDone() {
-    const a = A(), P = PV[a.provider], [k, tx] = connState(), t = a.tested, TP = TB_PROVIDERS[a.provider] || {}, testing = a.busy === 'retest', off = a.busy ? 'disabled' : '';
-    const when = t && t.ts && (!t.fp || t.fp === fpOf(a)) ? `Último teste em ${new Date(t.ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Toque em “Testar conexão” para conferir.';
-    const tip = k === 'bad' && !a.msg && t && HELP[t.code] ? `<p class="iaf-hint">${esc(HELP[t.code])}</p>` : '';
+    const a = A(), P = PV[a.provider], [k] = connState(), TP = TB_PROVIDERS[a.provider] || {}, testing = a.busy === 'retest', off = a.busy ? 'disabled' : '';
     const result = testing ? '' : msgBox(), inAdv = a.msgAt === 'adv';
     const draft = a.advDraft || { base: a.base, model: a.model };
     const baseEx = TP.base || 'https://api.exemplo.com/v1';
     const sw = (step, label, small) => `<button type="button" class="iaf-row" data-act="ai-edit" data-s="${step}" ${off}><span><b>${label}</b><small>${small}</small></span>${svg(I.chev)}</button>`;
     const danger = !a.hasKey ? '' : a.delAsk
-      ? `<div class="iaf-confirm" role="alertdialog" aria-labelledby="iaf-cf-t" aria-describedby="iaf-cf-d"><b id="iaf-cf-t">Desconectar a IA?</b><p id="iaf-cf-d">A chave será apagada deste aparelho. Seus registros continuam como estão. Para usar a IA de novo, será preciso colar uma chave.</p>
+      ? `<div class="iaf-confirm" role="alertdialog" aria-labelledby="iaf-cf-t" aria-describedby="iaf-cf-d"><b id="iaf-cf-t">Desconectar a IA?</b><p id="iaf-cf-d">A chave e as configurações da IA (provedor, modelo e autorização) serão apagadas deste aparelho. Seus registros continuam como estão. Para usar a IA de novo, será preciso configurar tudo outra vez.</p>
           <div class="iaf-two"><button type="button" class="btn" data-act="ai-del-no" ${off}>Cancelar</button><button type="button" class="btn danger" data-act="ai-del" ${off}>Desconectar</button></div></div>`
       : `<button type="button" class="btn danger iaf-off" data-act="ai-del-ask" ${off}>Desconectar IA</button>`;
     return banners() + `<div class="iaf iaf-panel"><div class="iaf-scr">
       <div class="iaf-hd"><button type="button" class="iaf-ic" data-act="ai-back" aria-label="Voltar">${svg(I.back)}</button><h2 class="iaf-t0">Inteligência artificial</h2></div>
       ${a.justDone ? '<div class="iaf-resume ok" role="status">Tudo pronto! A IA está configurada e funcionando.</div>' : ''}
       <section class="iaf-card" aria-label="Conexão com a IA">
-        <div class="iaf-conn ${k}" role="status"><i aria-hidden="true"></i><div><b>${esc(tx)}</b><small>${testing ? 'Aguarde a resposta do provedor.' : esc(when)}</small></div></div>
+        ${connBlock()}
         <dl class="iaf-dl"><div><dt>Provedor</dt><dd>${esc(P.name)}</dd></div><div><dt>Modelo</dt><dd>${esc(modelLabel())}</dd></div></dl>
-        <div class="iaf-act">${bt('ai-retest', testing ? spin + 'Testando…' : svg(I.pulse) + 'Testar conexão', '', k === 'ok' || testing ? 'full' : 'pri full')}${tip}${inAdv ? '' : result}</div>
+        <div class="iaf-act">${bt('ai-retest', testing ? spin + 'Testando…' : svg(I.pulse) + 'Testar conexão', '', k === 'ok' || testing ? 'full' : 'pri full')}${testing ? '' : '<p class="iaf-hint">O teste completo faz um pedido curto ao provedor e pode usar uma fração mínima do seu crédito ou limite. Ele só roda quando você toca aqui.</p>'}${inAdv ? '' : result}</div>
       </section>
       <div class="iaf-menu">
         <button type="button" class="iaf-row" data-act="ai-cfg" aria-expanded="${a.cfgOpen}" aria-controls="iaf-sw" ${off}><span><b>Alterar configuração</b><small>Modelo, chave ou provedor</small></span>${svg(I.chev)}</button>
@@ -342,7 +356,6 @@ if (window.TB_PUBLIC && window.TB_AI) {
     const a = A(); a.hasKey = true; a.cfg = { provider: a.provider, base: a.base, model: a.model, consent: true }; a.saved = true; a.w.model = true; a.edit = ''; a.keyBuf = ''; a.alts = []; a.suggest = '';
     try { await SEC().del('ai-key-draft'); } catch (e) { }
   }
-  const statusRefresh = () => { try { if (typeof iaCheck === 'function') iaCheck(true); } catch (e) { } };
   const grab = () => {
     const a = A(), v = id => { const e = document.getElementById(id); return e ? e.value.trim() : null; };
     const c = document.getElementById('ai-consent'); if (c) a.consent = c.checked;
@@ -408,7 +421,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
         a.busy = 'test'; a.msg = ''; a.errCode = ''; a.info = null; render();
         const r = await TB_AI.connect({ provider: a.provider, base: a.base, key, model: a.model, consent: true });
         if (!r.ok) { a.alts = r.alternatives || []; if (!a.saved) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: r.err.code }; await saveWiz(); return done(false, r.err.what + keepNote(), r.err.code, r.err); }
-        a.tested = passed(r.ms); await afterSaved(); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; statusRefresh(); render(); return;
+        a.tested = passed(r.ms); await afterSaved(); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; render(); return;
       }
       if (act === 'ai-retest' || act === 'ai-adv-save') {
         let nb = a.base, nm = a.model;
@@ -423,15 +436,19 @@ if (window.TB_PUBLIC && window.TB_AI) {
         const r = await TB_AI.connect({ provider: a.provider, base: nb, key, model: nm, consent: true });
         if (!r.ok) { if (same) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: a.provider + '|' + nm, code: r.err.code }; await saveWiz(); return done(false, r.err.what + (same ? '' : keepNote()), r.err.code, r.err); }
         a.base = nb; a.model = nm; a.cfg = { provider: a.provider, base: nb, model: nm, consent: true }; a.saved = true; a.consent = true; a.tested = passed(r.ms); a.advDraft = null;
-        await saveWiz(); statusRefresh(); return done(true, act === 'ai-adv-save' ? 'Alterações salvas e conexão testada.' : 'A IA respondeu ao teste.');
+        await saveWiz(); return done(true, act === 'ai-adv-save' ? 'Alterações salvas e conexão testada.' : 'A IA respondeu ao teste.');
       }
       if (act === 'ai-cfg') { a.cfgOpen = !a.cfgOpen; a.delAsk = false; render(); return; }
       if (act === 'ai-del-ask') { a.delAsk = true; render(); const c = document.querySelector('[data-act="ai-del-no"]'); if (c) c.focus(); return; }
       if (act === 'ai-del-no') { a.delAsk = false; render(); return; }
       if (act === 'ai-del') {
         if (!a.delAsk) return;
-        await SEC().del('ai-key'); await SEC().del('ai-key-draft'); a.hasKey = false; a.saved = false; a.keyBuf = ''; a.tested = null; a.models = []; a.hist = []; a.msg = ''; a.errCode = ''; a.info = null; a.justDone = false; resetPanel();
-        Object.assign(a.w, { keyp: false }); a.step = 'intro'; a.anim = 'bk'; await saveWiz(); toast('IA desconectada. A chave foi apagada deste aparelho.'); statusRefresh(); render(); window.scrollTo(0, 0); return;
+        a.busy = 'del'; render();
+        try { await TB_AI.disconnect(); }
+        catch (x) { a.delAsk = false; return done(false, (x && x.aiMsg) || 'Não consegui apagar a configuração da IA. Tente de novo.', x && x.code); } /* nada é dado como desconectado se a remoção falhou */
+        /* Remoção efetiva: nada da configuração antiga (provedor, modelo, endereço, consentimento, testes, rascunho) pode sobrar para a próxima. */
+        Object.assign(a, { busy: '', hasKey: false, saved: false, cfg: null, keyBuf: '', tested: null, models: [], pick: '', alts: [], hist: [], msg: '', ok: false, errCode: '', info: null, justDone: false, model: '', base: '', consent: false, auto: false, suggest: '', keyForce: false, keyOpen: false, loadM: false, provider: RECO, edit: '', showAll: false, resume: false, lastUrl: '', w: { prov: false, keyp: false, model: false } });
+        resetPanel(); a.step = 'intro'; a.anim = 'bk'; toast('IA desconectada. A chave e a configuração foram apagadas deste aparelho.'); render(); window.scrollTo(0, 0); return;
       }
     } catch (x) { console.error(x && x.code ? x.code : 'erro'); done(false, 'Algo deu errado. Tente de novo.'); }
   });

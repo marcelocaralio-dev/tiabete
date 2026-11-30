@@ -1393,7 +1393,7 @@ function viewPerfil() {
   const dtype = dbLabel(p);
   const mi2 = (r, t, d) => menuItem(r, t, d);
   const n = { med: S.records.filter(r => !isEx(r)).length, hba: S.hba.filter(x => !isEx(x) && x.source !== 'exame').length, ex: S.exams.length, ins: S.inslog.length, fd: (S.bl.foods || []).length, sv: (S.saved || []).length, rl: (S.bl.rlog || []).length, rm: (S.bl.meals || []).length, pl: plCollect(true).length };
-  const ai = aiState(), aiTx = ai === 'ok' ? (window.TB_AI ? 'Configurada' : 'Ativa (Claude)') : ai === 'notcfg' ? 'Não configurada' : 'Indisponível aqui';
+  const ai = aiState(), aiTx = ai === 'ok' ? `<span data-ia-label>${esc(iaLabel())}</span>` : ai === 'notcfg' ? 'Não configurada' : 'Indisponível aqui'; /* mesmo estado da etiqueta da IA, atualizado no lugar */
   const drvTx = S.drv.lastTs ? new Date(S.drv.lastTs).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + (S.drv.lastStatus === 'fail' ? ' (última tentativa falhou)' : '') : 'nenhum ainda';
   return banners() + `<div class="card pf-hd"><button class="pf-big" id="pf-pick" type="button" aria-label="Escolher foto de perfil">${pfAvatarHTML()}<span class="pf-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.500-2h7L17 8h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z"/></svg></span></button>
     <input type="file" id="pf-photo" accept="image/*" hidden>
