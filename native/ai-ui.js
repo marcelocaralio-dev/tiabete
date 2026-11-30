@@ -1,7 +1,8 @@
 /* GLUXO (APK) · tela "Inteligência artificial" (Mais): jornada guiada de configuração, uma etapa por vez.
    Fluxo: intro → 1 Provedor → 2 Conta e chave → 3 Colar chave → 4 Testar e ativar → pronto (tela de resumo). O modelo é escolhido sozinho a partir da lista real do provedor; a tela "Modelo" é opcional.
    Testar e salvar é um processo só (TB_AI.connect): nada é gravado antes de o teste passar, e uma falha nunca apaga a configuração anterior que funcionava.
-   Quem já tem a IA configurada abre direto no resumo e só entra na jornada se quiser trocar algo.
+   Duas experiências separadas: sem IA configurada aparece o assistente; com IA configurada aparece o painel de gerenciamento
+   (estado, provedor, modelo, testar, alterar, desconectar). "Alterar configuração" volta às etapas do mesmo assistente.
    A chave é guardada cifrada no aparelho (ver ai-core.js) e nunca entra em backups, relatórios ou mensagens de erro.
    O progresso (etapa, provedor, modelo) é salvo sozinho; a chave em rascunho também, mas cifrada no cofre.
    Só a interface mudou: provedores, cofre, teste, lista de modelos e navegador continuam sendo os de ai-core.js. */
@@ -43,7 +44,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   const why = k => { const r = PV[k].rate, o = []; if (r.ease >= 3) o.push('Fácil de ativar'); if (r.cost >= 3) o.push('Dá para usar de graça'); if (r.compat >= 3) o.push('Lê fotos e usa todos os recursos do GLUXO'); if (r.avail >= 3) o.push('Costuma estar disponível'); return o; };
 
   S.ai = { loaded: false, provider: RECO, base: '', model: '', pick: '', auto: false, alts: [], info: null, suggest: '', keyForce: false, hasKey: false, saved: false, cfg: null, models: [], busy: '', msg: '', ok: false, consent: false, keyBuf: '', lastUrl: '', errCode: '',
-    step: 'intro', hist: [], anim: '', edit: '', showAll: false, resume: false, justDone: false, delAsk: false, tested: null, w: { prov: false, keyp: false, model: false } };
+    step: 'intro', hist: [], anim: '', edit: '', showAll: false, resume: false, justDone: false, delAsk: false, cfgOpen: false, advOpen: false, advDraft: null, msgAt: '', tested: null, w: { prov: false, keyp: false, model: false } };
   const A = () => S.ai;
   const SEC = () => window.TB_SECURE;
   const scrub = m => String(m || '').replace(/[A-Za-z0-9_\-.]{24,}/g, '•••'); // nunca mostrar pedaços de chave em mensagens
@@ -201,35 +202,63 @@ if (window.TB_PUBLIC && window.TB_AI) {
     return frame('test', 'Testar e ativar', 'Vou confirmar que tudo funciona antes de ligar a IA.', body, a.busy === 'test' ? go1('ai-noop', spin + 'Testando…') : go1('ai-test', failed ? 'Tentar de novo' : 'Testar e ativar'));
   }
 
-  /* ---- Pronto: resumo de quem já configurou ---- */
+  /* ---- Painel de gerenciamento: o que aparece quando a IA já está configurada ---- */
   const FAILS = { ai_auth: 'Problema de autenticação', ai_billing: 'Falta de créditos', rate_limited: 'Limite de utilização atingido', ai_model: 'Modelo indisponível', ai_network: 'Falha de internet', ai_timeout: 'Falha de internet', ai_busy: 'Provedor sobrecarregado' };
+  /* Estado da configuração salva, conforme o último teste real feito com este provedor e modelo. */
   function connState() {
     const a = A(), t = a.tested;
-    if (!a.hasKey && !a.keyBuf) return ['off', 'Configuração não iniciada'];
-    if (!a.hasKey) return ['wait', 'Chave informada, mas não validada'];
+    if (a.busy === 'retest') return ['chk', 'Testando a conexão…'];
     if (testedOk()) return ['ok', 'Conexão funcionando'];
     if (t && !t.ok && (!t.fp || t.fp === fpOf(a))) return ['bad', FAILS[t.code] || 'Falhou no último teste'];
-    return ['wait', a.saved ? 'Salva, ainda não testada' : 'Chave informada, mas não validada'];
+    return ['wait', 'Configurada, ainda não testada'];
   }
+  /* Nome legível do modelo: o informado pelo provedor; sem ele (configurações antigas), é deduzido do identificador, que fica só na área avançada. */
+  const listName = m => (m && m.name && m.name !== m.id ? m.name : '');
+  function niceModel(id) {
+    const s = String(id || ''), free = /:free$/.test(s);
+    const t = s.replace(/^.*\//, '').replace(/:free$/, '').replace(/-(\d{8}|\d{4}-\d{2}-\d{2}|latest)$/, '').replace(/(^|-)(\d{1,2})-(\d{1,2})(?=-|$)/g, '$1$2.$3')
+      .split(/[-_]+/).filter(Boolean).map(w => /^(gpt|oss|ai)$/i.test(w) || /^\d+[bkm]$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/^GPT /, 'GPT-');
+    return t ? t + (free ? ' (gratuito)' : '') : 'Não informado';
+  }
+  const modelLabel = () => { const a = A(), t = a.tested; return listName((a.models || []).find(x => x.id === a.model)) || (t && t.fp === fpOf(a) && t.name) || niceModel(a.model); };
+  /* resultado de um teste bem-sucedido; guarda o nome legível do modelo junto */
+  const passed = ms => { const a = A(), t = a.tested, name = listName((a.models || []).find(x => x.id === a.model)) || (t && t.fp === fpOf(a) && t.name) || ''; return { ok: true, ts: Date.now(), ms, fp: fpOf(a), code: '', name }; };
+
   function viewDone() {
-    const a = A(), P = PV[a.provider], [k, tx] = connState(), t = a.tested, km = (a.models || []).find(x => x.id === a.model), kn = km ? [km.id, mname(km)] : null, TP = TB_PROVIDERS[a.provider] || {};
-    const row = (act, label, small, extra) => `<button type="button" class="iaf-row" data-act="${act}" ${extra || ''} ${a.busy ? 'disabled' : ''}><span><b>${label}</b><small>${small}</small></span>${svg(I.chev)}</button>`;
+    const a = A(), P = PV[a.provider], [k, tx] = connState(), t = a.tested, TP = TB_PROVIDERS[a.provider] || {}, testing = a.busy === 'retest', off = a.busy ? 'disabled' : '';
+    const when = t && t.ts && (!t.fp || t.fp === fpOf(a)) ? `Último teste em ${new Date(t.ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Toque em “Testar conexão” para conferir.';
+    const tip = k === 'bad' && !a.msg && t && HELP[t.code] ? `<p class="iaf-hint">${esc(HELP[t.code])}</p>` : '';
+    const result = testing ? '' : msgBox(), inAdv = a.msgAt === 'adv';
+    const draft = a.advDraft || { base: a.base, model: a.model };
     const baseEx = TP.base || 'https://api.exemplo.com/v1';
-    return banners() + `<div class="iaf"><div class="iaf-scr">
+    const sw = (step, label, small) => `<button type="button" class="iaf-row" data-act="ai-edit" data-s="${step}" ${off}><span><b>${label}</b><small>${small}</small></span>${svg(I.chev)}</button>`;
+    const danger = !a.hasKey ? '' : a.delAsk
+      ? `<div class="iaf-confirm" role="alertdialog" aria-labelledby="iaf-cf-t" aria-describedby="iaf-cf-d"><b id="iaf-cf-t">Desconectar a IA?</b><p id="iaf-cf-d">A chave será apagada deste aparelho. Seus registros continuam como estão. Para usar a IA de novo, será preciso colar uma chave.</p>
+          <div class="iaf-two"><button type="button" class="btn" data-act="ai-del-no" ${off}>Cancelar</button><button type="button" class="btn danger" data-act="ai-del" ${off}>Desconectar</button></div></div>`
+      : `<button type="button" class="btn danger iaf-off" data-act="ai-del-ask" ${off}>Desconectar IA</button>`;
+    return banners() + `<div class="iaf iaf-panel"><div class="iaf-scr">
       <div class="iaf-hd"><button type="button" class="iaf-ic" data-act="ai-back" aria-label="Voltar">${svg(I.back)}</button><h2 class="iaf-t0">Inteligência artificial</h2></div>
-      <div class="iaf-conn ${k}" role="status"><i></i><div><b>${esc(tx)}</b><small>${esc(P.name)} · ${esc(kn ? kn[1] : a.model || 'sem modelo')}</small>${t && t.ts ? `<small>Último teste ${t.ok ? 'ok' : 'com falha'} em ${new Date(t.ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${t.ms ? ' · ' + (t.ms / 1000).toFixed(1).replace('.', ',') + ' s' : ''}</small>` : ''}</div></div>
       ${a.justDone ? '<div class="iaf-resume ok" role="status">Tudo pronto! A IA está configurada e funcionando.</div>' : ''}
-      ${a.busy === 'retest' ? `<div class="iaf-wait" role="status">${spin}<span>Testando a conexão…</span></div>` : msgBox()}
-      <div class="iaf-top">${bt('ai-retest', 'Testar conexão', '', testedOk() ? '' : 'pri')}</div>
-      <div class="iaf-foot">${row('ai-edit', 'Trocar o modelo', esc(kn ? kn[1] : a.model || ''), 'data-s="model"')}${row('ai-edit', 'Trocar a chave', 'Colar uma chave nova', 'data-s="key"')}${row('ai-edit', 'Trocar de provedor', esc(P.name), 'data-s="choose"')}</div>
-      <details class="iaf-more iaf-adv"><summary>Configurações avançadas</summary><div class="iaf-stack">
-        <div class="field"><label class="fl" for="ai-base">Endereço da API (opcional)</label><input class="in" id="ai-base" type="url" inputmode="url" autocomplete="off" placeholder="${esc(baseEx)}" value="${esc(a.base)}"><p class="iaf-hint">Deixe vazio para usar o padrão do provedor. Precisa começar com https://.</p></div>
-        <div class="field"><label class="fl" for="ai-model">Nome do modelo</label><input class="in" id="ai-model" autocomplete="off" placeholder="${esc(defModel(a.provider) || 'nome-do-modelo')}" value="${esc(a.model)}"></div>
-        <div>${bt('ai-adv-save', 'Salvar e testar', '', 'pri')}</div>
-        <div class="field"><label class="fl" for="ai-url">Abrir um endereço no navegador</label><input class="in" id="ai-url" type="url" inputmode="url" autocomplete="off" placeholder="https://aistudio.google.com" value="${esc(a.lastUrl)}"><div class="iaf-two" style="margin-top:8px">${bt('ai-browse', svg(I.ext) + 'Abrir')}${bt('ai-copy', svg(I.copy) + 'Copiar endereço', 'data-from="ai-url"')}</div><p class="iaf-hint">Abre numa aba do navegador do Android, por cima do GLUXO. O GLUXO não vê as páginas, senhas nem a chave: quem copia e cola é você.</p></div>
-        <p class="iaf-hint"><b>Limites:</b> ${esc(P.limits)}</p><p class="iaf-hint"><b>Cobrança:</b> ${esc(P.cost)}</p>${P.warn ? `<p class="iaf-hint"><b>Atenção:</b> ${esc(P.warn)}</p>` : ''}<p class="iaf-hint">Conferido em ${CHECKED}; as condições mudam.</p>
-        <ul class="iaf-ul"><li>A chave fica <b>cifrada</b> neste aparelho e <b>não entra</b> em cópias, relatórios, Google Drive nem mensagens de erro.</li><li>Os pedidos vão <b>direto do seu celular ao provedor</b>, só por https. O GLUXO não tem servidor.</li><li>Ao usar a IA, o conteúdo necessário (resumos de registros, texto de exames sem CPF e e-mail, nomes de alimentos) é enviado ao provedor.</li><li>Se achar que a chave vazou, apague-a no site do provedor e use “Remover chave”.</li></ul></div></details>
-      ${a.hasKey ? `<div class="iaf-c">${lk('ai-del', a.delAsk ? 'Toque de novo para remover' : 'Remover chave deste aparelho', '', 'warn')}</div>` : ''}
+      <section class="iaf-card" aria-label="Conexão com a IA">
+        <div class="iaf-conn ${k}" role="status"><i aria-hidden="true"></i><div><b>${esc(tx)}</b><small>${testing ? 'Aguarde a resposta do provedor.' : esc(when)}</small></div></div>
+        <dl class="iaf-dl"><div><dt>Provedor</dt><dd>${esc(P.name)}</dd></div><div><dt>Modelo</dt><dd>${esc(modelLabel())}</dd></div></dl>
+        <div class="iaf-act">${bt('ai-retest', testing ? spin + 'Testando…' : svg(I.pulse) + 'Testar conexão', '', k === 'ok' || testing ? 'full' : 'pri full')}${tip}${inAdv ? '' : result}</div>
+      </section>
+      <div class="iaf-menu">
+        <button type="button" class="iaf-row" data-act="ai-cfg" aria-expanded="${a.cfgOpen}" aria-controls="iaf-sw" ${off}><span><b>Alterar configuração</b><small>Modelo, chave ou provedor</small></span>${svg(I.chev)}</button>
+        <div class="iaf-sw" id="iaf-sw" ${a.cfgOpen ? '' : 'hidden'}>${sw('model', 'Trocar o modelo', 'Mantém o provedor e a chave')}${sw('key', 'Trocar a chave', 'Colar uma chave nova')}${sw('choose', 'Trocar de provedor', 'Começa pela escolha da IA')}<p class="iaf-hint">A conexão atual só muda depois que a nova passar no teste.</p></div>
+        <details class="iaf-adv"${a.advOpen ? ' open' : ''}><summary class="iaf-row"><span><b>Configurações avançadas</b><small>Conexão manual, limites e privacidade</small></span>${svg(I.chev)}</summary><div class="iaf-stack">
+          <h3 class="iaf-h3">Conexão manual</h3>
+          <div class="field"><label class="fl" for="ai-base">Endereço da API (opcional)</label><input class="in" id="ai-base" type="url" inputmode="url" autocomplete="off" placeholder="${esc(baseEx)}" value="${esc(draft.base)}"><p class="iaf-hint">Deixe vazio para usar o padrão do provedor. Precisa começar com https://.</p></div>
+          <div class="field"><label class="fl" for="ai-model">Identificador do modelo</label><input class="in" id="ai-model" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(defModel(a.provider) || 'nome-do-modelo')}" value="${esc(draft.model)}"></div>
+          <div>${bt('ai-adv-save', 'Salvar e testar')}${inAdv ? result : ''}</div>
+          <h3 class="iaf-h3">Navegador</h3>
+          <div class="field"><label class="fl" for="ai-url">Abrir um endereço</label><input class="in" id="ai-url" type="url" inputmode="url" autocomplete="off" placeholder="https://aistudio.google.com" value="${esc(a.lastUrl)}"><div class="iaf-two" style="margin-top:8px">${bt('ai-browse', svg(I.ext) + 'Abrir')}${bt('ai-copy', svg(I.copy) + 'Copiar endereço', 'data-from="ai-url"')}</div><p class="iaf-hint">Abre numa aba do navegador do Android, por cima do GLUXO. O GLUXO não vê as páginas, senhas nem a chave: quem copia e cola é você.</p></div>
+          <h3 class="iaf-h3">Limites, cobrança e privacidade</h3>
+          <p class="iaf-hint"><b>Limites:</b> ${esc(P.limits)}</p><p class="iaf-hint"><b>Cobrança:</b> ${esc(P.cost)}</p>${P.warn ? `<p class="iaf-hint"><b>Atenção:</b> ${esc(P.warn)}</p>` : ''}<p class="iaf-hint">Conferido em ${CHECKED}; as condições mudam.</p>
+          <ul class="iaf-ul"><li>A chave fica <b>cifrada</b> neste aparelho e <b>não entra</b> em cópias, relatórios, Google Drive nem mensagens de erro.</li><li>Os pedidos vão <b>direto do seu celular ao provedor</b>, só por https. O GLUXO não tem servidor.</li><li>Ao usar a IA, o conteúdo necessário (resumos de registros, texto de exames sem CPF e e-mail, nomes de alimentos) é enviado ao provedor.</li><li>Se achar que a chave vazou, apague-a no site do provedor e use “Desconectar IA”.</li></ul></div></details>
+      </div>
+      ${danger}
       <p class="iaf-hint iaf-c">As respostas da IA podem conter erros. Não use para decidir doses nem mudar o tratamento: siga sempre o plano da sua equipe de saúde. Em emergência, ligue 192 (SAMU).</p></div></div>`;
   }
 
@@ -240,12 +269,13 @@ if (window.TB_PUBLIC && window.TB_AI) {
   };
 
   /* ---- navegação da jornada ---- */
-  const restoreCfg = () => { const a = A(), c = a.cfg; a.edit = ''; a.keyBuf = ''; a.models = []; a.msg = ''; a.errCode = ''; a.delAsk = false; if (c && a.saved) { a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; } SEC().del('ai-key-draft').catch(() => { }); };
+  const resetPanel = () => Object.assign(A(), { delAsk: false, cfgOpen: false, advOpen: false, advDraft: null, msgAt: '' });
+  const restoreCfg = () => { const a = A(), c = a.cfg; a.edit = ''; a.keyBuf = ''; a.models = []; a.msg = ''; a.errCode = ''; resetPanel(); if (c && a.saved) { a.provider = PV[c.provider] ? c.provider : a.provider; a.base = c.base || ''; a.model = c.model || ''; } SEC().del('ai-key-draft').catch(() => { }); };
   function nav(step, dir, noPush) {
     const a = A(); if (step === a.step) { render(); return; }
     if (dir !== 'bk' && !noPush && a.step) a.hist.push(a.step);
     if (step === 'done' && a.saved) restoreCfg();
-    a.step = step; a.anim = dir === 'bk' ? 'bk' : 'fw'; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; a.delAsk = false; a.justDone = false; if (step !== 'done') a.ok = false;
+    a.step = step; a.anim = dir === 'bk' ? 'bk' : 'fw'; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; resetPanel(); a.justDone = false; if (step !== 'done') a.ok = false;
     saveWiz(); render(); window.scrollTo(0, 0);
     if (step === 'model') loadModelsBg();
   }
@@ -257,7 +287,12 @@ if (window.TB_PUBLIC && window.TB_AI) {
     nav(a.saved ? 'done' : p, 'bk', true);
   }
   function leave() { const a = A(); if (a.saved) { restoreCfg(); a.step = 'done'; } else a.resume = a.step !== 'intro'; a.hist = []; saveWiz(); go('mais'); }
-  window.addEventListener('hashchange', () => { const a = A(); if (S.route !== 'ia' && a.loaded && a.saved && a.step !== 'done') { restoreCfg(); a.step = 'done'; a.hist = []; } });
+  window.addEventListener('hashchange', () => {
+    const a = A(); if (S.route === 'ia' || !a.loaded || !a.saved) return;
+    if (a.step !== 'done') { restoreCfg(); a.step = 'done'; a.hist = []; }
+    else if (!a.busy) { resetPanel(); a.msg = ''; a.errCode = ''; a.info = null; a.justDone = false; }
+  });
+  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('iaf-adv')) A().advOpen = e.target.open; }, true);
 
   /* ---- ações ---- */
   const done = (ok, msg, code, info) => { const a = A(); a.busy = ''; a.ok = ok; a.msg = msg; a.errCode = ok ? '' : (code || ''); a.info = ok ? null : (info || null); render(); };
@@ -276,7 +311,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   }
   function setProvider(p) {
     const a = A();
-    if (a.provider !== p) { a.provider = p; a.models = []; a.pick = ''; a.alts = []; a.base = ''; a.model = ''; a.auto = false; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; a.tested = null; a.keyBuf = ''; a.w.keyp = false; a.w.model = false; SEC().del('ai-key-draft').catch(() => { }); }
+    if (a.provider !== p) { a.provider = p; a.models = []; a.pick = ''; a.alts = []; a.base = ''; a.model = ''; a.auto = false; a.msg = ''; a.errCode = ''; a.info = null; a.suggest = ''; if (!a.saved) a.tested = null; a.keyBuf = ''; a.w.keyp = false; a.w.model = false; SEC().del('ai-key-draft').catch(() => { }); }
     a.w.prov = true;
   }
   const takeList = l => { const a = A(); a.models = l.models; a.pick = l.pick; if (!a.model && l.pick) { a.model = l.pick; a.auto = true; } };
@@ -351,9 +386,9 @@ if (window.TB_PUBLIC && window.TB_AI) {
       }
       if (act === 'ai-swp') { const k = a.keyBuf || (document.getElementById('ai-key') || {}).value || ''; setProvider(d.p); a.keyBuf = String(k).trim(); try { if (a.keyBuf) await SEC().set('ai-key-draft', a.keyBuf); } catch (x) { } await verifyKey(false); return; }
       if (act === 'ai-keyforce') { a.keyForce = true; a.suggest = ''; await verifyKey(false); return; }
-      if (act === 'ai-mpick') { a.model = d.m; a.auto = false; a.w.model = true; a.tested = null; saveWiz(); render(); return; }
-      if (act === 'ai-alt') { a.model = d.m; a.auto = false; a.tested = null; a.alts = []; a.msg = ''; a.errCode = ''; a.info = null; saveWiz(); render(); return; }
-      if (act === 'ai-muse') { const v = (document.getElementById('ai-mname') || {}).value; if (!v || !v.trim()) { toast('Digite o nome do modelo.'); return; } a.model = v.trim(); a.auto = false; a.w.model = true; a.tested = null; saveWiz(); render(); return; }
+      if (act === 'ai-mpick') { a.model = d.m; a.auto = false; a.w.model = true; if (!a.saved) a.tested = null; saveWiz(); render(); return; }
+      if (act === 'ai-alt') { a.model = d.m; a.auto = false; if (!a.saved) a.tested = null; a.alts = []; a.msg = ''; a.errCode = ''; a.info = null; saveWiz(); render(); return; }
+      if (act === 'ai-muse') { const v = (document.getElementById('ai-mname') || {}).value; if (!v || !v.trim()) { toast('Digite o nome do modelo.'); return; } a.model = v.trim(); a.auto = false; a.w.model = true; if (!a.saved) a.tested = null; saveWiz(); render(); return; }
       if (act === 'ai-mgo') { if (!a.model) { toast('Escolha um modelo.'); return; } a.w.model = true; nav('test'); return; }
       if (act === 'ai-models') {
         const k = a.keyBuf || (keyKept() ? await SEC().get('ai-key') : ''), err = check(a.base, a.provider); if (err) return done(false, err); if (!k) return done(false, 'Cole a chave antes de carregar a lista de modelos.');
@@ -373,26 +408,30 @@ if (window.TB_PUBLIC && window.TB_AI) {
         a.busy = 'test'; a.msg = ''; a.errCode = ''; a.info = null; render();
         const r = await TB_AI.connect({ provider: a.provider, base: a.base, key, model: a.model, consent: true });
         if (!r.ok) { a.alts = r.alternatives || []; if (!a.saved) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: r.err.code }; await saveWiz(); return done(false, r.err.what + keepNote(), r.err.code, r.err); }
-        a.tested = { ok: true, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: '' }; await afterSaved(); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; statusRefresh(); render(); return;
+        a.tested = passed(r.ms); await afterSaved(); a.busy = ''; a.hist = []; nav('done', 'fw', true); a.justDone = true; statusRefresh(); render(); return;
       }
       if (act === 'ai-retest' || act === 'ai-adv-save') {
         let nb = a.base, nm = a.model;
+        a.msgAt = act === 'ai-adv-save' ? 'adv' : ''; a.delAsk = false; a.justDone = false;
         if (act === 'ai-adv-save') {
           const bs = (document.getElementById('ai-base') || {}).value, ms = (document.getElementById('ai-model') || {}).value;
-          nb = (bs || '').trim(); nm = (ms || '').trim(); const err = check(nb, a.provider); if (err) return done(false, err); if (!nm) return done(false, 'Informe o nome do modelo.'); if (!a.hasKey) return done(false, 'Falta a chave. Use “Trocar a chave”.');
+          nb = (bs || '').trim(); nm = (ms || '').trim(); a.advOpen = true; a.advDraft = { base: nb, model: nm }; const err = check(nb, a.provider); if (err) return done(false, err); if (!nm) return done(false, 'Informe o nome do modelo.'); if (!a.hasKey) return done(false, 'Falta a chave. Use “Alterar configuração” e troque a chave.');
         }
         const key = await SEC().get('ai-key'); if (!key || !nm) return done(false, 'Falta a chave ou o modelo.');
         const same = !a.cfg || (a.cfg.model === nm && (a.cfg.base || '') === nb);
         a.busy = 'retest'; a.msg = ''; a.errCode = ''; a.info = null; render();
         const r = await TB_AI.connect({ provider: a.provider, base: nb, key, model: nm, consent: true });
         if (!r.ok) { if (same) a.tested = { ok: false, ts: Date.now(), ms: r.ms, fp: a.provider + '|' + nm, code: r.err.code }; await saveWiz(); return done(false, r.err.what + (same ? '' : keepNote()), r.err.code, r.err); }
-        a.base = nb; a.model = nm; a.cfg = { provider: a.provider, base: nb, model: nm, consent: true }; a.saved = true; a.consent = true; a.tested = { ok: true, ts: Date.now(), ms: r.ms, fp: fpOf(a), code: '' };
-        await saveWiz(); a.justDone = false; statusRefresh(); return done(true, 'Conexão funcionando.');
+        a.base = nb; a.model = nm; a.cfg = { provider: a.provider, base: nb, model: nm, consent: true }; a.saved = true; a.consent = true; a.tested = passed(r.ms); a.advDraft = null;
+        await saveWiz(); statusRefresh(); return done(true, act === 'ai-adv-save' ? 'Alterações salvas e conexão testada.' : 'A IA respondeu ao teste.');
       }
+      if (act === 'ai-cfg') { a.cfgOpen = !a.cfgOpen; a.delAsk = false; render(); return; }
+      if (act === 'ai-del-ask') { a.delAsk = true; render(); const c = document.querySelector('[data-act="ai-del-no"]'); if (c) c.focus(); return; }
+      if (act === 'ai-del-no') { a.delAsk = false; render(); return; }
       if (act === 'ai-del') {
-        if (!a.delAsk) { a.delAsk = true; render(); setTimeout(() => { if (a.delAsk) { a.delAsk = false; if (S.route === 'ia' && a.step === 'done') render(); } }, 4000); return; }
-        await SEC().del('ai-key'); await SEC().del('ai-key-draft'); a.hasKey = false; a.saved = false; a.keyBuf = ''; a.tested = null; a.delAsk = false; a.models = []; a.hist = [];
-        Object.assign(a.w, { keyp: false }); a.step = 'intro'; a.anim = 'bk'; await saveWiz(); toast('Chave removida deste aparelho.'); statusRefresh(); render(); return;
+        if (!a.delAsk) return;
+        await SEC().del('ai-key'); await SEC().del('ai-key-draft'); a.hasKey = false; a.saved = false; a.keyBuf = ''; a.tested = null; a.models = []; a.hist = []; a.msg = ''; a.errCode = ''; a.info = null; a.justDone = false; resetPanel();
+        Object.assign(a.w, { keyp: false }); a.step = 'intro'; a.anim = 'bk'; await saveWiz(); toast('IA desconectada. A chave foi apagada deste aparelho.'); statusRefresh(); render(); window.scrollTo(0, 0); return;
       }
     } catch (x) { console.error(x && x.code ? x.code : 'erro'); done(false, 'Algo deu errado. Tente de novo.'); }
   });
@@ -458,13 +497,26 @@ body:has(.iaf-focus){padding-bottom:8px}
 .iaf-mh,.iaf-mi{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.iaf-c2{font:600 11.5px var(--f-mono);color:var(--mut)}.iaf-c2.ok{color:var(--good)}
 .iaf-sum{border:1px solid var(--line);border-radius:16px;background:var(--s1);padding:14px}.iaf-sr{display:flex;align-items:center;gap:12px}.iaf-sr small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
 .iaf-chk{display:flex;gap:12px;align-items:flex-start;margin:16px 2px 0;font-size:14px}.iaf-chk input{width:22px;height:22px;margin-top:1px;flex:none}
-.iaf-conn{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--s1)}.iaf-conn i{width:16px;height:16px;border-radius:50%;background:var(--mut);flex:none}
-.iaf-conn b{font-size:17px}.iaf-conn small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
-.iaf-conn.ok{border-color:var(--good-bd)}.iaf-conn.ok i{background:var(--good)}.iaf-conn.bad{border-color:var(--low-bd)}.iaf-conn.bad i{background:var(--red)}.iaf-conn.wait i{background:#e0a21e}
-.iaf-top{margin:14px 0 6px}.iaf-top .btn{width:100%;min-height:50px;border-radius:16px}
-.iaf-foot{margin-top:10px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.iaf-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--fg);font:inherit;padding:6px 2px;text-align:left;cursor:pointer}.iaf-row span{display:flex;flex-direction:column;min-width:0}.iaf-row b{font-size:15px}.iaf-row small{color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
-.iaf-adv{margin-top:6px}`;
+.iaf-panel .iaf-scr{min-height:0}
+.iaf-card{border:1px solid var(--line);border-radius:20px;background:var(--s1);overflow:hidden}
+.iaf-conn{--st:var(--mut);display:flex;align-items:center;gap:16px;padding:18px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--st) 13%,transparent),transparent 70%)}
+.iaf-conn.ok{--st:var(--good-fill)}.iaf-conn.bad{--st:var(--red)}.iaf-conn.wait{--st:#e0a21e}
+.iaf-conn i{width:18px;height:18px;margin:4px 4px 0;align-self:flex-start;flex:none;background:var(--st);border-radius:0 50% 50% 50%;transform:rotate(45deg);box-shadow:0 0 0 5px color-mix(in srgb,var(--st) 18%,transparent)}
+.iaf-conn.chk i{animation:iafPulse 1s ease-in-out infinite alternate}
+@keyframes iafPulse{to{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.iaf-conn.chk i{animation:none}}
+.iaf-conn b{display:block;font:500 17px/1.3 var(--f-display);letter-spacing:-.015em}.iaf-conn small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.iaf-dl{margin:0;padding:0 16px;border-top:1px solid var(--line)}.iaf-dl div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0}.iaf-dl div+div{border-top:1px solid var(--line)}
+.iaf-dl dt{color:var(--mut);font-size:13.5px}.iaf-dl dd{margin:0;min-width:0;text-align:right;font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
+.iaf-act{padding:4px 16px 16px}.iaf-act .btn{min-height:50px;border-radius:16px}
+.iaf-menu{margin-top:14px;border-top:1px solid var(--line)}
+.iaf-row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:58px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--fg);font:inherit;padding:8px 4px;text-align:left;cursor:pointer}.iaf-row span{display:flex;flex-direction:column;min-width:0}.iaf-row b{font-size:15px}.iaf-row small{color:var(--mut);font-size:12.5px}.iaf-row:disabled{opacity:.5;cursor:default}
+.iaf-row>svg{transition:transform .15s ease}.iaf-row[aria-expanded="true"]>svg,.iaf-adv[open]>summary>svg{transform:rotate(90deg)}
+.iaf-sw{padding:0 0 10px 14px;border-bottom:1px solid var(--line)}.iaf-sw[hidden]{display:none}.iaf-sw .iaf-row{min-height:52px}
+.iaf-adv>summary{list-style:none}.iaf-adv>summary::-webkit-details-marker{display:none}.iaf-adv>.iaf-stack{padding:4px 4px 14px;border-bottom:1px solid var(--line)}
+.iaf-h3{margin:12px 0 0;font-size:14px;font-weight:700}
+.iaf-off{width:100%;margin-top:18px;background:transparent}
+.iaf-confirm{margin-top:18px;padding:14px;border:1px solid var(--low-bd);border-radius:16px;background:var(--low-bg)}.iaf-confirm p{margin:6px 0 12px;font-size:13.5px;color:var(--mut)}`;
     document.head.appendChild(s);
   }
 }
