@@ -35,3 +35,5 @@
 .mc-sub { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .mc-sub > b { flex-basis: 100%; font-size: 12.5px; color: var(--mut); font-weight: 600; } .mc-gl { font-weight: 500; }
 .mc-tw { overflow-x: auto; } .mc-t { width: 100%; border-collapse: collapse; font-size: 13px; } .mc-t th { text-align: left; font-size: 11.5px; color: var(--mut); font-weight: 600; padding: 4px 6px; } .mc-t td { padding: 6px; border-top: 1px solid var(--line); vertical-align: top; } .mc-t td small { display: block; }
 .mc-caveat { margin: 12px 0 0; }
+/* edição retroativa dos alimentos de um registro: atalhos de favoritos/mais usados */
+button.tag[data-mc="addf"] { font: inherit; cursor: pointer; border: 1px solid var(--bd, rgba(128,128,128,.35)); background: transparent; color: inherit; min-height: 32px; padding: 4px 10px; }

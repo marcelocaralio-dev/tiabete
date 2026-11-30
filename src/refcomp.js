@@ -305,3 +305,65 @@ document.addEventListener('submit', async e => {
   catch (err) { console.error(err); toast('Não foi possível salvar: ' + (err && err.message || err)); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT' && e.target.closest && e.target.closest('#mc-form')) e.preventDefault(); });
+
+/* ================= Edição retroativa dos alimentos de uma refeição já registrada =================
+   Só a composição alimentar do registro muda (its, net, carb, fiber, prot, fat, kcal, fed). O id, a data, o horário, a aplicação de insulina,
+   o bolus calculado (ex, adj, rnd, ratio, calcTs) e a ligação com glicemias e insulinas ficam exatamente como estavam. Não calcula nem sugere dose.
+   Reusa o cadastro de alimentos (S.bl.foods) e os mesmos componentes do construtor de refeições (busca, linha do alimento, total). */
+function mfCard(m) {
+  const n = m.its ? m.its.length : 0;
+  return `<div class="mc-sub" style="margin-top:12px"><b>Alimentos da refeição</b>${n ? `<span class="tag">${n} ${n === 1 ? 'alimento' : 'alimentos'}</span>` : '<span class="dim">não guardados neste registro, só os totais</span>'}${m.fed ? '<span class="tag">composição corrigida</span>' : ''}</div>
+    <button type="button" class="btn full" data-mc="mfedit" data-id="${esc(m.id)}" style="margin-top:6px">Editar alimentos</button>`;
+}
+function mfFavs() {
+  const have = new Set((mcD ? mcD.items : []).map(i => i.f)), fav = S.bl.foods.filter(f => f.fav), st = typeof blFoodStats === 'function' ? blFoodStats() : null;
+  const top = st ? S.bl.foods.filter(f => !f.fav && st.cnt[f.id] > 0).sort((a, b) => (st.cnt[b.id] || 0) - (st.cnt[a.id] || 0)).slice(0, 6) : [];
+  const l = fav.slice(0, 8).concat(top).filter(f => !have.has(f.id));
+  return l.length ? `<div class="chips" style="margin-top:8px">${l.map(f => `<button type="button" class="tag" data-mc="addf" data-food="${esc(f.id)}">${f.fav ? '★ ' : '+ '}${esc(f.name)}</button>`).join('')}</div>` : '';
+}
+function mfFormHTML(m) {
+  const meal = blMeal(m.meal) || { name: 'Refeição' }, before = `líq. ${mcFmt(m.net, 1)} g · carb. ${mcFmt(m.carb, 1)} g · fibras ${mcFmt(m.fiber, 1)} g · prot. ${mcFmt(m.prot, 1)} g · gord. ${mcFmt(m.fat, 1)} g · ${mcFmt(m.kcal, 0)} kcal`;
+  return `<h2>Editar alimentos</h2><p class="hint" style="margin:0 0 6px">${esc(meal.name)} · <b>${fmtDate(m.date)} às ${esc(m.time)}</b>${m.mn ? ' · ' + esc(m.mn) : ''}</p>
+    <p class="hint" style="margin:0 0 10px">Só a composição alimentar muda. Data, horário, glicemia, insulina e o bolus calculado ficam como foram registrados; nada é recalculado nem aplicado.</p>
+    ${mcD.legacy ? '<p class="mc-warn" role="note">Este registro guardou só os totais, sem a lista de alimentos. Monte a composição abaixo: ao salvar, os totais passam a vir dela.</p>' : ''}
+    <form id="mf-form" data-id="${esc(m.id)}" novalidate>
+    <h3 class="mc-h3">Alimentos</h3><div id="mc-items" class="mc-items">${mcItemsHTML()}</div>
+    <div class="bl-srch"><label class="fl" for="mc-s">Adicionar alimento</label><input class="in" type="search" id="mc-s" placeholder="Digite o nome do alimento" autocomplete="off" enterkeyhint="search"><div class="bl-sr" id="mc-sr" aria-live="polite"></div>${mfFavs()}</div>
+    <h3 class="mc-h3">Total da refeição</h3><div id="mc-tot">${mcSumHTML(mcTotals(mcD.items))}</div>
+    <p class="hint" style="margin:8px 0 0">Registrado antes: ${before}.</p>
+    <p class="err" id="mf-err" role="alert"></p><div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">Salvar alimentos</button><button class="btn full" type="button" data-mc="mfcancel">Cancelar</button></div></form>`;
+}
+function mfOpen(id) {
+  const m = blMeals().find(x => x.id === id); if (!m) return;
+  const its = Array.isArray(m.its) ? m.its : [];
+  mcD = { log: m.id, legacy: !its.length, items: its.map(i => ({ f: i.f, q: i.q, n: i.n, ...(i.u === 'g' ? { u: 'g' } : {}) })) };
+  openSheet(mfFormHTML(m));
+}
+function mfSave() {
+  const e = $('#mf-err'), err = s => { if (e) e.textContent = s; return false; };
+  const m = mcD && mcD.log ? blMeals().find(x => x.id === mcD.log) : null; if (!m) { closeSheet(); return false; }
+  const items = mcD.items;
+  if (!items.length) return err('Adicione pelo menos um alimento. Para apagar a refeição, use "Excluir registro".');
+  for (const it of items) {
+    const f = blFood(it.f); if (!f) return err('"' + (it.n || 'Um alimento') + '" foi removido do cadastro. Remova-o da lista para salvar.');
+    if (!(mcNum(it.q) > 0)) return err('Informe a quantidade de ' + f.name + ' (maior que zero).');
+    if (it.q > MC_MAXQ) return err('Quantidade de ' + f.name + ' muito alta (máximo ' + MC_MAXQ + ').');
+  }
+  const list = items.map(it => ({ f: it.f, q: mcRound(it.q), ...(it.u === 'g' ? { u: 'g' } : {}) })), t = blSum('_', { _: list });
+  if (t.inv) return err('Há alimento com quantidade inválida ou sem carboidrato/fibra no cadastro. Corrija em Alimentos ou remova o item.');
+  if (m.ex != null && m.onet == null) m.onet = m.net; /* carboidratos que o bolus original usou: guardados na primeira correção */
+  m.its = list.map(mcLogItem).filter(Boolean);
+  m.net = t.net; m.carb = t.carb; m.fiber = t.fiber; m.prot = t.prot; m.fat = t.fat; m.kcal = t.kcal; m.fed = Date.now();
+  return true;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mc]'); if (!b) return;
+  if (b.dataset.mc === 'mfedit') { e.stopPropagation(); mfOpen(b.dataset.id); }
+  else if (b.dataset.mc === 'mfcancel') { mcD = null; closeSheet(); }
+}, true);
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'mf-form') return; e.preventDefault();
+  try { if (!mfSave()) return; mcD = null; blSave(); closeSheet(); render(); toast('Alimentos da refeição atualizados.'); }
+  catch (err) { console.error(err); toast('Não foi possível salvar: ' + (err && err.message || err)); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT' && e.target.closest && e.target.closest('#mf-form')) e.preventDefault(); });

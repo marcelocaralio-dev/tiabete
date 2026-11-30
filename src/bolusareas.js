@@ -58,15 +58,16 @@ function blhMealSheet(m) {
   const calc = !c ? '<section class="blh-box calc"><p>Sem cálculo de bolus neste registro</p></section>'
     : `<section class="blh-box calc" aria-label="Resultado matemático"><p>Resultado matemático · não é uma aplicação</p><b class="num">${blLogShort(m)}</b>${c.kind === 'legacy' ? '<small>Registro de versão anterior: só o valor arredondado foi guardado.</small>' : blApprox(c.v) ? `<small>Valor completo: ${blfRaw(c.v)} Ui</small>` : ''}${c.kind === 'exact' && c.adj != null ? `<small>Com a sua regra (${esc(blRuleTxt(c.rnd))}): ${fn(c.adj, 3)} Ui</small>` : ''}</section>`;
   const rows = (c ? blhKV('Razão utilizada', m.ratio ? blhRatio(m.ratio) : 'não guardada neste registro') : '')
-    + blhKV('Carboidratos líquidos', fn(m.net, 4) + ' g', c && c.kind === 'exact' && m.ratio ? `${fn(m.net, 4)} ÷ ${fn(m.ratio, 4)}` : '')
+    + blhKV(m.onet != null ? 'Carboidratos líquidos (composição atual)' : 'Carboidratos líquidos', fn(m.net, 4) + ' g', c && c.kind === 'exact' && m.ratio ? `${fn(m.onet != null ? m.onet : m.net, 4)} ÷ ${fn(m.ratio, 4)}` : '')
+    + (m.onet != null ? blhKV('Carboidratos usados no cálculo original', fn(m.onet, 4) + ' g', 'o bolus calculado não foi alterado') : '')
     + (m.calcTs ? blhKV('Calculado em', `${fmtDate(isoDate(new Date(m.calcTs)))} às ${HM(m.calcTs)}`) : '');
   const ap = blhApBlock(a && a.st, blAppU(m), a && a.st === 'sim' ? [a.it ? esc(a.it) : '', a.tm ? 'às ' + esc(a.tm) : ''].filter(Boolean).join(' · ') : '', a ? '' : `<button type="button" class="btn full" data-bf="regrec" data-id="${esc(m.id)}">Registrar aplicação realizada</button>`);
   const foods = m.its && m.its.length ? `<ul class="mc-ul">${m.its.map(i => `<li><span>${esc(blhFoodName(i))}</span><b class="num">${esc(blhPortion(i))}</b></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Os alimentos não foram guardados neste registro, só os totais.</p>';
   const nut = [['Carboidratos totais', m.carb, 'g'], ['Fibras', m.fiber, 'g'], ['Proteínas', m.prot, 'g'], ['Gorduras', m.fat, 'g'], ['Calorias', m.kcal, 'kcal']];
   return `<div class="blh-sh"><h2>${esc(blhMealName(m.meal))}</h2><p class="blh-when">${fmtDate(m.date)} às ${esc(m.time)}${m.mn ? ' · ' + esc(m.mn) : ''}</p>
-    ${calc}${ap}<dl class="blr-dl">${rows}</dl><h3 class="blf-h3">Alimentos registrados</h3>${foods}
+    ${calc}${ap}<dl class="blr-dl">${rows}</dl><h3 class="blf-h3">Alimentos registrados</h3>${m.fed ? `<p class="hint" style="margin:0 0 6px">Composição corrigida em ${fmtDate(isoDate(new Date(m.fed)))} às ${HM(m.fed)}. Insulina e bolus calculado seguem como foram registrados.</p>` : ''}${foods}
     <details class="blf-det"><summary><span>Dados nutricionais</span></summary><ul class="mc-ul">${nut.map(n => `<li><span>${n[0]}</span><b class="num">${fn(n[1], 1)} ${n[2]}</b></li>`).join('')}</ul><p class="hint">Soma dos dados cadastrados no momento do registro.</p></details>
-    <div class="stack" style="margin-top:14px"><button type="button" class="btn full" data-act="mlog-edit" data-id="${esc(m.id)}">Editar data, horário ou aplicação</button><button type="button" class="btn full" data-act="close">Fechar</button></div></div>`;
+    <div class="stack" style="margin-top:14px"><button type="button" class="btn pri full" data-mc="mfedit" data-id="${esc(m.id)}">Editar alimentos</button><button type="button" class="btn full" data-act="mlog-edit" data-id="${esc(m.id)}">Editar data, horário ou aplicação</button><button type="button" class="btn full" data-act="close">Fechar</button></div></div>`;
 }
 function blhDoseSheet(r) {
   const c = r.calc, gl = [r.gb != null ? 'antes ' + r.gb : '', r.ga != null ? 'depois ' + r.ga : ''].filter(Boolean).join(' · ');
