@@ -111,6 +111,10 @@
     model: { code: 'ai_model', aiMsg: 'O modelo escolhido não está disponível para a sua chave. Escolha outro em Mais → Inteligência artificial.' },
     busy: { code: 'ai_busy', aiMsg: 'O provedor está sobrecarregado neste momento. Tente de novo em alguns minutos ou troque de modelo.' },
     big: { code: 'prompt_too_large', aiMsg: 'O conteúdo é grande demais para uma única consulta.' },
+    capTools: { code: 'ai_capability', aiMsg: 'O modelo escolhido não executa ferramentas, que são necessárias para perguntar sobre os seus registros. Escolha um modelo compatível em Mais → Inteligência artificial.' },
+    capImage: { code: 'ai_capability', aiMsg: 'O modelo escolhido não lê imagens. Envie o PDF ou cole o texto do exame, ou escolha um modelo que leia fotos em Mais → Inteligência artificial.' },
+    cut: { code: 'ai_truncated', aiMsg: 'A resposta da IA veio cortada por ser longa demais. Tente de novo com menos conteúdo (por exemplo, menos páginas) ou escolha outro modelo.' },
+    refused: { code: 'refused', aiMsg: 'A IA não quis responder a este pedido. Tente descrever de outro jeito.' },
   };
   /* Erro HTTP do provedor → erro com mensagem simples (aiMsg). Código HTTP e texto do provedor ficam só em "detail" (área técnica). */
   function httpErr(r) {
@@ -141,6 +145,9 @@
     ai_store: ['gluxo', 'No GLUXO', 'Tente de novo. Se continuar, reinicie o aplicativo.'],
     empty_completion: ['busy', 'No provedor da IA', 'Tente de novo ou troque de modelo.'],
     prompt_too_large: ['other', 'No GLUXO', 'Use menos conteúdo por consulta.'],
+    ai_capability: ['model', 'No modelo escolhido', 'Escolha um modelo marcado como compatível com ferramentas e imagens.'],
+    ai_truncated: ['other', 'No provedor da IA', 'Use menos conteúdo por consulta ou troque de modelo.'],
+    refused: ['other', 'No provedor da IA', 'Descreva o pedido de outro jeito.'],
   };
   function explain(e) {
     const c = (e && e.code) || 'ai_http', x = EXPL[c] || ['other', 'No provedor da IA', 'Tente de novo. Se continuar, abra os detalhes técnicos.'];
@@ -152,7 +159,7 @@
     const c = await SEC.getCfg('ai'), key = await SEC.get('ai-key');
     if (!c || !key || !c.model) return null;
     const P = PROVIDERS[c.provider]; if (!P) return null;
-    return { provider: c.provider, kind: P.kind, base: (c.base || P.base || '').replace(/\/+$/, ''), model: c.model, key, rev: c.rev || 0 };
+    return { provider: c.provider, kind: P.kind, base: (c.base || P.base || '').replace(/\/+$/, ''), model: c.model, key, rev: c.rev || 0, caps: c.caps || null };
   }
   /* Só os dados não secretos da configuração em uso (null = IA não configurada). A chave precisa estar legível, senão conta como não configurada. */
   async function peek() { const c = await config().catch(() => null); return c ? { provider: c.provider, base: c.base, model: c.model, rev: c.rev } : null; }
@@ -167,30 +174,33 @@
       const r = await http(cfg.base + '/messages', { headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body, signal, timeout: cfg.timeout });
       if (r.status >= 300) throw httpErr(r);
       const parts = (r.data && r.data.content) || [], text = parts.filter(p => p.type === 'text').map(p => p.text).join('');
-      const calls = parts.filter(p => p.type === 'tool_use');
+      const calls = parts.filter(p => p.type === 'tool_use'), sr = r.data && r.data.stop_reason;
       st.msgs.push({ role: 'assistant', content: parts });
-      return { text, calls: calls.map(c => ({ id: c.id, name: c.name, args: c.input || {} })), done: !calls.length };
+      return { text, calls: calls.map(c => ({ id: c.id, name: c.name, args: c.input || {} })), done: !calls.length, cut: sr === 'max_tokens', refused: sr === 'refusal' };
     },
     async openai(cfg, st, tools, signal) {
       const body = { model: cfg.model, messages: st.msgs };
       if (tools.length) body.tools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description || '', parameters: t.inputSchema || { type: 'object', properties: {} } } }));
       const r = await http(cfg.base + '/chat/completions', { headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key }, body, signal, timeout: cfg.timeout });
       if (r.status >= 300) throw httpErr(r);
-      const m = r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message; if (!m) throw { code: 'empty_completion', aiMsg: 'O provedor não devolveu resposta.' };
+      const ch0 = r.data && r.data.choices && r.data.choices[0], m = ch0 && ch0.message; if (!m) throw { code: 'empty_completion', aiMsg: 'O provedor não devolveu resposta.' };
       st.msgs.push(m);
       const calls = (m.tool_calls || []).map(c => { let a = {}; try { a = JSON.parse(c.function.arguments || '{}'); } catch (e) { } return { id: c.id, name: c.function.name, args: a }; });
-      return { text: typeof m.content === 'string' ? m.content : (m.content || []).map(p => p.text || '').join(''), calls, done: !calls.length };
+      return { text: typeof m.content === 'string' ? m.content : (m.content || []).map(p => p.text || '').join(''), calls, done: !calls.length, cut: ch0.finish_reason === 'length', refused: ch0.finish_reason === 'content_filter' };
     },
     async gemini(cfg, st, tools, signal) {
       const body = { contents: st.msgs };
-      if (tools.length) body.tools = [{ functionDeclarations: tools.map(t => { const s = Object.assign({}, t.inputSchema || { type: 'object', properties: {} }); delete s.additionalProperties; return { name: t.name, description: t.description || '', parameters: s }; }) }];
+      /* A API do Gemini recusa o pedido inteiro (400) quando uma função declara parâmetros do tipo objeto com "properties" vazio, e não aceita additionalProperties/$schema: ferramentas sem parâmetros vão sem "parameters". */
+      const gs = v => Array.isArray(v) ? v.map(gs) : v && typeof v === 'object' ? Object.keys(v).reduce((o, k) => { if (k !== 'additionalProperties' && k !== '$schema') o[k] = gs(v[k]); return o; }, {}) : v;
+      if (tools.length) body.tools = [{ functionDeclarations: tools.map(t => { const s = gs(t.inputSchema || {}), d = { name: t.name, description: t.description || '' }; if (s.properties && Object.keys(s.properties).length) d.parameters = s; return d; }) }];
       const r = await http(cfg.base + '/models/' + encodeURIComponent(cfg.model.replace(/^models\//, '')) + ':generateContent', { headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.key }, body, signal, timeout: cfg.timeout });
       if (r.status >= 300) throw httpErr(r);
       const cand = r.data && r.data.candidates && r.data.candidates[0], parts = cand && cand.content && cand.content.parts;
       if (!parts) throw { code: 'empty_completion', aiMsg: 'O provedor não devolveu resposta (pode ter bloqueado o conteúdo).' };
       st.msgs.push(cand.content);
       const calls = parts.filter(p => p.functionCall).map((p, i) => ({ id: 'g' + i, name: p.functionCall.name, args: p.functionCall.args || {} }));
-      return { text: parts.filter(p => p.text && !p.thought).map(p => p.text).join(''), calls, done: !calls.length };
+      const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join(''), fr = cand.finishReason;
+      return { text, calls, done: !calls.length, cut: fr === 'MAX_TOKENS', refused: !text && !calls.length && /^(SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII|RECITATION|IMAGE_SAFETY)$/.test(fr || '') };
     },
   };
   const toolResult = {
@@ -210,18 +220,32 @@
     });
   }
 
+  /* Pedido com ferramentas/imagens recusado pelo modelo: o provedor responde 400/404/422 com texto próprio; sem isso viraria "modelo indisponível". */
+  function capErr(e, nTools, nImg) {
+    if (!e || ![400, 404, 422].includes(e.status) || !['ai_model', 'ai_http'].includes(e.code)) return e;
+    const t = String(e.detail || '');
+    if (nTools && /tool|function[ _-]?call/i.test(t) && /not support|unsupported|no endpoints|does not support|support tool/i.test(t)) return Object.assign({}, ERR.capTools, { detail: e.detail, status: e.status });
+    if (nImg && /image|vision|multimodal|modalit/i.test(t) && /not support|unsupported|no endpoints|does not support|only (accept|support)/i.test(t)) return Object.assign({}, ERR.capImage, { detail: e.detail, status: e.status });
+    return e;
+  }
   async function run(input, opts, extra) {
     opts = opts || {};
     if (typeof window.TB_GATE === 'function' && !window.TB_GATE('ia')) throw { code: 'premium_required', aiMsg: 'Os recursos de IA fazem parte do plano premium. Seus registros, histórico e exportação continuam gratuitos (Mais → Perfil e configurações → Licença).' };
     const cfg = await config(); if (!cfg) throw ERR.notcfg;
-    const tools = opts.tools || [], st = { msgs: await initialMessages(cfg.kind, extra && extra.json ? (typeof input === 'string' ? input + '\n\nResponda SOMENTE com JSON válido, sem comentários nem texto fora do JSON.' : input) : input, opts.images) };
+    const tools = opts.tools || [], nImg = (opts.images || []).length;
+    /* recurso que o provedor informou que o modelo NÃO tem: avisa antes de gastar um pedido (desconhecido nunca bloqueia) */
+    if (tools.length && cfg.caps && cfg.caps.tools === false) throw ERR.capTools;
+    if (nImg && cfg.caps && cfg.caps.image === false) throw ERR.capImage;
+    const st = { msgs: await initialMessages(cfg.kind, extra && extra.json ? (typeof input === 'string' ? input + '\n\nResponda SOMENTE com JSON válido, sem comentários nem texto fora do JSON.' : input) : input, opts.images) };
     let acc = '';
     for (let round = 0; round < 8; round++) {
       if (opts.signal && opts.signal.aborted) throw { code: 'aborted' };
       /* sem nova tentativa automática: repetir um pedido pode gerar nova cobrança; quem decide tentar de novo é o usuário */
       let r; const keep = st.msgs.length;
-      try { r = await adapters[cfg.kind](cfg, st, tools, opts.signal); } catch (e) { st.msgs.length = keep; throw e; }
+      try { r = await adapters[cfg.kind](cfg, st, tools, opts.signal); } catch (e) { st.msgs.length = keep; throw capErr(e, tools.length, nImg); }
       if (r.text) { acc = r.text; if (opts.onText) { try { opts.onText({ text: acc, delta: r.text }); } catch (e) { } } }
+      if (r.refused && !acc) throw ERR.refused;
+      if (r.cut) { if (extra && extra.json) throw ERR.cut; return { text: acc, truncated: true }; } /* resposta cortada: JSON incompleto não é aproveitado; texto e ferramentas pendentes não são executados */
       if (r.done) return { text: acc, truncated: false };
       const outs = [];
       for (const c of r.calls) {
@@ -244,7 +268,14 @@
   }
   const sample = (input, opts) => run(input, opts);
   sample.json = async (input, opts) => parseJson((await run(input, opts, { json: true })).text);
-  sample.limits = async () => ({ images: { mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], maxInputBytes: 5 * 1024 * 1024, maxCount: 4 } });
+  /* Limites de imagem do que está configurado. O envio é em base64 (+33%): Anthropic aceita até 5 MB e Groq até 4 MB por pedido já codificados, então o arquivo original precisa ser menor.
+     Modelo que o provedor informou não ler imagens: sem "images", e as telas oferecem PDF/texto em vez de enviar o que seria recusado. */
+  sample.limits = async () => {
+    const c = await SEC.getCfg('ai').catch(() => null);
+    if (c && c.caps && c.caps.image === false) return {};
+    const enc = { anthropic: 5, groq: 4 }[c && c.provider], raw = enc ? Math.floor(enc * 1024 * 1024 * 3 / 4) : 5 * 1024 * 1024;
+    return { images: { mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], maxInputBytes: raw, maxCount: 4 } };
+  };
   /* ---------- descoberta e escolha de modelos ----------
      Só é recomendado o que aparece na lista REAL do provedor para a chave do usuário (assim ids antigos nunca viram recomendação).
      Recursos (ferramentas, imagens) e preço vêm do que o provedor informa; quando ele não informa, só famílias documentadas
@@ -296,6 +327,13 @@
     m.fb = m.tools === true && m.stable && freeOk;
     m.score = (m.tools === true ? 40 : 0) + (m.tools === false ? -100 : 0) + (m.image === true ? 30 : 0) + (m.stable ? 20 : 0) + fast + Math.min(ver, 9) * 2 + (/\d{4}-\d{2}-\d{2}|-\d{8}$/.test(m.id) ? -4 : 0) + (provider === 'openrouter' && m.free === true ? 25 : 0) + (m.ctx && m.ctx < 16000 ? -10 : 0);
   }
+  let lastDisc = null; /* última lista real de modelos lida: de onde vêm os recursos (ferramentas, imagem) do modelo que for salvo */
+  /* Recursos do modelo: o que o provedor informou na lista; sem isso, só famílias documentadas. true/false/null (null = não se sabe e nada é bloqueado). */
+  function capsFor(provider, base, model) {
+    const d = lastDisc && lastDisc.provider === provider && lastDisc.base === base && lastDisc.meta[model], f = (FAM.find(x => x[0].test(model)) || [])[1] || {};
+    const t = d && d.tools != null ? d.tools : f.tools != null ? f.tools : null, i = d && d.image != null ? d.image : f.image != null ? f.image : null;
+    return t == null && i == null ? null : { tools: t, image: i };
+  }
   async function discover(provider, base, key) {
     const P = PROVIDERS[provider], d = await fetchList(provider, base, key), out = [];
     const add = (id, o) => { if (id) out.push(Object.assign({ id, name: id, free: null, tools: null, image: null, ctx: 0 }, o)); };
@@ -316,13 +354,14 @@
     const list = provider === 'openrouter' ? out : out.filter(m => !BAD.test(m.id));
     list.forEach(m => rate(provider, m));
     list.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
-    const meta = (window.TB_AI.meta = {}); list.forEach(m => { meta[m.id] = { free: m.free === true, ctx: m.ctx }; });
+    const meta = (window.TB_AI.meta = {}); list.forEach(m => { meta[m.id] = { free: m.free === true, ctx: m.ctx, tools: m.tools, image: m.image }; });
+    lastDisc = { provider, base: (base || P.base || '').replace(/\/+$/, ''), meta };
     const pick = (list.find(m => m.rec) || list.find(m => m.fb) || {}).id || '';
     return { models: list, pick };
   }
   /* Valida, testa de verdade e só então salva. Chave e configuração entram juntas, numa transação só: se algo falhar, a configuração anterior continua intacta. */
   async function saveConfig(c) {
-    await SEC.batch({ secrets: { 'ai-key': c.key }, cfgs: { ai: { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent !== false, rev: Date.now() } }, delSecrets: ['ai-key-draft'] });
+    await SEC.batch({ secrets: { 'ai-key': c.key }, cfgs: { ai: { provider: c.provider, base: c.base || '', model: c.model, consent: c.consent !== false, rev: Date.now(), caps: c.caps || null } }, delSecrets: ['ai-key-draft'] });
   }
   async function connect(o) {
     const t0 = Date.now(), P = PROVIDERS[o.provider], base = String(o.base || '').trim().replace(/\/+$/, ''), key = String(o.key || '').trim(), model = String(o.model || '').trim();
@@ -340,8 +379,10 @@
       if (err.state === 'model') { try { alternatives = (await discover(o.provider, base, key)).models.filter(m => m.rec && m.id !== model).slice(0, 4); } catch (y) { } }
       return { ok: false, ms: Date.now() - t0, err, alternatives };
     }
-    if (!same) {
-      try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent }); }
+    if (same) { /* configuração já salva sem os recursos do modelo (versões anteriores): completa só isso, sem mudar mais nada */
+      try { const cur = await SEC.getCfg('ai'), cp = capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model); if (cur && !cur.caps && cp) await SEC.batch({ cfgs: { ai: Object.assign({}, cur, { caps: cp }) } }); } catch (x) { }
+    } else {
+      try { await saveConfig({ provider: o.provider, base, key, model, consent: o.consent, caps: capsFor(o.provider, (base || P.base || '').replace(/\/+$/, ''), model) }); }
       catch (x) { return { ok: false, ms: Date.now() - t0, err: explain({ code: 'ai_store', aiMsg: 'Não consegui guardar a configuração neste aparelho.', detail: String(x && x.message || x).slice(0, 80) }) }; }
     }
     notify('applied');

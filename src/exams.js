@@ -122,11 +122,11 @@ async function processExamFile(file, q) {
     if (isPdf) {
       try { src = await extractPdf(file, lim); }
       catch (e) {
-        if (e && e.scan) { setQ(q, { st: 'erro', msg: 'Este PDF é digitalizado (sem texto) e este visualizador não aceita imagens. Envie uma foto do laudo ou cole o texto.' }); return; }
+        if (e && e.scan) { setQ(q, { st: 'erro', msg: window.TB_AI ? 'Este PDF é digitalizado (sem texto) e o modelo de IA configurado não lê imagens. Cole o texto do laudo ou escolha outro modelo em Mais → Inteligência artificial.' : 'Este PDF é digitalizado (sem texto) e este visualizador não aceita imagens. Envie uma foto do laudo ou cole o texto.' }); return; }
         console.error(e); setQ(q, { st: 'erro', msg: 'Não consegui abrir este PDF. Se ele tiver senha, remova-a. Você também pode colar o texto do laudo.' }); return;
       }
     } else if (/^image\//.test(file.type)) {
-      if (!lim) { setQ(q, { st: 'erro', msg: 'Este visualizador não aceita imagens. Envie o PDF ou cole o texto.' }); return; }
+      if (!lim) { setQ(q, { st: 'erro', msg: window.TB_AI ? 'O modelo de IA configurado não lê imagens. Envie o PDF, cole o texto ou escolha outro modelo em Mais → Inteligência artificial.' : 'Este visualizador não aceita imagens. Envie o PDF ou cole o texto.' }); return; }
       if (!lim.mediaTypes.includes(file.type)) { setQ(q, { st: 'erro', msg: 'Formato de imagem não aceito. Use JPEG, PNG, WebP ou GIF.' }); return; }
       if (file.size > lim.maxInputBytes) { setQ(q, { st: 'erro', msg: 'Imagem grande demais.' }); return; }
       src = { images: [file], kind: 'imagem', pages: 1 };
