@@ -72,7 +72,7 @@ function blLoad(v) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.foods) || !v.tpl || typeof v.tpl !== 'object') return;
   const d = blDefault(), ok = x => x && typeof x === 'object';
   const rc = blRatioClass(v);
-  S.bl = { v: 1, ratio: rc.ratio, ratioSrc: rc.src, bolusOn: { ...d.bolusOn, ...(ok(v.bolusOn) ? v.bolusOn : {}) }, foods: v.foods.filter(f => f && f.id && typeof f.name === 'string'), tpl: { sem: ok(v.tpl.sem) ? blCleanMM(v.tpl.sem) : d.tpl.sem, fds: ok(v.tpl.fds) ? blCleanMM(v.tpl.fds) : d.tpl.fds }, days: blCleanDays(v.days), meals: blCleanMeals(v.meals), ratios: blCleanRatios(v.ratios), rhist: blCleanRhist(v.rhist), rlog: blCleanRlog(v.rlog), seed: v.seed };
+  S.bl = { v: 1, ratio: rc.ratio, ratioSrc: rc.src, bolusOn: { ...d.bolusOn, ...(ok(v.bolusOn) ? v.bolusOn : {}) }, foods: v.foods.filter(f => f && f.id && typeof f.name === 'string'), tpl: { sem: ok(v.tpl.sem) ? blCleanMM(v.tpl.sem) : d.tpl.sem, fds: ok(v.tpl.fds) ? blCleanMM(v.tpl.fds) : d.tpl.fds }, days: blCleanDays(v.days), meals: blCleanMeals(v.meals), ratios: blCleanRatios(v.ratios), rhist: blCleanRhist(v.rhist), rlog: blCleanRlog(v.rlog), seed: v.seed, fcache: faiCacheClean(v.fcache) };
   const rn = blCleanRnd(v.rnd); if (rn) S.bl.rnd = rn; /* só existe com regra individual válida: sem ela o objeto continua igual ao padrão (blDirty) */
   blSeed(blNorm(S.bl));
 }
@@ -401,7 +401,7 @@ function blDayView() {
       return `<button class="bl-h ${k === d ? 'cur' : ''}" data-bl="goto" data-date="${k}"><span><b>${w} · ${fmtDate(k)}</b><small class="dim">${esc(ps.join(' · '))} · ${blN(net)} g líq.</small></span><span class="tag bl-dose">${nr || !ps.length ? '—' : blXtxt(u) + ' Ui calc.'}</span></button>`; }).join('') : '<p class="hint" style="margin:0">Nenhum dia guardado ainda.</p>'}</div>`;
 }
 function blNum(id, field, label, v) { return `<label class="bl-fl">${label}<input class="in num" type="number" inputmode="decimal" step="any" min="0" data-food="${id}" data-field="${field}" value="${Math.round(v * 100) / 100}"></label>`; }
-const blFoodShow = f => { const q = blNm(S.blUi.fq || ''), fl = S.blUi.ff || 'todos'; return (!q || blNm(f.name).includes(q)) && (fl === 'todos' || (fl === 'fav' ? !!f.fav : fl === 'rec' || fl === 'top' ? !!(blSec && blSec.has(f.id)) : fl === 'meus' ? blIsMine(f) : fl === 'sem' ? !(f.meals || []).length : (f.meals || []).includes(fl))); };
+const blFoodShow = f => { const q = blNm(S.blUi.fq || ''), fl = S.blUi.ff || 'todos'; return (!q || blNm(f.name).includes(q) || faiLocalMatch(f, q)) && (fl === 'todos' || (fl === 'fav' ? !!f.fav : fl === 'rec' || fl === 'top' ? !!(blSec && blSec.has(f.id)) : fl === 'meus' ? blIsMine(f) : fl === 'sem' ? !(f.meals || []).length : (f.meals || []).includes(fl))); };
 /* "Recentes" e "Mais usados": até 20 alimentos, calculados a cada montagem da lista a partir dos registros (nada novo é gravado só para isso) */
 let blSec = null, blSt = null;
 const blTopIds = fl => S.bl.foods.filter(f => (fl === 'rec' ? blSt.last[f.id] : blSt.cnt[f.id]) > 0).sort((a, b) => fl === 'rec' ? blSt.last[b.id] - blSt.last[a.id] : ((blSt.cnt[b.id] || 0) - (blSt.cnt[a.id] || 0)) || ((blSt.last[b.id] || 0) - (blSt.last[a.id] || 0))).slice(0, 20).map(f => f.id);
@@ -429,6 +429,7 @@ function blFoodCard(f) {
     <div class="bl-fhd"><button type="button" class="bl-fsum" data-bl="fx" data-food="${f.id}" aria-expanded="${open}"><span class="bl-fl1"><b class="bl-fn">${esc(f.name)}</b>${blIsMine(f) ? ' <span class="tag bl-mine">Meu</span>' : ''}${f.est ? ' <span class="tag">est.</span>' : ''}</span><span class="bl-fv">${sub}</span></button><button type="button" class="bl-ib" data-bl="fedit" data-food="${f.id}" aria-label="Editar ${esc(f.name)}" title="Editar">${blIcPen}</button><button type="button" class="bl-ib" data-bl="dup" data-food="${f.id}" aria-label="Duplicar ${esc(f.name)}" title="Duplicar">${blIcDup}</button><button class="bl-star${f.fav ? ' on' : ''}" data-bl="fav" data-food="${f.id}" aria-pressed="${!!f.fav}" aria-label="${f.fav ? 'Remover dos favoritos' : 'Marcar como favorito'}">${f.fav ? '★' : '☆'}</button></div>
     <div class="bl-fbody"${open ? '' : ' hidden'}>
     ${at ? `<p class="bl-fu">Cadastrado em ${fmtDate(isoDate(new Date(at)))}</p>` : ''}
+    ${faiOriginHTML(f)}
     <div id="bl-fn-${f.id}">${blFoodNutri(f)}</div>
     <div class="bl-fmeals"><span class="fl">Frequente em</span><div class="bl-flt">${BL_MEALS.map(m => { const on = (f.meals || []).includes(m.id); return `<button type="button" class="bl-fb${on ? ' on' : ''}" data-bl="fmeal" data-food="${f.id}" data-meal="${m.id}" aria-pressed="${on}" aria-label="Frequente em ${m.name}" title="${m.name}">${m.short}</button>`; }).join('')}</div></div>
     <div class="bl-fact"><button type="button" class="btn sm" data-bl="fedit" data-food="${f.id}" aria-expanded="${ed}">${ed ? 'Fechar edição' : 'Editar nome, porção e valores'}</button><button type="button" class="btn sm" data-bl="dup" data-food="${f.id}">Duplicar</button></div>
@@ -461,7 +462,7 @@ function blFoodsRefresh() { const l = $('#bl-flist'); if (l) { l.innerHTML = blF
 function blFoodsView() {
   const saved = mcAreaHTML();
   blSecPrep();
-  return `<p class="hint" style="margin:0 2px 8px">Alimentos e refeições salvas usados no Bolus. Itens estimados vêm de tabelas médias: troque pelos números do rótulo.</p><div id="bl-quick">${blQuick()}</div>${blFoodFilter()}<div class="bl-gctl"><button type="button" class="btn sm" data-bl="gall" data-v="1">Expandir grupos</button><button type="button" class="btn sm" data-bl="gall" data-v="0">Recolher grupos</button></div><div class="stack bl-flist" id="bl-flist">${blFoodsList()}</div><p class="hint" id="bl-fnone" style="margin:10px 2px 0" hidden>Nenhum alimento encontrado.</p>
+  return `<p class="hint" style="margin:0 2px 8px">Alimentos e refeições salvas usados no Bolus. Itens estimados vêm de tabelas médias: troque pelos números do rótulo.</p><div id="bl-quick">${blQuick()}</div>${blFoodFilter()}<div class="bl-gctl"><button type="button" class="btn sm" data-bl="gall" data-v="1">Expandir grupos</button><button type="button" class="btn sm" data-bl="gall" data-v="0">Recolher grupos</button></div><div class="stack bl-flist" id="bl-flist">${blFoodsList()}</div><p class="hint" id="bl-fnone" style="margin:10px 2px 0" hidden>Nenhum alimento encontrado.</p><div id="bl-fai">${faiLibHTML()}</div>
     <div class="stack bl-flist" style="margin-top:12px">${saved}
     <details class="bl-grp" id="bl-newgrp" data-gk="__new"${blGoOpen('__new') ? ' open' : ''}><summary class="bl-gs"><span class="bl-gn">Novo alimento</span></summary><div class="bl-sbody">${blAiBlock(null)}<form id="bl-new" class="stack" style="gap:10px;margin-top:14px"><p class="hint" style="margin:0">${aiState() === 'ok' ? 'Ou preencha à mão:' : 'Cadastre o alimento à mão:'}</p><input class="in" id="bl-nf-name" placeholder="Nome do alimento" required><div class="row bl-nf-r"><select class="in" id="bl-nf-basis" style="flex:1 1 120px"><option value="g">Por 100 g</option><option value="un">Por unidade</option></select><input class="in" id="bl-nf-unit" placeholder="Unidade (ex.: fatia)" style="flex:1 1 120px"><input class="in num" type="number" inputmode="decimal" step="any" min="0" id="bl-nf-gpu" placeholder="g por unidade" style="flex:1 1 120px"></div>
     <div class="bl-grid">${['carb:Carboidratos totais (g)', 'fiber:Fibras (g)', 'prot:Proteínas (g)', 'fat:Gorduras (g)', 'kcal:Calorias (kcal)'].map(x => { const [k, l] = x.split(':'); return `<label class="bl-fl">${l}<input class="in num" type="number" inputmode="decimal" step="any" min="0" id="bl-nf-${k}" value="0"></label>`; }).join('')}</div><button class="btn pri full" type="submit">Salvar alimento</button></form></div></details></div>`;
@@ -474,6 +475,7 @@ function blApplyFlt() {
     g.hidden = vis === 0; if (c) c.textContent = vis === tot ? String(tot) : vis + ' de ' + tot; g.open = on ? vis > 0 : blGoOpen(g.dataset.gk);
   });
   const e = $('#bl-fnone'); if (e) e.hidden = n > 0;
+  faiLibSync(); /* nada na biblioteca: busca inteligente (src/foodai.js) */
   const q = $('#bl-quick'); if (q) q.innerHTML = blQuick();
 }
 

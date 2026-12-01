@@ -1,0 +1,43 @@
+/* GLUXO · busca inteligente de alimentos (cartão da IA). Sobre os tokens do GLUXO; sem cores novas. */
+.fai { margin: 12px 0 4px; padding: 16px 16px 14px; border-radius: var(--ds-r-lg); border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 3.5%, var(--s1)), var(--s1) 60%); box-shadow: var(--ds-sh-1); animation: faiIn .22s ease both; text-align: left; }
+.fai-found { background: radial-gradient(120% 90% at 100% 0%, rgba(var(--brand-rgb), .14), transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--fg) 3.5%, var(--s1)), var(--s1) 60%); }
+.fai-bad { border-color: color-mix(in srgb, var(--ds-warn) 45%, var(--line)); }
+@keyframes faiIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fai-st { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 500 13px/1.3 var(--f-mono); letter-spacing: .02em; color: var(--mut); }
+.fai-st svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fai-ok { color: var(--ds-pos); } .fai-q { color: var(--brand-t); }
+.fai-sub { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--mut); }
+.fai-pulse { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 10px rgba(var(--brand-rgb), .7); animation: faiPulse 1.1s ease-in-out infinite; }
+@keyframes faiPulse { 50% { opacity: .35; transform: scale(.78); } }
+.fai-sk { display: grid; gap: 8px; margin: 4px 0 8px; } .fai-sk i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--ds-skel-a), var(--ds-skel-b), var(--ds-skel-a)); background-size: 200% 100%; animation: faiSk 1.3s linear infinite; } .fai-sk i:nth-child(1) { width: 86%; } .fai-sk i:nth-child(2) { width: 64%; } .fai-sk i:nth-child(3) { width: 74%; }
+@keyframes faiSk { to { background-position: -200% 0; } }
+.fai-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 2px; }
+.fai-nm { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 750; overflow-wrap: anywhere; }
+.fai-chip { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; font-weight: 650; color: var(--mut); }
+.fai-per { margin: 2px 0 10px; font: 500 12px/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut2); }
+.fai-net { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--ds-r-md); border: 1px solid rgba(var(--brand-rgb), .38); background: rgba(var(--brand-rgb), .09); }
+.fai-nl { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .fai-nl b { font-size: 14.5px; } .fai-nl small { font-size: 12px; color: var(--mut); }
+.fai-nv { font-size: 26px; font-weight: 750; white-space: nowrap; } .fai-nv small, .fai-g dd small { margin-left: 2px; font-size: 12px; font-weight: 600; color: var(--mut); }
+.fai-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; }
+.fai-g > div { padding: 9px 12px; border-radius: var(--ds-r-sm); border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 2.5%, transparent); }
+.fai-g > .wide { grid-column: 1 / -1; }
+.fai-g dt { margin: 0 0 2px; font-size: 12px; color: var(--mut); } .fai-g dd { margin: 0; font-size: 16px; font-weight: 700; }
+.fai-meta { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fai-lbl { display: block; margin-bottom: 3px; font: 500 11.5px/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mut2); }
+.fai-org b { display: block; font-size: 14px; } .fai-org small { display: block; margin-top: 2px; font-size: 12px; color: var(--mut); overflow-wrap: anywhere; }
+.fai-rel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .fai-rel .fai-lbl { width: 100%; margin: 0 0 -3px; } .fai-rel b { font-size: 14px; }
+.fai-bars { display: inline-flex; gap: 4px; } .fai-bars i { display: block; width: 26px; height: 7px; border-radius: 4px; background: var(--line); }
+.fai-rel[data-lv="1"] .fai-bars i:nth-child(-n+1) { background: var(--ds-neg); }
+.fai-rel[data-lv="2"] .fai-bars i:nth-child(-n+2) { background: var(--ds-warn); }
+.fai-rel[data-lv="3"] .fai-bars i { background: var(--ds-pos); }
+.fai-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); } .fai-note.est b { color: var(--ds-warn); }
+.fai-warn { margin: 8px 0 0; padding: 8px 12px 8px 26px; border-radius: var(--ds-r-sm); border: 1px solid color-mix(in srgb, var(--ds-warn) 50%, transparent); background: rgba(var(--ds-warn-rgb), .1); font-size: 12.5px; line-height: 1.45; }
+.fai-obs { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--mut); }
+.fai-simb { display: grid; gap: 6px; justify-items: start; margin-top: 12px; padding: 12px 14px; border-radius: var(--ds-r-md); border: 1px solid color-mix(in srgb, var(--ds-warn) 50%, transparent); background: rgba(var(--ds-warn-rgb), .1); }
+.fai-simb b { font-size: 14px; } .fai-simb span { font-size: 12.5px; line-height: 1.45; color: var(--mut); }
+.fai-fav { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 8px; font-size: 14px; font-weight: 600; cursor: pointer; } .fai-fav input { width: 20px; height: 20px; flex: none; accent-color: var(--brand); }
+.fai-acts { display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-top: 10px; }
+.fai-load .fai-lk, .fai-bad .fai-lk, .fai .fai-lk { align-self: center; }
+.fai-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.fai-orgl { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .fai, .fai-pulse, .fai-sk i { animation: none; } }

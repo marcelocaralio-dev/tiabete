@@ -143,12 +143,12 @@ function blfRow(x, it) {
 /* tudo abaixo da caixa de busca; refeito a cada letra digitada ou toque, sem recriar o campo (o foco não se perde) */
 function blfZone() {
   const f = blfF(), P = blfPick, s = blNm(P.q), all = S.bl.foods, inM = {}; blfItems().forEach(i => { inM[i.f] = i; });
-  if (!all.length) return '<div class="blf-empty"><b>Você ainda não tem alimentos.</b><p>Crie o primeiro para montar a refeição.</p><button type="button" class="btn" data-bf="newfood" data-name="">Criar alimento</button></div>';
+  if (!all.length && !s) return '<div class="blf-empty"><b>Você ainda não tem alimentos.</b><p>Crie o primeiro para montar a refeição.</p><button type="button" class="btn" data-bf="newfood" data-name="">Criar alimento</button></div>';
   const rows = l => l.map(x => blfRow(x, inM[x.id])).join('');
   if (s) {
     const lbl = {}; BL_GRP.forEach(g => { lbl[g[0]] = blNm(g[1]) + ' ' + blNm(BLF_CATS[g[0]] || ''); });
-    const hit = all.filter(x => blNm(x.name).includes(s) || (lbl[blGrpOf(x)] || '').includes(s)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || (blNm(b.name).includes(s) - blNm(a.name).includes(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || blfAlpha(a, b));
-    if (!hit.length) return `<div class="blf-empty"><b>Nenhum alimento com “${esc(P.q.trim())}”.</b><p>Você pode criá-lo agora.</p><button type="button" class="btn" data-bf="newfood" data-name="${esc(P.q.trim())}">Criar “${esc(P.q.trim().slice(0, 30))}”</button></div>`;
+    const hit = all.filter(x => blNm(x.name).includes(s) || faiLocalMatch(x, P.q) || (lbl[blGrpOf(x)] || '').includes(s)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || (blNm(b.name).includes(s) - blNm(a.name).includes(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || blfAlpha(a, b));
+    if (!hit.length) { const ai = faiNoHit(P.q.trim(), 'flow'); if (ai) return ai; /* busca inteligente (src/foodai.js); sem IA, a tela de sempre */ return `<div class="blf-empty"><b>Nenhum alimento com “${esc(P.q.trim())}”.</b><p>Você pode criá-lo agora.</p><button type="button" class="btn" data-bf="newfood" data-name="${esc(P.q.trim())}">Criar “${esc(P.q.trim().slice(0, 30))}”</button>${faiHint()}</div>`; }
     return `<p class="blf-cap">${hit.length} ${hit.length === 1 ? 'resultado' : 'resultados'}</p><div class="blf-fl2">${rows(hit.slice(0, 40))}</div>` + (hit.length > 40 ? '<p class="blf-more">Mostrando os 40 primeiros. Refine a busca.</p>' : '');
   }
   const st = blFoodStats(), pill = x => `<button type="button" class="blf-pill${inM[x.id] ? ' on' : ''}" data-bf="fopen" data-food="${esc(x.id)}">${x.fav ? '<i aria-hidden="true">★</i>' : ''}${esc(x.name)}</button>`;
@@ -312,7 +312,7 @@ function blfFoodSheet(id, i) {
   const gOn = fd.basis === 'g' || g, q0 = ex && ex.q > 0 ? ex.q : blRefOf(fd), unit = gOn ? 'g' : blUnit(fd);
   const seg = fd.basis !== 'g' && fd.gpu > 0 ? `<div class="blf-seg" role="group" aria-label="Unidade de medida"><button type="button" data-bf="sunit" data-u="un" aria-pressed="${!gOn}">${esc(fd.unit || 'un')}</button><button type="button" data-bf="sunit" data-u="g" aria-pressed="${gOn}">gramas</button></div>` : '';
   openSheet(`<div class="blf-sh"><div class="blf-sh-hd"><div class="blf-sh-t"><h2>${esc(fd.name)}</h2>${fd.est ? '<span class="blf-estb">estimado</span>' : ''}</div><button type="button" class="blf-star${fd.fav ? ' on' : ''}" data-bf="sfav" aria-pressed="${!!fd.fav}" aria-label="${fd.fav ? 'Remover dos favoritos' : 'Marcar como favorito'}">${fd.fav ? '★' : '☆'}</button></div>
-    ${fd.est ? '<p class="blf-estn">Valores estimados, de tabelas médias. Não são medidos: se tiver o rótulo, ajuste o alimento em Alimentos.</p>' : ''}
+    ${fd.est ? (faiSheetNote(fd) || '<p class="blf-estn">Valores estimados, de tabelas médias. Não são medidos: se tiver o rótulo, ajuste o alimento em Alimentos.</p>') : ''}
     <div class="blf-qin"><input id="blf-sq" class="blf-qn num" type="text" inputmode="decimal" autocomplete="off" value="${blfFmtQ(q0)}" placeholder="0" data-bf-sq="1" aria-label="Quantidade de ${esc(fd.name)}" autofocus><span class="blf-qu" id="blf-su">${esc(unit)}</span></div>
     ${seg}<p class="blf-qline" id="blf-sline" aria-live="polite"></p>
     <div class="blf-chips blf-sch" id="blf-schips"></div>
