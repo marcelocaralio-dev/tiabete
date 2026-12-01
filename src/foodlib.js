@@ -20,7 +20,9 @@ function flImport(force) {
       const man = await flMeta(FL_MAN);
       if (!force && man && man.done && man.ver === rd.ver && man.n === rd.foods.length) { FL.man = man; FL.st = 'ok'; return { ok: true, same: true }; }
       FL.st = 'importing';
-      const ex = new Map((await Store.all(FL_STORE)).map(r => [r.id, r])), now = Date.now(), plan = flUpsertPlan(ex, rd.foods, now), w = plan.add.concat(plan.upd);
+      const ex = new Map((await Store.all(FL_STORE)).map(r => [r.id, r])), now = Date.now(), plan = flUpsertPlan(ex, rd.foods, now);
+      plan.upd = plan.upd.filter(r => { const e = ex.get(r.id); return !(e && e.ov > rd.ver); }); /* registro já atualizado pela nuvem (ov) nunca volta para uma versão mais antiga do arquivo instalado */
+      const w = plan.add.concat(plan.upd);
       for (let i = 0; i < w.length; i += FL_CHUNK) { await Store.putMany(FL_STORE, w.slice(i, i + FL_CHUNK)); await flYield(); }
       const m = { ...rd.manifest, done: true, at: now, add: plan.add.length, upd: plan.upd.length };
       await Store.put('meta', { id: FL_MAN, value: m }); FL.man = m; FL.idx = null; FL.byId = null; FL.st = 'ok';
@@ -78,15 +80,9 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
 /* ---- atualização do catálogo × alimentos já copiados: só marca, nunca sobrescreve ---- */
 function flReconcileLib() { const n = flReconcile(S.bl.foods, cid => FL.byId && FL.byId.get(cid)); if (n) blSave(); return n; }
 
-/* ---- sincronização (preparação): não há nuvem de alimentos nesta versão. Nada é enviado nem baixado; a interface abaixo é o ponto de ligação da próxima etapa.
-   Backup (cópia do que a pessoa tem) e sincronização (atualizar a biblioteca) são coisas distintas: o Google Drive existente é só backup. ---- */
-const FoodSync = {
-  available: false,
-  async pull(sinceVer) { return { ok: false, code: 'sem-nuvem' }; }, /* próxima etapa: baixar registros do catálogo com ver > sinceVer */
-  async push(items) { return { ok: false, code: 'sem-nuvem' }; } /* próxima etapa: enviar a fila de alterações pessoais */
-};
+/* ---- sincronização: ver src/foodsync.js (etapa 2). Backup (cópia do que a pessoa tem) e sincronização da biblioteca são coisas distintas: o Google Drive existente continua sendo só backup. ---- */
 async function flQueuePush(op, id) { FL.queue = flQueueAdd(FL.queue, op, id, Date.now()); try { await Store.put('meta', { id: FL_QID, value: FL.queue }); } catch (e) { } }
-function flSyncInfo() { return { nuvem: FoodSync.available, versaoLocal: FL.man ? FL.man.ver : 0, registros: FL.man ? FL.man.n : 0, pendentes: FL.queue.length }; }
+function flSyncInfo() { return { nuvem: typeof fsInfo === 'function' ? fsInfo() : null, versaoLocal: FL.man ? FL.man.ver : 0, registros: FL.man ? FL.man.n : 0, pendentes: FL.queue.length }; }
 
 /* ---- créditos das bases (Sobre o aplicativo): só aparecem com o catálogo instalado ---- */
 function flCreditsHtml(kv) {
@@ -99,14 +95,15 @@ function flCreditsHtml(kv) {
 function flSchedule() {
   const run = async () => {
     try {
-      S.flQ = await flMeta(FL_QID); FL.queue = flQueueClean(S.flQ);
+      S.flQ = await flMeta(FL_QID); { let mq = flQueueClean(S.flQ); (FL.queue || []).forEach(x => { mq = flQueueAdd(mq, x.op, x.id, x.ts); }); FL.queue = mq; }
       FL.man = await flMeta(FL_MAN);
       const r = await flImport(); if (r.code === 'sem-arquivo' && !FL.man) return;
       await flEnsure();
       if (S.bl.foods.some(f => f.cid)) flReconcileLib();
       flPrune();
     } catch (e) { }
+    try { if (typeof fsStart === 'function') fsStart(); } catch (e) { } /* sincronização online: só depois da importação e do índice, em segundo plano */
   };
   setTimeout(() => { if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 8000 }); else run(); }, 6000);
 }
-if (typeof module !== 'undefined') module.exports = { FL, FoodSync };
+if (typeof module !== 'undefined') module.exports = { FL };

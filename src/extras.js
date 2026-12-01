@@ -830,7 +830,7 @@ async function applyBackupState(st, replace) {
   try { if (Array.isArray(st.reportTemplates)) { const have = new Set((S.rpSaved || []).map(x => x.id)); S.rpSaved = rpCleanSaved(replace ? st.reportTemplates : (S.rpSaved || []).concat(st.reportTemplates.filter(x => x && !have.has(x.id)))); await rpPersist(); } } catch (e) { }
   try { if (st.gx && typeof st.gx === 'object') { const { sound, ...g } = st.gx; gxSave(g); } } catch (e) { }
   try { if (typeof st.swipeNav === 'boolean' && replace) { S.swipeNav = st.swipeNav; await Store.put('meta', { id: 'swipe-nav', value: S.swipeNav }); } } catch (e) { }
-  try { if (st.bolus && typeof st.bolus === 'object') { S._blRes = null; if (replace) blLoad(st.bolus); else S._blRes = blMerge(st.bolus); await Store.put('meta', { id: 'bolus', value: S.bl }); } } catch (e) { console.error(e); }
+  try { if (st.bolus && typeof st.bolus === 'object') { S._blRes = null; if (replace) blLoad(st.bolus); else S._blRes = blMerge(st.bolus); await Store.put('meta', { id: 'bolus', value: S.bl }); try { if (typeof fsAfterRestore === 'function') fsAfterRestore(!!replace); } catch (e) { } } } catch (e) { console.error(e); }
   try {
     const i = st.insulin;
     if (i && typeof i === 'object') {

@@ -253,3 +253,13 @@ button.bl-isum:active { background: color-mix(in srgb, var(--fg) 6%, transparent
   .bl-bar .btn:active, .bl-done .bl-reg:active, .bl-px-btn:active, .bl-ih .bl-x:active { transform: none; }
 }
 @media (max-width: 340px) { .bl-px { padding: 10px 12px; } .bl-tr-r > b { max-width: 55%; } }
+
+/* Biblioteca: estado discreto da sincronização (etapa 2) */
+.fs-ind { display: inline-flex; align-items: center; gap: 6px; margin: 0 2px 8px; font-family: var(--f-mono); font-size: 12px; letter-spacing: .01em; color: var(--mut2); }
+.fs-ind i { width: 7px; height: 7px; border-radius: 50%; background: var(--mut2); flex: none; }
+.fs-ind[data-s="ok"] i { background: #3FB67A; }
+.fs-ind[data-s="sync"] i { background: var(--mut); animation: fs-p 1.2s ease-in-out infinite; }
+.fs-ind[data-s="pend"] i { background: #E0A93B; }
+.fs-ind[data-s="err"] i { background: #E0653B; }
+@keyframes fs-p { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .fs-ind[data-s="sync"] i { animation: none; } }

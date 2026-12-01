@@ -1,6 +1,7 @@
 /* GLUXO · API de licenciamento (Cloudflare Worker + D1). Autoridade final do direito premium.
-   Não recebe nem guarda dados de saúde. Tudo que depende de tempo usa o relógio DESTE servidor. */
+   Não recebe nem guarda dados de saúde. A biblioteca de alimentos (etapa 2) guarda só nome e valores nutricionais dos alimentos da conta. Tudo que depende de tempo usa o relógio DESTE servidor. */
 import core from '../../src/licensecore.js';
+import fcore from '../../src/foodsync-core.js';
 const { LIC_GRACE_MS, LIC_GRACE_LIFETIME_MS, licComputeState, licTrialEnd, licSign, licEarliest, LIC_TRIAL_MS } = core;
 const MAX_DEVICES = 2, ABUSE_WINDOW = 24 * 3600e3, ABUSE_MAX_NEW = 6;
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -418,6 +419,51 @@ function returnPage(url, env) {
   const id = (url.searchParams.get('order') || '').replace(/[^\w-]/g, '').slice(0, 40), to = `${env.APP_RETURN || 'app.tiabete.glicose:/pagamento'}?order=${id}`;
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GLUXO</title><body style="font:16px system-ui;background:#08070A;color:#F5F3F4;padding:32px;text-align:center"><h1>Voltando ao GLUXO…</h1><p>Voltar não significa pagamento aprovado: a licença só é liberada quando o servidor confirma o pagamento. Ela aparece em Mais → Perfil e configurações → Licença.</p><p><a style="color:#FF8E98" href="${to}">Abrir o GLUXO</a></p><script>location.replace(${JSON.stringify(to)})</script>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
+
+/* ---------- Biblioteca de alimentos (etapa 2) ----------
+   Autorização: SEMPRE pela conta do aparelho autenticado (Device). O corpo nunca informa a conta; toda consulta filtra por d.sub.
+   Gravação com controle otimista: o item traz a versão (rev) em que o aparelho se baseou; se a nuvem já avançou, NADA é gravado e o registro
+   atual volta como conflito para o aparelho resolver (fusão de três vias no app). Repetir o mesmo envio nunca duplica: o id é a chave. */
+const FOOD_PAGE = 200;
+async function foodSync(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
+  if (await limited(deps, 'fsync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 300000); if (!b) return err(400, 'bad_request');
+  const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
+  const items = Array.isArray(b.items) ? b.items : []; if (items.length > fcore.FS_MAX_ITEMS) return err(400, 'too_many_items');
+  const applied = [], conflicts = [], rejected = [], seen = new Set();
+  const view = r => ({ id: r.id, rev: r.rev, del: r.deleted ? 1 : 0, d: r.deleted || !r.data ? null : JSON.parse(r.data) });
+  for (const it of items) {
+    if (!it || typeof it !== 'object' || !fcore.FS_ID_RE.test(String(it.id || '')) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 64), why: 'item' }); continue; }
+    seen.add(it.id); const del = it.del ? 1 : 0; let data = null;
+    if (!del) { const c = fcore.fsClean(it.d); if (!c) { rejected.push({ id: it.id, why: 'dados' }); continue; } data = JSON.stringify(c); }
+    const row = await one(db, 'SELECT id,rev,deleted,data FROM food_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
+    if (it.base !== cur) { conflicts.push(view(row)); continue; }
+    if (!row) {
+      const n = await one(db, 'SELECT COUNT(*) AS n FROM food_sync WHERE sub=? AND deleted=0', d.sub); if (!del && n.n >= fcore.FS_MAX_FOODS) { rejected.push({ id: it.id, why: 'limite' }); continue; }
+      await run(db, 'INSERT OR IGNORE INTO food_sync(sub,id,rev,seq,deleted,data,updated_at,by_dev) VALUES(?,?,1,(SELECT COALESCE(MAX(seq),0)+1 FROM food_sync WHERE sub=?),?,?,?,?)', d.sub, it.id, d.sub, del, data, now, d.id);
+    } else {
+      await run(db, 'UPDATE food_sync SET rev=rev+1, seq=(SELECT COALESCE(MAX(seq),0)+1 FROM food_sync WHERE sub=?), deleted=?, data=?, updated_at=?, by_dev=? WHERE sub=? AND id=? AND rev=?', d.sub, del, data, now, d.id, d.sub, it.id, cur);
+    }
+    const after = await one(db, 'SELECT id,rev,deleted,data,by_dev FROM food_sync WHERE sub=? AND id=?', d.sub, it.id);
+    if (after && after.rev === cur + 1 && after.by_dev === d.id) applied.push({ id: it.id, rev: after.rev }); else if (after) conflicts.push(view(after)); else rejected.push({ id: it.id, why: 'erro' });
+  }
+  /* mudanças desde o cursor (sem devolver ao aparelho o que ele mesmo enviou, exceto na carga completa) */
+  const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data FROM food_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq LIMIT ${FOOD_PAGE + 1}`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
+  const more = rows.length > FOOD_PAGE, page = rows.slice(0, FOOD_PAGE);
+  const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM food_sync WHERE sub=?', d.sub);
+  return json({ seq: more ? page[page.length - 1].seq : top.s, more, applied, conflicts, rejected, changes: page.map(r => ({ ...view(r), seq: r.seq })) });
+}
+/* Catálogo oficial: dados públicos de composição de alimentos (TACO, com o crédito ao NEPA/UNICAMP mantido em cada registro; USDA FoodData Central, CC0). Leitura incremental por versão, com limite de frequência por IP. */
+async function foodCatalog(req, deps) {
+  if (await limited(deps, 'fcat:' + ipOf(req), 120, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req); if (!b) return err(400, 'bad_request');
+  const since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0, after = typeof b.after === 'string' && /^[\w:.-]{0,80}$/.test(b.after) ? b.after : '';
+  const rows = await all(deps.env.DB, 'SELECT id,cver,data FROM food_catalog WHERE cver>? OR (cver=? AND ?<>\'\' AND id>?) ORDER BY cver,id LIMIT 301', since, since, after, after);
+  const more = rows.length > 300, page = rows.slice(0, 300), top = await one(deps.env.DB, 'SELECT COALESCE(MAX(cver),0) AS v FROM food_catalog');
+  const last = page[page.length - 1];
+  return json({ ver: top.v, items: page.map(r => ({ id: r.id, cv: r.cver, d: JSON.parse(r.data) })), next: more && last ? { since: last.cver, after: last.id } : null });
+}
 /* Não existem rotas administrativas: preço e configuração só mudam por "wrangler d1 execute" (exige login na sua conta Cloudflare). */
 export function createApp(base) {
   return async function handle(req, env, fetchImpl, nowImpl) {
@@ -430,6 +476,8 @@ export function createApp(base) {
         if (p === '/v1/guest/refresh') return await guestRefresh(req, deps);
         if (p === '/v1/devices/remove') return await removeDevice(req, deps);
         if (p === '/v1/order') return await createOrder(req, deps);
+        if (p === '/v1/foods/sync') return await foodSync(req, deps);
+        if (p === '/v1/foods/catalog') return await foodCatalog(req, deps);
         if (p === '/v1/mp/webhook') return await webhook(req, deps);
       }
       if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);

@@ -70,7 +70,7 @@ function d1() {
   /* freio de criação em massa */
   ST.ip = '9.9.9.9'; let blocked = 0; for (let i = 100; i < 140; i++) if ((await gstart(i)).r.status === 429) blocked++; ok(blocked > 0, 'criação em massa de instalações a partir de um mesmo IP é freada'); ST.ip = '1.1.1.1';
   const tables = db.raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(x => x.name).sort().join();
-  ok(tables === 'accounts,config,devices,events,installs,licenses,orders,rate_limits,trial_devices,webhook_log', 'continua sem tabelas de saúde');
+  ok(tables === 'accounts,config,devices,events,food_catalog,food_sync,installs,licenses,orders,rate_limits,trial_devices,webhook_log', 'continua sem tabelas de saúde');
   ok(db.raw.prepare("PRAGMA table_info(installs)").all().map(c => c.name).join() === 'id,secret_hash,trial_started_at,created_at,last_seen,linked_sub,linked_at', 'installs guarda só id aleatório, hash, datas e vínculo');
 
   /* ---------- 3) Worker: do visitante para a conta Google ---------- */

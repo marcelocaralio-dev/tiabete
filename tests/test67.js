@@ -152,7 +152,7 @@ function mkRt(fetchImpl, bl) {
   /* sem catálogo instalado: tudo continua como antes */
   const none = async () => ({ ok: false }); R = mkRt(none); const r0 = await R.run('flImport(true)');
   ok(r0.code === 'sem-arquivo' && R.run('flFind("arroz", 5)').length === 0, 'sem arquivo de catálogo: importação não faz nada e a busca devolve vazio');
-  ok(R.run('FoodSync.pull(1)') && (await R.run('FoodSync.pull(1)')).code === 'sem-nuvem' && (await R.run('FoodSync.push([])')).code === 'sem-nuvem' && R.run('flSyncInfo()').nuvem === false, 'sincronização: sem nuvem declarada, interface pronta e honesta');
+  ok(R.run('flSyncInfo()').nuvem === null && R.run('flSyncInfo()').pendentes === 0, 'sincronização: a etapa 2 (src/foodsync.js) não está carregada neste teste; a informação local segue válida');
   /* integração estática */
   const bw = rd('scripts/build-web.js'), ord = bw.match(/const order = \[([^\]]*)\]/)[1];
   ok(ord.indexOf('src/foodai-core.js') < ord.indexOf('src/foodlib-core.js') && ord.indexOf('src/foodlib-core.js') < ord.indexOf('src/bolusfoods.js') && ord.indexOf('src/foodlib.js') > ord.indexOf('src/foodai.js'), 'build: núcleo carrega depois do foodai-core e antes da biblioteca; runtime depois da tela de IA');
