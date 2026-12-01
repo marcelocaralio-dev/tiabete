@@ -17,19 +17,21 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 &
 const inDir = path.resolve(root, arg('in', 'data/foods')), outFile = path.resolve(root, arg('out', 'assets/foodlib/catalog.json'));
 const d = new Date(), ver = parseInt(arg('ver', '' + (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())), 10), now = Date.now();
 if (!fs.existsSync(inDir)) { console.error(`Pasta de entrada não encontrada: ${inDir}\nColoque ali os arquivos da TACO e do USDA (veja o cabeçalho deste script).`); process.exit(1); }
+/* UTF-8 (com ou sem BOM); se o arquivo não for UTF-8 válido (planilha exportada do Excel em Windows-1252/Latin-1), decodifica como Windows-1252 para não corromper acentos dos cabeçalhos e nomes */
+const readText = p => { const b = fs.readFileSync(p); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('windows-1252').decode(b); } };
 const files = fs.readdirSync(inDir).filter(f => /\.(csv|json)$/i.test(f)).sort();
 let all = []; const rep = { arquivos: [], ignorados: [], puladosUsda: {}, semId: 0 };
 for (const f of files) {
   const p = path.join(inDir, f), n = f.toLowerCase(); let r = null;
   try {
-    if (/taco/.test(n)) r = fl.flParseTaco(fs.readFileSync(p, 'utf8'), { ts: now });
+    if (/taco/.test(n)) { r = fl.flParseTaco(readText(p), { ts: now }); rep.tacoPulados = r.skipped || {}; if (!r.records.length) { console.error(`${f}: nenhum alimento TACO reconhecido (pulados: ${JSON.stringify(r.skipped || {})}). Confira cabeçalhos, delimitador e codificação.`); process.exit(1); } }
     else if (/\.json$/.test(n) && /foundation|legacy|\bsr\b|sr_|fndds|survey|usda|fooddata/.test(n)) {
       const ds = /foundation/.test(n) ? 'usda-foundation' : /legacy|\bsr\b|sr_/.test(n) ? 'usda-sr' : /fndds|survey/.test(n) ? 'usda-fndds' : '';
       r = fl.flParseUsda(fs.readFileSync(p, 'utf8'), { ts: now, ds });
     } else { rep.ignorados.push(f); continue; }
   } catch (e) { console.error(`Erro ao ler ${f}: ${e.message}`); process.exit(1); }
   if (r.rejected) { console.error(`${f}: ${r.rejected}`); process.exit(1); }
-  rep.arquivos.push({ arquivo: f, lidos: r.records.length }); Object.keys(r.skipped || {}).forEach(k => { rep.puladosUsda[k] = (rep.puladosUsda[k] || 0) + r.skipped[k]; });
+  rep.arquivos.push({ arquivo: f, lidos: r.records.length }); Object.keys(r.skipped || {}).forEach(k => { if (!/taco/.test(n)) rep.puladosUsda[k] = (rep.puladosUsda[k] || 0) + r.skipped[k]; });
   all = all.concat(r.records);
 }
 if (!all.length) { console.error('Nenhum alimento importado. Confira os nomes e formatos dos arquivos.'); process.exit(1); }
@@ -42,4 +44,5 @@ console.log(`Lidos: ${all.length} · gravados: ${recs.length} · duplicados remo
 console.log(`Incompletos (falta carboidrato, fibra, proteína, gordura ou caloria): ${cat.incompletos} · fora da busca do bolus (sem carboidrato/fibra ou inválidos): ${cat.inutilizaveis}`);
 Object.keys(cat.fontes).forEach(k => console.log(`  ${k}: ${cat.fontes[k].n}`));
 if (Object.keys(rep.puladosUsda).length) console.log('USDA não importado (industrializado/categoria fora do escopo): ' + JSON.stringify(rep.puladosUsda));
+if (rep.tacoPulados) console.log('TACO descartado: ' + (rep.tacoPulados.semId || 0) + ' sem número de alimento válido, ' + (rep.tacoPulados.semNome || 0) + ' sem descrição (linhas de unidade/rodapé incluídas)');
 if (rep.ignorados.length) console.log('Arquivos ignorados: ' + rep.ignorados.join(', '));

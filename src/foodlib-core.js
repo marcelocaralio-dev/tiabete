@@ -26,10 +26,10 @@ function flHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.le
 const flNutSig = o => [o.carb, o.fiber, o.prot, o.fat, o.sat, o.kcal].map(v => v == null ? '' : flRnd(v, 3)).join('|');
 
 /* ---------- CSV ---------- */
-function flCsv(text) {
+function flCsv(text, delim) {
   text = String(text || '').replace(/^﻿/, '');
   const first = text.split(/\r?\n/, 1)[0] || '', cnt = c => first.split(c).length - 1;
-  const d = cnt(';') >= cnt('\t') && cnt(';') >= cnt(',') && cnt(';') > 0 ? ';' : cnt('\t') > cnt(',') ? '\t' : ',';
+  const d = delim || (cnt(';') >= cnt('\t') && cnt(';') >= cnt(',') && cnt(';') > 0 ? ';' : cnt('\t') > cnt(',') ? '\t' : ',');
   const rows = []; let row = [], cur = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -107,9 +107,19 @@ function flFromTacoRows(rows, opt) {
 function flParseTaco(input, opt) {
   if (typeof input === 'string' && /^\s*[\[{]/.test(input)) input = JSON.parse(input);
   if (typeof input === 'string') {
-    const t = flCsv(input); if (t.length < 2) return { records: [], skipped: {} };
-    let hi = t.findIndex(r => r.filter(c => flTacoField(c)).length >= 3); if (hi < 0) hi = 0;
-    const h = t[hi], rows = t.slice(hi + 1).map(r => { const o = {}; h.forEach((k, i) => { if (k && o[k] === undefined) o[k] = r[i]; }); return o; });
+    /* o delimitador não é adivinhado só pela 1ª linha (a planilha pode começar com título): vale o que revela uma linha de cabeçalho com ≥ 3 colunas reconhecidas */
+    let t = flCsv(input), hi = -1;
+    for (const dl of [null, ';', '\t', ',']) { const tt = flCsv(input, dl), i = tt.findIndex(r => r.filter(c => flTacoField(c)).length >= 3); if (i >= 0) { t = tt; hi = i; break; } }
+    if (t.length < 2) return { records: [], skipped: {} };
+    if (hi < 0) hi = 0;
+    /* a planilha oficial parte o cabeçalho em até 3 linhas ("Carbo-" / "idrato" / "(g)"; "Número do" / "Alimento"; "Energia" / "(kcal)"; o título "Descrição dos alimentos" só na última): junta as linhas do bloco, coluna a coluna */
+    const full = r => (r || []).filter(c => String(c).trim() !== '').length, isNum = c => /^[-+]?\d+([.,]\d+)?$/.test(String(c).trim()), dataLike = r => (r || []).filter(isNum).length >= 2;
+    const hdr = r => full(r) >= 2 && !dataLike(r);
+    let b0 = hi, b1 = hi; while (b0 > 0 && hdr(t[b0 - 1])) b0--; while (b1 + 1 < t.length && hdr(t[b1 + 1])) b1++;
+    const w = Math.max(...t.slice(b0, b1 + 1).map(r => r.length)), h = [];
+    for (let c = 0; c < w; c++) { let k = ''; for (let i = b0; i <= b1; i++) { const x = String((t[i] || [])[c] == null ? '' : t[i][c]).replace(/\s+/g, ' ').trim(); if (!x) continue; k = !k ? x : /-$/.test(k) ? k.slice(0, -1) + x : k + ' ' + x; } h.push(k); }
+    hi = b1;
+    const rows = t.slice(hi + 1).map(r => { const o = {}; h.forEach((k, i) => { if (k && o[k] === undefined) o[k] = r[i]; }); return o; });
     return flFromTacoRows(rows, opt);
   }
   const arr = Array.isArray(input) ? input : Array.isArray(input && input.foods) ? input.foods : Array.isArray(input && input.alimentos) ? input.alimentos : [];
@@ -362,4 +372,4 @@ function flQueueAdd(q, op, id, ts) {
 }
 const flQueueClean = q => (Array.isArray(q) ? q : []).filter(x => x && (x.op === 'upsert' || x.op === 'delete') && typeof x.id === 'string' && isFinite(x.ts)).slice(-FL_QCAP);
 
-if (typeof module !== 'undefined') module.exports = { FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flApplyUpdate, flQueueAdd, flQueueClean, flHash };
+if (typeof module !== 'undefined') module.exports = { FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
