@@ -148,6 +148,8 @@ function blfZone() {
   if (s) {
     const lbl = {}; BL_GRP.forEach(g => { lbl[g[0]] = blNm(g[1]) + ' ' + blNm(BLF_CATS[g[0]] || ''); });
     const hit = all.filter(x => blNm(x.name).includes(s) || faiLocalMatch(x, P.q) || (lbl[blGrpOf(x)] || '').includes(s)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || (blNm(b.name).includes(s) - blNm(a.name).includes(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || blfAlpha(a, b));
+    const cat = typeof flFind === 'function' ? flFind(P.q, hit.length ? 8 : 15) : []; /* biblioteca nutricional local (TACO/USDA) complementa a busca; nada é copiado até o alimento ser aberto */
+    if (cat.length) return `<p class="blf-cap">${hit.length + cat.length} ${hit.length + cat.length === 1 ? 'resultado' : 'resultados'}</p>` + (hit.length ? `<div class="blf-fl2">${rows(hit.slice(0, 40))}</div>` : '') + `<p class="blf-cap blf-cap2">Biblioteca nutricional</p><div class="blf-fl2">${cat.map(flRowHtml).join('')}</div>`;
     if (!hit.length) { const ai = faiNoHit(P.q.trim(), 'flow'); if (ai) return ai; /* busca inteligente (src/foodai.js); sem IA, a tela de sempre */ return `<div class="blf-empty"><b>Nenhum alimento com “${esc(P.q.trim())}”.</b><p>Você pode criá-lo agora.</p><button type="button" class="btn" data-bf="newfood" data-name="${esc(P.q.trim())}">Criar “${esc(P.q.trim().slice(0, 30))}”</button>${faiHint()}</div>`; }
     return `<p class="blf-cap">${hit.length} ${hit.length === 1 ? 'resultado' : 'resultados'}</p><div class="blf-fl2">${rows(hit.slice(0, 40))}</div>` + (hit.length > 40 ? '<p class="blf-more">Mostrando os 40 primeiros. Refine a busca.</p>' : '');
   }
@@ -512,7 +514,7 @@ document.addEventListener('click', e => {
     blfPrev = null; blfStart(b.dataset.meal, f.date); blfRender('f'); return;
   }
   if (a === 'pkeep' || a === 'pfresh') { const p = blfPrev; blfPrev = null; closeSheet(); if (!p) return; if (a === 'pfresh') blfStart(p.meal, p.date); else { U.flow = { ...p, home: false }; blfSync(); blfPersist(); } blfRender('f', true); return; }
-  if (a === 'fopen') { blfFoodSheet(b.dataset.food, b.dataset.i != null ? +b.dataset.i : -1); return; }
+  if (a === 'fopen') { let fid = b.dataset.food; if (fid.indexOf('cat:') === 0) { fid = flPromote(fid.slice(4), true); if (!fid) return; } blfFoodSheet(fid, b.dataset.i != null ? +b.dataset.i : -1); return; }
   if (a === 'fcat') { blfPick.cat = b.dataset.cat || ''; blfZoneRefresh(); return; }
   if (a === 'sunit') { const fd = blFood(blfPick.id), inp = $('#blf-sq'); if (!fd || !inp || !(fd.gpu > 0)) return; const toG = b.dataset.u === 'g'; if (toG === blfPick.g) return; const v = blNumV(String(inp.value).trim()); if (v > 0) inp.value = blfFmtQ(Math.round((toG ? v * fd.gpu : v / fd.gpu) * 100) / 100); blfPick.g = toG; const u = $('#blf-su'); if (u) u.textContent = toG ? 'g' : (fd.unit || 'un'); document.querySelectorAll('.blf-sh [data-bf="sunit"]').forEach(x => x.setAttribute('aria-pressed', (x.dataset.u === 'g') === toG)); blfSheetRead(); return; }
   if (a === 'sqchip') { const inp = $('#blf-sq'); if (inp) { inp.value = blfFmtQ(+b.dataset.v); blfSheetRead(); } return; }

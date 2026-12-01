@@ -156,7 +156,7 @@ function faiBuildFood(res, q, id, now) {
 const FAI_CONF = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 function faiOrigin(src) {
   if (!src || typeof src !== 'object') return '';
-  return src.k === 'tabela' ? `Tabela ${src.ref || ''} (informada pela IA)`.replace('  ', ' ') : src.k === 'fabricante' ? `Fabricante${src.ref ? ': ' + src.ref : ''} (informado pela IA)` : 'Estimativa da IA';
+  return src.k === 'tabela' && src.cat ? `Tabela ${src.ref || ''}${src.ver ? ' · ' + src.ver : ''}`.trim() /* biblioteca nutricional local (src/foodlib.js): dado da própria tabela */ : src.k === 'tabela' ? `Tabela ${src.ref || ''} (informada pela IA)`.replace('  ', ' ') : src.k === 'fabricante' ? `Fabricante${src.ref ? ': ' + src.ref : ''} (informado pela IA)` : 'Estimativa da IA';
 }
 
 /* ---- cache: resultados já obtidos por alimento pedido; validade de 30 dias, no máximo 40.

@@ -54,4 +54,5 @@
   render();
   try { if (window.GxSplash) GxSplash.done('app'); } catch (e) { }
   S.irLive = true; try { irFlushQueue(); irSync(1500); } catch (e) { }
+  try { flSchedule(); } catch (e) { } /* biblioteca nutricional: importação e índice só depois da abertura, em segundo plano */
 })();

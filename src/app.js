@@ -1,7 +1,7 @@
 /* ================= Armazenamento local (IndexedDB) ================= */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const Store = {
-  db: null, persistent: false, metaOk: true, mem: { records: [], hba1c: [], schemes: [], meta: [], exams: [], events: [], inslog: [] },
+  db: null, persistent: false, metaOk: true, mem: { records: [], hba1c: [], schemes: [], meta: [], exams: [], events: [], inslog: [], foodlib: [] },
   /* Abre o banco com novas tentativas: numa abertura fria (app encerrado à força, aparelho lento) a primeira tentativa pode demorar.
      Só cai para a memória se todas falharem; nesse caso nada é gravado nem apagado no banco real. */
   _open(ms) {
@@ -11,7 +11,7 @@ const Store = {
       /* Migrações só ADICIONAM stores. Nunca apagam dados. Próximas versões: novo bloco "if (old < N)". */
       rq.onupgradeneeded = e => {
         const db = rq.result, old = e.oldVersion;
-        ['records', 'hba1c', 'schemes', 'meta', 'exams', 'events', 'inslog'].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'id' }); });
+        ['records', 'hba1c', 'schemes', 'meta', 'exams', 'events', 'inslog', 'foodlib'].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'id' }); });
       };
       rq.onsuccess = () => { clearTimeout(t); const db = rq.result; db.onversionchange = () => { try { db.close(); } catch (e) { } if (Store.db === db) Store.db = null, Store._reopen = null; }; db.onclose = () => { if (Store.db === db) Store.db = null; }; res(db); };
       rq.onerror = () => { clearTimeout(t); rej(rq.error); };
@@ -872,7 +872,7 @@ function viewSobre() {
   const n = { med: S.records.filter(r => !isEx(r)).length, hba: S.hba.filter(x => !isEx(x)).length, ex: S.exams.length, ins: S.inslog.length };
   return `<div class="card"><div class="about-logo about-gx" role="img" aria-label="GLUXO · Controle da glicose"><span class="gx-plate"><img class="gx-logo" src="${GX_LOGO}" alt="" width="176" height="64"></span></div><p style="margin:10px 0 0">Registro, importação e análise da glicemia capilar.</p></div>
   <h2 class="sec">Sobre o aplicativo</h2><div class="card">
-    ${kv('Versão', APP_VERSION)}${kv('Compilação', BUILD_DATE || '—')}${kv('Plataforma', IS_NATIVE ? 'Aplicativo Android' : 'Versão web (navegador)')}${kv('Banco de dados', 'Local no aparelho · esquema ' + SCHEMA_VERSION)}${kv('Desenvolvimento', esc(APP_INFO.dev))}${kv('Com assistência de', esc(APP_INFO.assist))}${kv('Código-fonte', esc(APP_INFO.repo))}
+    ${kv('Versão', APP_VERSION)}${kv('Compilação', BUILD_DATE || '—')}${kv('Plataforma', IS_NATIVE ? 'Aplicativo Android' : 'Versão web (navegador)')}${kv('Banco de dados', 'Local no aparelho · esquema ' + SCHEMA_VERSION)}${kv('Desenvolvimento', esc(APP_INFO.dev))}${kv('Com assistência de', esc(APP_INFO.assist))}${kv('Código-fonte', esc(APP_INFO.repo))}${typeof flCreditsHtml === 'function' ? flCreditsHtml(kv) : ''}
     <p class="hint" style="margin:10px 0 0">Para dúvidas e sugestões, abra uma solicitação no repositório do código-fonte. Gráficos, importação de CSV e geração de Excel são do próprio app; PDF e leitura de exames usam as bibliotecas jsPDF e pdf.js, carregadas só quando você pede.</p></div>
   <h2 class="sec">Seus dados neste aparelho</h2><div class="card">${kv('Medições de glicemia', n.med)}${kv('Resultados de HbA1c', n.hba)}${kv('Exames laboratoriais', n.ex)}${kv('Registros de insulina', n.ins)}<p class="hint" style="margin:10px 0 0">Tudo fica só neste aparelho. Faça cópias em Mais → Cópia de segurança.</p></div>
   <h2 class="sec">Privacidade</h2><div class="card"><p class="hint" style="margin:0">Os dados ficam no banco local deste aparelho. Não há contas nem rastreamento. Arquivos CSV e cópias são lidos no aparelho. Única exceção: na tela de Exames, quando você pede a análise, o texto do exame (sem CPF e e-mail) é enviado ao Claude da sua conta, com sua autorização.</p></div>

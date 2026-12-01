@@ -97,6 +97,7 @@ function faiCardHTML(key, q, ctx) {
 function faiLibHTML() {
   const q = String((S.blUi && S.blUi.fq) || '').trim(); if (q.length < FAI_MINQ) return '';
   if (S.bl.foods.some(f => faiLocalMatch(f, q) || blNm(f.name).includes(blNm(q)))) return ''; /* existe (talvez escondido por um filtro): a IA não é acionada */
+  if (typeof flFind === 'function') { const c = flFind(q, 8); if (c.length) return flLibHtml(c); } /* achou na biblioteca nutricional local: a IA não é acionada */
   return faiNoHit(q, 'lib');
 }
 function faiLibSync() {
