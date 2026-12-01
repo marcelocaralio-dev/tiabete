@@ -8,13 +8,13 @@ const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 (async () => {
   /* ---------- 0) o módulo de licenciamento está travado na versão 0.34.0 (visitante + Android ID): qualquer mudança futura exige atualizar estes hashes de propósito ---------- */
-  const LOCK = { 'src/license.js': '866b366ce03fcaf9b305a5af26fa4017', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': '404b98eef6a5032c0387f21a5c261454' };
+  const LOCK = { 'src/license.js': '866b366ce03fcaf9b305a5af26fa4017', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': 'a47d91829e1504f974a1f9e96ec040bb' };
   for (const [f, h] of Object.entries(LOCK)) ok(md5(f) === h, 'intacto: ' + f);
-  for (const f of fs.readdirSync(path.join(ROOT, 'worker/migrations'))) ok(/^000[1-6]_/.test(f), 'sem migração nova: ' + f);
+  for (const f of fs.readdirSync(path.join(ROOT, 'worker/migrations'))) ok(/^000[1-7]_/.test(f), 'sem migração nova (a 0007 é a da biblioteca de alimentos): ' + f);
   const pm = rd('src/premium.js');
   ok(!/\b(licSave|licSign|licVerify|licSession|licBuy|licCall|licComputeState)\s*\(/.test(pm), 'premium.js não chama validação, gravação, compra nem sessão');
   ok(!/LK\.(payload|devices|info|conflict|msg|seen|cfg|api)\s*=[^=]/.test(pm) && !/TB_HTTP|\.set\(|\.setCfg\(/.test(pm), 'premium.js não escreve no estado da licença, na rede nem no cofre');
-  ok(/'src\/license\.js', 'src\/premium\.js'/.test(rd('scripts/build-web.js')), 'premium.js entra no build logo depois de license.js');
+  ok(/'src\/license\.js', ('src\/foodsync\.js', )?'src\/premium\.js'/.test(rd('scripts/build-web.js')), 'premium.js entra no build logo depois de license.js');
 
   /* ---------- ambiente: licença configurada com chave real de teste ---------- */
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
