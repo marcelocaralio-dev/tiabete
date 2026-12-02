@@ -755,7 +755,7 @@ function viewBackup() {
     <h2 class="sec">Restaurar</h2><div class="card"><p class="hint" style="margin:0 0 12px">Escolha um arquivo .json gerado pelo GLUXO.</p><input type="file" id="rest-file" accept=".json,application/json" hidden><button class="btn full" data-act="pick-json">Escolher cópia</button>${secPrompt()}`;
   if (S.rest) {
     const x = S.rest;
-    h += `<div style="margin-top:14px"><div class="eyebrow">Arquivo lido</div><p style="margin:6px 0 4px" class="num">${x.records.length} medições · ${x.hba.length} HbA1c · ${x.schemes.length} esquemas</p><p class="hint" style="margin:0 0 12px">Exportado em ${esc(x.exportedAt ? new Date(x.exportedAt).toLocaleString('pt-BR') : 'data desconhecida')}.</p>
+    h += `<div style="margin-top:14px"><div class="eyebrow">Arquivo lido</div><p style="margin:6px 0 4px" class="num">${bkCats(x).map(bkLine).join(' · ')}</p><p class="hint" style="margin:0 0 12px">Exportado em ${esc(x.exportedAt ? new Date(x.exportedAt).toLocaleString('pt-BR') : 'data desconhecida')}.</p>
       ${(() => { const b = x.state && x.state.bolus; return `<p class="hint" style="margin:0 0 12px">${b && Array.isArray(b.foods) ? `<b>Cálculo de bolus incluído:</b> ${b.foods.length} alimento${b.foods.length === 1 ? '' : 's'}${b.meals && b.meals.length ? ' · ' + b.meals.length + ' refeição(ões) registrada(s)' : ''}${b.days && Object.keys(b.days).length ? ' · ' + Object.keys(b.days).length + ' dia(s)' : ''}${b.ratio ? ' · razão 1:' + b.ratio : ''}.` : '<b>Este arquivo não traz dados do Cálculo de bolus.</b> Ele foi gerado por uma versão antiga do app ou antes de haver dados nessa página. Em Exportar (acima) veja se os dados do bolus estão no aparelho de origem e gere uma cópia nova.'}</p>`; })()}
       <div class="stack"><button class="btn pri full" data-act="rest-merge">Juntar aos meus dados</button>
       <button class="btn danger full" data-act="rest-replace-ask">Substituir tudo por esta cópia</button></div></div>`;
@@ -974,8 +974,8 @@ document.addEventListener('click', async e => {
       case 'bk-csv': await exportCSV(); break;
       case 'pick-json': $('#rest-file').click(); break;
       case 'rest-merge': await restoreBackup(false); break;
-      case 'rest-replace-ask': el.dataset.act = 'rest-replace'; el.textContent = 'Toque de novo: isto apaga os dados atuais'; el.classList.add('pri'); break;
-      case 'rest-replace': await restoreBackup(true); break;
+      case 'rest-replace-ask': restReplaceSheet(); break;
+      case 'rest-replace': { const t = $('#rest-t'); if (!t || t.value.trim() !== 'SUBSTITUIR') break; el.disabled = true; try { await restoreBackup(true); } finally { closeSheet(); } break; }
     }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
 });
@@ -1001,6 +1001,7 @@ document.addEventListener('submit', async e => {
   } catch (err) { console.error(err); toast('Não foi possível salvar: ' + (err && err.message || err)); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'rest-t') { const b = $('#rest-go'); if (b) b.disabled = e.target.value.trim() !== 'SUBSTITUIR'; return; }
   if (e.target.id === 'wipe-t') { const b = $('#wipe-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'APAGAR'; return; }
   if (e.target.id === 'ex-q') { S.ex.q = e.target.value; const l = $('#ex-list'); if (l) l.innerHTML = exListHTML(); return; }
   if (e.target.id === 'h-q') { S.hist.q = e.target.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); }
@@ -1050,26 +1051,87 @@ async function exportCSV() {
   const txt = '﻿' + [head, ...rows].map(r => r.map(csvCell).join(';')).join('\r\n');
   await saveFile(`gluxo-medicoes-${stamp()}.csv`, txt, txt);
 }
+/* ---------- Restauração: validação prévia (tudo aqui é puro: não lê nem altera o banco nem os dados atuais) ---------- */
+const bkFail = m => { const e = new Error(m); e.bk = true; return e; };
+const bkMsg = e => e && e.bk && e.message ? e.message : 'Não consegui ler este arquivo. Ele pode estar danificado ou não ser uma cópia do GLUXO.';
+const bkObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const bkN = a => Array.isArray(a) ? a.length : 0;
+const bkLine = c => c.n == null ? c.label + (c.extra ? ': ' + c.extra : '') : c.label + ': ' + c.n;
+/* Categorias com conteúdo realmente restaurável, contadas só sobre o que já passou pela limpeza.
+   Preferências soltas (meta de HbA1c, métricas, gamificação, navegação) não contam como conteúdo: sozinhas não justificam apagar nada. */
+function bkCats(x) {
+  const c = [], st = bkObj(x.state) ? x.state : {}, add = (label, n, extra) => c.push({ label, n: n == null ? null : n, extra: extra || '' });
+  if (x.records.length) add('Medições de glicemia', x.records.length);
+  if (x.hba.length) add('Resultados de HbA1c', x.hba.length);
+  if (x.schemes.length) add('Esquemas de tratamento', x.schemes.length);
+  if (x.exams.length) add('Exames', x.exams.length);
+  if (x.events.length) add('Eventos', x.events.length);
+  if (x.inslog.length) add('Registros de insulina', x.inslog.length);
+  const b = st.bolus;
+  if (bkObj(b) && Array.isArray(b.foods) && bkObj(b.tpl)) {
+    const nf = b.foods.length, nm = bkN(b.meals), nd = bkObj(b.days) ? Object.keys(b.days).length : 0;
+    if (nf || nm || nd || b.ratio || (bkObj(b.ratios) && Object.keys(b.ratios).length) || bkN(b.rhist)) add('Cálculo de bolus', null, [nf && nf + ' alimento(s)', nm && nm + ' refeição(ões)', nd && nd + ' dia(s)'].filter(Boolean).join(' · ') || 'configuração');
+  }
+  if (bkObj(st.insRem) && bkN(st.insRem.items)) add('Lembretes de insulina', st.insRem.items.length);
+  if (bkObj(st.customAlerts) && bkN(st.customAlerts.rules)) add('Alertas personalizados', st.customAlerts.rules.length);
+  if (bkObj(st.alertCenter) && bkN(st.alertCenter.items)) add('Central de alertas', st.alertCenter.items.length);
+  if (bkObj(st.alerts) && Object.keys(st.alerts).length) add('Regras de alertas', null, 'incluídas');
+  const p = st.plan;
+  if (bkObj(p) && ([p.types, p.insulin, p.meds, p.checks, p.others, p.archive].some(a => bkN(a)) || (bkObj(p.pump) && (p.pump.model || p.pump.notes || p.pump.lastChange)))) add('Plano de tratamento', null, 'incluído');
+  const sv = Array.isArray(st.saved) ? st.saved.filter(m => m && m.id && m.name) : []; if (sv.length) add('Refeições salvas', sv.length);
+  const rt = Array.isArray(st.reportTemplates) ? st.reportTemplates.filter(m => m && typeof m === 'object') : []; if (rt.length) add('Modelos de relatório', rt.length);
+  if (bkObj(st.profile) && (st.profile.name || st.profile.photo)) add('Perfil', null, 'incluído');
+  if (bkObj(st.thHist) && bkN(st.thHist.events)) add('Histórico de tratamento', st.thHist.events.length);
+  const rw = st.rewards; if (bkObj(rw) && ((bkObj(rw.got) && Object.keys(rw.got).length) || bkN(rw.cust))) add('Conquistas', null, 'incluídas');
+  const i = st.insulin; if (bkObj(i) && ((bkObj(i.lastU) && Object.keys(i.lastU).length) || typeof i.basalTs === 'number')) add('Últimas doses de insulina', null, 'incluídas');
+  return c;
+}
+/* Valida o arquivo inteiro e devolve o que seria restaurado; lança bkFail (mensagem em linguagem simples) se algo não passar. */
+function bkValidate(j) {
+  if (!bkObj(j) || !['GlicoTrack', 'TiaBete', 'GLUXO'].includes(j.app)) throw bkFail('Este arquivo não é uma cópia do GLUXO.');
+  if (j.schema != null) {
+    const sc = typeof j.schema === 'number' || typeof j.schema === 'string' ? Number(j.schema) : NaN;
+    if (!isFinite(sc) || sc < 0) throw bkFail('Não consegui identificar a versão desta cópia. O arquivo pode estar danificado.');
+    if (sc > SCHEMA_VERSION) throw bkFail('Esta cópia foi criada por uma versão mais nova do GLUXO.');
+  }
+  if (!Array.isArray(j.records)) throw bkFail('Este arquivo não tem a estrutura de uma cópia do GLUXO. Ele pode estar incompleto ou danificado.');
+  if (['hba1c', 'schemes', 'exams', 'events', 'inslog'].some(k => j[k] != null && !Array.isArray(j[k])) || (j.state != null && !bkObj(j.state)) || (j.settings != null && !bkObj(j.settings))) throw bkFail('Este arquivo está com a estrutura danificada e não pode ser restaurado.');
+  const okRec = r => r && typeof r.date === 'string' && parseDate(r.date) && typeof r.glucose === 'number' && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
+  const recs = j.records.filter(okRec).map(r => ({ ...r, id: r.id || uid(), time: r.time || '00:00', ts: mkTs(r.date, r.time || '00:00') }));
+  const rest = { state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
+  const rawN = j.records.length + bkN(j.hba1c) + bkN(j.schemes) + bkN(j.exams) + bkN(j.events) + bkN(j.inslog);
+  rest.bad = rawN - (rest.records.length + rest.hba.length + rest.schemes.length + rest.exams.length + rest.events.length + rest.inslog.length);
+  if (!bkCats(rest).length) throw bkFail(rawN ? 'Esta cópia não tem nenhum dado utilizável para restaurar: os registros do arquivo estão inválidos ou incompletos.' : 'Esta cópia está vazia: não há nenhum dado para restaurar.');
+  return rest;
+}
 async function readBackupFile(file) {
   if (!file) return;
-  try { const j = JSON.parse((await file.text()).replace(/^\ufeff/, '')); await ingestBackup(j); }
-  catch (e) { S.rest = null; render(); toast(e.message && e.message.length < 90 ? e.message : 'Não consegui ler esta cópia.'); }
+  try {
+    const raw = (await file.text()).replace(/^﻿/, '');
+    if (!raw.trim()) throw bkFail('O arquivo está vazio.');
+    let j; try { j = JSON.parse(raw); } catch (e) { throw bkFail('Este arquivo não é uma cópia do GLUXO ou está danificado.'); }
+    await ingestBackup(j);
+  }
+  catch (e) { S.rest = null; render(); toast(bkMsg(e)); }
 }
 async function ingestBackup(j) {
   try {
     if (j && j.enc === 1) { SEC.pend = j; SEC.msg = ''; S.rest = null; render(); return; }
-    if (!j || !['GlicoTrack', 'TiaBete', 'GLUXO'].includes(j.app) || !Array.isArray(j.records)) throw new Error('Este arquivo não é uma cópia do GLUXO.');
-    if (j.schema && j.schema > SCHEMA_VERSION) throw new Error('Esta cópia foi criada por uma versão mais nova do GLUXO.');
-    const okRec = r => r && typeof r.date === 'string' && parseDate(r.date) && typeof r.glucose === 'number' && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
-    const recs = j.records.filter(okRec).map(r => ({ ...r, id: r.id || uid(), time: r.time || '00:00', ts: mkTs(r.date, r.time || '00:00') }));
-    const bad = j.records.length - recs.length;
-    S.rest = { state: j.state && typeof j.state === 'object' ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad };
-    if (bad) toast(`${bad} registro(s) inválido(s) do arquivo serão ignorados.`);
+    const rest = bkValidate(j); /* só aqui S.rest passa a existir: sem ele a tela não oferece Juntar nem Substituir */
+    S.rest = rest;
+    if (rest.bad) toast(`${rest.bad} registro(s) inválido(s) do arquivo serão ignorados.`);
     render();
-  } catch (e) { S.rest = null; render(); toast(e.message && e.message.length < 90 ? e.message : 'Não consegui ler esta cópia.'); }
+  } catch (e) { S.rest = null; render(); toast(bkMsg(e)); }
+}
+function restReplaceSheet() {
+  const x = S.rest; if (!x) return;
+  const cats = bkCats(x); if (!cats.length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; }
+  const d = x.exportedAt ? new Date(x.exportedAt) : null, when = d && !isNaN(d) ? ' (gerada em ' + esc(d.toLocaleString('pt-BR')) + ')' : '';
+  openSheet(`<h2>Substituir todos os dados?</h2><p style="margin:0 0 10px">Os dados atuais deste aparelho serão <b>substituídos</b> pelo conteúdo da cópia escolhida${when}.</p><div class="eyebrow">O que existe nesta cópia</div><ul style="margin:6px 0 12px;padding-left:20px">${cats.map(c => `<li>${esc(bkLine(c))}</li>`).join('')}</ul><p style="margin:0 0 10px"><b>Atenção:</b> o que você tem hoje (${S.records.filter(r => !isEx(r)).length} medições, ${S.hba.length} HbA1c, ${S.schemes.length} esquemas, ${S.exams.length} exames) e que não estiver nesta cópia poderá ser perdido. Isso não pode ser desfeito.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rest-t">Digite SUBSTITUIR para confirmar</label><input class="in" id="rest-t" autocomplete="off" autocapitalize="characters" placeholder="SUBSTITUIR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rest-go" data-act="rest-replace" disabled>Substituir definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
 async function restoreBackup(replace) {
   const x = S.rest; if (!x) return;
+  if (!bkCats(x).length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; } /* nada é apagado sem conteúdo restaurável */
   if (replace) { await Store.delMany('records', S.records.map(r => r.id)); await Store.delMany('hba1c', S.hba.map(r => r.id)); await Store.delMany('schemes', S.schemes.map(r => r.id)); await Store.delMany('exams', S.exams.map(r => r.id)); await Store.delMany('events', S.events.map(r => r.id)); await Store.delMany('inslog', S.inslog.map(r => r.id)); await loadAll(); }
   else if (hasExamples()) await removeExamples();
   const haveK = new Set(S.records.map(dedupKey)), haveId = new Set(S.records.map(r => r.id)); let added = 0, dup = 0; const addR = [];

@@ -31,7 +31,8 @@ async function secExportEnc(pass) {
   if (await saveFile(`gluxo-backup-${stamp()}-protegido.json`, out, out) === true) { await markBackup(); return true; } return false;
 }
 async function secIngest(text) {
-  const j = JSON.parse(text); await ingestBackup(j);
+  let j; try { j = JSON.parse(String(text).replace(/^\ufeff/, '')); } catch (e) { throw new Error('O conteúdo desta cópia protegida está vazio ou danificado.'); }
+  await ingestBackup(j);
 }
 /* ---- Bloqueio por PIN ---- */
 const LK_KEY = 'tb-lock';
