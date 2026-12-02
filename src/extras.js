@@ -262,12 +262,16 @@ function dinnerBanner() { return ''; }
 /* Lembrete de medição pré-refeição (só no Painel, só avisa; nada é enviado) */
 const REM_WIN = [{ k: 'jejum', t: 'em jejum', a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { k: 'almoco', t: 'antes do almoço', a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { k: 'jantar', t: 'antes do jantar', a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }];
 S.remOff = {};
-function remPending() {
+function remPendingRaw() {
   const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), day = isoDate(now);
   const w = REM_WIN.find(x => m >= x.a && m < x.b); if (!w || S.remOff[day + w.k]) return null;
   const has = S.records.some(r => r.date === day && !r.noTime && (() => { const t = parseTime(r.time); if (!t) return false; const [h, mi] = t.split(':').map(Number); const mm = h * 60 + mi; return mm >= w.a && mm < w.b; })());
   return has ? null : { ...w, key: day + w.k };
 }
+/* Uma medição, um aviso: se Meu tratamento já tem alarme de medição dentro desta janela (plMeasureOwns, plan.js), é ele quem avisa (com "Feito" e adiar próprios)
+   e este lembrete genérico não repete o mesmo evento. Sem alarme do tratamento para a janela, ele continua valendo. */
+const remOwned = w => { try { return typeof plMeasureOwns === 'function' && plMeasureOwns(w.a, w.b); } catch (e) { return false; } };
+function remPending() { const r = remPendingRaw(); return r && !remOwned(r) ? r : null; }
 function remBanner() {
   if (!alCfg().bMiss) return '';
   if (S.route !== 'painel' && !S._acCollect) return ''; const r = remPending(); S._rk = r ? r.key : '';
@@ -1254,9 +1258,16 @@ async function drvBackup(manual) {
       if (!up || !up.id) throw { code: 'upstream_error', aiMsg: 'O Drive não confirmou o envio da cópia. Tente de novo.' }; /* só vale como concluído com o arquivo confirmado pelo Drive */
     })());
     d.lastTs = Date.now(); d.lastAt = d.lastTs; d.lastStatus = 'ok'; d.lastMsg = ''; d.failAt = 0; d.lastHash = fp; d.checkedAt = d.lastTs; d.list = null; d.listState = ''; await drvSavePref(); await markBackup();
+    try { if (typeof drvNativeAck === 'function') drvNativeAck(); } catch (x) { } /* a notificação de falha do Android ficou obsoleta */
     d.msg = 'ok'; if (manual) toast('Cópia salva no Google Drive.');
     return true;
-  } catch (e) { d.lastCode = (e && e.code) || 'error'; d.failAt = Date.now(); d.msg = drvErrTxt(e); d.lastAt = d.failAt; d.lastStatus = 'fail'; d.lastMsg = d.msg; await drvSavePref(); if (manual) toast(d.msg); else if (d.notify) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false; }
+  } catch (e) {
+    const prevFail = d.lastStatus === 'fail', prevMsg = d.lastMsg, prevSeen = d.failSeen >= d.lastAt; /* situação ANTES desta tentativa */
+    d.lastCode = (e && e.code) || 'error'; d.failAt = Date.now(); d.msg = drvErrTxt(e); d.lastAt = d.failAt; d.lastStatus = 'fail'; d.lastMsg = d.msg;
+    /* Mesma falha de antes (nova tentativa automática do mesmo problema) é o MESMO aviso: não reabre a faixa já dispensada, não notifica de novo e não gera outro item no histórico. Falha diferente, ou depois de uma cópia que deu certo, é aviso novo. */
+    const again = prevFail && prevMsg === d.msg; if (again && prevSeen) d.failSeen = d.lastAt;
+    await drvSavePref(); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
+  }
   finally { drvEnd(id); if (S.route === 'backup') render(); }
 }
 /* Cópia programada: roda com o app aberto (ao abrir, ao voltar ao app, ao conectar a conta e a cada 15 min). O Android/navegador não deixam o app agir fechado. */
@@ -1325,7 +1336,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act^="drv-"]'); if (!el) return;
   const a = el.dataset.act;
   if (['drv-now', 'drv-list', 'drv-load', 'drv-retry'].includes(a) && drvIsBusy()) return; /* clique repetido enquanto trabalha */
-  try { if (a === 'drv-retry') { await drvBackup(true); render(); } else if (a === 'drv-dismiss') { S.drv.failSeen = S.drv.lastAt; await drvSavePref(); render(); } else if (a === 'drv-now') await drvBackup(true); else if (a === 'drv-list') await drvList(); else if (a === 'drv-load') await drvLoad(el.dataset.id); }
+  try { if (a === 'drv-retry') { await drvBackup(true); render(); } else if (a === 'drv-dismiss') { S.drv.failSeen = S.drv.lastAt; await drvSavePref(); try { if (typeof drvNativeAck === 'function') drvNativeAck(); } catch (x) { } render(); } else if (a === 'drv-now') await drvBackup(true); else if (a === 'drv-list') await drvList(); else if (a === 'drv-load') await drvLoad(el.dataset.id); }
   catch (err) { console.error(err); }
 });
 document.addEventListener('change', async e => {

@@ -238,6 +238,8 @@ if (NATIVE) {
   window.tbPermWatch = permWatch;
   setTimeout(permWatch, 8000);
   const AP = capP('App'); if (AP && AP.addListener) AP.addListener('resume', () => { permWatch(); postClean(); postSync(); hypoSync(); planSync(); try { caSync(); } catch (e) { } setTimeout(() => { try { if (typeof drvAuto === 'function') drvAuto(); } catch (e) { } }, 1500); });
+  /* A faixa da falha foi dispensada, ou a cópia deu certo: tira a notificação do sistema (a mesma falha não fica na bandeja depois de resolvida). */
+  window.drvNativeAck = async function () { const ln = LN(); if (!ln) return; try { await ln.cancel({ notifications: [{ id: 998 }] }); } catch (e) { } try { await ln.removeDeliveredNotifications({ notifications: [{ id: 998 }] }); } catch (e) { } };
   /* backup programado no Drive falhou: avisa também com notificação do Android */
   window.addEventListener('tb-drv-fail', async ev => {
     try {

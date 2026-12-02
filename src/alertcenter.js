@@ -117,6 +117,7 @@ function acResolve(it, now) {
     }
   } catch (e) { console.error(e); }
   const sw = AC_SW[it.src]; if (sw && !alCfg()[sw]) return { st: 'desativado', why: 'config' };
+  if (it.src === 'rem') { try { const r = remPendingRaw(); if (r && remOwned(r) && acRemCtx(it).meal === r.meal) return { st: 'cancelado', why: 'substituido' }; } catch (e) { } } /* o alarme de medição do tratamento passou a responder por esta janela: não foi "resolvido", foi substituído */
   return { st: 'concluido', why: 'resolvido' };
 }
 function acEnd(it, res) { it.active = false; it.html = null; ocMove(it, res.st, res.why); if (ocIsFinal(it.st)) it.read = true; it.endTs = Date.now(); }

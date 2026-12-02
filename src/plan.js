@@ -109,6 +109,13 @@ function plOccStatus(occ, now) {
   const at = mkTs(p.day, p.time); if (now >= at + 120 * 60000) return { st: 'expirado', why: 'janela' };
   return now < at ? { st: 'programado', why: '' } : { st: 'pendente', why: '' };
 }
+/* A medição do tratamento é dona do aviso da medição que cobre: há alarme de "Medição" ligado, de hoje, com horário dentro da janela [a, b) (minutos do dia)?
+   Medições "após/depois" da refeição não cobrem a de jejum ou "antes". Usado por remPending (extras.js) para o lembrete "Medição esquecida" não repetir o mesmo evento. */
+const PL_POST_RE = /\b(ap[óo]s|depois|p[óo]s)\b/i;
+function plMeasureOwns(a, b) {
+  if (!alCfg().plan) return false;
+  return planAlarms().some(x => { if (x.sec !== 'Medição' || x.pump || PL_POST_RE.test(x.label || '')) return false; const [h, m] = x.time.split(':').map(Number), t = h * 60 + m; return t >= a && t < b; });
+}
 /* Já existe aviso programado da basal (lembrete de insulina ou alarme do tratamento)? Então o aviso genérico de "24 h desde a última basal" não repete a mesma coisa. */
 function basalAlertCovered() {
   try { if (irDueNow().some(d => d.r.type === 'basal')) return true; return plPending().some(a => a.sec === 'Insulina' && plAlarmKind(a) === 'basal'); } catch (e) { return false; }
