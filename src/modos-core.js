@@ -15,7 +15,7 @@ const MD_CLASS = { shared: 'compartilhado', free: 'gratuito', experience: 'exper
 /* ---------- classificação dos recursos do catálogo da GLUXO Experience (chaves de GX_F) ---------- */
 /* COMPARTILHADOS: valem nos dois modos e nunca travam. Etapa 01 (alertas, lembretes, bolha, badges, som e vibração da hipoglicemia):
    já eram gratuitos antes dos modos, e alertas clínicos não podem depender de plano nem de modo. */
-const MD_SHARED = ['bubble', 'list', 'badge', 'sound', 'c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app'];
+const MD_SHARED = ['bubble', 'list', 'acts', 'badge', 'sound', 'c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app'];
 /* ELEMENTOS ADICIONAIS do Experience (Etapas 02 e 03): quando o Experience não está ativo ficam DESLIGADOS (não só sem personalização).
    Atalhos circulares, pesquisa global, puxar para atualizar, menus contextuais e indicadores de progresso.
    Fora desta lista de propósito: gestos (nav_gest). Deslizar entre abas já tem opção gratuita própria em Aparência (drawer.js) e os outros

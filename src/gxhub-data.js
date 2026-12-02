@@ -14,11 +14,11 @@ GX_F.an_desc = { t: 'Dados · Central de descobertas', o: { on: GXH_ON('Ativar a
 const GXH_CATS = {
   A: { r: 'gxvis', t: 'Experiência visual', ic: 'eye', d: 'Animações, transições, avisos, vibração e indicadores de progresso: como o GLUXO se move e responde.', fs: ['vis_motion', 'vis_skel', 'vis_micro', 'vis_trans', 'vis_fb', 'vis_hap', 'vis_prog', 'org_home'] },
   B: { r: 'gxdados', t: 'Inteligência dos dados', ic: 'chart', d: 'Análises por horário e refeição, recorrência, comparação, correlação, descobertas e observações sobre seus registros.', fs: ['an_hor', 'an_ref', 'an_pad', 'an_comp', 'an_ass', 'an_desc', 'ctx_all', 'ctx_ins', 'ctx_pat', 'ctx_sum', 'ctx_ada', 'ctx_priv'] },
-  C: { r: 'gxctxc', t: 'Experiências contextuais', ic: 'bubble', d: 'Bolha de alertas, categorias, badges, som e vibração da hipoglicemia, assistência e sugestões nas telas.', fs: ['bubble', 'list', 'badge', 'sound', 'c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app', 'ctx_ast', 'ctx_sug', 'ctx_rem'] },
+  C: { r: 'gxctxc', t: 'Experiências contextuais', ic: 'bubble', d: 'Bolha de alertas, ações nos avisos, categorias, badges, som e vibração da hipoglicemia, assistência e sugestões nas telas.', fs: ['bubble', 'list', 'acts', 'badge', 'sound', 'c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app', 'ctx_ast', 'ctx_sug', 'ctx_rem'] },
   D: { r: 'gxnav', t: 'Personalização das informações', ic: 'sliders', d: 'Atalhos, pesquisa, gestos, menus, favoritos, fixados e o nível de detalhe do histórico.', fs: ['nav_sc', 'nav_search', 'nav_ptr', 'nav_menu', 'nav_gest', 'org_fav', 'org_pin', 'org_view'] }
 };
 /* chave que liga/desliga cada recurso (sem chave: o recurso só tem opções de apresentação) */
-const GXH_MASTER = { an_hor: 'on', an_ref: 'on', an_pad: 'on', an_comp: 'on', an_ass: 'on', an_desc: 'on', vis_skel: 'on', vis_micro: 'on', vis_trans: 'on', vis_fb: 'on', vis_hap: 'on', vis_prog: 'on', badge: 'all', c_glic: 'on', c_lem: 'on', c_reg: 'on', c_met: 'on', c_app: 'on', nav_sc: 'on', nav_search: 'on', nav_ptr: 'on', nav_menu: 'on', nav_gest: 'on', org_fav: 'on', org_pin: 'on', ctx_all: 'on', ctx_ins: 'on', ctx_pat: 'on', ctx_sum: 'on', ctx_ada: 'on', ctx_ast: 'on', ctx_sug: 'on', ctx_rem: 'on' };
+const GXH_MASTER = { an_hor: 'on', an_ref: 'on', an_pad: 'on', an_comp: 'on', an_ass: 'on', an_desc: 'on', vis_skel: 'on', vis_micro: 'on', vis_trans: 'on', vis_fb: 'on', vis_hap: 'on', vis_prog: 'on', badge: 'all', acts: 'quick', c_reg: 'on', c_met: 'on', c_app: 'on', nav_sc: 'on', nav_search: 'on', nav_ptr: 'on', nav_menu: 'on', nav_gest: 'on', org_fav: 'on', org_pin: 'on', ctx_all: 'on', ctx_ins: 'on', ctx_pat: 'on', ctx_sum: 'on', ctx_ada: 'on', ctx_ast: 'on', ctx_sug: 'on', ctx_rem: 'on' };
 /* seção da Análise -> recurso que a liga ou desliga */
 const GXH_AN = { desc: 'an_desc', hor: 'an_hor', tmp: 'an_hor', ref: 'an_ref', rfe: 'an_ref', pad: 'an_pad', comp: 'an_comp', ass: 'an_ass' };
 
@@ -49,7 +49,8 @@ const GXH = {
   ctx_priv: ['Privacidade e transparência', 'shield', 'Controla o histórico de insights vistos e se os detalhes de “Como foi calculado” já aparecem abertos.', 'Você pode consultar e apagar o histórico, e os critérios de cada observação ficam recolhidos ou abertos.'],
 
   bubble: ['Bolha flutuante', 'bubble', 'Botão flutuante que reúne os alertas e lembretes do GLUXO, no lugar de faixas fixas nas telas.', 'Com o modo Bolha ligado, a bolha mostra indicador de novos, contador, animações e posição conforme as opções.', 'Alertas e lembretes ficam na bolha flutuante.', 'Alertas aparecem como faixas nas telas (modo convencional).', [{ ok: () => typeof acBubbleOn === 'function' && acBubbleOn(), msg: 'Vale só com o modo de alertas em “Bolha”.', go: 'lembretes', lb: 'Abrir modo de alertas' }]],
-  list: ['Lista, prévias e ações dos alertas', 'list', 'Define como cada alerta aparece na lista e quais botões de ação ele mostra.', 'A lista passa a mostrar a prévia do texto e os botões de ação marcados, agrupados como você definir.'],
+  list: ['Lista e prévias dos alertas', 'list', 'Define como cada alerta aparece na lista da bolha e do histórico e o que acontece ao tocar nele.', 'A lista mostra a prévia do texto, agrupada como você definir. O que abre a bolha sozinha é escolhido em cada categoria, mais abaixo.'],
+  acts: ['Ações nos avisos', 'sliders', 'Escolhe se os avisos mostram botões e quais ações extras aparecem. Cada aviso só oferece as ações que fazem sentido para ele.', 'Marcar como lida aparece enquanto o aviso não foi lido, Acessar só quando há uma tela de destino e Remover nunca em aviso ativo protegido. Concluir e Adiar vêm do próprio aviso.', 'Os avisos mostram os botões de ação.', 'Os avisos não mostram botões: tocar na mensagem abre a tela do aviso.'],
   badge: ['Badges de alertas', 'badge', 'Número ou ponto que indica alertas não lidos no menu Mais, no Início e no Histórico.', 'Números ou pontos aparecem nos botões escolhidos enquanto houver alertas não lidos.', 'Os badges aparecem nas áreas marcadas.', 'Nenhum badge de alerta é exibido.'],
   sound: ['Protocolo de hipoglicemia: som e vibração', 'sound', 'Define o aviso sonoro e a vibração quando surge uma glicemia baixa (abaixo de 70 mg/dL). O aviso visual e o protocolo continuam sempre.', 'Ao surgir uma glicemia baixa, o app toca três bipes e vibra, conforme as opções ligadas.'],
   ctx_ast: ['Assistência contextual', 'tip', 'Caixa discreta no alto de cada tela com informações sobre o que você está vendo.', 'Nas telas marcadas aparece uma caixa com lembrete, observação, insight ou sugestão, até o limite escolhido.', 'A caixa de assistência aparece nas telas marcadas.', 'Nenhuma caixa de assistência nas telas.', [GXH_CTX]],
@@ -69,6 +70,10 @@ const GXH = {
   GXH[f] = [GXH_CG[f], 'bell', `Controla como os alertas de “${GXH_CG[f].toLowerCase()}” chegam à central, à bolha e ao histórico.`, 'Os alertas desta categoria seguem as opções abaixo. Alertas críticos e de hipoglicemia nunca são filtrados.', 'Os alertas desta categoria chegam à central.', 'Os alertas desta categoria ficam só no histórico.'];
 });
 
+/* categorias com particularidades: o texto diz o que é protegido e onde fica a chave de cada alerta (uma só chave por comportamento) */
+GXH.c_glic = [GXH_CG.c_glic, 'bell', 'Hipoglicemia, glicemia muito alta e alertas personalizados são alertas protegidos: aparecem sempre, abrem a bolha e não podem ser filtrados.', 'Aqui você escolhe só o destaque visual desses alertas. Eles continuam aparecendo, na bolha e no histórico.', 'Os alertas glicêmicos aparecem sempre.', 'Os alertas glicêmicos aparecem sempre.', 0, 'Para desligar uma faixa de aviso (por exemplo, glicemia muito alta), use Alertas e lembretes.'];
+GXH.c_lem = [GXH_CG.c_lem, 'bell', 'Como os lembretes aparecem na central: abrir a bolha sozinha, agrupar e destacar. Ligar ou desligar cada lembrete é feito em Alertas e lembretes.', 'Os lembretes seguem as opções abaixo. Avisos de insulina e basal nunca são filtrados.', 'Os lembretes chegam à central.', 'Os lembretes ficam só no histórico.', 0, 'Cada lembrete tem uma única chave, em Alertas e lembretes: esta tela só muda a apresentação.'];
+
 /* legenda de cada opção que não traz texto próprio no registro */
 const GXH_L = {
   'an_hor.on': 'Quando ativada, a Análise agrupa suas medições por períodos do dia e mostra os horários com mais glicemias elevadas ou baixas.',
@@ -80,11 +85,8 @@ const GXH_L = {
   'bubble.style': 'Define se o pulso que chama a atenção quando chega um alerta é discreto ou mais evidente. Só tem efeito com “Animações” ligadas.',
   'bubble.side': 'Escolhe onde a bolha fica: onde você soltar, encostada na esquerda ou na direita da tela.',
   'list.tap': 'Define o que acontece ao tocar num alerta da lista: abrir direto a tela relacionada ou mostrar primeiro os botões de ação.',
-  'list.read': 'Mostra o botão para marcar o alerta como lido, sem abri-lo.',
-  'list.go': 'Mostra o botão “Acessar”, que leva à tela relacionada ao alerta.',
-  'list.dismiss': 'Mostra o botão para remover o alerta da lista.',
-  'list.confirm': 'Pergunta “Remover da lista?” antes de remover um alerta, para evitar remoção sem querer.',
-  'list.doneConfirm': 'Pede confirmação antes de concluir um alerta que oferece essa ação.',
+  'acts.confirm': 'Pergunta “Remover da lista?” antes de remover um alerta. Remover só tira da bolha: não conclui nada e o aviso continua no histórico.',
+  'acts.doneConfirm': 'Pede confirmação antes de concluir ou confirmar (por exemplo, a aplicação de insulina).',
   'nav_sc.on': 'Mostra a fileira de atalhos circulares no topo do Início.',
   'nav_sc.size': 'Define o tamanho dos atalhos: normal, compacto (menores) ou em grade (vários por linha).',
   'nav_search.on': 'Mostra o botão “Pesquisar no GLUXO” no Início.',
@@ -202,7 +204,7 @@ const GXH_L = {
   'ctx_sum.quality': 'Mostra a consistência dos dados: quantidade de medições e dias cobertos.'
 };
 ['c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app'].forEach(f => {
-  GXH_L[f + '.bubble'] = 'Quando ligado, novos alertas desta categoria abrem o aviso da bolha. Desligado, ficam só na lista.';
+  GXH_L[f + '.bubble'] = 'Quando ligado, novos alertas desta categoria abrem a bolha sozinhos. Desligado, só acendem o indicador e entram na lista e no contador.';
   GXH_L[f + '.open'] = 'Define se o grupo desta categoria já aparece aberto quando os alertas estão agrupados.';
   GXH_L[f + '.hi'] = 'Realça visualmente os alertas desta categoria na lista.';
 });
@@ -215,7 +217,6 @@ const GXH_FX = {
   'bubble.style': { soft: 'O pulso é suave e discreto.', strong: 'O pulso é mais evidente e se repete mais vezes.' },
   'bubble.side': { free: 'A bolha fica onde você a soltar.', left: 'A bolha encosta na lateral esquerda.', right: 'A bolha encosta na lateral direita.' },
   'list.tap': { go: 'Tocar no alerta abre direto a tela relacionada.', options: 'Tocar no alerta mostra primeiro os botões de ação.' },
-  'list.freq': { 0: 'Avisos informativos abrem a bolha sempre que chegam.', 5: 'No máximo um aviso informativo a cada 5 minutos.', 30: 'No máximo um aviso informativo a cada 30 minutos.' },
   'nav_sc.size': { normal: 'Atalhos em tamanho padrão, em uma fileira.', small: 'Atalhos menores, para caber mais na fileira.', grid: 'Atalhos distribuídos em grade, sem rolar para o lado.' },
   'nav_ptr.style': { normal: 'Indicador de tamanho padrão.', compact: 'Indicador menor, que ocupa menos espaço.' },
   'vis_motion.mode': { system: 'As animações seguem o pedido de movimento reduzido do aparelho.', reduce: 'As animações não essenciais ficam sempre simplificadas.' },

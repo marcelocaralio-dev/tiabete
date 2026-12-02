@@ -121,7 +121,7 @@ document.addEventListener('touchend', e => {
   const s = gxSwp; gxSwp = null; if (!s) return;
   const t = e.changedTouches[0], dx = t.clientX - s.x; if (Math.abs(dx) < 80 || Math.abs(t.clientY - s.y) > 40) return;
   const row = s.el.closest('#acp [data-ac-row]'), per = s.el.closest('.in-pc');
-  if (row && gxG('dismiss')) { const it = S.ac.items.find(x => x.id === row.dataset.acRow); if (!it || (it.active && gxSafe(it))) return; e.preventDefault(); if (gxGet('list', 'confirm') && !window.confirm('Remover da lista?')) return; acDismiss([it.id]); acTimer(12000); }
+  if (row && gxG('dismiss')) { const it = S.ac.items.find(x => x.id === row.dataset.acRow); if (!it || !acCanDismiss(it)) return; e.preventDefault(); if (gxGet('acts', 'confirm') && !window.confirm('Remover da lista? O alerta continua no histórico.')) return; acDismiss([it.id]); acTimer(12000); }
   else if (per && gxG('period')) { const b = [...per.querySelectorAll('[data-act="period"]')], n = b[b.findIndex(x => x.getAttribute('aria-pressed') === 'true') + (dx < 0 ? 1 : -1)]; if (n) { e.preventDefault(); n.click(); } }
 }, { passive: false });
 VIEWS.gxnav = () => gxCard(true); TITLES.gxnav = 'Navegação';

@@ -6,6 +6,9 @@
    Tudo é interno ao app: sem notificação do Android, som ou vibração, e sem janela que bloqueie a navegação. */
 const AC_CATS = { hipo: 'Hipoglicemia', glic: 'Glicemia', lembrete: 'Lembretes', plano: 'Tratamento', backup: 'Cópia e sincronização', pers: 'Alertas personalizados', conquista: 'Conquistas', info: 'Informações', conf: 'Confirmações', atencao: 'Atenção', ia: 'Inteligência artificial', rel: 'Relatórios', analise: 'Análise', config: 'Configurações' };
 const AC_PRIO = { 0: 'Baixa', 1: 'Normal', 2: 'Alta', 3: 'Crítica' }, AC_MAX = 300, AC_SIZE = 56;
+/* Volume e leitura: a bolha mostra poucas linhas (o resto vai para o histórico); o histórico guarda confirmações por 7 dias e os demais avisos encerrados por 90 dias.
+   Alerta ativo nunca é apagado por limite de tamanho ou de idade. */
+const AC_VIEW = 8, AC_TOAST_LIVE = 10 * 60000, AC_TOAST_ATT = 60 * 60000, AC_TOAST_MERGE = 30 * 60000, AC_KEEP_TOAST = 7 * 864e5, AC_KEEP_ENDED = 90 * 864e5;
 S.ac = { mode: 'classic', pos: null, hidden: false, items: [] };
 const AC = { booted: false, open: false, id: null, timer: null, fresh: false, only: null, confirm: false, exp: new Set(), bound: false };
 const acBubbleOn = () => S.ac.mode === 'bubble';
@@ -27,6 +30,15 @@ function acLoad(v) {
   const m = acMirrorRead(); if (m && m.ts >= ts) { mode = m.mode === 'bubble' ? 'bubble' : 'classic'; pos = acPos(m.pos); hidden = !!m.hidden; ts = m.ts; }
   S.ac = { mode, pos, hidden, ts, items: (Array.isArray(v.items) ? v.items : []).filter(x => x && x.id && x.key).slice(0, AC_MAX).map(x => { if (x.src !== 'toast' && !OC_STATES[x.st]) { x.st = x.active ? 'pendente' : 'concluido'; x.why = x.why || (x.active ? '' : 'antigo'); } return x; }) };
   for (const it of S.ac.items) acFixDest(it);
+  const seen = new Set(); for (const it of S.ac.items) { if (!it.active) continue; if (seen.has(it.key)) { it.active = false; it.html = null; it.read = true; it.st = 'cancelado'; it.why = 'duplicado'; it.endTs = it.endTs || Date.now(); } else seen.add(it.key); } /* avisos ativos repetidos de versões antigas viram um só */
+  acTrim();
+}
+/* Retenção: ativos ficam sempre; encerrados saem por idade e, se passar do limite, os mais antigos primeiro. Só mexe nos avisos internos: registros clínicos nunca são tocados. */
+function acTrim() {
+  const now = Date.now(), n0 = S.ac.items.length;
+  let a = S.ac.items.filter(x => x.active || now - (x.endTs || x.ts || 0) < (x.src === 'toast' ? AC_KEEP_TOAST : AC_KEEP_ENDED));
+  if (a.length > AC_MAX) { const drop = new Set(a.filter(x => !x.active).sort((p, q) => (p.endTs || p.ts || 0) - (q.endTs || q.ts || 0)).slice(0, a.length - AC_MAX)); a = a.filter(x => !drop.has(x)); }
+  S.ac.items = a; return a.length !== n0;
 }
 /* ----- fontes de alerta: todas as faixas do app, com categoria e prioridade ----- */
 function acSources() {
@@ -136,19 +148,20 @@ function acUpsert(live) {
     const n = { id: uid(), key: L.key, src: L.src, cat: L.cat, prio: L.prio, title: L.title, text: L.text, ts: now, read: false, dismissed: false, active: true, rev: 0, html: L.html, st: 'pendente', why: '' }; if (L.occ) n.occ = L.occ; if (L.rec) n.rec = L.rec; if (L.nav) n.nav = L.nav; const nd = acDest(L); if (nd) n.dest = nd;
     S.ac.items.unshift(n); fresh.push(n); dirty = true;
   }
-  if (S.ac.items.length > AC_MAX) S.ac.items.length = AC_MAX;
+  if (acTrim()) dirty = true;
   if (dirty) acSave();
   return fresh;
 }
 function acToast(msg, cat) {
   const text = acNorm(msg); if (!text) return false;
   const now = Date.now(), r = S.route, c = cat || (/não foi possível|erro|falhou|inválid|negad|recus/i.test(text) ? 'atencao' : { ia: 'ia', relatorios: 'rel', analise: 'analise', backup: 'backup', config: 'config', lembretes: 'config', aparencia: 'config', alertasp: 'pers' }[r] || 'conf');
-  const prio = c === 'atencao' ? 2 : 0, last = S.ac.items.find(x => !x.active && x.text === text && now - x.ts < 60000);
+  const prio = c === 'atencao' ? 2 : 0, last = S.ac.items.find(x => x.src === 'toast' && x.text === text && now - x.ts < AC_TOAST_MERGE); /* a mesma confirmação repetida vira uma linha só (n×) */
   let it = last;
-  if (last) { last.n = (last.n || 1) + 1; last.ts = now; if (!acBubbleOn()) { acSave(); return false; } }
-  else { it = { id: uid(), key: 't|' + text + '|' + now, src: 'toast', cat: c, prio, title: AC_CATS[c], text, ts: now, read: prio === 0, dismissed: false, active: false, rev: 0 }; if (r && !AC_TOAST_SKIP[r] && typeof VIEWS === 'object' && VIEWS[r]) it.dest = { v: AC_DEST_V, r, p: {} }; S.ac.items.unshift(it); if (S.ac.items.length > AC_MAX) S.ac.items.length = AC_MAX; }
+  if (last) { last.n = (last.n || 1) + 1; last.ts = now; last.dismissed = false; }
+  else { it = { id: uid(), key: 't|' + text + '|' + now, src: 'toast', cat: c, prio, title: AC_CATS[c], text, ts: now, read: prio === 0, dismissed: false, active: false, rev: 0 }; if (r && !AC_TOAST_SKIP[r] && typeof VIEWS === 'object' && VIEWS[r]) it.dest = { v: AC_DEST_V, r, p: {} }; S.ac.items.unshift(it); acTrim(); }
   acSave();
-  if (!acBubbleOn()) { acRefresh(); return false; }
+  /* Confirmação comum não abre a bolha sozinha (o aviso comum de confirmação aparece como no modo convencional). Erros e avisos protegidos sempre chegam; bolha oculta pelo usuário só reaparece para eles. */
+  if (!acBubbleOn() || !gxPops(it) || (S.ac.hidden && !gxSafe(it))) { acRefresh(); return false; }
   S.ac.hidden = false; acPop(it, typeof gxvDur === 'function' ? gxvDur(prio === 0 ? 3500 : 9000, prio > 0) : (prio === 0 ? 3500 : 9000)); return true;
 }
 function acSync() {
@@ -156,13 +169,21 @@ function acSync() {
   let live = []; try { live = acSources(); } catch (e) { }
   const fresh = acUpsert(live);
   const boot = !AC.booted; AC.booted = true; /* primeira sincronização da abertura do app: itens antigos/pendentes NÃO expandem a bolha (só o halo avisa) */
-  if (!boot && acBubbleOn() && fresh.length) { const f = fresh.filter(x => !x.dismissed).sort((a, b) => b.prio - a.prio)[0]; if (f) { S.ac.hidden = false; acPop(f); } }
+  if (!boot && acBubbleOn() && fresh.length) { const f = fresh.filter(x => !x.dismissed && gxMayPop(x) && (!S.ac.hidden || gxSafe(x))).sort((a, b) => b.prio - a.prio)[0]; if (f) { S.ac.hidden = false; acPop(f); } } /* os demais só acendem o halo e entram no contador */
   acRefresh();
 }
-/* A bolha só mostra o que está valendo agora (alerta ativo) e as confirmações recentes. Alerta já concluído, cancelado, desativado ou expirado fica só no histórico. */
-const acLiveItem = x => x.src === 'toast' || (x.active && !!x.html);
-const acList = () => S.ac.items.filter(x => !x.dismissed && acLiveItem(x) && gxAllowed(x)).sort((a, b) => (a.read - b.read) || (b.prio - a.prio) || (b.ts - a.ts));
-const acUnread = () => S.ac.items.filter(x => !x.dismissed && !x.read && x.active && x.html && gxAllowed(x)).length;
+/* A bolha só mostra o que está valendo agora (alerta ativo) e as confirmações recentes. Alerta já concluído, cancelado, desativado ou expirado fica só no histórico.
+   Ordem: 1) crítico, 2) exige ação (lembretes pendentes), 3) informativo, 4) confirmações; dentro de cada faixa, não lidos primeiro e o mais novo no topo. */
+const acToastLive = (x, now) => now - x.ts < (x.prio > 0 && !x.read ? AC_TOAST_ATT : AC_TOAST_LIVE);
+const acLiveItem = x => x.src === 'toast' ? acToastLive(x, Date.now()) : (x.active && !!x.html);
+const acTier = x => x.src === 'toast' ? 3 : gxCrit(x) ? 0 : x.prio >= 2 ? 1 : 2;
+const acList = () => S.ac.items.filter(x => !x.dismissed && acLiveItem(x) && gxAllowed(x)).sort((a, b) => (acTier(a) - acTier(b)) || (a.read - b.read) || (b.ts - a.ts));
+/* contagem única: a mesma da lista, do halo, do contador, dos badges e do botão do histórico */
+const acUnread = () => acList().filter(x => !x.read && x.active && x.html).length;
+/* aviso ativo e protegido (hipoglicemia, crítico, insulina, basal…) não sai da lista por "Remover": ele some quando é resolvido */
+const acCanDismiss = x => !(x.active && gxSafe(x));
+/* "Acessar" só existe quando o aviso tem uma tela de destino válida */
+const acHasDest = x => { const d = x && x.dest; if (!d || typeof d !== 'object') return false; return d.a === 'new' || d.a === 'hypo' || (typeof d.r === 'string' && typeof VIEWS === 'object' && typeof VIEWS[d.r] === 'function'); };
 function acSetState(id, patch) { const it = S.ac.items.find(x => x.id === id); if (!it) return; Object.assign(it, patch); acSave(true); acRefresh(); }
 /* ----- elementos da bolha ----- */
 /* gota OFICIAL do GLUXO (o mesmo arquivo PNG da marca, embutido no build; não é redesenhada) */
@@ -244,24 +265,31 @@ function acMsg(it) {
   return it.text || it.title || '';
 }
 function acRow(it) {
-  const d = new Date(it.ts), tm = pad(d.getHours()) + ':' + pad(d.getMinutes()), cat = AC_CATS[it.cat] || 'Alerta';
+  const d = new Date(it.ts), tm = pad(d.getHours()) + ':' + pad(d.getMinutes()), cat = AC_CATS[it.cat] || 'Alerta', go = acHasDest(it), canDis = acCanDismiss(it);
+  /* ações por tipo de aviso: lida (só se ainda não foi lida), acessar (só com destino), remover (nunca em aviso ativo protegido); concluir/adiar vêm do próprio aviso (gxActs) */
+  const btn = (a, t) => `<button type="button" class="acr-b" data-ac="${a}" data-id="${it.id}">${t}</button>`;
+  const acts = (it.read ? '' : btn('read', 'Marcar como lida')) + (go ? btn('go', 'Acessar') : '') + (canDis ? btn('dismiss', 'Remover da lista') : '') + gxActs(it);
   return `<div class="acr${it.read ? ' read' : ''}${it.active && it.prio >= 3 ? ' crit' : ''}" data-ac-row="${it.id}" role="group" aria-label="${esc(cat)}${it.read ? ' (lida)' : ' (não lida)'}"><span class="acr-c" aria-hidden="true">${acSvg(AC_CIC[it.cat] || 'info', 15)}</span>
-    <div class="acr-w"><div class="acr-m" role="link" tabindex="0" data-ac="${gxOptsMode() ? 'opts' : 'open'}" data-id="${it.id}" title="${esc(cat)} · ${tm}"><span class="acr-tm num">${tm}</span>${esc(gxGet('list', 'preview') || gxSafe(it) ? acMsg(it) : cat)}${it.n > 1 ? ` <span class="acr-n">${it.n}×</span>` : ''}</div>
-    <div class="acr-a"${gxShowActs(it.id) ? '' : ' hidden'}>${gxGet('list', 'read') ? `<button type="button" class="acr-b" data-ac="read" data-id="${it.id}"${it.read ? ' disabled' : ''}>Marcar como lida</button>` : ''}${gxGet('list', 'go') ? `<button type="button" class="acr-b" data-ac="go" data-id="${it.id}">Acessar</button>` : ''}${gxGet('list', 'dismiss') ? `<button type="button" class="acr-b" data-ac="dismiss" data-id="${it.id}">Remover da lista</button>` : ''}${gxActs(it)}</div></div></div>`;
+    <div class="acr-w"><div class="acr-m" role="${go || gxOptsMode() ? 'link' : 'button'}" tabindex="0" data-ac="${gxOptsMode() ? 'opts' : go ? 'open' : 'read'}" data-id="${it.id}" title="${esc(cat)} · ${tm}"><span class="acr-tm num">${tm}</span>${esc(gxGet('list', 'preview') || gxSafe(it) ? acMsg(it) : cat)}${it.n > 1 ? ` <span class="acr-n">${it.n}×</span>` : ''}</div>
+    ${acts ? `<div class="acr-a"${gxShowActs(it.id) ? '' : ' hidden'}>${acts}</div>` : ''}</div></div>`;
 }
 function acPanel() {
-  const p = document.getElementById('acp'); if (!p) return; const all = acList().filter(gxPops); let list = all;
+  const p = document.getElementById('acp'); if (!p) return; const all = acList(); let list = all;
   if (AC.only) { const o = all.filter(x => x.id === AC.only); if (o.length) list = o; else AC.only = null; }
   const ib = (a, ic, t) => `<button class="acp-i" data-ac="${a}" title="${t}" aria-label="${t}">${acSvg(ic, 17)}</button>`;
   const tb = (a, t) => `<button type="button" class="acp-tb" data-ac="${a}">${t}</button>`;
-  const head = AC.only ? '' : `<div class="acp-h2"><span class="acp-ti">${acSvg('bell', 16)}<b>Alertas</b>${all.length && gxB('panel') ? `<span class="num">${gxGet('badge', 'num') ? all.length : '•'}</span>` : ''}</span><span class="acp-ctl">${ib('hist', 'clock', 'Histórico de alertas')}</span></div>${all.length ? `<div class="acp-cmd">${tb('readall', 'Marcar todas como lidas')}${tb('dismissall', 'Remover todas')}</div>` : ''}`;
-  const body = list.length ? `<div class="acp-l">${gxRows(list.slice(0, 40))}</div>` : `<div class="acp-l"><div class="acr read"><span class="acr-c" aria-hidden="true">${acSvg('ok', 15)}</span><p class="acr-m">Nenhum alerta no momento.</p><span></span></div></div>`;
+  const unread = all.some(x => !x.read), clean = all.some(acCanDismiss);
+  const head = AC.only ? '' : `<div class="acp-h2"><span class="acp-ti">${acSvg('bell', 16)}<b>Alertas</b>${all.length && gxGet('badge', 'all') ? `<span class="num">${gxGet('badge', 'num') ? all.length : '•'}</span>` : ''}</span><span class="acp-ctl">${ib('hist', 'clock', 'Histórico de alertas')}</span></div>${unread || clean ? `<div class="acp-cmd">${unread ? tb('readall', 'Marcar todas como lidas') : ''}${clean ? tb('dismissall', 'Limpar lista') : ''}</div>` : ''}`;
+  const shown = AC.only ? list : list.slice(0, AC_VIEW), extra = list.length - shown.length;
+  const body = list.length ? `<div class="acp-l">${gxRows(shown)}</div>${extra > 0 ? `<div class="acp-cmd">${tb('hist', `Ver mais ${extra} no histórico`)}</div>` : ''}` : `<div class="acp-l"><div class="acr read"><span class="acr-c" aria-hidden="true">${acSvg('ok', 15)}</span><p class="acr-m">Nenhum alerta no momento.</p><span></span></div></div>`;
   const h = head + body; if (p._h !== h) { p.innerHTML = h; p._h = h; }
   acPanelPos();
 }
 const p_h_reset = () => { const p = document.getElementById('acp'); if (p) p._h = null; };
-function acDismiss(ids) { /* "Remover da lista": o estado muda e é gravado na hora; a animação é só visual. O histórico geral continua com o item. */
+function acDismiss(ids) { /* "Remover da lista": tira o aviso da bolha (não conclui nada: o estado do aviso não muda); gravado na hora, a animação é só visual. O histórico continua com o item.
+   Aviso ativo e protegido não é removido: ele sai quando for resolvido. */
   const p = document.getElementById('acp'); AC.confirm = false;
+  ids = ids.filter(id => { const it = S.ac.items.find(x => x.id === id); return it && acCanDismiss(it); }); if (!ids.length) { acRefresh(); return; }
   for (const id of ids) { const it = S.ac.items.find(x => x.id === id); if (it) { it.dismissed = true; it.read = true; } } acSave(true);
   if (p) ids.forEach((id, k) => { const r = p.querySelector(`[data-ac-row="${id}"]`); if (r) { r.style.transitionDelay = Math.min(k, 6) * 30 + 'ms'; r.classList.add('out'); } });
   setTimeout(() => { AC.only = null; if (!acList().length) acCollapse(); acRefresh(); if (AC.open) acTimer(12000); }, 200 + Math.min(ids.length, 6) * 30);
@@ -282,11 +310,12 @@ function acNavigate(d) {
     scrollTo(d.s); return true;
   } catch (e) { console.error(e); return false; }
 }
-/* "Acessar" e toque no conteúdo (mesmo caminho): 1) grava lida + fora da lista ativa, 2) fecha o painel, 3) só então navega.
-   Destino ausente/inválido ou falha na navegação não desfazem a leitura e a remoção, e não levam a nenhuma tela alternativa. */
+/* "Acessar" e toque no conteúdo (mesmo caminho): 1) grava como lida, 2) fecha o painel, 3) só então navega.
+   Acessar NÃO conclui nem dispensa um aviso que ainda está pendente: ele sai da lista quando for resolvido. Confirmações e avisos informativos saem da lista ao serem vistos.
+   Destino ausente/inválido ou falha na navegação não desfazem a leitura e não levam a nenhuma tela alternativa. */
 function acClickItem(id) {
   const it = S.ac.items.find(x => x.id === id); if (!it) return false; const d = it.dest;
-  it.dismissed = true; it.read = true; acSave(true); AC.only = null; AC.confirm = false; acCollapse(true); acRefresh();
+  it.read = true; if (!it.active || it.prio <= 1) it.dismissed = true; acSave(true); AC.only = null; AC.confirm = false; acCollapse(true); acRefresh();
   return acNavigate(d);
 }
 function acPop(it, ms) {
@@ -353,7 +382,7 @@ document.addEventListener('click', e => {
     const a = el.dataset.ac, id = el.dataset.id;
     if (a === 'read') acSetState(id, { read: true });
     else if (a === 'dismiss') { acDismiss([id]); acTimer(12000); return; }
-    else if (a === 'dismissall') { acDismiss(acList().map(x => x.id)); return; }
+    else if (a === 'dismissall') { acDismiss(acList().filter(acCanDismiss).map(x => x.id)); return; }
     else if (a === 'opts') gxShown[id] = !gxShown[id];
     else if (a === 'open' || a === 'go') { acClickItem(id); return; }
     else if (a === 'readall') { S.ac.items.forEach(x => { if (!x.dismissed) x.read = true; }); acSave(true); acRefresh(); }
@@ -366,32 +395,51 @@ document.addEventListener('click', e => {
 /* ----- configuração e histórico ----- */
 function acSetMode(m) { S.ac.mode = m === 'bubble' ? 'bubble' : 'classic'; if (m === 'bubble') S.ac.hidden = false; acSave(true); acCollapse(true); acRefresh(); render(); }
 function acModeCard() {
-  const on = acBubbleOn(), n = S.ac.items.length, un = acUnread(), opt = (k, t, d) => `<button class="ac-opt${(on ? 'bubble' : 'classic') === k ? ' on' : ''}" role="radio" aria-checked="${(on ? 'bubble' : 'classic') === k}" data-acm="${k}"><span class="ac-r"></span><span style="min-width:0"><b>${t}</b><span class="dim">${d}</span></span></button>`;
-  return `<h2 class="sec">Modo de exibição dos alertas</h2><div class="card"><div role="radiogroup" aria-label="Modo de exibição dos alertas" class="stack" style="gap:8px">${opt('classic', 'Modo convencional', 'Faixas e avisos como sempre foram, dentro de cada página.')}${opt('bubble', 'Bolha flutuante', 'Uma gota sobre as páginas; o alerta se abre a partir dela e recolhe sozinho.')}</div>
+  const on = acBubbleOn(), un = acUnread(), opt = (k, t, d) => `<button class="ac-opt${(on ? 'bubble' : 'classic') === k ? ' on' : ''}" role="radio" aria-checked="${(on ? 'bubble' : 'classic') === k}" data-acm="${k}"><span class="ac-r"></span><span style="min-width:0"><b>${t}</b><span class="dim">${d}</span></span></button>`;
+  return `<h2 class="sec">Modo de exibição dos alertas</h2><div class="card"><div role="radiogroup" aria-label="Modo de exibição dos alertas" class="stack" style="gap:8px">${opt('classic', 'Modo convencional', 'Faixas e avisos como sempre foram, dentro de cada página.')}${opt('bubble', 'Bolha flutuante', 'Uma gota sobre as páginas: ela só se abre sozinha para o que exige atenção; o resto acende o indicador.')}</div>
   <p class="hint" style="margin:10px 0 0">A escolha vale na hora e fica salva. Os dois modos usam o mesmo histórico: trocar muda só a aparência, nunca os alertas. Tudo fica dentro do app, sem som, vibração nem notificação do Android.</p>
   ${on ? `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${S.ac.hidden ? '<button class="btn" data-acm-do="show">Mostrar a bolha</button>' : ''}<button class="btn" data-acm-do="reset">Posição padrão</button></div>` : ''}
-  <button class="btn full" style="margin-top:10px" data-act="go" data-r="alertashist">Histórico de alertas${gxB('hist') ? (gxGet('badge', 'num') ? ` (${n}${un ? ' · ' + un + ' não lido' + (un > 1 ? 's' : '') : ''})` : un ? ' •' : '') : ''}</button></div>`;
+  <button class="btn full" style="margin-top:10px" data-act="go" data-r="alertashist">Histórico de alertas${gxB('hist') ? (gxGet('badge', 'num') ? (un ? ` (${un} não lido${un > 1 ? 's' : ''})` : '') : un ? ' •' : '') : ''}</button></div>`;
 }
-let acFilter = 'all';
+/* Histórico = registro do que aconteceu (o quê, quando, de que área, lido ou não, e como terminou). Não é uma segunda central de avisos:
+   a única ação por linha é trazer de volta à bolha um aviso AINDA ATIVO que foi removido de lá. */
+let acFilter = 'all', acHistCat = 'all', acHistN = 40;
+const AC_WHY = { resolvido: 'registro feito', substituido: 'substituído por outro alarme', config: 'desligado nas configurações', janela: 'fora do prazo', condicao: 'a condição deixou de valer', excluido: 'alerta excluído', confirmado: 'confirmado por você', duplicado: 'repetido' };
+const acOutcome = x => x.src === 'toast' ? 'Confirmação' : x.active ? (x.dismissed ? 'Removido da bolha · ainda pendente' : 'Ativo agora') : (OC_STATES[x.st] || 'Encerrado') + (AC_WHY[x.why] ? ' · ' + AC_WHY[x.why] : '');
+const acEnded = x => !x.active && x.src !== 'toast';
 function viewAlertasHist() {
-  const items = S.ac.items, cats = [...new Set(items.map(x => x.cat))], un = items.filter(x => !x.read && !x.dismissed).length;
-  const shown = items.filter(x => acFilter === 'all' ? true : acFilter === 'unread' ? !x.read && !x.dismissed : x.cat === acFilter);
-  let day = '', h = banners() + `<div class="card"><p class="hint" style="margin:0">Todos os alertas internos do app, na ordem em que apareceram. O histórico é o mesmo nos dois modos de exibição.</p><div class="ac-chips"><button class="ac-chip${acFilter === 'all' ? ' on' : ''}" data-acf="all">Todos (${items.length})</button><button class="ac-chip${acFilter === 'unread' ? ' on' : ''}" data-acf="unread">Não lidos (${un})</button>${cats.map(c => `<button class="ac-chip${acFilter === c ? ' on' : ''}" data-acf="${c}">${esc(AC_CATS[c] || c)}</button>`).join('')}</div>${un ? '<button class="btn full" style="margin-top:10px" data-acm-do="readall">Marcar todos como lidos</button>' : ''}</div>`;
-  if (!shown.length) return h + '<div class="card"><div class="empty">Nenhum alerta aqui ainda.</div></div>';
+  const items = [...S.ac.items].sort((a, b) => b.ts - a.ts), cats = [...new Set(items.map(x => x.cat))], un = items.filter(x => !x.read && !x.dismissed).length, ended = items.filter(x => !x.active).length;
+  const byState = x => acFilter === 'all' ? true : acFilter === 'active' ? x.active : acFilter === 'unread' ? !x.read && !x.dismissed : acEnded(x);
+  const all = items.filter(x => byState(x) && (acHistCat === 'all' || x.cat === acHistCat)), shown = all.slice(0, acHistN);
+  const chip = (k, t, n) => `<button class="ac-chip${acFilter === k ? ' on' : ''}" data-acf="${k}">${t} (${n})</button>`;
+  let h = banners() + `<div class="card"><p class="hint" style="margin:0">O que aconteceu, quando, de qual área e como terminou. Os avisos atuais ficam na bolha; aqui é só o registro. Apagar o histórico não altera glicemias, insulinas nem outros registros.</p><div class="ac-chips">${chip('all', 'Todos', items.length)}${chip('active', 'Ativos', items.filter(x => x.active).length)}${chip('unread', 'Não lidos', un)}${chip('ended', 'Encerrados', items.filter(acEnded).length)}</div>`
+    + (cats.length > 1 ? `<select class="in" data-achc aria-label="Filtrar por área" style="margin-top:10px"><option value="all">Todas as áreas</option>${cats.map(c => `<option value="${c}"${acHistCat === c ? ' selected' : ''}>${esc(AC_CATS[c] || c)}</option>`).join('')}</select>` : '')
+    + (un || ended ? `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${un ? '<button class="btn grow" data-acm-do="readall">Marcar todos como lidos</button>' : ''}${ended ? '<button class="btn grow" data-acm-do="purge">Limpar encerrados</button>' : ''}</div>` : '')
+    + `<p class="hint" style="margin:10px 0 0">Confirmações ficam 7 dias e os demais avisos encerrados 90 dias. Avisos ativos nunca são apagados.</p></div>`;
+  if (!shown.length) return h + '<div class="card"><div class="empty">Nenhum alerta aqui.</div></div>';
   const cards = list => { let day = '', h = ''; for (const x of list) {
     const d = new Date(x.ts), ds = isoDate(d); if (ds !== day) { day = ds; h += `<h2 class="sec">${ds === isoDate(new Date()) ? 'Hoje' : fmtDate(ds)}</h2>`; }
-    h += `<div class="card ac-it${x.read || x.dismissed ? ' read' : ''}" data-tone="${x.prio >= 3 ? 'neg' : x.prio === 2 ? 'warn' : x.prio === 1 ? 'brand' : 'neu'}"><div class="row sp" style="gap:8px;align-items:flex-start"><div style="min-width:0"><span class="atag">${esc(AC_CATS[x.cat] || 'Alerta')}</span> <span class="atag">${AC_PRIO[x.prio] || ''}</span></div><span class="dim num" style="white-space:nowrap">${pad(d.getHours())}:${pad(d.getMinutes())}${x.n > 1 ? ' · ' + x.n + 'x' : ''}</span></div>
-    <div class="ac-tt">${esc(x.title)}</div><div class="ac-tx">${esc(x.text)}</div>
-    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${x.active && !x.dismissed ? '<span class="atag on">Ativo agora</span>' : ''}${!x.active && x.src !== 'toast' && OC_STATES[x.st] ? `<span class="atag">${OC_STATES[x.st]}</span>` : ''}${!x.read && !x.dismissed ? '<span class="atag">Não lido</span>' : ''}${x.dismissed ? '<span class="atag">Dispensado</span>' : ''}<span style="flex:1"></span>${!x.read && !x.dismissed ? `<button class="btn sm" data-acid="read" data-id="${x.id}">Marcar como lido</button>` : ''}${x.dismissed ? `<button class="btn sm" data-acid="restore" data-id="${x.id}">Restaurar</button>` : `<button class="btn sm" data-acid="dismiss" data-id="${x.id}">Dispensar</button>`}</div></div>`;
+    const tone = x.src === 'toast' ? 'neu' : x.prio >= 3 ? 'neg' : x.prio === 2 ? 'warn' : x.prio === 1 ? 'brand' : 'neu', back = x.active && x.dismissed;
+    h += `<div class="card ac-it${x.read || x.dismissed ? ' read' : ''}" data-tone="${tone}"><div class="row sp" style="gap:8px;align-items:flex-start"><div style="min-width:0"><span class="atag">${esc(AC_CATS[x.cat] || 'Alerta')}</span> <span class="atag${x.active && !x.dismissed ? ' on' : ''}">${esc(acOutcome(x))}</span>${x.src !== 'toast' ? ` <span class="atag">${x.read ? 'Lido' : 'Não lido'}</span>` : ''}</div><span class="dim num" style="white-space:nowrap">${pad(d.getHours())}:${pad(d.getMinutes())}${x.n > 1 ? ' · ' + x.n + 'x' : ''}</span></div>
+    ${x.src === 'toast' ? '' : `<div class="ac-tt">${esc(x.title)}</div>`}<div class="ac-tx">${esc(x.text)}</div>${back ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-acid="restore" data-id="${x.id}">Mostrar de novo na bolha</button></div>` : ''}</div>`;
   } return h; };
-  return h + gxHist(shown, cards);
+  return h + gxHist(shown, cards) + (all.length > shown.length ? `<button class="btn full" style="margin-top:10px" data-acm-do="more">Mostrar mais (${all.length - shown.length})</button>` : '');
 }
 document.addEventListener('click', e => {
   let el = e.target.closest('[data-acm]'); if (el) { acSetMode(el.dataset.acm); return; }
-  el = e.target.closest('[data-acm-do]'); if (el) { const a = el.dataset.acmDo; if (a === 'show') { S.ac.hidden = false; acSave(true); acRefresh(); render(); } else if (a === 'reset') { S.ac.pos = null; acSave(true); acPlace(); toast('Posição padrão restaurada.'); } else if (a === 'readall') { S.ac.items.forEach(x => { if (!x.dismissed) x.read = true; }); acSave(); acRefresh(); render(); } return; }
-  el = e.target.closest('[data-acf]'); if (el) { acFilter = el.dataset.acf; render(); return; }
-  el = e.target.closest('[data-acid]'); if (el) { const a = el.dataset.acid; acSetState(el.dataset.id, a === 'read' ? { read: true } : a === 'dismiss' ? { dismissed: true, read: true } : { dismissed: false }); render(); }
+  el = e.target.closest('[data-acm-do]'); if (el) {
+    const a = el.dataset.acmDo;
+    if (a === 'show') { S.ac.hidden = false; acSave(true); acRefresh(); render(); }
+    else if (a === 'reset') { S.ac.pos = null; acSave(true); acPlace(); toast('Posição padrão restaurada.'); }
+    else if (a === 'readall') { S.ac.items.forEach(x => { if (!x.dismissed) x.read = true; }); acSave(); acRefresh(); render(); }
+    else if (a === 'more') { acHistN += 40; render(); }
+    else if (a === 'purge') { const keep = x => x.active || (x.occ && Date.now() - (x.endTs || x.ts) < 864e5), n = S.ac.items.filter(x => !keep(x)).length, run = () => { S.ac.items = S.ac.items.filter(keep); acSave(true); acRefresh(); render(); toast(n + (n === 1 ? ' aviso encerrado removido.' : ' avisos encerrados removidos.')); }; if (typeof gxoAsk === 'function') gxoAsk('Limpar avisos encerrados?', 'Some do histórico o que já terminou (concluído, expirado, cancelado e confirmações). Avisos ativos e registros de glicemia, insulina e saúde não são alterados.', run); else if (window.confirm('Limpar os avisos encerrados do histórico?')) run(); }
+    return;
+  }
+  el = e.target.closest('[data-acf]'); if (el) { acFilter = el.dataset.acf; acHistN = 40; render(); return; }
+  el = e.target.closest('[data-acid]'); if (el && el.dataset.acid === 'restore') { const it = S.ac.items.find(x => x.id === el.dataset.id); if (it && it.active) { it.dismissed = false; acSave(true); acRefresh(); render(); } }
 });
+document.addEventListener('change', e => { const c = e.target.closest && e.target.closest('[data-achc]'); if (c) { acHistCat = c.value; acHistN = 40; render(); } });
 setInterval(() => { try { acSync(); } catch (e) { } }, 5000);
 /* Observador único das fontes de alerta: qualquer gravação no histórico de insulinas, no tratamento, nos lembretes de insulina, nos alertas
    personalizados ou nas configurações de alertas atualiza na hora a bolha e refaz os agendamentos nativos (sem esperar o ciclo de 5 s). */

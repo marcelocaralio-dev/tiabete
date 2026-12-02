@@ -32,7 +32,7 @@ const inCats = cats.flatMap(c => c[1]);
 ok(cats.length === 4, '4 categorias');
 ok(feats.every(f => inCats.filter(x => x === f).length === 1), 'todo recurso existente aparece em exatamente uma categoria: ' + feats.filter(f => inCats.filter(x => x === f).length !== 1).join(','));
 ok(inCats.every(f => feats.includes(f)), 'nenhuma categoria cita recurso inexistente');
-ok(feats.length === 40, '40 recursos (34 existentes + 6 da Análise): ' + feats.length);
+ok(feats.length === 41, '41 recursos (34 existentes + 6 da Análise + Ações nos avisos): ' + feats.length);
 ok(feats.every(f => ev(`!!GXH['${f}'] && GXH['${f}'][0] && GXH['${f}'][2] && GXH['${f}'][3]`)), 'todo recurso tem nome, o que faz e resultado esperado');
 
 /* 2. toda opção tem legenda; toda escolha de lista tem efeito explicado */
@@ -44,7 +44,7 @@ for (const f of feats) for (const k of ev(`Object.keys(GX_F['${f}'].o)`)) {
 }
 ok(!semLeg.length, 'toda opção tem legenda: ' + semLeg.join(','));
 ok(!semFx.length, 'toda escolha tem explicação do efeito: ' + semFx.join(','));
-ok(nOpt === 223 && nSel === 39, `223 opções e 39 listas (${nOpt}/${nSel})`);
+ok(nOpt === 212 && nSel === 38, `212 opções e 38 listas (${nOpt}/${nSel})`);
 const generic = /^(ativar funcionalidade|habilitar experi[eê]ncia|mostrar informa[cç][õo]es adicionais|personalizar visualiza[cç][aã]o)\.?$/i;
 ok(!ev('Object.values(GXH_L)').some(t => generic.test(t)) && !feats.some(f => ev(`GXH['${f}'].slice(2,4)`).some(t => generic.test(t))), 'sem legendas genéricas');
 ok(ev('Object.values(GXH_L)').every(t => t.length > 25), 'legendas específicas (não curtas demais)');
