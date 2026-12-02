@@ -52,8 +52,8 @@ function flFind(q, limit) {
   q = String(q || '').trim(); if (q.length < 2 || FL.st === 'absent' || FL.st === 'mem') return [];
   if (!FL.idx) { flEnsure().then(flRefreshUi); return []; }
   if (!FL.idx.length) return [];
-  const have = new Set(), nm = new Set(); (S.bl.foods || []).forEach(f => { if (f.cid) have.add(f.cid); nm.add(blNm(f.name)); });
-  return flSearch(FL.idx, q, { limit: limit || 12, skip: r => have.has(r.id) || nm.has(blNm(r.name)) });
+  const have = new Set(), nm = new Set(); (S.bl.foods || []).forEach(f => { if (f.cid) have.add(f.cid); nm.add(blNm(f.name)); nm.add(flKey(f.name)); });
+  return flSearch(FL.idx, q, { limit: limit || 12, skip: r => have.has(r.id) || nm.has(blNm(r.name)) || nm.has(flKey(r.name)) });
 }
 const flSrcTxt = r => (r.src && r.src.ref ? r.src.ref : '') + (r.prep ? ' · ' + r.prep : '');
 const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(r.name)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>100 g · ${esc(flSrcTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
@@ -99,6 +99,7 @@ function flSchedule() {
       FL.man = await flMeta(FL_MAN);
       const r = await flImport(); if (r.code === 'sem-arquivo' && !FL.man) return;
       await flEnsure();
+      if (flNormLib(S.bl.foods)) blSave(); /* padroniza os nomes já cadastrados (idempotente, só o texto do nome) */
       if (S.bl.foods.some(f => f.cid)) flReconcileLib();
       flPrune();
     } catch (e) { }

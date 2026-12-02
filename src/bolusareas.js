@@ -9,7 +9,7 @@ const BLH_PAGE = 30;
 const blhU = v => fn(v, 4) + ' Ui';   /* quantidade informada e razão: sem arredondar o que a pessoa digitou */
 const blhRatio = v => '1 Ui : ' + fn(v, 4) + ' g';
 const blhMealName = id => (blMeal(id) || { name: 'Refeição' }).name;
-const blhFoodName = i => i.n || (blFood(i.f) || {}).name || 'Alimento removido';
+const blhFoodName = i => (blFood(i.f) || {}).name || (i.n ? (typeof fnShow === 'function' ? fnShow(i.n) : i.n) : 'Alimento removido'); /* nome atual e padronizado; o registro histórico (i.n) não é alterado */
 /* porção como foi registrada (unidade guardada no registro); registros antigos sem a unidade usam o cadastro atual */
 const blhPortion = i => i.ul ? fn(i.q, 4) + ' ' + i.ul : mcPortion(i);
 

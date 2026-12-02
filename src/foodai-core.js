@@ -36,7 +36,7 @@ const faiKey = q => [...new Set(faiToks(q))].sort().join(' ');
 /* busca local: o nome ou um sinônimo contém o texto, ou todas as palavras dele aparecem (em qualquer ordem) */
 function faiLocalMatch(f, q) {
   const s = faiNm(q); if (!s || !f) return false;
-  const hay = [f.name].concat(Array.isArray(f.syn) ? f.syn : []).map(faiNm);
+  const hay = [f.name, f.on, f.src && f.src.item].filter(Boolean).concat(Array.isArray(f.syn) ? f.syn : []).map(faiNm);
   if (hay.some(h => h.includes(s))) return true;
   const t = [...new Set(faiToks(q))]; if (!t.length) return false;
   const all = hay.map(h => new Set(faiToks(h))), joined = new Set(); all.forEach(x => x.forEach(w => joined.add(w)));
@@ -150,7 +150,7 @@ function faiDupe(foods, cand) {
 
 /* ---- registro na biblioteca: a mesma estrutura dos demais alimentos (S.bl.foods), por 100 g ---- */
 function faiBuildFood(res, q, id, now, verified) {
-  const v = res.vals, f = { id, name: res.nome, basis: 'g', unit: 'g', gpu: 0, kcal: v.kcal, carb: v.carb, prot: v.prot, fat: v.fat, fiber: v.fiber, est: true, ref: 100, grp: res.grp || res.grupo || 'outros', at: now, usr: true };
+  const v = res.vals, f = { id, name: (typeof fnNormalize === 'function' ? fnNormalize(res.nome, { user: true }).name : res.nome) || res.nome, basis: 'g', unit: 'g', gpu: 0, kcal: v.kcal, carb: v.carb, prot: v.prot, fat: v.fat, fiber: v.fiber, est: true, ref: 100, grp: res.grp || res.grupo || 'outros', at: now, usr: true };
   if (v.sat != null) f.sat = v.sat;
   /* "est" fica ligado em todo alimento vindo da IA: ela não consulta a tabela ao vivo, só informa o que conhece dela. A origem fica em "src". */
   f.src = { k: res.tipo === 'tabela' ? 'tabela' : res.tipo === 'fabricante' ? 'fabricante' : 'ia', ref: res.ref || '', conf: res.conf, ts: now, q: String(q || '').slice(0, 60) };

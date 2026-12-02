@@ -28,8 +28,8 @@ const fsQSave = async () => { try { await Store.put('meta', { id: FL_QID, value:
 /* ---- quais alimentos entram: tudo o que é da pessoa e o que de fábrica foi editado ou marcado; o resto é igual em todo aparelho ---- */
 function fsFactory() {
   if (FS.factory) return FS.factory; const m = new Map();
-  try { BL_PRE_ROWS.forEach(r => { const f = blPreParse(r).food, d = fsPack(f); if (d) m.set(f.id, fsHashC(d)); }); } catch (e) { }
-  try { if (!BL_PUBLIC && typeof BL_FOODS !== 'undefined') BL_FOODS.forEach(f => { const d = fsPack(f); if (d) m.set(f.id, fsHashC(d)); }); } catch (e) { }
+  try { BL_PRE_ROWS.forEach(r => { const f = blPreParse(r).food; try { fnApplyFood(f); } catch (e) { } const d = fsPack(f); if (d) m.set(f.id, fsHashC(d)); }); } catch (e) { }
+  try { if (!BL_PUBLIC && typeof BL_FOODS !== 'undefined') BL_FOODS.forEach(f0 => { const f = { ...f0 }; try { fnApplyFood(f); } catch (e) { } const d = fsPack(f); if (d) m.set(f.id, fsHashC(d)); }); } catch (e) { }
   return (FS.factory = m);
 }
 const fsPristine = f => { const h = fsFactory().get(f.id), d = fsPack(f); return h != null && !!d && fsHashC(d) === h && !f.fav; };
@@ -57,6 +57,7 @@ const fsPending = () => (FL.queue || []).length;
 function fsAdopt(id, d) {
   const f = blFood(id), nf = { id, ...d, meals: d.meals || [], pr: d.pr || {} }; if (f && f.lu) nf.lu = f.lu;
   if (f) { Object.keys(f).forEach(k => delete f[k]); Object.assign(f, nf); } else S.bl.foods.push(nf);
+  try { const tgt = blFood(id); if (tgt && fnApplyFood(tgt)) { tgt.ut = tgt.ut || Date.now(); } } catch (e) { } /* nome recebido de outro aparelho passa pela mesma rotina */
   FS.stamp[id] = fsHashC(d);
 }
 function fsRemoveLocal(id) {
@@ -144,7 +145,7 @@ async function fsCatalog(now) {
   while (pages++ < 8) {
     const r = await fsPost('/v1/foods/catalog', { since: cur.since, after: cur.after }, null);
     if (r.status !== 200 || !r.data || !Array.isArray(r.data.items)) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
-    const recs = []; r.data.items.forEach(it => { const x = flUnpack(it && it.d); if (x && x.id === it.id && x.h === flHash([x.name, flNutSig(x)].join('#'))) { x.ov = +it.cv || 0; recs.push(x); } });
+    const recs = []; r.data.items.forEach(it => { const x = flUnpack(it && it.d); if (x && x.id === it.id && x.h === flHash([x.name, flNutSig(x)].join('#'))) { x.ov = +it.cv || 0; recs.push(flNormRec(x)); } });
     if (recs.length) {
       const ex = new Map((await Store.all(FL_STORE)).map(x => [x.id, x])), plan = flUpsertPlan(ex, recs, now), w = plan.add.concat(plan.upd);
       plan.upd.forEach(x => { x.ov = (recs.find(y => y.id === x.id) || {}).ov; }); plan.add.forEach(x => { x.ov = (recs.find(y => y.id === x.id) || {}).ov; });

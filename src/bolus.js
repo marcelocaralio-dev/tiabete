@@ -44,7 +44,7 @@ function blDefault0() { if (BL_PUBLIC) return { v: 1, ratio: null, ratioSrc: nul
 S.bl = blDefault();
 S.blUi = { area: null, flow: null, recent: [], date: null, pend: null, busy: false, msg: {} }; /* area: null = assistente (Entrada e passos) | 'razao' (= Minha configuração; cfgPage: null | 'learn') | 'alimentos' | 'dia' (Histórico) | 'analise' (an: página); flow: ver src/bolusflow.js */
 let blTimer = null;
-function blSave() { clearTimeout(blTimer); blTimer = setTimeout(blFlush, 120); }
+function blSave() { try { if (typeof flNormLib === 'function') flNormLib(S.bl.foods); } catch (e) { } clearTimeout(blTimer); blTimer = setTimeout(blFlush, 120); }
 let blReady = false; /* só grava depois de ler o que já estava salvo: evita sobrescrever os dados com o padrão se o app for ao segundo plano durante a abertura */
 function blFlush() { clearTimeout(blTimer); if (!blReady) return; try { if (typeof fsKick === 'function') fsKick(); } catch (e) { } /* sincronização da biblioteca: detecta o que mudou e agenda o envio (nunca espera, nunca bloqueia) */ try { Store.put('meta', { id: 'bolus', value: S.bl }); } catch (e) { } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) blFlush(); });
@@ -685,7 +685,7 @@ document.addEventListener('keydown', e => { const k = e.target && e.target.datas
 document.addEventListener('submit', e => {
   if (e.target.id !== 'bl-new') return; e.preventDefault();
   const g = i => { const n = parseFloat(String($('#bl-nf-' + i).value).replace(',', '.')); return isNaN(n) || n < 0 ? 0 : n; };
-  const name = $('#bl-nf-name').value.trim(); if (!name) return; const basis = $('#bl-nf-basis').value;
+  let name = $('#bl-nf-name').value.trim(); if (!name) return; if (typeof fnNormalize === 'function') { const nn = fnNormalize(name, { user: true }).name; if (nn && nn !== name) { name = nn; if (typeof toast === 'function') toast(`Nome ajustado para “${nn}”.`); } } const basis = $('#bl-nf-basis').value;
   S.bl.foods.push({ id: 'f' + Date.now().toString(36), name, basis, unit: basis === 'g' ? 'g' : ($('#bl-nf-unit').value.trim() || 'un'), gpu: basis === 'g' ? 0 : g('gpu'), kcal: g('kcal'), carb: g('carb'), prot: g('prot'), fat: g('fat'), fiber: g('fiber'), est: false, at: Date.now(), usr: true });
   blSave(); render();
 });

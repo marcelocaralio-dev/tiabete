@@ -18,6 +18,9 @@ const FL_GRP = ['cereal', 'pao', 'amil', 'leg', 'verd', 'fruta', 'prot', 'lat', 
 const FL_NUT = ['carb', 'fiber', 'prot', 'fat', 'kcal']; /* os que o app usa no cálculo e na exibição; sat é opcional */
 let _fai = null;
 try { _fai = typeof faiToks === 'function' ? { faiToks, faiPreps, faiNm } : require('./foodai-core.js'); } catch (e) { _fai = null; }
+let _fn = null;
+try { _fn = typeof fnNormalize === 'function' ? { fnNormalize, fnApplyFood, fnKey, FN_VER } : require('./foodname-core.js'); } catch (e) { _fn = null; }
+const flKey = s => _fn ? _fn.fnKey(s) : String(s || '').toLowerCase();
 const flNm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9.]+/g, ' ').trim();
 const flToks = s => _fai && _fai.faiToks ? _fai.faiToks(s) : flNm(s).split(' ').filter(Boolean);
 const flRnd = (v, d = 2) => v == null ? null : Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
@@ -253,8 +256,22 @@ function flBuild(x) {
   };
   if (syn.length) r.syn = syn; if (x.cat) r.cat = String(x.cat).slice(0, 80); if (x.prep) r.prep = x.prep; if (x.ndb) r.ndb = x.ndb;
   if (inc.length) r.inc = inc; if (bad.length) r.bad = bad; if ((x.tr || []).length) r.tr = x.tr; if (w.length) r.w = w;
-  r.h = flHash([name, flNutSig(r)].join('#')); r.rv = 1; r.ts = ts;
+  r.h = flHash([name, flNutSig(r)].join('#')); r.rv = 1; r.ts = ts; /* h segue a identidade ORIGINAL (nome de fonte + nutrientes): a normalização do nome não muda o hash */
+  return flNormRec(r);
+}
+/* ---------- normalização do nome (etapa 4): usa a rotina central src/foodname-core.js; nunca toca em valores ---------- */
+function flNormRec(r) {
+  if (!_fn || !r || typeof r.name !== 'string') return r;
+  if (r.nv === _fn.FN_VER && r.on) return r;
+  const n = _fn.fnNormalize(r.on || r.name, { ds: r.ds });
+  r.on = n.on; r.ol = n.ol; r.name = (n.name || r.name).slice(0, 120); r.nv = _fn.FN_VER; if (n.st === 'rev') r.nr = 1; else delete r.nr;
   return r;
+}
+/* biblioteca do usuário: renomeia o que precisa (idempotente). Cópia do catálogo sem edição pessoal mantém a assinatura (ps) para não parecer "editada". Devolve quantos nomes mudaram. */
+function flNormLib(foods) {
+  if (!_fn) return 0; let n = 0;
+  (foods || []).forEach(f => { const mod = flModified(f); if (_fn.fnApplyFood(f)) { n++; if (f.cid && !mod) f.ps = flFoodSig(f); } });
+  return n;
 }
 /* utilizável no cálculo do bolus: carboidratos e fibras presentes e sem erro de validação */
 const flUsable = r => !!r && r.carb != null && r.fiber != null && !(r.bad && r.bad.length);
@@ -306,7 +323,7 @@ function flUpsertPlan(existing, incoming, now) {
   incoming.forEach(r => {
     const e = existing.get(r.id);
     if (!e) { add.push({ ...r, ts: now || r.ts }); return; }
-    if (e.h === r.h) { same.push(e.id); return; }
+    if (e.h === r.h && (e.nv || 0) === (r.nv || 0)) { same.push(e.id); return; }
     upd.push({ ...r, rv: (e.rv || 1) + 1, ts: now || r.ts });
   });
   return { add, upd, same };
@@ -315,7 +332,7 @@ function flUpsertPlan(existing, incoming, now) {
 /* ---------- busca local ----------
    Índice em memória (nome + sinônimos, sem acento, sem plural). Cada palavra digitada precisa casar com o INÍCIO de alguma palavra do alimento. */
 function flIndex(records) {
-  return records.map(r => { const names = [r.name].concat(r.syn || []), t = new Set(); names.forEach(n => flToks(n).forEach(w => t.add(w))); return { r, t: [...t], f: flToks(r.name)[0] || '', n: flNm(r.name) }; });
+  return records.map(r => { const names = [r.name].concat(r.on && r.on !== r.name ? [r.on] : [], r.syn || []), t = new Set(); names.forEach(n => flToks(n).forEach(w => t.add(w))); return { r, t: [...t], f: flToks(r.name)[0] || '', n: flNm(r.name) }; });
 }
 function flSearch(idx, q, opt) {
   opt = opt || {}; const qt = [...new Set(flToks(q))].filter(Boolean); if (!qt.length || !idx) return [];
@@ -327,11 +344,13 @@ function flSearch(idx, q, opt) {
     if (!ok) continue;
     if (e.f && qt[0] && (e.f === qt[0] || e.f.startsWith(qt[0]))) s += 2;
     if (e.n.startsWith(flNm(q))) s += 2;
-    s -= Math.min(e.t.length, 12) * 0.05; s -= (FL_SRC[r.ds].pri) * 0.01;
+    s -= Math.min(e.t.length, 12) * 0.05; s -= (FL_SRC[r.ds].pri) * 0.01; if (r.nr) s -= 6; /* nome ainda não traduzido: aparece depois dos traduzidos */
     out.push({ r, s });
   }
   out.sort((a, b) => (b.s - a.s) || a.r.name.localeCompare(b.r.name, 'pt-BR'));
-  return out.slice(0, lim).map(x => x.r);
+  /* um só resultado por nome normalizado (o mesmo alimento em TACO e USDA, ou em idiomas diferentes, não aparece duas vezes) */
+  const seen = new Set(), uniq = []; for (const x of out) { const k = flKey(x.r.name); if (seen.has(k)) continue; seen.add(k); uniq.push(x); if (uniq.length >= lim) break; }
+  return uniq.map(x => x.r);
 }
 
 /* ---------- cópia para a biblioteca do usuário (S.bl.foods) ----------
@@ -372,4 +391,4 @@ function flQueueAdd(q, op, id, ts) {
 }
 const flQueueClean = q => (Array.isArray(q) ? q : []).filter(x => x && (x.op === 'upsert' || x.op === 'delete') && typeof x.id === 'string' && isFinite(x.ts)).slice(-FL_QCAP);
 
-if (typeof module !== 'undefined') module.exports = { FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
+if (typeof module !== 'undefined') module.exports = { flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
