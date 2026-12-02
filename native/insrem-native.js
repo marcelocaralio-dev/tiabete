@@ -5,7 +5,7 @@
    mudar o fuso horário ou depois de uma reinicialização. A confirmação da aplicação só acontece por escolha explícita da pessoa. */
 if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   const LN = () => capP('LocalNotifications'), TBS = () => capP('TbSettings');
-  const CH = 'insrem', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig', TEST_ID = IR_ID_MAX + 1;
+  const CH = 'insrem', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig';
   let busy = false, again = false, force = false, setupDone = false;
   const sigs = () => { try { return JSON.parse(localStorage.getItem(SIG_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const saveSigs = o => { try { localStorage.setItem(SIG_KEY, JSON.stringify(o)); } catch (e) { } };
@@ -20,11 +20,11 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     setupDone = true;
   }
   async function status() {
-    const st = { perm: 'denied', exact: 'na', battery: null, pending: 0, at: Date.now() }, ln = LN(); if (!ln) return st;
-    st.perm = await permission();
-    try { const r = await ln.checkExactNotificationSetting(); st.exact = r.exact_alarm === 'granted' ? 'granted' : 'denied'; } catch (e) { }
-    try { const t = TBS(); const s = t && await t.status(); if (s) { if (s.notifications === false && st.perm === 'granted') st.perm = 'denied'; if (typeof s.battery === 'boolean') st.battery = s.battery; if (s.exact === false) st.exact = 'denied'; } } catch (e) { }
+    const st = { perm: 'denied', sys: null, blocked: [], exact: 'na', battery: null, pending: 0, want: 0, at: Date.now() }, ln = LN(); if (!ln) return st;
+    /* leitura real do Android (permissão, bloqueio do sistema e dos canais, horário exato, bateria): a mesma do diagnóstico geral */
+    try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; } } catch (e) { }
     try { st.pending = ((await ln.getPending()).notifications || []).filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX).length; } catch (e) { }
+    try { const now = Date.now(); st.want = S.ir.on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).length + irSnoozes(S.ir, S.plan, now).length : 0; } catch (e) { }
     return st;
   }
   /* Refaz o que falta, cancela o que sobrou e nunca agenda o mesmo aviso duas vezes (ids estáveis + assinatura) */
@@ -33,6 +33,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     const now = Date.now(), want = S.ir.on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = S.ir.on ? irSnoozes(S.ir, S.plan, now) : [];
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));
     let pend = []; try { pend = (await ln.getPending()).notifications || []; } catch (e) { }
+    if (window.TB_EXPECT) window.TB_EXPECT.ir = all.map(n => ({ id: n.nid, at: n.snooze ? n.at : 0 }));
     const pendIds = new Set(pend.map(n => n.id)), stale = pend.filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX && !wantIds.has(n.id)).map(n => ({ id: n.id }));
     if (stale.length) { try { await ln.cancel({ notifications: stale }); } catch (e) { } }
     if (all.length && (await permission()) === 'granted') {
@@ -72,12 +73,8 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     openSettings: async () => { const t = TBS(); try { if (t) { await t.openNotifications(); return; } } catch (e) { } guide('Abra Configurações do Android → Apps → GLUXO → Notificações e ative.'); },
     openExact: async () => { const t = TBS(); try { if (t) { await t.openExactAlarms(); return; } } catch (e) { } try { await LN().changeExactNotificationSetting(); } catch (e) { guide('Neste Android não é preciso permitir horários exatos.'); } },
     openBattery: async () => { const t = TBS(); try { if (t) { await t.openBattery(); return; } } catch (e) { } guide('Abra Configurações do Android → Apps → GLUXO → Bateria e escolha “Sem restrições”.'); },
-    test: async () => {
-      const ln = LN(); if (!ln || !(await request())) return false; await setup();
-      const tx = 'Teste: os lembretes de insulina estão funcionando. Nada foi registrado.';
-      await ln.schedule({ notifications: [{ id: TEST_ID, title: 'Hora da insulina basal', body: tx, largeBody: tx, channelId: CH, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
-      return true;
-    }
+    /* teste único e identificado (TESTE · GLUXO), com id e canal próprios: não toca em nenhum lembrete real e sai da bandeja sozinho */
+    test: async () => typeof window.TB_NOTIF_TEST === 'function' && (await window.TB_NOTIF_TEST()) === 'ok'
   };
   /* toque na notificação ou num dos botões: fica na fila até o app terminar de carregar */
   try {

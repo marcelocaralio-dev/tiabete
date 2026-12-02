@@ -8,6 +8,7 @@ const irNative = () => (typeof window !== 'undefined' && window.TB_IR_NATIVE) ||
 let irAdSig = null;
 const irSave = async () => {
   try { await Store.put('meta', { id: 'ins-rem', value: S.ir }); } catch (e) { }
+  if (typeof window.tbRemResync === 'function') window.tbRemResync(); /* a basal do lembrete diário não pode soar duas vezes com a da seção de insulina */
   const sg = irCoverSig(); if (irAdSig !== null && sg !== irAdSig && window.tbPlanSync) window.tbPlanSync(); irAdSig = sg; /* o conjunto de horários com lembrete próprio mudou: os alarmes antigos do tratamento saem (sem duplicar) */
 };
 const irLoad = v => { S.ir = irClean(v, uid); irAdSig = irCoverSig(); };
@@ -119,16 +120,8 @@ function irStatus() {
       b.push(st.perm === 'prompt' ? ['ir-perm', 'Permitir notificações', 1] : ['ir-settings', 'Abrir configurações do aparelho', 1]);
       return { lvl: 'bad', t: 'Notificações desativadas', d: st.perm === 'prompt' ? 'O GLUXO ainda não tem permissão. Sem ela, os lembretes não tocam.' : 'O Android está bloqueando os avisos do GLUXO. Ative-os nas configurações para os lembretes tocarem com o app fechado.', b };
     }
-    const extra = []; let lvl = 'ok', t = 'Notificações autorizadas e funcionando';
-    const want = irNotifPlan(S.ir, S.plan, { quiet: plQuietAt }).length;
-    if (S.ir.items.length && want && !st.pending) { lvl = 'warn'; t = 'Autorizadas, mas ainda sem avisos agendados'; extra.push('Toque em “Testar” ou abra esta tela de novo para refazer o agendamento.'); }
-    else if (want) extra.push(st.pending + ' aviso' + (st.pending === 1 ? '' : 's') + ' agendado' + (st.pending === 1 ? '' : 's') + ' no celular. Tocam com o app fechado, na tela de bloqueio (conforme as regras do aparelho) e depois de reiniciar.');
-    else extra.push('Nenhum lembrete de insulina ligado agora.');
-    if (st.exact === 'denied') { if (lvl === 'ok') { lvl = 'warn'; t = 'Autorizadas, mas sem horário exato'; } extra.push('Sem a permissão de alarmes exatos, o Android pode atrasar os avisos em alguns minutos.'); b.push(['ir-exact', 'Permitir horários exatos', 0]); }
-    if (st.battery === false) extra.push('Se o celular for Xiaomi, Samsung, Motorola ou Huawei, deixe o GLUXO “sem restrição” na bateria para não perder avisos.');
-    if (st.battery === false) b.push(['ir-battery', 'Ajustar bateria', 0]);
-    b.push(['ir-test', 'Testar em 10 segundos', 0]);
-    return { lvl, t, d: extra.join(' '), b };
+    /* permissão, bloqueio do Android, horário exato, bateria e agendamento são verificados separados; "permitido" nunca vira "funcionando" */
+    return ntDiagnose({ perm: st.perm, sysEnabled: st.sys, blocked: st.blocked, exact: st.exact, battery: st.battery, expected: st.want, pending: st.pending }, 'ir');
   }
   const supported = typeof Notification !== 'undefined', perm = supported ? Notification.permission : 'unsupported';
   const lim = 'Navegador e aplicativo instalado pela página (PWA) não conseguem agendar notificações para quando o app está fechado. Os avisos só aparecem com o GLUXO aberto. Para receber com o app fechado, use o aplicativo Android (APK).';
@@ -140,7 +133,8 @@ function irStatus() {
 }
 function irStatusBox() {
   const s = irStatus();
-  return `<div class="ir-st ${s.lvl}" role="status"><span class="ir-dot" aria-hidden="true"></span><div><b>${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</div></div>${s.b.length ? `<div class="stack" style="gap:8px;margin-top:12px">${s.b.map(([a, l, p]) => `<button class="btn ${p ? 'pri ' : ''}full" data-act="${a}">${esc(l)}</button>`).join('')}</div>` : ''}`;
+  const ln = (s.lines || []).map(x => `<div>${({ ok: '✓', warn: '!', bad: '✕' })[x.lvl] || '·'} ${esc(x.t)}</div>`).join('');
+  return `<div class="ir-st ${s.lvl}" role="status"><span class="ir-dot" aria-hidden="true"></span><div><b>${esc(s.t)}</b>${s.d ? `<small>${esc(s.d)}</small>` : ''}</div></div>${ln ? `<div class="hint" style="margin:10px 0 0;line-height:1.55">${ln}</div>` : ''}${s.b.length ? `<div class="stack" style="gap:8px;margin-top:12px">${s.b.map(([a, l, p]) => `<button class="btn ${p ? 'pri ' : ''}full" data-act="${a}">${esc(l)}</button>`).join('')}</div>` : ''}`;
 }
 async function irStatusRefresh() {
   const n = irNative(); if (n) { try { window.TB_IR_ST = await n.status(); } catch (e) { window.TB_IR_ST = { perm: 'prompt', exact: 'na', battery: null, pending: 0 }; } }
@@ -259,9 +253,10 @@ document.addEventListener('click', async e => {
     else if (a === 'ir-settings') { if (n) await n.openSettings(); }
     else if (a === 'ir-exact') { if (n) await n.openExact(); }
     else if (a === 'ir-battery') { if (n) await n.openBattery(); }
+    else if (a === 'ir-resync') { if (n) { n.sync(true); toast('Refazendo o agendamento…'); setTimeout(irStatusRefresh, 1500); } }
     else if (a === 'ir-test') {
-      if (n) { const ok = await n.test(); toast(ok ? 'Teste agendado. Pode fechar o app e aguardar 10 segundos.' : 'Permita as notificações do GLUXO nas configurações do Android.'); }
-      else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification('Hora da insulina basal', { body: 'Teste: os avisos do navegador estão funcionando (com o app aberto).' }); } catch (x) { toast('O navegador não permitiu mostrar o aviso.'); } }
+      if (n) { const ok = await n.test(); toast(ok ? 'Teste agendado. Feche o app e aguarde 10 segundos. Ao reabrir, o resultado aparece em Lembretes → Diagnóstico.' : 'Permita as notificações do GLUXO nas configurações do Android.'); }
+      else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification('TESTE · GLUXO', { body: 'Teste do navegador: ele mostra avisos com o app aberto. Com o app fechado, só o aplicativo Android avisa.' }); } catch (x) { toast('O navegador não permitiu mostrar o aviso.'); } }
     }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
 });

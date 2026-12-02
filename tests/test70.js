@@ -1,0 +1,32 @@
+/* Notificações externas: diagnóstico verdadeiro e arquivo .ics sem duplicar (validação mínima, só funções puras) */
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const core = require('../src/insrem-core.js');
+const base = { perm: 'granted', sysEnabled: true, blocked: [], exact: 'granted', battery: true, expected: 3, pending: 3 };
+const D = o => core.ntDiagnose({ ...base, ...o }, 'nt');
+let d = D({});
+assert.strictEqual(d.lvl, 'ok'); assert(!/funcionando/i.test(d.t + d.d), 'nunca afirma "funcionando"'); assert(/teste/i.test(d.d));
+d = D({ perm: 'denied' }); assert.strictEqual(d.lvl, 'bad'); assert(d.b.some(x => x[0] === 'nt-settings'));
+d = D({ perm: 'prompt' }); assert.strictEqual(d.lvl, 'bad'); assert(d.b.some(x => x[0] === 'nt-perm'));
+d = D({ sysEnabled: false }); assert.strictEqual(d.lvl, 'bad'); assert(/bloqueando/.test(d.t));
+d = D({ blocked: ['Lembretes'] }); assert.strictEqual(d.lvl, 'bad'); assert(d.lines.some(x => /Lembretes/.test(x.t)));
+d = D({ pending: 1 }); assert.strictEqual(d.lvl, 'warn'); assert(d.b.some(x => x[0] === 'nt-resync'));
+d = D({ pending: 0 }); assert.strictEqual(d.lvl, 'warn');
+d = D({ exact: 'denied' }); assert.strictEqual(d.lvl, 'warn'); assert(d.b.some(x => x[0] === 'nt-exact'));
+d = D({ battery: false }); assert.strictEqual(d.lvl, 'ok'); assert(d.lines.some(x => x.k === 'battery' && x.lvl === 'note'), 'bateria é aviso, não bloqueio');
+d = D({ expected: 0, pending: 0 }); assert.strictEqual(d.lvl, 'info');
+d = core.ntDiagnose(base, 'ir'); assert(d.b.every(x => x[0].startsWith('ir-')));
+/* makeICS e escapes: extraídos do extras.js (arquivo de tela) e executados com os auxiliares mínimos */
+const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'extras.js'), 'utf8');
+const i = src.indexOf('const icsEsc ='), j = src.indexOf("document.addEventListener('click'", i);
+const pad = n => String(n).padStart(2, '0'), isoDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const { makeICS, icsEsc } = new Function('pad', 'isoDate', src.slice(i, j) + '; return { makeICS, icsEsc };')(pad, isoDate);
+assert.strictEqual(icsEsc('a;b,c\\d\ne'), 'a\\;b\\,c\\\\d\\ne');
+const items = [{ k: 'jejum', t: '07:00', title: 'Medir glicemia em jejum' }, { k: 'deitar', t: '23:55', title: 'Medir glicemia ao deitar' }];
+const a = makeICS(items, 10, new Date(2026, 11, 2, 9, 0).getTime()), b = makeICS(items, 10, new Date(2026, 11, 5, 21, 30).getTime());
+const uids = t => (t.match(/^UID:.*$/gm) || []);
+assert.deepStrictEqual(uids(a), uids(b), 'UID estável: exportar de novo não duplica eventos'); assert(!/UID:.*2026/.test(a));
+assert(/DTSTART:20261202T235500/.test(a) && /DTEND:20261203T000500/.test(a), 'termina depois da meia-noite no dia seguinte');
+assert(/TRIGGER:-PT10M/.test(a)); assert(/TRIGGER:PT0S/.test(makeICS(items, 0))); assert(/RRULE:FREQ=DAILY/.test(a));
+assert(+b.match(/SEQUENCE:(\d+)/)[1] > +a.match(/SEQUENCE:(\d+)/)[1], 'SEQUENCE sobe para o calendário aceitar a atualização');
+assert(a.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
+console.log('test70 ok');

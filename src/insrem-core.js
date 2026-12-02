@@ -233,4 +233,38 @@ function irFmtNext(ts, now) {
   if (!ts) return '—'; const d = new Date(ts), t = pad(d.getHours()) + ':' + pad(d.getMinutes()), a = isoDate(new Date(now)), b = isoDate(d), c = isoDate(new Date(now + 864e5));
   return (b === a ? 'hoje' : b === c ? 'amanhã' : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()]) + ' ' + t;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { IR_TYPES, IR_MEALS, IR_WIN_MIN, IR_ID_MIN, IR_ID_MAX, IR_SNOOZE, irTime, irDays, irEffDays, irMealGuess, irClean, irItem, irReconcile, irMissing, irNextAt, irKey, irKeyParse, irOccId, irOccs, irMatched, irOccStatus, irStateRid, irPrune, irDue, irNextShown, irText, irTipo, irIdMap, irNotifPlan, irSnoozes, irActive, irStatusOf, irPausedWhy, irAllTimes, irRealTimes, irDedupe, irGroups, irLogKind, irFmtNext, irPlanItem };
+/* Diagnóstico das notificações (puro, testável). Separa PERMISSÃO, BLOQUEIO do Android, HORÁRIO EXATO, BATERIA e AGENDAMENTO.
+   raw: { perm:'granted'|'denied'|'prompt', sysEnabled:bool|null, blocked:[nomes de canais], exact:'granted'|'denied'|'na',
+          battery:bool|null (true = sem restrição), expected:n|null (avisos que deveriam estar na fila), pending:n|null (avisos que o Android confirma na fila) }.
+   Nunca devolve "funcionando": permissão concedida e avisos na fila não provam a entrega; só o teste com o app fechado confirma.
+   pre = prefixo das ações dos botões ('nt' ou 'ir'). Devolve { lvl:'ok'|'warn'|'bad'|'info', t, d, lines:[{k,lvl,t}], b:[[ação, rótulo, principal]] } */
+function ntDiagnose(raw, pre) {
+  const r = raw || {}, a = k => (pre || 'nt') + '-' + k, L = [], B = [], blocked = Array.isArray(r.blocked) ? r.blocked : [];
+  const add = (k, lvl, t) => L.push({ k, lvl, t }), ex = typeof r.expected === 'number' ? r.expected : null, pe = typeof r.pending === 'number' ? r.pending : null;
+  let title = '';
+  if (r.perm === 'granted') add('perm', 'ok', 'Permissão: concedida');
+  else if (r.perm === 'prompt') { add('perm', 'bad', 'Permissão: ainda não concedida'); B.push([a('perm'), 'Permitir notificações', 1]); title = 'Notificações ainda não permitidas'; }
+  else { add('perm', 'bad', 'Permissão: negada no Android'); B.push([a('settings'), 'Abrir configurações de notificações', 1]); title = 'Notificações desativadas'; }
+  if (r.perm === 'granted') {
+    if (r.sysEnabled === false) { add('block', 'bad', 'O Android está bloqueando todos os avisos do GLUXO'); B.push([a('settings'), 'Abrir configurações de notificações', 1]); title = title || 'O Android está bloqueando os avisos'; }
+    else if (blocked.length) { add('block', 'bad', 'O Android está bloqueando: ' + blocked.join(', ')); B.push([a('settings'), 'Abrir configurações de notificações', 1]); title = title || 'O Android está bloqueando alguns avisos'; }
+    else add('block', 'ok', 'Bloqueio do Android: nenhum');
+  }
+  if (r.exact === 'denied') { add('exact', ex === 0 ? 'note' : 'warn', 'Horário exato não permitido: os avisos podem atrasar alguns minutos'); B.push([a('exact'), 'Permitir horários exatos', 0]); if (ex !== 0) title = title || 'Avisos sem horário exato'; }
+  else if (r.exact === 'granted') add('exact', 'ok', 'Horário exato: permitido');
+  if (r.battery === false) { add('battery', 'note', 'Bateria: otimização ativa. Em alguns celulares (Xiaomi, Samsung, Motorola) isso pode atrasar ou impedir avisos'); B.push([a('battery'), 'Ajustar bateria', 0]); }
+  else if (r.battery === true) add('battery', 'ok', 'Bateria: sem restrição');
+  if (ex === null) add('sched', 'note', 'Agendamento: verificando…');
+  else if (ex === 0) add('sched', 'note', 'Agendamento: nenhum lembrete ligado agora');
+  else {
+    const n = Math.min(pe || 0, ex);
+    if (n >= ex) add('sched', 'ok', 'Agendamento: ' + ex + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android');
+    else { add('sched', 'warn', 'Agendamento: só ' + n + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android'); if (r.perm === 'granted') B.push([a('resync'), 'Refazer agendamento', 0]); title = title || (n === 0 ? 'Avisos ainda não agendados' : 'Alguns avisos não estão agendados'); }
+  }
+  B.push([a('test'), 'Testar com o app fechado', 0]);
+  const lvl = L.some(x => x.lvl === 'bad') ? 'bad' : L.some(x => x.lvl === 'warn') ? 'warn' : ex > 0 ? 'ok' : 'info';
+  if (lvl === 'ok') title = 'Permitidas e agendadas'; else if (lvl === 'info') title = 'Nenhum lembrete ligado agora';
+  const d = lvl === 'ok' ? 'O Android permite e os avisos estão na fila. Só o teste com o app fechado confirma que eles chegam.' : lvl === 'info' ? 'Ligue um lembrete para ele ser agendado.' : '';
+  return { lvl, t: title, d, lines: L, b: B };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { IR_TYPES, IR_MEALS, IR_WIN_MIN, IR_ID_MIN, IR_ID_MAX, IR_SNOOZE, irTime, irDays, irEffDays, irMealGuess, irClean, irItem, irReconcile, irMissing, irNextAt, irKey, irKeyParse, irOccId, irOccs, irMatched, irOccStatus, irStateRid, irPrune, irDue, irNextShown, irText, irTipo, irIdMap, irNotifPlan, irSnoozes, irActive, irStatusOf, irPausedWhy, irAllTimes, irRealTimes, irDedupe, irGroups, irLogKind, irFmtNext, irPlanItem, ntDiagnose };

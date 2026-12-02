@@ -957,22 +957,29 @@ function viewLembretes() {
     + sec(0, 'inapp', cnt(['backup', 'rewards', 'plan', 'bBasal', 'bPre', 'bMiss', 'bLabel', 'bHypo', 'bHyper']) + ' de 9 faixas ligadas')
     + sec(1, 'closed', cnt(['hypo', 'postFast', 'postLunch', 'postDinner', 'quiet']) + ' de 5 ligadas' + (IS_NATIVE ? '' : ' · só no app Android'))
     + sec(2, 'custom', 'Por marcação ou valor de glicemia')
-    + lbSection('ics', 'Alarmes no calendário do celular', 'Arquivo .ics, opcional', `<p class="hint" style="margin:0 0 12px">Os avisos dentro do app só aparecem com ele aberto. Para ser lembrado com o app fechado, gere um arquivo de calendário e abra no celular: ele cria alarmes diários. Escolha os horários.</p>
+    + lbSection('ics', 'Alarmes no calendário do celular', 'Arquivo .ics, opcional', `<p class="hint" style="margin:0 0 12px">Os avisos dentro do app só aparecem com ele aberto. Para ser lembrado com o app fechado, gere um arquivo de calendário e abra no celular: ele cria eventos diários com alarme. Escolha os horários.</p>
   <div class="card"><div class="stack" style="gap:12px">${ICS_ITEMS.map(x => { const p = sv[x.k] || {}, on = p.on !== undefined ? p.on : x.k !== 'deitar'; return `<div class="row" style="justify-content:space-between;gap:10px;align-items:center"><label style="display:flex;flex-direction:row-reverse;justify-content:space-between;gap:10px;align-items:center;flex:1;min-width:0"><input type="checkbox" class="ics-on swt" role="switch" data-k="${x.k}" ${on ? 'checked' : ''}><span>${x.t}</span></label><input class="in ics-t" type="time" id="ics-${x.k}" value="${p.t || icsDefault(x.k)}" style="width:140px;flex:none"></div>`; }).join('')}</div>
   <div class="field" style="margin-top:14px"><label class="fl" for="ics-adv">Avisar com antecedência</label><select class="in" id="ics-adv"><option value="0">Na hora</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option></select></div></div>
   <button class="btn pri full" style="margin-top:12px" data-act="ics-make">Gerar arquivo de calendário</button>
-  <p class="hint" style="margin:10px 0 0">O horário da basal vem da sua média registrada, quando existe. Para parar os lembretes, apague os eventos “GLUXO” do calendário. Os horários são só avisos seus: o app não indica doses.</p>`);
+  <p class="hint" style="margin:10px 0 0">O horário da basal vem da sua média registrada, quando existe. Os horários são só avisos seus: o app não indica doses.</p>
+  <p class="hint" style="margin:10px 0 0"><b>Depois de importado, o evento é do calendário do aparelho.</b> O GLUXO não consegue mudar nem apagar esses eventos, e o alarme depende das configurações do app de calendário. Para mudar um horário ou parar, edite ou apague os eventos “GLUXO” no calendário. Gerar o arquivo de novo e importar atualiza os mesmos eventos (não cria outros) na maioria dos calendários; se aparecerem repetidos, apague os antigos. Os horários seguem o fuso do aparelho.</p>`);
 }
-const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-function makeICS(items, adv) {
-  const d0 = isoDate(new Date()).replace(/-/g, ''), now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+/* Dobra linhas longas em 75 bytes (RFC 5545) sem cortar caractere acentuado */
+const icsFold = line => { const enc = new TextEncoder(); if (enc.encode(line).length <= 75) return line; const out = []; let cur = '', n = 0; for (const ch of line) { const b = enc.encode(ch).length; if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; } cur += ch; n += b; } out.push(cur); return out.join('\r\n '); };
+const icsStamp = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+/* UID fixo por lembrete (sem data): gerar o arquivo de novo ATUALIZA os eventos já importados em vez de criar outros. Horários locais sem fuso:
+   acompanham o relógio do celular. SEQUENCE sobe a cada exportação para o calendário aceitar a atualização. Depois de importado, o evento é do calendário do aparelho. */
+function makeICS(items, adv, nowMs) {
+  const base = new Date(nowMs || Date.now()), d0 = isoDate(base).replace(/-/g, ''), now = base.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'), seq = Math.floor(base.getTime() / 60000);
+  adv = Math.max(0, Math.round(+adv || 0));
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GLUXO//Lembretes//PT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   items.forEach(it => {
-    const [h, m] = it.t.split(':'), dur = new Date(2000, 0, 1, +h, +m + 10), end = pad(dur.getHours()) + pad(dur.getMinutes());
-    L.push('BEGIN:VEVENT', `UID:tiabete-${it.k}-${d0}@tiabete.local`, `DTSTAMP:${now}`, `DTSTART:${d0}T${h}${m}00`, `DTEND:${d0}T${end}00`, 'RRULE:FREQ=DAILY', `SUMMARY:${icsEsc('GLUXO · ' + it.title)}`, `DESCRIPTION:${icsEsc('Lembrete do GLUXO. Registre no app depois.')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(it.title)}`, `TRIGGER:-PT${adv}M`, 'END:VALARM', 'END:VEVENT');
+    const [h, m] = it.t.split(':').map(Number), st = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m), en = new Date(st.getTime() + 10 * 60000); /* termina 10 min depois, mesmo passando da meia-noite */
+    L.push('BEGIN:VEVENT', `UID:tiabete-${it.k}@tiabete.local`, `DTSTAMP:${now}`, `SEQUENCE:${seq}`, `DTSTART:${icsStamp(st)}`, `DTEND:${icsStamp(en)}`, 'RRULE:FREQ=DAILY', 'TRANSP:TRANSPARENT', `SUMMARY:${icsEsc('GLUXO · ' + it.title)}`, `DESCRIPTION:${icsEsc('Lembrete do GLUXO. Registre no app depois.')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(it.title)}`, adv ? `TRIGGER:-PT${adv}M` : 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT');
   });
   L.push('END:VCALENDAR');
-  return L.join('\r\n') + '\r\n';
+  return L.map(icsFold).join('\r\n') + '\r\n';
 }
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act="ics-make"]'); if (!el) return;
@@ -982,7 +989,7 @@ document.addEventListener('click', async e => {
     if (items.length < 0) return;
     if (!items.length) { toast('Marque pelo menos um lembrete.'); return; }
     S.icsPref = pref; try { await Store.put('meta', { id: 'ics-pref', value: pref }); } catch (x) { }
-    await saveFile(`gluxo-lembretes-${stamp()}.ics`, makeICS(items, +$('#ics-adv').value || 0), makeICS(items, +$('#ics-adv').value || 0));
+    const ics = makeICS(items, +$('#ics-adv').value || 0); await saveFile(`gluxo-lembretes.ics`, ics, ics);
   } catch (err) { console.error(err); toast('Não consegui gerar o arquivo: ' + (err && err.message || err)); }
 });
 
