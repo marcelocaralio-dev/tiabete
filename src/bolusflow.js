@@ -137,8 +137,13 @@ const BLF_CATS = { cereal: 'Cereais', pao: 'Pães', amil: 'Raízes', leg: 'Legum
 let blfPick = { q: '', cat: '', id: null, i: -1, g: false, undo: null };
 const blfAlpha = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
 const blfQtyShort = (f, it) => `${blfFmtQ(it.q)} ${f.basis === 'g' || it.u === 'g' ? 'g' : blUnit(f)}`;
+/* carboidratos líquidos da porção de referência (só leitura de blCalc; nada é gravado nem recalculado em outro lugar) */
+function blfCarbBadge(x) {
+  const c = blCalc({ f: x.id, q: blRefOf(x) }); if (!c || c.inv || !isFinite(c.net)) return '';
+  return `<span class="blf-cb" role="text" aria-label="${blN(c.net)} gramas de carboidratos líquidos na porção"><b class="num">${blN(c.net)}</b><small>g carb. líq.</small></span>`;
+}
 function blfRow(x, it) {
-  return `<button type="button" class="blf-fr${it ? ' on' : ''}" data-bf="fopen" data-food="${esc(x.id)}" aria-label="${it ? 'Editar' : 'Adicionar'} ${esc(x.name)}"><span class="blf-rn"><b>${esc(x.name)}${x.fav ? '<i class="blf-fs" aria-hidden="true">★</i>' : ''}</b><small>${esc(blPortion(x, blRefOf(x)))}${x.est ? ' · <em class="blf-est">estimado</em>' : ''}</small></span>${it ? `<span class="blf-in">${BLF_I.ck}${esc(blfQtyShort(x, it))}</span>` : `<span class="blf-add" aria-hidden="true">${BLF_I.plus}</span>`}</button>`;
+  return `<button type="button" class="blf-fr${it ? ' on' : ''}" data-bf="fopen" data-food="${esc(x.id)}" aria-label="${it ? 'Editar' : 'Adicionar'} ${esc(x.name)}"><span class="blf-rn"><b>${esc(x.name)}${x.fav ? '<i class="blf-fs" aria-hidden="true">★</i>' : ''}</b><small>${esc(blPortion(x, blRefOf(x)))}${x.est ? ' · <em class="blf-est">estimado</em>' : ''}</small></span>${blfCarbBadge(x)}${it ? `<span class="blf-in">${BLF_I.ck}${esc(blfQtyShort(x, it))}</span>` : `<span class="blf-add" aria-hidden="true">${BLF_I.plus}</span>`}</button>`;
 }
 /* tudo abaixo da caixa de busca; refeito a cada letra digitada ou toque, sem recriar o campo (o foco não se perde) */
 function blfZone() {
@@ -158,7 +163,7 @@ function blfZone() {
   const cats = BL_GRP.filter(g => all.some(x => blGrpOf(x) === g[0])), cur = cats.some(g => g[0] === P.cat) ? P.cat : '';
   let list, head;
   if (cur) { list = all.filter(x => blGrpOf(x) === cur).sort((a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || blfAlpha(a, b)); head = `${esc(BL_GRP.find(g => g[0] === cur)[1])} · ${list.length}`; }
-  else { list = blFreqList(f.meal).slice(0, 8); if (!list.length) list = all.slice().sort(blfAlpha).slice(0, 8); head = `Sugeridos para ${esc(blMeal(f.meal).short.toLowerCase())}`; }
+  else { list = blFreqList(f.meal).slice(0, 8); if (!list.length) list = all.slice().sort(blfAlpha).slice(0, 8); head = `Alimentos sugeridos · ${esc(blMeal(f.meal).short.toLowerCase())}`; }
   return (rec.length ? `<p class="blf-cap">Recentes</p><div class="blf-sc">${rec.map(pill).join('')}</div>` : '') + (fav.length ? `<p class="blf-cap">Favoritos</p><div class="blf-sc">${fav.map(pill).join('')}</div>` : '')
     + `<p class="blf-cap">Categorias</p><div class="blf-sc blf-cats" role="group" aria-label="Categorias">${[['', 'Sugeridos']].concat(cats.map(g => [g[0], BLF_CATS[g[0]] || g[1]])).map(c => `<button type="button" class="blf-cat${c[0] === cur ? ' on' : ''}" data-bf="fcat" data-cat="${c[0]}" aria-pressed="${c[0] === cur}">${esc(c[1])}</button>`).join('')}</div>`
     + `<p class="blf-cap blf-cap2">${head}</p><div class="blf-fl2">${rows(list)}</div>`;
@@ -194,8 +199,8 @@ function blfSummaryHTML() {
 function blfRowSub(it, fd, x) {
   if (!fd) return 'Não existe mais no cadastro';
   if (x) { const w = blCalc(it) && blCalc(it).why; return x.k === 'qty' ? 'Informe a quantidade' : w === 'unid' ? 'Falta o peso da unidade' : 'Cadastro sem carboidratos ou fibras'; }
-  const eq = blfQtyLine(it, fd);
-  return (eq ? esc(eq) : '') + (fd.est ? (eq ? ' · ' : '') + '<em class="blf-est">estimado</em>' : '');
+  const eq = blfQtyLine(it, fd), c = blCalc(it), cb = c && !c.inv && isFinite(c.net) ? `<b class="blf-cn num">${blN(c.net)} g carb. líq.</b>` : '';
+  return cb + (eq ? (cb ? ' · ' : '') + esc(eq) : '') + (fd.est ? (cb || eq ? ' · ' : '') + '<em class="blf-est">estimado</em>' : '');
 }
 function blfItemRow(it, i, is) {
   const fd = blFood(it.f), x = is.find(y => y.i === i), unit = fd ? (fd.basis === 'g' || it.u === 'g' ? 'g' : blUnit(fd)) : '', nm = fd ? fd.name : 'Alimento removido';
@@ -209,7 +214,7 @@ const blfUndoHTML = () => blfPick.undo ? `<div class="blf-ok blf-undo" role="sta
 function blfListHTML() {
   const items = blfItems(), is = blfIssues(items);
   if (!items.length) return `<div class="blf-emp"><b>Nenhum alimento ainda</b><p>Busque abaixo, escolha pelas categorias ou reutilize uma refeição.</p></div>${blfUndoHTML()}`;
-  return `<div class="blf-ls" role="list">${items.map((it, i) => blfItemRow(it, i, is)).join('')}</div>${blfUndoHTML()}`;
+  return `<p class="blf-cap">Alimentos adicionados · ${items.length}</p><div class="blf-ls" role="list">${items.map((it, i) => blfItemRow(it, i, is)).join('')}</div>${blfUndoHTML()}`;
 }
 /* refeições reutilizáveis: recentes (último "Repetir" de cada período) e salvas (favoritas e mais usadas primeiro), numa só fileira compacta */
 function blfRecents(meal) { return (S.blUi.recent || []).map((r, i) => ({ r, i })).filter(x => x.r.items.length && x.r.items.every(it => blFood(it.f))).sort((a, b) => ((b.r.meal === meal) - (a.r.meal === meal)) || (b.r.ts - a.r.ts)); }
@@ -259,7 +264,7 @@ function blfStepFoods() {
     <div id="blf-sum">${blfSummaryHTML()}</div>
     <div id="blf-list">${blfListHTML()}</div>
     <div id="blf-reuse">${blfReuseHTML()}</div>
-    <p class="blf-cap">Adicionar alimento</p>
+    <p class="blf-cap blf-cap1">Adicionar alimento</p>
     <label class="blf-sb"><span class="blf-si" aria-hidden="true">${BLF_I.search}</span><input class="blf-search" id="blf-s" type="search" placeholder="Buscar alimento" aria-label="Buscar alimento" autocomplete="off" enterkeyhint="search" value="${esc(blfPick.q)}" data-bf-search="1"></label>
     ${faiPhotoBar('flow')}
     <div id="blf-zone">${blfZone()}</div>

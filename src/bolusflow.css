@@ -408,3 +408,66 @@ html:has(.blf) { scroll-padding-top: calc(var(--top-h, 0px) + 8px); }
 @media (max-width: 360px) { #bl .blr-hero { padding: 16px 12px 14px; } #bl :is(.blh-row, .bla-nav, .bla-r) { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { #bl :is(button, summary), .blf-sh :is(button, summary), #bl .blf-pg i, #bl .bla-bar i, #bl :is(.blf-search, .blf-lqn, .blf-qin) { transition: none; }
   #bl :is(.blf-chip, .blf-pill, .blf-cat, .blf-ch button, .blf-seg button, .blf-mr, .blh-row, .bla-nav, .blf-ic, .blf-add, .blf-fr, .blf-itm):active { transform: none; } }
+
+/* ===== Hierarquia visual da área de alimentos do Bolus · só apresentação =====
+   Níveis: título da tela (.blf-t) > título de seção (.blf-cap) > nome do alimento (.blf-rn b) > carboidratos (.blf-cb, .blf-cn)
+   > texto auxiliar (.blf-rn small) > complementar (.blf-more, .blf-estn). Cores, tema e cálculo não mudam. */
+:is(#bl, .blf-sh) .blf-t { font-size: 28px; line-height: 1.15; margin: 0 2px 18px; }
+:is(#bl, .blf-sh) .blf-cap { font: 700 18px/1.25 var(--f-body); letter-spacing: -.01em; text-transform: none; color: var(--fg); gap: 10px; margin: 24px 4px 10px; }
+:is(#bl, .blf-sh) .blf-cap::before { width: 4px; height: 18px; }
+:is(#bl, .blf-sh) .blf-cap1 { font-size: 21px; margin-top: 28px; }
+:is(#bl, .blf-sh) .blf-cap2 { margin-top: 22px; }
+#bl .blf-sc + .blf-cap { margin-top: 22px; }
+#bl .blf-sh-t h2, .blf-sh h2 { font-size: 22px; }
+
+/* atalhos (recentes, favoritos, categorias): maiores e com contraste de texto pleno */
+#bl .blf-sc, .blf-sh .blf-sc { gap: 10px; padding: 4px 2px 6px; }
+:is(#bl, .blf-sh) :is(.blf-pill, .blf-cat) { min-height: 46px; padding: 0 18px; font-size: 15.5px; font-weight: 700; color: var(--fg); }
+:is(#bl, .blf-sh) .blf-pill i { font-size: 14px; margin-right: 6px; }
+#bl .blf-cat:not(.on) { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 22%, var(--line)); }
+#bl .blf-lk, .blf-sh .blf-lk { font-size: 15.5px; font-weight: 700; }
+#bl .blf-search { min-height: 56px; font-size: 17px; }
+
+/* listas de alimentos (resultados, sugeridos, recentes, favoritos, adicionados): cada alimento é um card; grade só quando cabem 2 colunas legíveis */
+#bl :is(.blf-fl2, .blf-ls) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#bl :is(.blf-fl2, .blf-ls) > :last-child { border-bottom: 1px solid var(--line); }
+#bl :is(.blf-fr, .blf-li) { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--ds-r-lg); background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 3.5%, var(--s1)), var(--s1) 60%); box-shadow: var(--ds-sh-1); }
+#bl .blf-fr { gap: 12px; min-height: 68px; }
+#bl .blf-fr.on { border-color: var(--bz-hot); }
+#bl .blf-li { border-bottom: 1px solid var(--line); }
+#bl .blf-li.bad { border-color: color-mix(in srgb, var(--red-l) 55%, var(--line)); }
+#bl .blf-lr { min-height: 52px; gap: 8px; }
+
+/* nome > carboidratos > auxiliar */
+#bl .blf-rn { gap: 3px; }
+#bl .blf-rn > b, #bl .blf-lr .blf-rn > b { font-size: 17px; font-weight: 700; line-height: 1.25; letter-spacing: -.005em; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+#bl .blf-rn small { font-size: 13px; line-height: 1.35; color: var(--mut); overflow-wrap: anywhere; }
+#bl .blf-svm .blf-rn small { white-space: normal; }
+#bl .blf-cn { font-size: 13.5px; font-weight: 700; color: var(--fg); }
+#bl .blf-cb { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 66px; padding: 6px 10px; border-radius: 14px; background: color-mix(in srgb, var(--brand) 9%, var(--s2)); border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line)); }
+#bl .blf-cb b { font-size: 18px; font-weight: 700; line-height: 1.1; color: var(--fg); font-variant-numeric: tabular-nums; }
+#bl .blf-cb small { margin-top: 2px; font-size: 10.5px; font-weight: 600; line-height: 1.1; color: var(--mut); white-space: nowrap; }
+#bl .blf-add { width: 40px; height: 40px; border-radius: 13px; }
+#bl .blf-add svg { width: 20px; height: 20px; }
+#bl .blf-in { font-size: 13px; }
+#bl .blf-lqn { width: 70px; min-height: 44px; font-size: 17px; font-weight: 700; }
+#bl .blf-lr .blf-rm { width: 42px; height: 44px; }
+
+/* reutilização e folhas: mesma lógica de nome e total em destaque */
+.blf-sh .blf-rn > b { font-size: 16.5px; font-weight: 700; }
+.blf-sh .blf-rn small { font-size: 13px; }
+.blf-sh .blf-svv { font-size: 17px; font-weight: 700; } .blf-sh .blf-svv small { font-size: 12px; }
+.blf-sh .blf-svm { min-height: 64px; }
+#bl .blf-more, #bl .blf-estn { font-size: 12.5px; color: var(--mut2); }
+
+/* telas estreitas: cartões mais justos, selo de carboidratos menor, nada cortado */
+@media (max-width: 360px) {
+  :is(#bl, .blf-sh) .blf-t { font-size: 24px; }
+  :is(#bl, .blf-sh) .blf-cap { font-size: 17px; } :is(#bl, .blf-sh) .blf-cap1 { font-size: 19px; }
+  #bl :is(.blf-fr, .blf-li) { padding: 10px 11px; }
+  #bl .blf-fr { gap: 8px; }
+  #bl .blf-cb { min-width: 56px; padding: 5px 7px; } #bl .blf-cb b { font-size: 16px; }
+  #bl .blf-add { width: 36px; height: 36px; }
+  #bl .blf-lqn { width: 60px; }
+  :is(#bl, .blf-sh) :is(.blf-pill, .blf-cat) { padding: 0 14px; font-size: 15px; }
+}
