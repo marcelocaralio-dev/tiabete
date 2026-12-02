@@ -47,7 +47,7 @@ function acSources() {
   try {
     add('mem', 'atencao', 2, () => Store.persistent ? '' : `<div class="banner warn"><span><b>Armazenamento.</b> O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`);
     add('hipo', 'hipo', 3, hypoBanner); add('hiper', 'glic', 3, hyperBanner); add('conq', 'conquista', 1, rwBanner);
-    add('drv', 'backup', 2, drvBanner); add('bkp', 'backup', 2, backupBanner); add('basal', 'plano', 2, basalBanner); add('jantar', 'glic', 2, dinnerBanner);
+    add('drv', 'backup', 2, drvBanner); add('bkp', 'backup', 2, backupBanner); add('basal', 'plano', 2, basalBanner);
     add('rem', 'lembrete', 2, remBanner, 'text'); add('plano', 'plano', 2, planBanner, 'text'); add('insrem', 'lembrete', 2, irBanner, 'text'); add('ca', 'pers', 2, caBanner, 'text');
     add('ex', 'info', 1, () => hasExamples() ? `<div class="banner"><span><b>Dados de exemplo.</b> Eles somem sozinhos quando você importar ou registrar a primeira medição real.</span><button class="btn sm" data-act="rm-examples">Remover agora</button></div>` : '');
   } finally { S._acCollect = false; }
@@ -75,7 +75,7 @@ function acSources() {
      plano  "Medir."                         -> formulário de nova glicemia  ·  "Hora do tratamento" -> Início, no card Meu tratamento
      hipo   "Glicemia baixa / Hipoglicemia"  -> protocolo de hipoglicemia (cronômetro e registro)
      hiper  "Glicemia muito elevada"         -> formulário de nova glicemia (nova medição de conferência)
-     basal  "Basal"                          -> Início, no card da basal            jantar "Pré-jantar" -> Início, no card da insulina rápida do jantar
+     basal  "Basal"                          -> Início, no card da basal
      insrem "Lembrete de insulina"           -> aviso daquela insulina (confirmar, adiar ou ignorar), sobre Lembretes de insulina
      ca     "Alerta personalizado"           -> o registro que disparou o alerta (se não houver, Histórico)
      conq   "Nova conquista"                 -> Conquistas        bkp / drv / mem -> Cópia de segurança        ex "Dados de exemplo" -> formulário de nova glicemia
@@ -99,7 +99,6 @@ const AC_DEST = {
   drv: () => ({ r: 'backup' }),
   bkp: () => ({ r: 'backup' }),
   basal: () => ({ r: 'painel', s: '#ins-basal' }),
-  jantar: () => ({ r: 'painel', s: '#ins-r-dinner' }),
   rem: x => ({ a: 'new', p: acRemCtx(x) }),
   plano: x => (x.nav || /^medir/i.test(x.title || '')) ? { a: 'new' } : { r: 'painel', s: '#ins-basal, .tr-wrap' },
   insrem: x => { const o = typeof ocParse === 'function' ? ocParse(x.occ) : null; return o ? { r: 'insrem', a: 'irsheet', p: { occ: x.occ, day: o.day, id: o.id, time: o.time } } : { r: 'insrem' }; },
@@ -120,7 +119,7 @@ function acFixDest(it) {
    Cada item da bolha segue os estados programado → pendente → exibido → concluído | ignorado | cancelado | desativado | expirado (alertstate-core.js).
    O estado final de um item é decidido por um resolvedor que olha as MESMAS fontes do app (lembrete, tratamento, histórico de insulinas, configurações);
    a bolha nunca inventa nem guarda uma versão própria do fato. Estado final não volta: concluído não vira pendente, cancelado não reaparece. */
-const AC_SW = { basal: 'bBasal', jantar: 'bPre', rem: 'bMiss', hipo: 'bHypo', hiper: 'bHyper', conq: 'rewards', bkp: 'backup', plano: 'plan' }; /* fonte → chave que o usuário liga/desliga em Alertas e lembretes */
+const AC_SW = { basal: 'bBasal', rem: 'bMiss', hipo: 'bHypo', hiper: 'bHyper', conq: 'rewards', bkp: 'backup', plano: 'plan' }; /* fonte → chave que o usuário liga/desliga em Alertas e lembretes */
 function acResolve(it, now) {
   try {
     if (it.occ) {
@@ -249,7 +248,7 @@ const ACI = {
 const acSvg = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 18}" height="${s || 18}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ACI[k] || ACI.arrow}</svg>`;
 const AC_CIC = { hipo: 'warn', glic: 'drop', lembrete: 'bell', plano: 'pill', backup: 'cloud', pers: 'sliders', conquista: 'award', info: 'info', conf: 'ok', atencao: 'warn', ia: 'spark', rel: 'doc', analise: 'chart', config: 'gear' };
 /* ação original de cada botão das faixas -> ícone (o botão original é mantido, com os mesmos data-*; só muda a aparência) */
-const AC_ACT = { 'new': 'plus', 'pl-done': 'ok', 'ir-confirm': 'ok', 'ca-ok': 'ok', 'pl-snooze': 'snooze', 'ir-open': 'snooze', 'bk-snooze': 'snooze', 'hypo-open': 'warn', 'go': 'eye', 'rw-open': 'eye', 'bk-json': 'cloud', 'drv-retry': 'retry', 'rm-examples': 'trash', 'rem-off': 'bellOff', 'hypo-off': 'bellOff', 'hyper-off': 'bellOff', 'rw-dismiss': 'bellOff', 'drv-dismiss': 'bellOff', 'label-now': 'tag' };
+const AC_ACT = { 'new': 'plus', 'pl-done': 'ok', 'ir-confirm': 'ok', 'ca-ok': 'ok', 'ca-see': 'eye', 'pl-snooze': 'snooze', 'ir-open': 'snooze', 'bk-snooze': 'snooze', 'hypo-open': 'warn', 'go': 'eye', 'rw-open': 'eye', 'bk-json': 'cloud', 'drv-retry': 'retry', 'rm-examples': 'trash', 'rem-off': 'bellOff', 'hypo-off': 'bellOff', 'hyper-off': 'bellOff', 'rw-dismiss': 'bellOff', 'drv-dismiss': 'bellOff', 'label-now': 'tag' };
 const acBtnKind = (bt, label) => AC_ACT[bt.dataset.act] || (/dispens|fechar|×|depois/i.test(label) ? 'bellOff' : /feito|entendi|confirm|ok\b/i.test(label) ? 'ok' : 'arrow');
 const acTmpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
 function acActions(it) {
@@ -394,12 +393,12 @@ document.addEventListener('click', e => {
 });
 /* ----- configuração e histórico ----- */
 function acSetMode(m) { S.ac.mode = m === 'bubble' ? 'bubble' : 'classic'; if (m === 'bubble') S.ac.hidden = false; acSave(true); acCollapse(true); acRefresh(); render(); }
-function acModeCard() {
+function acModeCard(extra) {
   const on = acBubbleOn(), un = acUnread(), opt = (k, t, d) => `<button class="ac-opt${(on ? 'bubble' : 'classic') === k ? ' on' : ''}" role="radio" aria-checked="${(on ? 'bubble' : 'classic') === k}" data-acm="${k}"><span class="ac-r"></span><span style="min-width:0"><b>${t}</b><span class="dim">${d}</span></span></button>`;
-  return `<h2 class="sec">Modo de exibição dos alertas</h2><div class="card"><div role="radiogroup" aria-label="Modo de exibição dos alertas" class="stack" style="gap:8px">${opt('classic', 'Modo convencional', 'Faixas e avisos como sempre foram, dentro de cada página.')}${opt('bubble', 'Bolha flutuante', 'Uma gota sobre as páginas: ela só se abre sozinha para o que exige atenção; o resto acende o indicador.')}</div>
-  <p class="hint" style="margin:10px 0 0">A escolha vale na hora e fica salva. Os dois modos usam o mesmo histórico: trocar muda só a aparência, nunca os alertas. Tudo fica dentro do app, sem som, vibração nem notificação do Android.</p>
+  return `<h2 class="sec">Bolha e exibição dos alertas</h2><div class="card"><div role="radiogroup" aria-label="Modo de exibição dos alertas" class="stack" style="gap:8px">${opt('classic', 'Modo convencional', 'Faixas e avisos dentro de cada página.')}${opt('bubble', 'Bolha flutuante', 'Uma gota sobre as páginas: só se abre sozinha para o que exige atenção; o resto acende o indicador.')}</div>
+  <p class="hint" style="margin:10px 0 0">Vale na hora e fica salvo. Os dois modos usam os mesmos alertas e o mesmo histórico: trocar muda só a aparência.</p>
   ${on ? `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${S.ac.hidden ? '<button class="btn" data-acm-do="show">Mostrar a bolha</button>' : ''}<button class="btn" data-acm-do="reset">Posição padrão</button></div>` : ''}
-  <button class="btn full" style="margin-top:10px" data-act="go" data-r="alertashist">Histórico de alertas${gxB('hist') ? (gxGet('badge', 'num') ? (un ? ` (${un} não lido${un > 1 ? 's' : ''})` : '') : un ? ' •' : '') : ''}</button></div>`;
+  <div class="stack" style="gap:8px;margin-top:10px">${extra || ''}<button class="btn full" data-act="go" data-r="alertashist">Histórico de alertas${gxB('hist') ? (gxGet('badge', 'num') ? (un ? ` (${un} não lido${un > 1 ? 's' : ''})` : '') : un ? ' •' : '') : ''}</button></div></div>`;
 }
 /* Histórico = registro do que aconteceu (o quê, quando, de que área, lido ou não, e como terminou). Não é uma segunda central de avisos:
    a única ação por linha é trazer de volta à bolha um aviso AINDA ATIVO que foi removido de lá. */
@@ -412,7 +411,7 @@ function viewAlertasHist() {
   const byState = x => acFilter === 'all' ? true : acFilter === 'active' ? x.active : acFilter === 'unread' ? !x.read && !x.dismissed : acEnded(x);
   const all = items.filter(x => byState(x) && (acHistCat === 'all' || x.cat === acHistCat)), shown = all.slice(0, acHistN);
   const chip = (k, t, n) => `<button class="ac-chip${acFilter === k ? ' on' : ''}" data-acf="${k}">${t} (${n})</button>`;
-  let h = banners() + `<div class="card"><p class="hint" style="margin:0">O que aconteceu, quando, de qual área e como terminou. Os avisos atuais ficam na bolha; aqui é só o registro. Apagar o histórico não altera glicemias, insulinas nem outros registros.</p><div class="ac-chips">${chip('all', 'Todos', items.length)}${chip('active', 'Ativos', items.filter(x => x.active).length)}${chip('unread', 'Não lidos', un)}${chip('ended', 'Encerrados', items.filter(acEnded).length)}</div>`
+  let h = banners() + `<div class="card"><p class="hint" style="margin:0">O que aconteceu, quando, de qual área e como terminou. Os avisos atuais aparecem na bolha ou nas faixas; aqui é só o registro. Apagar o histórico não altera glicemias, insulinas nem outros registros.</p><div class="ac-chips">${chip('all', 'Todos', items.length)}${chip('active', 'Ativos', items.filter(x => x.active).length)}${chip('unread', 'Não lidos', un)}${chip('ended', 'Encerrados', items.filter(acEnded).length)}</div>`
     + (cats.length > 1 ? `<select class="in" data-achc aria-label="Filtrar por área" style="margin-top:10px"><option value="all">Todas as áreas</option>${cats.map(c => `<option value="${c}"${acHistCat === c ? ' selected' : ''}>${esc(AC_CATS[c] || c)}</option>`).join('')}</select>` : '')
     + (un || ended ? `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${un ? '<button class="btn grow" data-acm-do="readall">Marcar todos como lidos</button>' : ''}${ended ? '<button class="btn grow" data-acm-do="purge">Limpar encerrados</button>' : ''}</div>` : '')
     + `<p class="hint" style="margin:10px 0 0">Confirmações ficam 7 dias e os demais avisos encerrados 90 dias. Avisos ativos nunca são apagados.</p></div>`;

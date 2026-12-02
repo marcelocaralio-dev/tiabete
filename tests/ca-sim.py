@@ -38,7 +38,7 @@ async def main():
         # tocar abre a tela
         await pg.evaluate("go('painel')"); await pg.wait_for_timeout(300)
         await pg.evaluate("__act({notification:{extra:{route:'alertasp'}}})"); await pg.wait_for_timeout(400)
-        chk(await pg.evaluate("S.route")=='alertasp','tocar na notificação abre Alertas personalizados')
+        chk(await pg.evaluate("S.route")=='historico','tocar na notificação abre o registro que gerou o alerta (ou o Histórico), não a tela de regras')
         # apagar o registro cancela
         await pg.evaluate("(async()=>{await Store.del('records',window.__p1);await loadAll();})()"); await pg.wait_for_timeout(900)
         chk(len(await pend())==0 and len(await pg.evaluate("__log.filter(x=>x[0]==='cancel')"))>=1,'apagar o registro cancela a notificação')

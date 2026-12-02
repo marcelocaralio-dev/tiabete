@@ -25,7 +25,6 @@ if (NATIVE) {
     }
   };
 
-  const diagCard = () => `<h2 class="sec">Diagnóstico das notificações</h2><div class="card" id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>`;
   const DOT = { ok: '✓', warn: '!', bad: '✕', note: '·' };
   async function diagFill() {
     const el = document.getElementById('nt-diag'); if (!el) return;
@@ -44,14 +43,13 @@ if (NATIVE) {
   const cfgOk = () => !!(S.irReady && Store.persistent && Store.metaOk);
   window.tbCfgReady = () => setTimeout(() => { remResync(); postSync(); postClean(); planSync(); hypoSync(); try { caSync(); } catch (e) { } }, 300);
   const REM_ID = { jejum: 101, almoco: 102, jantar: 103, deitar: 104, basal: 105 }, HYPO_ID = 201;
-  const remIntro = 'Estes lembretes diários tocam nos horários escolhidos, mesmo com o app fechado.';
+  const remIntro = 'Estes lembretes diários tocam nos horários escolhidos, mesmo com o app fechado. Se Meu tratamento ou os lembretes de insulina já avisam no mesmo horário, o diário não repete.';
   VIEWS.lembretes = function () {
     let h = viewLembretes();
     const k = h.indexOf('Os avisos dentro do app só aparecem'), a = h.lastIndexOf('<p', k), b = h.indexOf('</p>', k) + 4;
     if (k >= 0) h = h.slice(0, a) + `<p class="hint" style="margin:0 0 12px">${remIntro}</p>` + h.slice(b);
     h = h.split('Alarmes no calendário do celular').join('Lembretes diários do GLUXO').split('Arquivo .ics, opcional').join('Tocam com o app fechado');
     h = h.replace('data-act="ics-make">Gerar arquivo de calendário</button>', 'data-act="rem-on">Ativar lembretes neste aparelho</button><button class="btn full" style="margin-top:8px" data-act="rem-off">Desligar todos os lembretes</button>');
-    h = h.replace('<h2 class="sec">Lembretes de horário</h2>', diagCard() + '<h2 class="sec">Lembretes de horário</h2>');
     setTimeout(diagFill, 60);
     h = h.replace('Para parar os lembretes, apague os eventos “GLUXO” do calendário.', 'Para parar, use “Desligar todos os lembretes”.');
     return h;
@@ -110,12 +108,14 @@ if (NATIVE) {
   /* Agenda os lembretes diários (ids 101-105). Os que cairiam no silêncio noturno, ou que a basal da seção de insulina já avisa no mesmo horário, ficam de fora. */
   const REM_IN = id => id >= 101 && id <= 105;
   const irBasalAt = t => { try { return !!(S.ir && S.ir.on && S.ir.items.some(r => r.type === 'basal' && r.time === t && irActive(S.ir, r, S.plan))); } catch (e) { return false; } };
+  /* Uma medição, um aviso: o alarme de medição do Meu tratamento (todos os dias, mesmo horário, ligado) já avisa; o lembrete diário igual não repete. Se ele cobrir só alguns dias, o diário continua valendo. */
+  const plMeasureAt = t => { try { return !!alCfg().plan && plCollect(false).some(a => a.sec === 'Medição' && a.time === t && (!a.days || !a.days.length || a.days.length === 7)); } catch (e) { return false; } };
   async function remSchedule(items, adv) {
     const ln = LN(), granted = await hasPerm();
     if (granted) { try { await ln.createChannel({ id: 'lembretes', name: 'Lembretes', description: 'Horários de medir a glicemia e da insulina', importance: 4, vibration: true }); } catch (x) { } }
     const list = []; let quiet = 0, dup = 0;
     for (const it of items) {
-      if (it.k === 'basal' && irBasalAt(it.t)) { dup++; continue; }
+      if ((it.k === 'basal' && irBasalAt(it.t)) || (it.k !== 'basal' && plMeasureAt(it.t))) { dup++; continue; }
       let [h, m] = it.t.split(':').map(Number); m -= adv; while (m < 0) { m += 60; h = (h + 23) % 24; }
       if (inQuiet(h, m)) { quiet++; continue; }
       list.push({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
@@ -233,7 +233,7 @@ if (NATIVE) {
       await Store.put('meta', { id: 'plan-sched', value: list.map(x => x.id) });
     } catch (e) { console.error(e); } finally { planBusy = false; if (planAgain) { planAgain = false; setTimeout(planSync, 50); } }
   }
-  { const _put = Store.put; Store.put = function (st, v) { const r = _put.apply(this, arguments); if (st === 'meta' && v && (v.id === 'plan' || v.id === 'alerts')) setTimeout(planSync, 150); return r; }; }
+  { const _put = Store.put; Store.put = function (st, v) { const r = _put.apply(this, arguments); if (st === 'meta' && v && (v.id === 'plan' || v.id === 'alerts')) { setTimeout(planSync, 150); setTimeout(remResync, 300); } return r; }; }
   window.tbPlanSync = () => setTimeout(planSync, 150); /* chamado quando muda quais insulinas passam a ter lembrete próprio (insrem.js): refaz os alarmes do tratamento sem duplicar */
   let notifTries = 0;
   async function notifInit() {
@@ -253,10 +253,10 @@ if (NATIVE) {
     try {
       const now = Date.now(), fut = (list || []).filter(x => x.at > now + 3000), granted = fut.length ? await hasPerm() : true;
       if (fut.length && granted) { try { await ln.createChannel({ id: 'alertasp', name: 'Alertas personalizados', description: 'Avisos que você configurou no GLUXO', importance: 4, vibration: true }); } catch (x) { } }
-      await reconcile('ca', CA_IN, fut.map(x => ({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId }, schedule: { at: new Date(x.at), allowWhileIdle: true } })), granted);
+      await reconcile('ca', CA_IN, fut.map(x => ({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } })), granted);
     } catch (e) { console.error(e); } finally { caBusy = false; if (caNext) { const n = caNext; caNext = null; setTimeout(() => window.caNativeSync(n.list), 50); } }
   };
-  try { const l0 = LN(); if (l0 && l0.addListener) l0.addListener('localNotificationActionPerformed', ev => { const x = ev && ev.notification && ev.notification.extra; if (x && x.route === 'alertasp' && typeof go === 'function') go('alertasp'); }); } catch (e) { }
+  try { const l0 = LN(); if (l0 && l0.addListener) l0.addListener('localNotificationActionPerformed', ev => { const x = ev && ev.notification && ev.notification.extra; if (x && x.route === 'alertasp' && typeof go === 'function') { if (typeof acNavigate === 'function') acNavigate(x.rec ? { v: 2, a: 'record', r: 'historico', p: { id: x.rec } } : { v: 2, r: 'historico', p: {} }); else go('historico'); } }); } catch (e) { }
   setTimeout(notifInit, 5000);
   setInterval(() => { tzCheck(); postClean(); postSync(); }, 60000);
   /* Permissão de notificações revogada/devolvida no Android: avisa uma vez por sessão (as configurações continuam salvas) e, quando voltar, refaz os agendamentos sem duplicar (ids fixos). */
@@ -367,7 +367,7 @@ if (NATIVE) {
       if (!(await ensurePerm())) { toast('Permita as notificações do GLUXO nas configurações do Android.'); return; }
       const sc = await remSchedule(r.items, r.adv), n = sc.n;
       S.icsPref = r.pref; try { await Store.put('meta', { id: 'ics-pref', value: r.pref }); await Store.put('meta', { id: 'rem-active', value: { items: r.items, adv: r.adv } }); } catch (x) { }
-      toast(`${n} lembrete${n === 1 ? '' : 's'} ativado${n === 1 ? '' : 's'}.` + (sc.quiet ? ` ${sc.quiet} ficou fora por cair no silêncio noturno.` : '') + (sc.dup ? ' A basal já é avisada pelos lembretes de insulina.' : '')); setTimeout(diagFill, 300);
+      toast(`${n} lembrete${n === 1 ? '' : 's'} ativado${n === 1 ? '' : 's'}.` + (sc.quiet ? ` ${sc.quiet} ficou fora por cair no silêncio noturno.` : '') + (sc.dup ? ` ${sc.dup} já ${sc.dup === 1 ? 'é avisado' : 'são avisados'} por Meu tratamento ou pelos lembretes de insulina.` : '')); setTimeout(diagFill, 300);
     } catch (err) { console.error(err); toast('Não consegui programar os lembretes.'); }
   }, true);
 }

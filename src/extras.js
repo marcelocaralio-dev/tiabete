@@ -3,7 +3,7 @@ S.events = []; S.lastBackup = 0; S.bkSnooze = 0;
 
 /* ---------- 1. Lembrete de backup ---------- */
 const BK_DAYS = 7;
-const AL_DEF = { bHypo: true, bHyper: true, bBasal: true, bPre: true, bMiss: true, bLabel: true, postFast: true, postLunch: true, postDinner: true, backup: true, backupDays: 7, rewards: true, plan: true, plQuiet: false, hypo: true, hypoMin: 15, quiet: false, qFrom: '22:00', qTo: '06:00' };
+const AL_DEF = { bHypo: true, bHyper: true, bBasal: true, bMiss: true, bLabel: true, postFast: true, postLunch: true, postDinner: true, backup: true, backupDays: 7, rewards: true, plan: true, plQuiet: false, hypo: true, hypoMin: 15, quiet: false, qFrom: '22:00', qTo: '06:00' };
 S.alerts = { ...AL_DEF };
 S.profile = null;
 const alCfg = () => ({ ...AL_DEF, ...(S.alerts || {}) });
@@ -258,7 +258,6 @@ function preDinner() {
 }
 const dinnerOpen = () => { const pd = preDinner(); return !!(pd && pd.glucose >= S.ins.dinnerMin); };
 const isLocked = () => false; /* regra fixa do limite pré-jantar removida: condições de registro agora são configuradas por insulina em Meu tratamento */
-function dinnerBanner() { return ''; }
 /* Lembrete de medição pré-refeição (só no Painel, só avisa; nada é enviado) */
 const REM_WIN = [{ k: 'jejum', t: 'em jejum', a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { k: 'almoco', t: 'antes do almoço', a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { k: 'jantar', t: 'antes do jantar', a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }];
 S.remOff = {};
@@ -917,12 +916,10 @@ function icsDefault(k) {
 function alertsPanel() {
   const c = alCfg(), sw = (k, on) => `<input type="checkbox" class="al-on swt" role="switch" data-k="${k}" ${on ? 'checked' : ''}>`, opt = (arr, v, f) => arr.map(x => `<option value="${x}" ${+x === +v ? 'selected' : ''}>${f(x)}</option>`).join('');
   const row = (k, on, t, d, extra) => `<div class="al-row"><label class="al-l">${sw(k, on)}<span><b>${t}</b><small>${d}</small></span></label>${extra || ''}</div>`;
-  return `<h2 class="sec">Avisos dentro do app</h2><div class="card al-card"><p class="hint" style="margin:0 0 8px">Faixas e telas que aparecem com o app aberto. Ligue ou desligue cada uma.</p>
+  return `<h2 class="sec">Avisos dentro do app</h2><div class="card al-card"><p class="hint" style="margin:0 0 8px">Faixas que aparecem com o app aberto. Os alarmes do tratamento têm a chave própria em “Medicamentos, medições e bomba”.</p>
   ${row('backup', c.backup, 'Lembrar de fazer cópia', 'Faixa no topo quando a última cópia está antiga.', `<select class="in al-sel" data-k="backupDays" aria-label="Intervalo da cópia">${opt([3, 7, 14, 30], c.backupDays, x => 'a cada ' + x + ' dias')}</select>`)}
   ${row('rewards', c.rewards, 'Avisar conquistas', 'Mostrar a tela de comemoração ao atingir um marco.')}
-  ${row('plan', c.plan, 'Alarmes do meu tratamento', 'Faixa no Início nos horários de insulina, medicamentos, medições e troca de cateter que você cadastrou em Meu tratamento.')}
   ${row('bBasal', c.bBasal, 'Insulina basal', 'Faixa quando se aproxima ou passa de 24 h da última dose de basal.')}
-  ${row('bPre', c.bPre, 'Pré-jantar', 'Faixa com a medição pré-jantar quando ela está no limite.')}
   ${row('bMiss', c.bMiss, 'Medição esquecida', 'Faixa quando ainda não há glicemia na janela do horário habitual.')}
   ${row('bLabel', c.bLabel, 'Medições sem etiqueta', 'Aviso de medições sem jejum, antes ou depois da refeição.')}
   ${row('bHypo', c.bHypo, 'Faixa de hipoglicemia', 'Alerta vermelho quando a última medição está abaixo de 70 mg/dL. É um aviso de segurança: desligue só se tiver certeza.')}
@@ -933,8 +930,7 @@ function alertsPanel() {
   ${row('postLunch', c.postLunch, 'Medir 2 h após a insulina do almoço', 'Notifica 2 horas depois de registrar a insulina rápida do almoço. Some sozinha após 10 minutos sem medição.')}
   ${row('postDinner', c.postDinner, 'Medir 2 h após a insulina do jantar', 'Notifica 2 horas depois de registrar a insulina rápida do jantar. Some sozinha após 10 minutos sem medição.')}
   ${row('quiet', c.quiet, 'Silenciar à noite', 'Não notificar neste intervalo (o aviso de hipoglicemia continua).', `<span class="al-time"><input class="in al-tm" data-k="qFrom" type="time" value="${c.qFrom}" aria-label="Início do silêncio"><span>às</span><input class="in al-tm" data-k="qTo" type="time" value="${c.qTo}" aria-label="Fim do silêncio"></span>`)}
-  <p class="hint" style="margin:10px 0 0">${IS_NATIVE ? 'Estas notificações tocam com o app fechado. Se o Android pedir, permita. Os lembretes diários estão logo abaixo.' : 'Estas notificações tocam com o app fechado no <b>aplicativo instalado (APK)</b>. Na versão web as escolhas ficam salvas, mas o navegador não notifica com o app fechado.'}</p></div>
-  <h2 class="sec">Alertas personalizados</h2><div class="card"><p class="hint" style="margin:0 0 10px">Crie avisos ligados às suas marcações (como “Dia de perna”) ou a valores de glicemia, com a sua própria mensagem.</p><button class="btn full" data-act="go" data-r="alertasp">Abrir alertas personalizados</button></div>`;
+  ${IS_NATIVE ? '' : '<p class="hint" style="margin:10px 0 0">No navegador estas escolhas ficam salvas, mas só o aplicativo Android notifica com o app fechado.</p>'}</div>`;
 }
 document.addEventListener('change', async e => {
   const el = e.target.closest('.al-on, .al-sel, .al-tm'); if (!el) return;
@@ -950,19 +946,19 @@ function viewLembretes() {
   const pc = plCollect(true), pOn = pc.filter(a => !a.off).length, irI = irSumInfo(), ig = irGroups(S.ir, S.plan, Date.now());
   const sec = (i, id, st) => parts[i] ? lbSection(id, parts[i][0], st, parts[i][1]) : '';
   const planHtml = plRemindersCard().replace(/^<h2 class="sec">[^<]*<\/h2>/, ''), insHtml = irSummaryCard().replace(/^<h2 class="sec">[^<]*<\/h2>/, '');
-  return banners() + lbOverviewCard() + (typeof acModeCard === 'function' ? acModeCard() : '') + (typeof gxCard === 'function' && typeof mdEntryBtn === 'function' ? mdEntryBtn() : '')
+  return banners() + lbOverviewCard() + (typeof acModeCard === 'function' ? acModeCard(typeof gxCard === 'function' && typeof mdEntryBtn === 'function' ? mdEntryBtn() : '') : '')
     + `<h2 class="sec">Por finalidade</h2>`
     + lbSection('ins', 'Insulina', irI.t + (ig.attention.length ? ' · ' + ig.attention.length + ' precisa(m) de atenção' : ''), insHtml, ig.attention.length > 0)
     + lbSection('plan', 'Medicamentos, medições e bomba', pc.length ? pOn + ' de ' + pc.length + ' horário' + (pc.length === 1 ? '' : 's') + ' ligado' + (pOn === 1 ? '' : 's') + (c.plan ? '' : ' · chave geral desligada') : 'Nenhum horário cadastrado', planHtml, !c.plan && pOn > 0)
-    + sec(0, 'inapp', cnt(['backup', 'rewards', 'plan', 'bBasal', 'bPre', 'bMiss', 'bLabel', 'bHypo', 'bHyper']) + ' de 9 faixas ligadas')
-    + sec(1, 'closed', cnt(['hypo', 'postFast', 'postLunch', 'postDinner', 'quiet']) + ' de 5 ligadas' + (IS_NATIVE ? '' : ' · só no app Android'))
-    + sec(2, 'custom', 'Por marcação ou valor de glicemia')
+    + sec(0, 'inapp', cnt(['backup', 'rewards', 'bBasal', 'bMiss', 'bLabel', 'bHypo', 'bHyper']) + ' de 7 faixas ligadas')
+    + sec(1, 'closed', cnt(['hypo', 'postFast', 'postLunch', 'postDinner']) + ' de 4 ligadas' + (c.quiet ? ' · silêncio ' + c.qFrom + '–' + c.qTo : '') + (IS_NATIVE ? '' : ' · só no app Android'))
     + lbSection('ics', 'Alarmes no calendário do celular', 'Arquivo .ics, opcional', `<p class="hint" style="margin:0 0 12px">Os avisos dentro do app só aparecem com ele aberto. Para ser lembrado com o app fechado, gere um arquivo de calendário e abra no celular: ele cria eventos diários com alarme. Escolha os horários.</p>
   <div class="card"><div class="stack" style="gap:12px">${ICS_ITEMS.map(x => { const p = sv[x.k] || {}, on = p.on !== undefined ? p.on : x.k !== 'deitar'; return `<div class="row" style="justify-content:space-between;gap:10px;align-items:center"><label style="display:flex;flex-direction:row-reverse;justify-content:space-between;gap:10px;align-items:center;flex:1;min-width:0"><input type="checkbox" class="ics-on swt" role="switch" data-k="${x.k}" ${on ? 'checked' : ''}><span>${x.t}</span></label><input class="in ics-t" type="time" id="ics-${x.k}" value="${p.t || icsDefault(x.k)}" style="width:140px;flex:none"></div>`; }).join('')}</div>
   <div class="field" style="margin-top:14px"><label class="fl" for="ics-adv">Avisar com antecedência</label><select class="in" id="ics-adv"><option value="0">Na hora</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option></select></div></div>
   <button class="btn pri full" style="margin-top:12px" data-act="ics-make">Gerar arquivo de calendário</button>
   <p class="hint" style="margin:10px 0 0">O horário da basal vem da sua média registrada, quando existe. Os horários são só avisos seus: o app não indica doses.</p>
-  <p class="hint" style="margin:10px 0 0"><b>Depois de importado, o evento é do calendário do aparelho.</b> O GLUXO não consegue mudar nem apagar esses eventos, e o alarme depende das configurações do app de calendário. Para mudar um horário ou parar, edite ou apague os eventos “GLUXO” no calendário. Gerar o arquivo de novo e importar atualiza os mesmos eventos (não cria outros) na maioria dos calendários; se aparecerem repetidos, apague os antigos. Os horários seguem o fuso do aparelho.</p>`);
+  <p class="hint" style="margin:10px 0 0"><b>Depois de importado, o evento é do calendário do aparelho.</b> O GLUXO não consegue mudar nem apagar esses eventos, e o alarme depende das configurações do app de calendário. Para mudar um horário ou parar, edite ou apague os eventos “GLUXO” no calendário. Gerar o arquivo de novo e importar atualiza os mesmos eventos (não cria outros) na maioria dos calendários; se aparecerem repetidos, apague os antigos. Os horários seguem o fuso do aparelho.</p>`)
+    + (IS_NATIVE ? lbSection('diag', 'Diagnóstico das notificações', 'Permissão, bateria, fila do Android e teste', '<div id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>') : '');
 }
 const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 /* Dobra linhas longas em 75 bytes (RFC 5545) sem cortar caractere acentuado */
@@ -1438,7 +1434,7 @@ function viewPerfil() {
     <p class="hint" style="margin:10px 0 0">Ficam só neste aparelho e na sua cópia. Aparecem no cabeçalho dos relatórios para o médico e não mudam nenhum cálculo.</p></div>
   <h2 class="sec">Meu tratamento</h2><div class="card"><p class="hint" style="margin:0 0 10px">Tudo sobre o seu tratamento fica em um só lugar: tipo de diabetes, insulinas, medicamentos, outros tratamentos, doses e horários, configurações e histórico.</p>
     ${dtype ? `<p style="margin:0 0 10px"><b>${esc(dtype)}</b></p>` : ''}<div class="stack"><button class="btn pri full" data-act="go" data-r="esquemas">Abrir Meu tratamento</button><button class="btn full" data-act="go" data-r="bolus">Minha razão insulina/carboidratos</button></div></div>
-  <h2 class="sec">Preferências</h2><div class="stack">${mi2('aparencia', 'Aparência', 'Tema claro, escuro ou automático e tamanho da tela')}${mi2('alertasp', 'Alertas personalizados', 'Avisos ligados a marcações como Dia de perna e à glicemia')}${mi2('lembretes', 'Alertas e lembretes', 'Avisos, lembretes de horário e silêncio noturno')}${mi2('config', 'Configurações', 'Meta de HbA1c, faixas e outros ajustes')}${VIEWS.ia ? mi2('ia', 'Inteligência artificial', 'Provedor e chave de IA') : ''}</div>
+  <h2 class="sec">Preferências</h2><div class="stack">${mi2('aparencia', 'Aparência', 'Tema claro, escuro ou automático e tamanho da tela')}${mi2('config', 'Configurações', 'Meta de HbA1c, faixas e outros ajustes')}${VIEWS.ia ? mi2('ia', 'Inteligência artificial', 'Provedor e chave de IA') : ''}</div>
   <h2 class="sec">Dados da conta</h2><div class="card">${pfKv('Perfil criado em', has ? fmtDate(isoDate(new Date(p.createdAt))) : 'ainda não criado')}${has ? pfKv('Identificador', esc(String(p.id).slice(0, 8))) : ''}${pfKv('Plataforma', IS_NATIVE ? 'Aplicativo Android' : 'Versão web')}${gp && gp.email ? pfKv('Conta Google', esc(gp.email)) : ''}${pfKv('IA', aiTx)}${pfKv('Medições de glicemia', n.med)}${pfKv('Resultados de HbA1c', n.hba)}${pfKv('Exames', n.ex)}${pfKv('Registros de insulina', n.ins)}${pfKv('Lembretes do tratamento', n.pl)}${pfKv('Alimentos cadastrados', n.fd)}${pfKv('Refeições salvas e feitas', n.sv + n.rm)}${pfKv('Registros da razão', n.rl)}
     <p class="hint" style="margin:10px 0 0">Tudo o que você registra neste aparelho (medições, exames, tratamento, alimentos, bolus, IA, notificações e preferências) pertence a este perfil, fica no banco local e vai na cópia de segurança. Atualizar o app não apaga nada.</p></div>
   ${window.TB_DRV && TB_DRV.accountCard ? TB_DRV.accountCard() : ''}

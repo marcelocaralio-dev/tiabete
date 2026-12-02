@@ -285,11 +285,12 @@ function lbPlanNext(now) {
 function lbIssues() {
   const out = [], ir = S.ir, now = Date.now(), st = window.TB_IR_ST;
   if (irNative() && st && st.perm !== 'granted') out.push({ lvl: 'bad', t: 'Notificações do celular desativadas: os lembretes não tocam com o app fechado.', a: 'ir-' + (st.perm === 'prompt' ? 'perm' : 'settings'), l: st.perm === 'prompt' ? 'Permitir' : 'Configurações' });
+  else if (irNative() && st && st.perm === 'granted') { const ds = irStatus(); if (ds.lvl === 'bad' || ds.lvl === 'warn') out.push({ lvl: ds.lvl, t: 'Notificações: ' + ds.t.charAt(0).toLowerCase() + ds.t.slice(1) + '.', a: 'lb-diag', l: 'Ver' }); } /* estado real do Android (bloqueio, horário exato, fila) no resumo; o detalhe fica no diagnóstico */
   const g = irGroups(ir, S.plan, now);
   if (ir.items.length && !ir.on) out.push({ lvl: 'warn', t: 'A chave geral dos lembretes de insulina está desligada.', a: 'go', r: 'insrem', l: 'Abrir' });
   if (g.attention.length) out.push({ lvl: 'warn', t: g.attention.length + ' lembrete' + (g.attention.length === 1 ? '' : 's') + ' de insulina sem aviso por causa de Meu tratamento.', a: 'go', r: 'insrem', l: 'Ver' });
   const miss = irMissing(ir, S.plan).length; if (miss) out.push({ lvl: 'info', t: miss + ' insulina' + (miss === 1 ? '' : 's') + ' com horário ainda sem lembrete.', a: 'go', r: 'insrem', l: 'Criar' });
-  if (!alCfg().plan && plCollect(true).some(a => !a.off)) out.push({ lvl: 'warn', t: 'Os alarmes do tratamento estão desligados na chave geral.', a: 'go', r: 'lembretes', l: '' });
+  if (!alCfg().plan && plCollect(true).some(a => !a.off)) out.push({ lvl: 'warn', t: 'Os alarmes do tratamento estão desligados na chave geral.', a: 'lb-plan-on', l: 'Ligar' });
   const tbd = ['insulin', 'meds', 'checks'].reduce((n, k) => n + (S.plan[k] || []).filter(x => !x.paused && (x.sug || (x.guess || []).length)).length, 0);
   if (tbd) out.push({ lvl: 'info', t: tbd + ' item' + (tbd === 1 ? '' : 'ns') + ' do tratamento a confirmar: sem lembrete até você confirmar.', a: 'go', r: 'esquemas', l: 'Abrir' });
   return out;
@@ -299,10 +300,15 @@ function lbOverviewHTML() {
   for (const r of ir.items) if (irActive(ir, r, S.plan)) { const t = irNextShown(ir, r, now); if (t && (!nx || t < nx.ts)) nx = { ts: t, label: irName(r) }; }
   const pn = lbPlanNext(now); if (pn && (!nx || pn.ts < nx.ts)) nx = pn;
   const is = lbIssues(), lvl = is.some(x => x.lvl === 'bad') ? 'bad' : is.some(x => x.lvl === 'warn') ? 'warn' : 'ok';
-  return `<div class="ir-st ${lvl}"><span class="ir-dot" aria-hidden="true"></span><div><b>${nx ? 'Próximo lembrete: ' + esc(nx.label) + ', ' + irFmtNext(nx.ts, now) : 'Nenhum lembrete programado'}</b><small>${is.length ? is.length + ' ponto' + (is.length === 1 ? '' : 's') + ' de atenção abaixo.' : 'Tudo certo com os lembretes.'}</small></div></div>`
+  return `<div class="ir-st ${lvl}"><span class="ir-dot" aria-hidden="true"></span><div><b>${nx ? 'Próximo lembrete: ' + esc(nx.label) + ', ' + irFmtNext(nx.ts, now) : 'Nenhum lembrete programado'}</b><small>${is.length ? is.length + ' ponto' + (is.length === 1 ? '' : 's') + ' de atenção abaixo.' : 'Tudo certo com os lembretes.'}${irNative() ? '' : ' No navegador os avisos só aparecem com o app aberto; para tocar com o app fechado, use o aplicativo Android.'}</small></div></div>`
     + (is.length ? `<div class="stack" style="gap:8px;margin-top:12px">${is.map(x => `<div class="ir-m"><span><small style="margin:0">${esc(x.t)}</small></span>${x.l ? `<button class="btn sm ${x.lvl === 'bad' ? 'pri' : ''}" data-act="${x.a}" ${x.r ? `data-r="${x.r}"` : ''}>${esc(x.l)}</button>` : ''}</div>`).join('')}</div>` : '');
 }
 const lbOverviewCard = () => `<h2 class="sec">Resumo dos lembretes</h2><div class="card pl-card" id="lb-ov">${lbOverviewHTML()}</div>`;
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act="lb-plan-on"],[data-act="lb-diag"]'); if (!el) return;
+  if (el.dataset.act === 'lb-plan-on') { S.alerts = { ...(S.alerts || {}), plan: true }; await alSave(); render(); toast('Alarmes do tratamento ligados.'); return; }
+  S.lbOpen.diag = true; render(); setTimeout(() => { const d = document.getElementById('nt-diag'); if (d) d.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120);
+});
 function lbOverviewRefresh() { const el = document.getElementById('lb-ov'); if (el) el.innerHTML = lbOverviewHTML(); }
 function lbSection(id, title, state, html, forceOpen) {
   const open = S.lbOpen[id] !== undefined ? S.lbOpen[id] : !!forceOpen;

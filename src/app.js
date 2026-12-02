@@ -218,7 +218,7 @@ function banners() {
   if (typeof acBubbleOn === 'function' && acBubbleOn() && !S._acCollect) return '';
   let h = '';
   if (!Store.persistent) h += `<div class="banner warn"><span>O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`;
-  h += hypoBanner() + hyperBanner() + rwBanner() + drvBanner() + backupBanner() + basalBanner() + dinnerBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');
+  h += hypoBanner() + hyperBanner() + rwBanner() + drvBanner() + backupBanner() + basalBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');
   if (hasExamples()) h += `<div class="banner"><span><b>Dados de exemplo.</b> Eles somem sozinhos quando você importar ou registrar a primeira medição real.</span><button class="btn sm" data-act="rm-examples">Remover agora</button></div>`;
   return h ? `<div class="banners">${h}</div>` : '';
 }
@@ -825,7 +825,7 @@ function menuGroups() {
     'g-ia': { t: 'Inteligência artificial', d: 'Pergunte sobre seus registros e configure a IA', items: [HAS_CLAUDE ? ['perguntas', 'Perguntar ao Claude', 'Pergunte sobre seus registros'] : null, VIEWS.ia ? ['ia', 'Provedor e chave', 'Escolha o provedor, o modelo e a chave'] : null] },
     'g-dados': { t: 'Cópia de segurança', d: 'Exportar, restaurar, Google Drive e CSV', items: [['backup', 'Cópia de segurança', 'Exportar, restaurar, Google Drive e CSV']] },
     'g-seg': { t: 'Segurança e privacidade', d: 'Bloqueio por PIN, biometria, cópia protegida e privacidade', items: [['seguranca', 'Bloqueio e proteção', 'PIN, biometria, cópia protegida por senha e Drive cifrado'], ['privacidade', 'Privacidade e armazenamento', 'Onde ficam seus dados, armazenamento persistente e apagar perfil']] },
-    'g-notif': { t: 'Alertas e lembretes', d: 'Avisos, horários e modo de exibição', items: [['lembretes', 'Alertas e lembretes', 'Lembretes, silêncio noturno e modo de exibição'], ['alertasp', 'Alertas personalizados', 'Avisos pelas suas marcações e pela glicemia'], ['alertashist', 'Histórico de alertas', 'Avisos recebidos, lidos e dispensados']] },
+    'g-notif': { t: 'Alertas e lembretes', d: 'Lembretes, avisos personalizados e histórico', items: [['lembretes', 'Alertas e lembretes', 'Lembretes, notificações, silêncio noturno e bolha'], ['alertasp', 'Alertas personalizados', 'Crie avisos pelas suas marcações e pela glicemia'], ['alertashist', 'Histórico de alertas', 'Consulte avisos anteriores e como terminaram']] },
     'g-aj': { t: 'Aparência e ajustes', d: 'Tema, tamanho da tela, metas e limites', items: [['aparencia', 'Aparência', 'Tema claro, escuro ou automático e tamanho da tela'], ['config', 'Configurações', 'Meta de HbA1c, limite da insulina do jantar e outros ajustes']] },
     'g-sobre': { t: 'Sobre o GLUXO', d: 'Versão, cálculos e avisos', items: [['sobre', 'Sobre o GLUXO', 'Versão, cálculos e avisos']] }
   };
