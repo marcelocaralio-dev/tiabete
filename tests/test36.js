@@ -5,7 +5,7 @@ const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const OLD = /tia[ _-]?bete/gi;
 /* tudo o que o usuário vê: o nome antigo só pode aparecer nos identificadores técnicos mantidos (lista fechada abaixo) */
-const KEEP = [/app\.tiabete\.glicose/g, /tiabete-license-api/g, /tiabete-licenses/g, /marcelocaralio-dev\/tiabete/g, /UID:tiabete-\$\{it\.k\}-\$\{d0\}@tiabete\.local/g, /'TiaBete'/g, /'TiaBete Backups'/g, /tiabete-pwa-/g, /TIABETE_DEV/g, /tiabete-backup-/g, /\(\?:gluxo\|tiabete\)-backup-/g];
+const KEEP = [/app\.tiabete\.glicose/g, /tiabete-license-api/g, /tiabete-licenses/g, /marcelocaralio-dev\/tiabete/g, /UID:tiabete-\$\{it\.k\}(?:-\$\{d0\})?@tiabete\.local/g, /'TiaBete'/g, /'TiaBete Backups'/g, /tiabete-pwa-/g, /TIABETE_DEV/g, /tiabete-backup-/g, /\(\?:gluxo\|tiabete\)-backup-/g];
 const strip = t => KEEP.reduce((s, r) => s.replace(r, ''), t);
 for (const f of [...walk('src'), ...walk('native'), 'worker/src/index.js', 'scripts/patch-android.js', 'scripts/build-web.js', 'scripts/build-pwa.js', 'capacitor.config.json', 'package.json', 'README.md', 'LEIA-ME.md', 'PRIVACY.md', '.github/workflows/android.yml']) {
   if (!/\.(js|css|html|json|md|yml)$/.test(f)) continue;
