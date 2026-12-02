@@ -217,7 +217,7 @@ const GXO_RESET = {
 function gxoPicker(mode) {
   const kind = mode === 'pin' ? 'pin' : 'fav', p = gxoP(), cats = kind === 'pin' ? ORG_PIN_CATS : ORG_CATS, on = (t, k) => kind === 'pin' ? orgIsPin(p, t, k) : orgIsFav(p, t, k, gxoFoodIds());
   const sections = [];
-  if (gxoCan(kind, 'screen')) sections.push(['screen', Object.entries(TITLES).filter(([r]) => VIEWS[r] && !['painel', 'favoritos', 'gxorg', 'exame', 'comparar', 'metrica'].includes(r) && (r !== 'exames' || gxLic('exames'))).map(([r, t]) => [r, t, '']).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))]);
+  if (gxoCan(kind, 'screen')) sections.push(['screen', Object.entries(TITLES).filter(([r]) => VIEWS[r] && !['painel', 'favoritos', 'gxorg', 'exame', 'exameh', 'comparar', 'metrica'].includes(r) && (r !== 'exames' || gxLic('exames'))).map(([r, t]) => [r, t, '']).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))]);
   if (gxoCan(kind, 'card')) sections.push(['card', IN_CARDS.map(c => [c.k, c.t, ''])]);
   if (gxoCan(kind, 'goal') && typeof RW_INFO !== 'undefined') sections.push(['goal', Object.keys(RW_INFO).map(k => [k, RW_INFO[k].t, ''])]);
   if (gxoCan(kind, 'event') && kind === 'fav') sections.push(['event', (S.events || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15).map(e => [String(e.id), String(e.text || 'Observação').slice(0, 60), fmtDate(e.date)])]);

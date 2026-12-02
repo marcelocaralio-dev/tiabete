@@ -47,7 +47,7 @@ function rpPreset(k, today) {
 const rpTpl = k => RP_TPL.find(t => t.k === k) || RP_TPL[0];
 function rpDefaults(tpl, today) {
   const T = rpTpl(tpl), p = rpPreset('d30', today);
-  return { v: 1, tpl: T.k, from: p.from, to: p.to, ind: T.ind.slice(), secs: T.secs.slice(), charts: T.charts.slice(), detail: 'resumo', rec: !!T.rec, obs: false, name: false, cmp: 'prev', cmpFrom: '', cmpTo: '' };
+  return { v: 1, tpl: T.k, from: p.from, to: p.to, ind: T.ind.slice(), secs: T.secs.slice(), charts: T.charts.slice(), detail: 'resumo', rec: !!T.rec, obs: false, name: false, cmp: 'prev', cmpFrom: '', cmpTo: '', exMode: T.k === 'exames' ? 'ambos' : 'laudo', exKeys: [] };
 }
 const rpKeep = (a, all) => [...new Set(Array.isArray(a) ? a : [])].filter(k => all.includes(k));
 /* Valida e normaliza. Devolve { cfg, err }: err é um texto para a pessoa (ou null). */
@@ -55,7 +55,8 @@ function rpClean(c, today) {
   c = c && typeof c === 'object' ? c : {};
   const T = rpTpl(c.tpl), def = rpDefaults(T.k, today), o = {
     v: 1, tpl: T.k, from: c.from, to: c.to, ind: Array.isArray(c.ind) ? rpKeep(c.ind, RP_ALL_IND) : T.ind.slice(), secs: Array.isArray(c.secs) ? rpKeep(c.secs, RP_ALL_SEC) : T.secs.slice(), charts: Array.isArray(c.charts) ? rpKeep(c.charts, RP_ALL_CH) : T.charts.slice(),
-    detail: c.detail === 'detalhado' ? 'detalhado' : 'resumo', rec: !!c.rec, obs: !!c.obs, name: !!c.name, cmp: c.cmp === 'custom' ? 'custom' : 'prev', cmpFrom: c.cmpFrom || '', cmpTo: c.cmpTo || ''
+    detail: c.detail === 'detalhado' ? 'detalhado' : 'resumo', rec: !!c.rec, obs: !!c.obs, name: !!c.name, cmp: c.cmp === 'custom' ? 'custom' : 'prev', cmpFrom: c.cmpFrom || '', cmpTo: c.cmpTo || '',
+    exMode: ['laudo', 'hist', 'ambos'].includes(c.exMode) ? c.exMode : 'laudo', exKeys: Array.isArray(c.exKeys) ? [...new Set(c.exKeys.filter(k => typeof k === 'string' && k && k.length <= 120))].slice(0, 60) : []
   };
   if (!rpDateOk(o.from)) o.from = def.from; if (!rpDateOk(o.to)) o.to = def.to;
   let err = null;
@@ -252,14 +253,27 @@ function rpBuild(cfg0, src, D) {
 
   /* 11. exames (somente os datados dentro do período) */
   if (has('exames')) {
-    const blk = [], exs = (src.exams || []).filter(e => e.date && e.date >= c.from && e.date <= c.to).sort((p, q) => p.date.localeCompare(q.date)), lab = e => (e.title && e.title !== 'Exame' ? e.title : 'Exame') + (e.lab ? ' · ' + e.lab : '');
+    const mode = c.exMode || 'laudo', sel = c.exKeys || [], gk = D.ehGroupKey, inSel = i => !sel.length || (gk && sel.includes(gk(i))), wantL = mode !== 'hist', wantH = mode !== 'laudo' && !!D.ehSeries;
+    const blk = [], exs = (wantL ? (src.exams || []).filter(e => e.date && e.date >= c.from && e.date <= c.to).map(e => sel.length ? { ...e, items: (e.items || []).filter(inSel) } : e).filter(e => (e.items || []).length).sort((p, q) => p.date.localeCompare(q.date)) : []), lab = e => (e.title && e.title !== 'Exame' ? e.title : 'Exame') + (e.lab ? ' · ' + e.lab : '');
     exs.forEach(e => {
       const it = (e.items || []), out = it.filter(i => i.flag === 'alto' || i.flag === 'baixo'), okN = it.filter(i => i.flag === 'normal').length, show = (det ? it : out).slice(0, 60);
       blk.push(sub(fd(e.date) + ' · ' + lab(e))); blk.push(txt(`${it.length} item(ns): ${okN} dentro da referência, ${out.length} fora, ${it.length - okN - out.length} sem faixa.`));
       if (show.length) blk.push(tbl(['Exame', 'Resultado', 'Referência do laudo', 'Situação'], show.map(i => [i.name, (i.value != null ? rpNum(i.value, 2) : i.text || '—') + (i.unit && i.value != null ? ' ' + i.unit : ''), i.refText || (i.refLow != null || i.refHigh != null ? (i.refLow != null ? rpNum(i.refLow, 2) : '') + '–' + (i.refHigh != null ? rpNum(i.refHigh, 2) : '') : '—'), rpFlag(i.flag)]), ['l', 'r', 'l', 'l']));
       if (!det && out.length === 0 && it.length) blk.push(note('Nenhum item fora da referência. Use “Detalhado” para listar todos os itens.'));
     });
-    const showEx = has('exames'), hb = (src.hba || []).filter(x => keepEx(x) && x.source !== 'estimativa' && x.date >= c.from && x.date <= c.to && (x.source !== 'exame' || !exs.length)).sort((p, q) => p.date.localeCompare(q.date));
+    if (wantH) {
+      const E = D.ehSeries(src.exams || []), stT = { dentro: 'Dentro da referência informada', abaixo: 'Abaixo da referência informada', acima: 'Acima da referência informada', sem: 'Sem referência informada' };
+      E.list.filter(s => !sel.length || sel.includes(s.key)).slice(0, 40).forEach(s => {
+        const pts = s.points.filter(p => p.date >= c.from && p.date <= c.to); if (!pts.length) return;
+        blk.push(sub('Evolução · ' + s.name));
+        blk.push(tbl(['Data', 'Resultado', 'Unidade', 'Referência informada', 'Situação', 'Laboratório'].concat(c.obs ? ['Observações'] : []), pts.slice(-(det ? 60 : 30)).map(p => { const r = D.ehRef(p); return [fd(p.date), p.value != null ? rpNum(p.value, 3) : p.text || '—', p.unit || '—', r.text || '—', stT[r.st], p.lab || '—'].concat(c.obs ? [p.note || ''] : []); }), ['l', 'r', 'l', 'l', 'l', 'l', 'l']));
+        const byU = {}; pts.forEach(p => { if (p.value != null) (byU[p.uk] = byU[p.uk] || []).push(p); });
+        Object.values(byU).forEach(g => { if (g.length > 1) { const d = D.ehDelta(g[0], g[g.length - 1]); if (d.ok) blk.push(txt(`Variação numérica de ${fd(g[0].date)} a ${fd(g[g.length - 1].date)}${g[0].unit ? ' (' + g[0].unit + ')' : ''}: ${d.delta > 0 ? '+' : d.delta < 0 ? '−' : ''}${rpNum(Math.abs(d.delta), 3)}${d.pct != null ? ' (' + (d.pct > 0 ? '+' : d.pct < 0 ? '−' : '') + rpNum(Math.abs(d.pct), 1) + '%)' : ''}.`)); } });
+        if (Object.keys(byU).length > 1) blk.push(note('Este exame tem resultados em unidades diferentes. Não foram convertidos nem comparados entre si.'));
+      });
+      if (blk.length) blk.push(note('Resultados, unidades, datas e referências reproduzidos como cadastrados, sem conversão. Referências variam entre laboratórios e métodos; “Situação” apenas compara com a referência informada em cada resultado e não é diagnóstico.'));
+    }
+    const showEx = has('exames'), hb = (src.hba || []).filter(x => keepEx(x) && x.source !== 'estimativa' && x.date >= c.from && x.date <= c.to && (x.source !== 'exame' || !(exs.length || wantH)) && (!sel.length || sel.includes('hemoglobina glicada'))).sort((p, q) => p.date.localeCompare(q.date));
     if (hb.length) { blk.push(sub('Hemoglobina glicada (resultados de laboratório)')); blk.push(tbl(c.obs ? ['Data da coleta', 'HbA1c (%)', 'Laboratório', 'Observações'] : ['Data da coleta', 'HbA1c (%)', 'Laboratório'], hb.map(x => [fd(x.date), rpNum(x.value, 1), x.lab || '—'].concat(c.obs ? [x.notes || ''] : [])), ['l', 'r', 'l', 'l'])); blk.push(note('Somente resultados de exame. Estimativas calculadas a partir de glicemias capilares não fazem parte deste relatório.')); }
     const undated = (src.exams || []).filter(e => !e.date).length, outside = (src.hba || []).filter(x => keepEx(x) && x.source !== 'estimativa' && (x.date < c.from || x.date > c.to)).length;
     if (!exs.length && !hb.length && outside) blk.push(txt(`Não há exames datados neste período. Existem ${outside} resultado(s) de HbA1c fora dele: amplie o período para incluí-los.`));

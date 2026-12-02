@@ -12,7 +12,7 @@
   if (typeof LK === 'undefined' || typeof licAllowed !== 'function' || typeof LIC_PREMIUM === 'undefined' || typeof document === 'undefined') return;
 
   /* rota (data-r / data-dr-go) -> chave de LIC_PREMIUM. Espelha as rotas que license.js já protege, mais a Central de Métricas. */
-  const ROUTE_FEAT = { bolus: 'bolus', padroes: 'padroes', perguntas: 'ia', exames: 'exames', exame: 'exames', comparar: 'exames', analise: 'analise', metricas: 'metricas', metrica: 'metricas' };
+  const ROUTE_FEAT = { bolus: 'bolus', padroes: 'padroes', perguntas: 'ia', exames: 'exames', exame: 'exames', exameh: 'exames', comparar: 'exames', analise: 'analise', metricas: 'metricas', metrica: 'metricas' };
   /* ação (data-act) -> chave de LIC_PREMIUM */
   const ACT_FEAT = { 'rep-pdf': 'rel-pdf', 'sh-pdf-rep': 'rel-pdf' };
   /* elementos que já têm identificação Premium própria (Central de Métricas na tela inicial) */

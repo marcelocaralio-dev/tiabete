@@ -35,7 +35,7 @@ function gxFind(q) {
     ['ev', 'Observações e eventos', () => newest(S.events).filter(x => hit(day(x.date) + ' ' + x.text)).map(x => [`${fmtDate(x.date)} · ${x.text}`, 'go', 'eventos'])],
     ['exam', 'Exames', () => gxLic('exames') ? newest(S.exams).filter(x => hit(day(x.date) + ' ' + JSON.stringify([x.title, x.name, x.lab, x.items]))).map(x => [`${x.date ? fmtDate(x.date) : 'Sem data'} · ${x.title || x.name || x.lab || 'Exame'}`, 'exam', x.id]) : []],
     ['hba', 'HbA1c', () => newest(S.hba).filter(x => hit(`hba1c hemoglobina glicada ${day(x.date)} ${x.value}`)).map(x => [`${fmtDate(x.date)} · HbA1c ${x.value}%`, 'go', 'hba1c'])],
-    ['fn', 'Telas, métricas e gráficos', () => Object.entries(TITLES).filter(([r]) => VIEWS[r] && !['exame', 'comparar'].includes(r)).map(([r, t]) => [t, r]).concat([['Gráficos', 'analise']], IN_CARDS.map(c => [c.t + ' (Início)', 'painel'])).filter(([t]) => hit(t)).map(([t, r]) => [t, 'go', r])]];
+    ['fn', 'Telas, métricas e gráficos', () => Object.entries(TITLES).filter(([r]) => VIEWS[r] && !['exame', 'exameh', 'comparar'].includes(r)).map(([r, t]) => [t, r]).concat([['Gráficos', 'analise']], IN_CARDS.map(c => [c.t + ' (Início)', 'painel'])).filter(([t]) => hit(t)).map(([t, r]) => [t, 'go', r])]];
   return cats.filter(c => gxGet('nav_search', c[0])).map(([, t, f]) => [t, f()]).filter(c => c[1].length);
 }
 function gxShow(q) {

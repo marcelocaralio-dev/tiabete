@@ -1,0 +1,32 @@
+/* Exames: histórico individual */
+.eh-fl { margin: 0 0 10px; }
+.eh-cat { margin: 14px 2px 8px; font-size: 14px; letter-spacing: .04em; color: var(--mut); text-transform: uppercase; }
+.eh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.eh-card { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px; min-width: 0; cursor: pointer; font: inherit; color: inherit; }
+.eh-top { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.eh-nm { font-weight: 700; font-size: 14.5px; overflow-wrap: anywhere; }
+.eh-n { font-size: 12.5px; flex: none; }
+.eh-val { font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
+.eh-dt { font-size: 13px; overflow-wrap: anywhere; }
+.eh-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.eh-chips .badge { font-size: 11.5px; padding: 2px 7px; }
+.eh-bot { display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; margin-top: 6px; min-height: 26px; }
+.eh-d { font-size: 12.5px; font-family: var(--f-mono); color: var(--mut); }
+.eh-spark { width: 72px; height: 26px; color: var(--mut); flex: none; }
+.eh-head .eh-title { font-weight: 700; font-size: 20px; margin: 4px 0 0; overflow-wrap: anywhere; }
+.eh-big { font-size: 40px; line-height: 1.1; margin: 10px 0 2px; }
+.eh-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+.eh-stats .tile { background: var(--s1); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.eh-stats .lb { font-size: 12.5px; color: var(--mut); }
+.eh-stats .v { font-size: 26px; margin: 2px 0; overflow-wrap: anywhere; }
+.eh-stats .sub { font-size: 12.5px; color: var(--mut); }
+.eh-row { padding: 0; }
+.eh-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.eh-row summary::-webkit-details-marker { display: none; }
+.eh-rd { font-family: var(--f-mono); font-size: 13.5px; color: var(--mut); }
+.eh-rv { flex: 1; min-width: 80px; }
+.eh-ck { width: 26px; height: 26px; border: 1.5px solid var(--line); border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex: none; font-weight: 700; }
+.eh-ck.on { background: var(--red); border-color: var(--red); color: #fff; }
+.eh-bd { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+.eh-kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14.5px; }
+.eh-t td small, .eh-t th small { display: block; color: var(--mut); font-size: 12px; }

@@ -11,8 +11,8 @@
    Para não pesar: "conectada" vale 5 min; falhas 30 s; consultas simultâneas viram uma só; o intervalo mínimo entre consultas forçadas é 10 s.
    Falha de crédito/modelo vinda de uso real só sai com um uso real bem-sucedido, teste completo ou nova configuração (a consulta gratuita não prova isso).
    Limite de uso espera 60 s antes de reconsultar. Todas as telas se atualizam no lugar (etiqueta, cartões, perfil, painel), sem redesenhar nem perder o que se digita. */
-const IA_ROUTES = ['perguntas', 'exames', 'exame', 'comparar', 'bolus', 'ia'];
-const IA_DEP = ['exames', 'exame', 'bolus']; /* telas cujo conteúdo muda quando a IA passa a estar (ou deixa de estar) configurada */
+const IA_ROUTES = ['perguntas', 'exames', 'exame', 'exameh', 'comparar', 'bolus', 'ia'];
+const IA_DEP = ['exames', 'exame', 'exameh', 'bolus']; /* telas cujo conteúdo muda quando a IA passa a estar (ou deixa de estar) configurada */
 const IAS = { st: null, code: '', what: '', why: '', fix: '', detail: '', via: '', at: 0, okAt: 0, checkedAt: 0, until: 0, sticky: false, gen: 0, cfg: undefined, fp: '', busy: null, tok: null, syncing: null };
 /* código → [estado, título, o que aconteceu / provável origem, o que fazer] */
 const IA_INFO = {

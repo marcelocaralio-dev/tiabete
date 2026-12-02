@@ -253,7 +253,7 @@ document.addEventListener('click', e => {
 (function () {
   VIEWS.licenca = viewLicenca; TITLES.licenca = 'Licença GLUXO';
   try { MI.licenca = '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'; } catch (e) { }
-  for (const [route, feat] of [['bolus', 'bolus'], ['padroes', 'padroes'], ['perguntas', 'ia'], ['exames', 'exames'], ['exame', 'exames'], ['comparar', 'exames'], ['analise', 'analise']]) {
+  for (const [route, feat] of [['bolus', 'bolus'], ['padroes', 'padroes'], ['perguntas', 'ia'], ['exames', 'exames'], ['exame', 'exames'], ['exameh', 'exames'], ['comparar', 'exames'], ['analise', 'analise']]) {
     const o = VIEWS[route]; if (typeof o !== 'function') continue;
     VIEWS[route] = function () { return licAllowed(feat) ? o.apply(this, arguments) : licLockView(feat); };
   }

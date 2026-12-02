@@ -84,7 +84,7 @@ function acSources() {
 const AC_DEST_V = 2;
 const AC_REM_CTX = [{ a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }]; /* mesmas janelas de REM_WIN (extras.js) */
 const AC_REM_TXT = [[/jejum/i, 'jejum', 'cafe'], [/almo[cç]o/i, 'antes', 'almoco'], [/jantar/i, 'antes', 'jantar']];
-const AC_TOAST_SKIP = { exame: 1, comparar: 1, alertashist: 1 }; /* telas que dependem de um item selecionado: não servem de destino de volta */
+const AC_TOAST_SKIP = { exame: 1, exameh: 1, comparar: 1, alertashist: 1 }; /* telas que dependem de um item selecionado: não servem de destino de volta */
 function acRemCtx(x) { /* qual medição a faixa pedia: botão da faixa -> texto da mensagem -> horário em que o alerta nasceu */
   if (x.nav && x.nav.ctx) return { ctx: x.nav.ctx, meal: x.nav.meal || '' };
   const t = AC_REM_TXT.find(k => k[0].test(x.text || '')); if (t) return { ctx: t[1], meal: t[2] };

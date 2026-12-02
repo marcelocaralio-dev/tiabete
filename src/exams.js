@@ -11,7 +11,8 @@ const flagBadge = f => { const u = FLAG_UI[f] || FLAG_UI.indeterminado; return `
 const exLabel = e => (e.title && e.title !== 'Exame' ? e.title : 'Exame') + (e.lab ? ' · ' + e.lab : '');
 const fnum = (v, d = 2) => v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: d });
 const scoreTxt = s => s ? fnum(s.score, 1) : '—';
-const exSorted = () => [...S.exams].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.addedAt || 0) - (a.addedAt || 0));
+const exLaudos = () => S.exams.filter(e => e.source !== 'manual');
+const exSorted = () => exLaudos().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.addedAt || 0) - (a.addedAt || 0));
 
 /* ---------- acesso ao Claude (capacidade "sample") ---------- */
 async function getSample() { try { return iaWrap(window.claude && window.claude.use ? await window.claude.use('sample') : null); } catch (e) { return null; } }
@@ -195,24 +196,25 @@ function exListHTML() {
   return (q ? `<p class="hint" style="margin:0 2px 8px"><span class="num">${list.length}</span> exame${list.length === 1 ? '' : 's'} encontrado${list.length === 1 ? '' : 's'}</p>` : '') + `<div class="stack">${list.map(examCard).join('')}</div>`;
 }
 function viewExames() {
-  const dated = S.exams.filter(e => e.date).length;
+  const dated = exLaudos().filter(e => e.date).length;
   let h = banners();
   const aiOk = aiState() === 'ok';
   h += aiCard('exames') + (aiOk ? '' : '<div style="height:12px"></div>');
-  h += `<p class="hint" style="margin:0 0 12px">Envie seus exames em <b>PDF</b> (ou foto). A IA lê cada um, dá uma <b>nota de 0 a 10</b> e explica o contexto.</p>
-  ${lastExamBox()}<div style="height:12px"></div>
+  h += `<p class="hint" style="margin:0 0 12px">Envie seus exames em <b>PDF</b> (ou foto). A IA lê cada um, dá uma <b>nota de 0 a 10</b> e explica o contexto. Você também pode <b>registrar resultados à mão</b> e acompanhar cada exame ao longo do tempo.</p>
+  ${lastExamBox()}${typeof ehTopActions === 'function' ? ehTopActions(aiOk) : ''}<div style="height:12px"></div>
   <input type="file" id="ex-file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/gif" multiple hidden>
   <div class="stack"><button class="btn pri full" data-act="ex-pick" ${S.ex.busy || !aiOk ? 'disabled' : ''}>Enviar exames (PDF ou foto)</button>
   <button class="btn full" data-act="ex-paste" ${S.ex.busy || !aiOk ? 'disabled' : ''}>Colar o texto de um laudo</button></div>`;
   if (S.ex.paste) h += `<div class="card" style="margin-top:12px"><label class="fl" for="ex-text">Cole aqui o texto do laudo</label><textarea class="in" id="ex-text" style="min-height:160px" placeholder="Copie o texto do site do laboratório ou do PDF e cole aqui"></textarea><div class="row" style="margin-top:10px"><button class="btn pri grow" data-act="ex-paste-go">Analisar</button><button class="btn" data-act="ex-paste">Cancelar</button></div></div>`;
   h += queueHTML();
   h += `<div class="card soft" style="margin-top:12px;border-style:dashed"><p class="hint" style="margin:0"><b>Privacidade.</b> Ao analisar, o texto do exame (sem CPF nem e-mail) é enviado ao Claude da sua conta, depois de você autorizar. Os resultados ficam salvos só neste navegador; o PDF em si não é guardado. A análise é educativa, <b>não é diagnóstico</b> e não indica tratamento. Confira sempre com o laudo original e converse com seu médico.</p></div>`;
-  h += `<h2 class="sec">Meus exames</h2>`;
-  if (!S.exams.length) h += `<div class="card">${emptyBlock('Nenhum exame ainda', 'Envie um PDF para começar. Cada exame aparece aqui com a nota e a data.')}</div>`;
+  if (typeof ehSection === 'function') h += ehSection();
+  h += `<h2 class="sec">Laudos enviados</h2>`;
+  if (!exLaudos().length) h += `<div class="card">${emptyBlock('Nenhum laudo enviado', 'Envie um PDF para a IA ler. Cada laudo aparece aqui com a nota e a data.')}</div>`;
   else {
-    if (dated >= 2) h += `<button class="btn pri full" style="margin-bottom:12px" data-act="go" data-r="comparar">Comparar exames</button>`;
-    else h += `<p class="hint" style="margin:0 0 12px">Com dois ou mais exames datados, o botão de comparação aparece aqui.</p>`;
-    h += `<input class="in" id="ex-q" type="search" placeholder="Buscar exame, laboratório, data ou resultado…" value="${esc(S.ex.q || '')}" aria-label="Buscar exames" style="margin-bottom:12px"><div id="ex-list">${exListHTML()}</div>`;
+    if (dated >= 2) h += `<button class="btn pri full" style="margin-bottom:12px" data-act="go" data-r="comparar">Comparar laudos</button>`;
+    else h += `<p class="hint" style="margin:0 0 12px">Com dois ou mais laudos datados, o botão de comparação aparece aqui.</p>`;
+    h += `<details class="more"${S.ex.q ? ' open' : ''}><summary>Ver os ${exLaudos().length} laudo${exLaudos().length === 1 ? '' : 's'}</summary><input class="in" id="ex-q" type="search" placeholder="Buscar exame, laboratório, data ou resultado…" value="${esc(S.ex.q || '')}" aria-label="Buscar laudos" style="margin-bottom:12px"><div id="ex-list">${exListHTML()}</div></details>`;
   }
   return h;
 }
@@ -299,7 +301,7 @@ function trendSheet(key) {
 
 /* ---------- comparação ---------- */
 function selIds() {
-  const dated = S.exams.filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date));
+  const dated = exLaudos().filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date));
   if (!S.ex.sel) S.ex.sel = dated.slice(-6).map(e => e.id);
   S.ex.sel = S.ex.sel.filter(id => dated.some(e => e.id === id));
   return S.ex.sel;
@@ -308,7 +310,7 @@ function cmpKey() { return selIds().slice().sort().join(','); }
 const REL = { perto: '↘ mais perto da referência', longe: '↗ mais longe da referência', dentro: '✓ dentro nos dois', igual: '= mesma distância da referência' };
 const DIRG = { subiu: '▲ subiu', desceu: '▼ desceu', igual: '= estável' };
 function viewComparar() {
-  const dated = S.exams.filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date));
+  const dated = exLaudos().filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date));
   if (dated.length < 2) return banners() + `<div class="card">${emptyBlock('Poucos exames para comparar', 'Envie ao menos dois exames com data.', '<br><br><button class="btn pri" data-act="go" data-r="exames">Enviar exames</button>')}</div>`;
   const ids = selIds(), picked = S.exams.filter(e => ids.includes(e.id));
   let h = banners() + `<p class="hint" style="margin:0 0 10px">Escolha quais exames comparar (os mais antigos à esquerda).</p><div class="pill-row" role="group" aria-label="Exames na comparação">${dated.map(e => `<button class="seg-b ${ids.includes(e.id) ? 'on' : ''}" aria-pressed="${ids.includes(e.id)}" data-act="ex-sel" data-id="${e.id}">${fmtDate(e.date).slice(0, 5)}/${e.date.slice(2, 4)}${e.lab ? ' · ' + esc(e.lab.slice(0, 14)) : ''}</button>`).join('')}</div>`;
