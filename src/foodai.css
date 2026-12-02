@@ -41,3 +41,11 @@
 .fai-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
 .fai-orgl { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .fai, .fai-pulse, .fai-sk i { animation: none; } }
+
+/* identificação por foto e conferência (mesmos tokens do cartão da IA) */
+.fai-pbar { margin: 8px 0 0; } .fai-pbar[hidden] { display: none; }
+.fai-pbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.fai-pbtn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fai-id .fai-rel { margin-top: 10px; } .fai-id .fai-simb { margin-top: 10px; }
+.fai-vfy { display: grid; gap: 8px; justify-items: start; margin: 8px 0 0; padding: 10px 12px; border-radius: var(--ds-r-md); border: 1px solid color-mix(in srgb, var(--ds-warn) 50%, transparent); background: rgba(var(--ds-warn-rgb), .1); }
+.fai-vfy p { margin: 0; font-size: 12.5px; line-height: 1.45; }

@@ -176,6 +176,12 @@ const blfStale = (f, items) => f.step === 'result' ? f.sig !== blfSig(items) : (
 function blfNutriHTML(t) {
   return `<section class="blf-nu" aria-label="Informações nutricionais da refeição"><p class="blf-smk">Informações nutricionais</p>${blSumCompact(t, null, { noNet: true })}</section>`;
 }
+/* alimentos cadastrados pela IA e ainda não conferidos: aviso sempre visível no resumo e na revisão (nunca em silêncio) */
+function blfUnvHTML() {
+  if (typeof faiUnverified !== 'function') return '';
+  const nm = [...new Set(blfItems().map(it => blFood(it.f)).filter(fd => fd && faiUnverified(fd)).map(fd => fd.name))]; if (!nm.length) return '';
+  return `<p class="blf-smw est" role="alert"><b>Dado da IA não conferido:</b> ${nm.map(esc).join(', ')}. Confira com o rótulo ou a tabela antes de aplicar a insulina.</p>`;
+}
 function blfSummaryHTML() {
   const f = blfF(), items = blfItems(), n = items.length; if (!n) return '';
   const t = blSum(f.meal), rows = t.rows, none = !rows.length || rows.every(r => r.inv), part = t.inv > 0;
@@ -183,7 +189,7 @@ function blfSummaryHTML() {
     <div class="blf-smv"><span class="num">${none ? '—' : (t.est ? '≈ ' : '') + blN(t.net)}</span><small>g</small></div>
     <p class="blf-smn">${n} ${n === 1 ? 'alimento' : 'alimentos'}</p>
     ${part ? `<p class="blf-smw" role="status">Total incompleto: ${t.inv === 1 ? '1 item precisa' : t.inv + ' itens precisam'} de atenção antes do cálculo.</p>` : ''}
-    ${t.est ? '<p class="blf-smw est">Inclui valores estimados: o total é aproximado.</p>' : ''}</section>${f.step === 'review' ? blfNutriHTML(t) : ''}`;
+    ${t.est ? '<p class="blf-smw est">Inclui valores estimados: o total é aproximado.</p>' : ''}${blfUnvHTML()}</section>${f.step === 'review' ? blfNutriHTML(t) : ''}`;
 }
 function blfRowSub(it, fd, x) {
   if (!fd) return 'Não existe mais no cadastro';
@@ -255,6 +261,7 @@ function blfStepFoods() {
     <div id="blf-reuse">${blfReuseHTML()}</div>
     <p class="blf-cap">Adicionar alimento</p>
     <label class="blf-sb"><span class="blf-si" aria-hidden="true">${BLF_I.search}</span><input class="blf-search" id="blf-s" type="search" placeholder="Buscar alimento" aria-label="Buscar alimento" autocomplete="off" enterkeyhint="search" value="${esc(blfPick.q)}" data-bf-search="1"></label>
+    ${faiPhotoBar('flow')}
     <div id="blf-zone">${blfZone()}</div>
     <div class="blf-quick" id="blf-quick">${blfQuickHTML()}</div>
     ${ai ? `<details class="blf-ai"${S.blUi.busy || (S.blUi.msg && S.blUi.msg[f.meal]) ? ' open' : ''}><summary>Descrever a refeição com IA</summary>${blAiBlock(f.meal)}</details>` : ''}
@@ -400,6 +407,7 @@ function blfStepResult() {
     if (cd.rule && cd.adjusted != null) notes.push('a sua regra de arredondamento');
     return `<div class="blf-scr blf-focus blf-res blr">${blfResHead(f)}
       <section class="blr-hero" aria-label="Resultado do cálculo"><p class="blr-lbl">Resultado calculado</p><p class="blr-kind">Cálculo do app · não é uma aplicação</p><div class="blr-val" id="blr-val"><span class="num">${blXtxt(cd.exact)}</span><small>Ui</small></div></section>
+      ${blfUnvHTML()}
       <p class="blr-mean">Carboidratos desta refeição divididos pela sua razão. Não é prescrição médica e não substitui o plano combinado com a sua equipe de saúde.</p>
       ${notes.length ? `<p class="blr-see">Veja nos detalhes: ${notes.join(' e ')}.</p>` : ''}
       ${blfDetailsHTML(f, items, st)}

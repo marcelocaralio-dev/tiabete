@@ -11,7 +11,7 @@ const FAI_GRP = ['cereal', 'pao', 'amil', 'leg', 'verd', 'fruta', 'prot', 'lat',
 const FAI_TABLES = { taco: 'TACO', tbca: 'TBCA', usda: 'USDA' };
 const FAI_TTL = 30 * 864e5, FAI_CAP = 40, FAI_MINQ = 3;
 const FAI_STOP = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'a', 'o', 'as', 'os', 'em', 'no', 'na', 'ao', 'para', 'tipo', 'um', 'uma']);
-const FAI_SYN = { macaxeira: 'mandioca', aipim: 'mandioca', bolacha: 'biscoito', mexerica: 'tangerina', bergamota: 'tangerina', poncan: 'tangerina', batatinha: 'batata' };
+const FAI_SYN = { macaxeira: 'mandioca', aipim: 'mandioca', bolacha: 'biscoito', mexerica: 'tangerina', bergamota: 'tangerina', poncan: 'tangerina', batatinha: 'batata', jerimum: 'abobora', refri: 'refrigerante' };
 const FAI_PREP = { cozid: 'cozido', cru: 'cru', frit: 'frito', assad: 'assado', grelhad: 'grelhado', refogad: 'refogado', mexid: 'mexido', escaldad: 'escaldado', tostad: 'tostado', empanad: 'empanado', ensopad: 'ensopado', gratinad: 'gratinado', preparad: 'preparado' };
 const faiNm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const faiNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).trim().replace(',', '.')); return isFinite(n) ? n : null; };
@@ -55,8 +55,9 @@ Regras:
 2. Não confunda alimentos parecidos: cru, cozido, frito e assado são diferentes; integral e branco são diferentes; feijão carioca e feijão preto são diferentes. Se o preparo não foi citado e muda de forma relevante os carboidratos ou as calorias, NÃO escolha por conta própria: responda status "confirmar" com 2 a 4 "opcoes" curtas (ex.: ["cozido", "frito"]). Se o preparo mais comum no Brasil é óbvio, use-o e informe em "preparo".
 3. carb = carboidrato TOTAL em g por 100 g (inclui as fibras). Se a fonte só traz carboidrato disponível (como a TBCA), some as fibras e explique em "obs". fibras = fibra alimentar em g por 100 g. Não confunda total com disponível.
 4. Alimentos já cadastrados que podem ser o mesmo: ${hints || 'nenhum'}. Se o pedido for o MESMO alimento, no MESMO preparo, de um deles, devolva em "equivalente" exatamente o nome cadastrado; caso contrário, null.
+5. marca: preencha SOMENTE se o pedido citar a marca ou se o produto industrializado for inequivocamente de uma marca; caso contrário null. acucares = açúcares totais em g por 100 g e sodio_mg = sódio em mg por 100 g: informe só se você conhece o valor da fonte, senão null (nunca estime nem complete com zero).
 Responda SOMENTE com um objeto JSON neste formato:
-{"status": "ok", "nome": "nome curto em português com o preparo", "preparo": "cozido", "sinonimos": ["nome popular"], "grupo": "${FAI_GRP.join('|')}", "equivalente": null, "fonte": {"tipo": "tabela|fabricante|estimativa", "nome": "TACO|TBCA|USDA|nome da marca|null", "codigo": "código do item na tabela ou null", "item": "nome do item na fonte ou null"}, "confianca": "alta|media|baixa", "por100g": {"kcal": 0, "carb": 0, "fibras": 0, "prot": 0, "gord": 0, "gord_sat": 0}, "obs": "", "opcoes": []}
+{"status": "ok", "nome": "nome curto em português com o preparo", "marca": null, "preparo": "cozido", "sinonimos": ["nome popular"], "grupo": "${FAI_GRP.join('|')}", "equivalente": null, "fonte": {"tipo": "tabela|fabricante|estimativa", "nome": "TACO|TBCA|USDA|nome da marca|null", "codigo": "código do item na tabela ou null", "item": "nome do item na fonte ou null"}, "confianca": "alta|media|baixa", "por100g": {"kcal": 0, "carb": 0, "fibras": 0, "prot": 0, "gord": 0, "gord_sat": 0, "acucares": null, "sodio_mg": null}, "obs": "", "opcoes": []}
 status: "ok", "confirmar" (preparo ambíguo; preencha "opcoes") ou "nao_alimento" (o texto não é um alimento ou bebida). Use null para qualquer valor que você não conheça.`;
 }
 
@@ -73,7 +74,7 @@ function faiValidate(raw, q) {
   }
   if (st !== 'ok') return faiErr('formato', 'A IA respondeu em formato inesperado. Tente de novo.');
   const p = raw.por100g && typeof raw.por100g === 'object' ? raw.por100g : raw;
-  const v = { carb: faiNum(p.carb), fiber: faiNum(p.fibras != null ? p.fibras : p.fiber), prot: faiNum(p.prot), fat: faiNum(p.gord != null ? p.gord : p.fat), kcal: faiNum(p.kcal), sat: faiNum(p.gord_sat != null ? p.gord_sat : p.sat) };
+  const v = { carb: faiNum(p.carb), fiber: faiNum(p.fibras != null ? p.fibras : p.fiber), prot: faiNum(p.prot), fat: faiNum(p.gord != null ? p.gord : p.fat), kcal: faiNum(p.kcal), sat: faiNum(p.gord_sat != null ? p.gord_sat : p.sat), sug: faiNum(p.acucares != null ? p.acucares : p.sug), na: faiNum(p.sodio_mg != null ? p.sodio_mg : p.na) };
   const warn = [];
   /* sem carboidrato ou fibra o bolus não pode ser calculado: nunca se completa com zero */
   if (v.carb == null || v.fiber == null) return faiErr('incompleto', 'A IA não trouxe os carboidratos e as fibras deste alimento. Cadastre à mão com os valores do rótulo.');
@@ -90,6 +91,9 @@ function faiValidate(raw, q) {
     if (dif > tol) { warn.push('As calorias não batem bem com os nutrientes: confira com o rótulo.'); kc = 1; }
   }
   if (v.sat != null && (v.sat < 0 || v.sat > v.fat + 0.1)) { v.sat = null; warn.push('Gordura saturada descartada por inconsistência.'); }
+  /* açúcares e sódio são opcionais: valor impossível é descartado (nunca corrigido) e avisado */
+  if (v.sug != null && (v.sug < 0 || v.sug > v.carb + 0.3)) { v.sug = null; warn.push('Açúcares descartados por inconsistência.'); }
+  if (v.na != null && (v.na < 0 || v.na > 40000)) { v.na = null; warn.push('Sódio descartado por inconsistência.'); }
   /* origem: só tabelas conhecidas contam como tabela; fabricante precisa de nome; o resto é estimativa da IA */
   const f0 = raw.fonte && typeof raw.fonte === 'object' ? raw.fonte : {}, tn = faiNm(f0.nome); let tipo = String(f0.tipo || '').toLowerCase(), ref = '';
   const tab = Object.keys(FAI_TABLES).find(k => tn === k || tn.startsWith(k + ' '));
@@ -108,6 +112,9 @@ function faiValidate(raw, q) {
   const preparo = String(raw.preparo || '').trim().slice(0, 30), obs = String(raw.obs || '').replace(/\s+/g, ' ').trim().slice(0, 160);
   const out = { ok: true, status: 'ok', nome, preparo, syn, grupo, equiv: raw.equivalente ? String(raw.equivalente).trim().slice(0, 60) : '', tipo, ref, code, item, lv, conf: lv >= 3 ? 'alta' : lv === 2 ? 'media' : 'baixa', warn, obs, vals: { kcal: faiR(v.kcal, 1), carb: faiR(v.carb), fiber: faiR(v.fiber), prot: faiR(v.prot), fat: faiR(v.fat) } };
   if (v.sat != null) out.vals.sat = faiR(v.sat);
+  if (v.sug != null) out.vals.sug = faiR(v.sug);
+  if (v.na != null) out.vals.na = faiR(v.na, 0);
+  const brand = raw.marca != null ? String(raw.marca).replace(/\s+/g, ' ').trim().slice(0, 40) : ''; if (brand.length >= 2 && !/^(null|nenhuma?|n\/a)$/i.test(brand)) out.brand = brand;
   return out;
 }
 
@@ -142,11 +149,13 @@ function faiDupe(foods, cand) {
 }
 
 /* ---- registro na biblioteca: a mesma estrutura dos demais alimentos (S.bl.foods), por 100 g ---- */
-function faiBuildFood(res, q, id, now) {
+function faiBuildFood(res, q, id, now, verified) {
   const v = res.vals, f = { id, name: res.nome, basis: 'g', unit: 'g', gpu: 0, kcal: v.kcal, carb: v.carb, prot: v.prot, fat: v.fat, fiber: v.fiber, est: true, ref: 100, grp: res.grp || res.grupo || 'outros', at: now, usr: true };
   if (v.sat != null) f.sat = v.sat;
   /* "est" fica ligado em todo alimento vindo da IA: ela não consulta a tabela ao vivo, só informa o que conhece dela. A origem fica em "src". */
   f.src = { k: res.tipo === 'tabela' ? 'tabela' : res.tipo === 'fabricante' ? 'fabricante' : 'ia', ref: res.ref || '', conf: res.conf, ts: now, q: String(q || '').slice(0, 60) };
+  /* marca, açúcares e sódio ficam dentro de "src" (já sincronizado pela nuvem): não criam campo novo nem exigem mudança no servidor. "ok" = a pessoa conferiu com rótulo/tabela. */
+  if (res.brand) f.src.brand = res.brand; if (v.sug != null) f.src.sug = v.sug; if (v.na != null) f.src.na = v.na; if (verified) f.src.ok = 1;
   if (res.code) f.src.code = res.code; if (res.item) f.src.item = res.item; if (res.preparo) f.src.prep = res.preparo;
   /* o que a pessoa digitou (e os nomes populares) viram sinônimos, para a próxima busca achar o registro local sem nova consulta à IA */
   const syn = (res.syn || []).slice(); if (q && !faiLocalMatch({ name: res.nome, syn }, q)) syn.push(String(q).replace(/\s+/g, ' ').trim().slice(0, 40));
@@ -159,13 +168,60 @@ function faiOrigin(src) {
   return src.k === 'tabela' && src.cat ? `Tabela ${src.ref || ''}${src.ver ? ' · ' + src.ver : ''}`.trim() /* biblioteca nutricional local (src/foodlib.js): dado da própria tabela */ : src.k === 'tabela' ? `Tabela ${src.ref || ''} (informada pela IA)`.replace('  ', ' ') : src.k === 'fabricante' ? `Fabricante${src.ref ? ': ' + src.ref : ''} (informado pela IA)` : 'Estimativa da IA';
 }
 
+/* ---- dado da IA ainda não conferido pela pessoa: nunca entra no bolus em silêncio (a tela de bolus lista estes alimentos) ---- */
+function faiUnverified(f) {
+  const s = f && f.src; return !!(s && typeof s === 'object' && f.est && !s.cat && !s.ok && typeof s.q === 'string' && ['ia', 'tabela', 'fabricante'].includes(s.k));
+}
+/* consulta equivalente com sinônimos regionais (macaxeira → mandioca), para tentar a biblioteca nutricional local antes de chamar a IA; '' = nada a trocar */
+function faiAltQuery(q) {
+  const w = faiNm(q).split(' ').filter(Boolean), m = w.map(x => FAI_SYN[x] || x); return m.join(' ') !== w.join(' ') ? m.join(' ') : '';
+}
+
+/* ---- identificação por foto ou descrição: sem valores nutricionais; só diz o que parece ser, com a confiança à vista ---- */
+function faiPhotoPrompt() {
+  return `Você identifica alimentos em fotos para um aplicativo de diabetes no Brasil. A pessoa vai conferir sua resposta, então honestidade vale mais que palpite.
+Tarefa: dizer o que aparece na foto (alimento, prato, embalagem ou rótulo). NÃO informe calorias, carboidratos nem peso da porção.
+Regras:
+1. Marca: só se estiver legível na embalagem ou no rótulo; nunca deduza marca pelo formato. Sem marca legível, "marca" = null.
+2. Se a foto não permite ter certeza (ângulo ruim, prato misturado, alimento parecido com outro), use confianca "baixa" ou "media", status "incerto" e liste até 3 "candidatos" alternativos. Só use confianca "alta" quando a identificação for evidente.
+3. "preparo" (cozido, frito, assado, cru...) só se estiver visível ou escrito; senão null. "variacoes" = variações plausíveis que mudam bastante os valores (ex.: integral, com açúcar, frito).
+4. Se não houver alimento ou bebida na imagem, status "nao_alimento".
+Responda SOMENTE com um objeto JSON neste formato:
+{"status": "ok|incerto|nao_alimento", "nome": "nome curto em português", "marca": null, "preparo": null, "grupo": "${FAI_GRP.join('|')}", "variacoes": [], "candidatos": [], "confianca": "alta|media|baixa", "obs": ""}`;
+}
+function faiValidateId(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return faiErr('formato', 'A IA respondeu em formato inesperado. Tente de novo.');
+  const st = String(raw.status || 'ok').toLowerCase();
+  if (st === 'nao_alimento' || raw.erro) return { ok: true, status: 'nao_alimento' };
+  if (st !== 'ok' && st !== 'incerto') return faiErr('formato', 'A IA respondeu em formato inesperado. Tente de novo.');
+  const cl = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), nome = cl(raw.nome).slice(0, 60);
+  if (nome.length < 2) return faiErr('formato', 'Não consegui identificar o alimento na foto. Tente outra foto ou escreva o nome.');
+  /* certeza só quando a IA disse "alta" e não marcou incerto; qualquer outra coisa é apresentada como incerta */
+  let lv = { alta: 3, media: 2, baixa: 1 }[cl(raw.confianca).toLowerCase().replace('é', 'e')] || 1; if (st === 'incerto') lv = Math.min(lv, 2);
+  const list = a => [...new Set((Array.isArray(a) ? a : []).map(x => cl(x).slice(0, 40)).filter(x => x.length >= 2 && faiNm(x) !== faiNm(nome)))];
+  const brand = cl(raw.marca).slice(0, 40), prep = cl(raw.preparo).slice(0, 30), nul = /^(null|nenhuma?|n\/a)$/i;
+  return { ok: true, status: 'ok', nome, brand: brand.length >= 2 && !nul.test(brand) ? brand : '', preparo: prep && !nul.test(prep) ? prep : '', grupo: FAI_GRP.includes(raw.grupo) ? raw.grupo : 'outros', vari: list(raw.variacoes).slice(0, 4), cands: list(raw.candidatos).slice(0, 3), lv, conf: lv >= 3 ? 'alta' : lv === 2 ? 'media' : 'baixa', uncertain: lv < 3, obs: cl(raw.obs).slice(0, 160) };
+}
+/* correspondências já cadastradas para o que a IA identificou: "igual" (mesmas palavras) antes de "parecido" (um nome contém o outro, sem conflito de preparo) */
+function faiMatchLocal(foods, id) {
+  const list = (foods || []).filter(f => f && typeof f.name === 'string'), A = faiSet(id.nome), pa = faiPreps([...A]), names = f => [f.name].concat(Array.isArray(f.syn) ? f.syn : []);
+  const eq = list.filter(f => names(f).some(n => faiNm(n) === faiNm(id.nome) || faiSetEq(faiSet(n), A)));
+  const sim = list.filter(f => { if (eq.includes(f)) return false; const B = faiSet(f.name), pb = faiPreps([...B]); return (!pa.length || !pb.length || pa.join() === pb.join()) && (faiSubset(A, B) || faiSubset(B, A)); });
+  return eq.map(f => ({ food: f, kind: 'igual' })).concat(sim.map(f => ({ food: f, kind: 'parecido' }))).slice(0, 4);
+}
+/* texto de busca montado a partir da identificação (a opção escolhida pela pessoa vale mais que o nome provável) */
+function faiIdQuery(id, pick) {
+  const n = String(pick || id.nome), p = id.preparo && !faiToks(n).includes(faiToks(id.preparo)[0]) ? ' ' + id.preparo : '';
+  return (n + p + (id.brand ? ' ' + id.brand : '')).replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
 /* ---- cache: resultados já obtidos por alimento pedido; validade de 30 dias, no máximo 40.
    Guarda a resposta normalizada e a revalida a cada leitura: um cache (ou backup) adulterado nunca injeta valores na biblioteca. ---- */
 function faiToRaw(r) {
   if (!r || !r.ok) return null;
   if (r.status !== 'ok') return r.status === 'confirmar' ? { status: 'confirmar', opcoes: r.opcoes } : { status: 'nao_alimento' };
   const v = r.vals;
-  return { status: 'ok', nome: r.nome, preparo: r.preparo, sinonimos: r.syn, grupo: r.grupo, equivalente: r.equiv || null, fonte: { tipo: r.tipo, nome: r.ref || null, codigo: r.code || null, item: r.item || null }, confianca: r.conf, obs: r.obs, por100g: { kcal: v.kcal, carb: v.carb, fibras: v.fiber, prot: v.prot, gord: v.fat, gord_sat: v.sat != null ? v.sat : null } };
+  return { status: 'ok', nome: r.nome, marca: r.brand || null, preparo: r.preparo, sinonimos: r.syn, grupo: r.grupo, equivalente: r.equiv || null, fonte: { tipo: r.tipo, nome: r.ref || null, codigo: r.code || null, item: r.item || null }, confianca: r.conf, obs: r.obs, por100g: { kcal: v.kcal, carb: v.carb, fibras: v.fiber, prot: v.prot, gord: v.fat, gord_sat: v.sat != null ? v.sat : null, acucares: v.sug != null ? v.sug : null, sodio_mg: v.na != null ? v.na : null } };
 }
 function faiCacheGet(cache, key, now, q) {
   const c = cache && typeof cache === 'object' ? cache[key] : null;
@@ -186,4 +242,4 @@ function faiCacheClean(c) {
   const ks = Object.keys(o).sort((a, b) => o[b].ts - o[a].ts); ks.slice(FAI_CAP).forEach(k => { delete o[k]; });
   return Object.keys(o).length ? o : undefined;
 }
-if (typeof module !== 'undefined') module.exports = { faiNm, faiToks, faiKey, faiLocalMatch, faiLocalAny, faiPrompt, faiValidate, faiDupe, faiNear, faiBuildFood, faiOrigin, faiCacheGet, faiCachePut, faiCacheClean, faiToRaw, FAI_GRP, FAI_MINQ };
+if (typeof module !== 'undefined') module.exports = { faiNm, faiToks, faiKey, faiLocalMatch, faiLocalAny, faiPrompt, faiValidate, faiDupe, faiNear, faiBuildFood, faiOrigin, faiCacheGet, faiCachePut, faiCacheClean, faiToRaw, faiUnverified, faiAltQuery, faiPhotoPrompt, faiValidateId, faiMatchLocal, faiIdQuery, FAI_GRP, FAI_MINQ };
