@@ -44,10 +44,18 @@ const irRoleType = role => role === 'basal' ? 'basal' : role === 'rapida' ? 'rap
 function irStatusOf(r, plan) {
   if (r.flag) return r.flag;
   const it = irPlanItem(plan, r); if (!it) return 'removed';
-  if (!plan.types.includes('insulina') || it.alarm === false || it.paused || it.sug) return 'paused';
+  if (irPausedWhy(r, plan)) return 'paused'; /* inclui o horário desligado só nele em Meu tratamento */
   return '';
 }
 const irActive = (ir, r, plan) => !!(ir.on && r.on && !irStatusOf(r, plan));
+/* Horários do tratamento: "todos" (inclui os a confirmar, para não soltar lembretes já ligados a eles) e "reais" (sem os a confirmar, que são só valor inicial: só estes são oferecidos para criar lembrete) */
+const irAllTimes = it => ((it && it.times) || []).filter(irTime);
+const irRealTimes = it => irAllTimes(it).filter(t => !((it && it.guess) || []).includes(t));
+/* Por que um lembrete "paused" não toca: 'alarm' (alarme da insulina desligado), 'time' (este horário foi desligado), 'suspended' (insulina suspensa), 'confirm' (item a confirmar) ou 'type' (insulina fora do tipo de tratamento) */
+function irPausedWhy(r, plan) {
+  const it = irPlanItem(plan, r); if (!it) return ''; if (!plan.types.includes('insulina')) return 'type'; if (it.sug) return 'confirm'; if (it.paused) return 'suspended'; if (it.alarm === false) return 'alarm';
+  if (r.src && (it.off || []).includes(r.src)) return 'time'; return '';
+}
 /* Mantém os lembretes em dia com o tratamento. Nunca escreve no tratamento. Devolve { changed, notes }. */
 function irReconcile(ir, plan) {
   let changed = false; const notes = [], note = m => { if (!notes.includes(m)) notes.push(m); };
@@ -64,23 +72,40 @@ function irReconcile(ir, plan) {
       const rt = irRoleType(it.role); if (rt && r.type !== rt) { r.type = rt; if (rt === 'basal') r.meal = ''; else if (!r.meal) r.meal = irMealGuess(r.name, r.time); changed = true; }
     }
     /* horários: lembretes ligados a um horário (src) acompanham o tratamento */
-    const times = (it.times || []).filter(irTime), linked = rs.filter(r => r.src);
+    const times = irAllTimes(it), linked = rs.filter(r => r.src);
     const orphans = linked.filter(r => !times.includes(r.src)).sort((a, b) => a.src.localeCompare(b.src));
     const covered = new Set(linked.filter(r => times.includes(r.src)).map(r => r.src));
-    const fresh = times.filter(t => !covered.has(t)).sort();
+    const own = new Set(rs.filter(r => !r.src && !r.flag).map(r => r.time)); /* lembrete próprio já nesse horário: o horário novo já tem quem responda por ele (nada de duplicar) */
+    const fresh = irRealTimes(it).filter(t => !covered.has(t) && !own.has(t)).sort();
     for (const r of linked) if (r.flag === 'timegone' && times.includes(r.src)) { r.flag = ''; changed = true; }
     if (orphans.length) {
       if (orphans.length === fresh.length) { orphans.forEach((r, i) => { r.time = r.src = fresh[i]; r.flag = ''; changed = true; }); note('Horário do tratamento mudou: o lembrete de insulina acompanhou.'); }
       else for (const r of orphans) if (r.flag !== 'timegone' || r.on) { r.flag = 'timegone'; r.on = false; changed = true; note('O horário da insulina mudou no tratamento. Confirme o novo horário do lembrete.'); }
     }
   }
+  if (irDedupe(ir)) { changed = true; note('Lembretes repetidos da mesma insulina, horário e dia foram unificados.'); }
   return { changed, notes };
+}
+/* Um horário, um lembrete responsável: lembretes ativos da mesma insulina, no mesmo horário e com dias em comum viram um só (fica o ligado ao tratamento;
+   dias e "ligado" somam; o que já foi confirmado/adiado hoje passa para o que ficou). Não mexe nos que estão com pendência (flag). */
+function irDedupe(ir) {
+  const keep = []; let ch = false;
+  for (const r of ir.items) {
+    const tw = r.flag ? null : keep.find(k => !k.flag && k.itemId === r.itemId && k.time === r.time && irEffDays(k).some(d => irEffDays(r).includes(d)));
+    if (!tw) { keep.push(r); continue; }
+    const main = tw.src || !r.src ? tw : r, oth = main === tw ? r : tw;
+    main.days = irDays([...new Set([...irEffDays(main), ...irEffDays(oth)])]); main.on = main.on || oth.on; if (!main.src && oth.src) main.src = oth.src;
+    for (const k of Object.keys(ir.state)) { const p = irKeyParse(k); if (!p || p.rid !== oth.id) continue; const nk = irKey(p.day, main.id, p.time); if (!(nk in ir.state)) ir.state[nk] = ir.state[k]; delete ir.state[k]; }
+    if (main !== tw) keep[keep.indexOf(tw)] = main; ch = true;
+  }
+  if (ch) ir.items = keep; return ch;
 }
 /* Horários do tratamento (por insulina) que ainda não têm lembrete ligado a eles */
 function irMissing(ir, plan) {
   const out = [];
   for (const it of (plan && plan.insulin) || []) {
-    const have = new Set(ir.items.filter(r => r.itemId === it.id).map(r => r.src || r.time)); const times = (it.times || []).filter(irTime).filter(t => !have.has(t));
+    if (!plan.types.includes('insulina') || it.paused || it.sug) continue; /* insulina suspensa ou a confirmar: não oferece lembrete (nada de aviso que o tratamento não pede) */
+    const have = new Set(ir.items.filter(r => r.itemId === it.id).map(r => r.src || r.time)); const times = irRealTimes(it).filter(t => !have.has(t));
     if (times.length) out.push({ it, times });
   }
   return out;
@@ -151,6 +176,18 @@ function irNextShown(ir, r, now) {
   if (st && typeof st === 'object' && st.snooze > now) return nx == null ? st.snooze : Math.min(nx, st.snooze);
   return nx;
 }
+/* Organização para a tela: 'attention' (perderam o vínculo ou dependem de ajuste no tratamento), 'active' (tocam), 'off' (desligados por escolha da pessoa).
+   Cada entrada: { r, st, why, next }. Só leitura: não altera nada. */
+function irGroups(ir, plan, now) {
+  const g = { attention: [], active: [], off: [] };
+  for (const r of ir.items) {
+    const st = irStatusOf(r, plan), act = irActive(ir, r, plan), e = { r, st, why: st === 'paused' ? irPausedWhy(r, plan) : '', next: act ? irNextShown(ir, r, now) : null };
+    if (st) g.attention.push(e); else if (act) g.active.push(e); else g.off.push(e);
+  }
+  const by = (a, b) => (a.next || 9e15) - (b.next || 9e15) || a.r.time.localeCompare(b.r.time);
+  g.active.sort(by); g.off.sort((a, b) => a.r.time.localeCompare(b.r.time)); g.attention.sort((a, b) => a.r.time.localeCompare(b.r.time));
+  return g;
+}
 const irTipo = r => r.type === 'basal' ? 'Basal' : 'Rápida' + (r.meal ? ' · ' + IR_MEALS[r.meal] : '');
 function irText(r, name, snoozed) {
   const nm = name || r.name || 'Insulina', tipo = irTipo(r), basal = r.type === 'basal';
@@ -196,4 +233,4 @@ function irFmtNext(ts, now) {
   if (!ts) return '—'; const d = new Date(ts), t = pad(d.getHours()) + ':' + pad(d.getMinutes()), a = isoDate(new Date(now)), b = isoDate(d), c = isoDate(new Date(now + 864e5));
   return (b === a ? 'hoje' : b === c ? 'amanhã' : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()]) + ' ' + t;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { IR_TYPES, IR_MEALS, IR_WIN_MIN, IR_ID_MIN, IR_ID_MAX, IR_SNOOZE, irTime, irDays, irEffDays, irMealGuess, irClean, irItem, irReconcile, irMissing, irNextAt, irKey, irKeyParse, irOccId, irOccs, irMatched, irOccStatus, irStateRid, irPrune, irDue, irNextShown, irText, irTipo, irIdMap, irNotifPlan, irSnoozes, irActive, irStatusOf, irLogKind, irFmtNext, irPlanItem };
+if (typeof module !== 'undefined' && module.exports) module.exports = { IR_TYPES, IR_MEALS, IR_WIN_MIN, IR_ID_MIN, IR_ID_MAX, IR_SNOOZE, irTime, irDays, irEffDays, irMealGuess, irClean, irItem, irReconcile, irMissing, irNextAt, irKey, irKeyParse, irOccId, irOccs, irMatched, irOccStatus, irStateRid, irPrune, irDue, irNextShown, irText, irTipo, irIdMap, irNotifPlan, irSnoozes, irActive, irStatusOf, irPausedWhy, irAllTimes, irRealTimes, irDedupe, irGroups, irLogKind, irFmtNext, irPlanItem };

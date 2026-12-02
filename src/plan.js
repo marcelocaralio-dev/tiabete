@@ -118,11 +118,13 @@ function plMeasureOwns(a, b) {
 }
 /* Já existe aviso programado da basal (lembrete de insulina ou alarme do tratamento)? Então o aviso genérico de "24 h desde a última basal" não repete a mesma coisa. */
 function basalAlertCovered() {
-  try { if (irDueNow().some(d => d.r.type === 'basal')) return true; return plPending().some(a => a.sec === 'Insulina' && plAlarmKind(a) === 'basal'); } catch (e) { return false; }
+  try { if (irDueNow().some(d => d.r.type === 'basal')) return true;
+    const b = typeof basalInfo === 'function' ? basalInfo() : null, now = Date.now(); /* basal prestes a completar 24 h e com lembrete de basal ativo em até 1 h: um aviso só */
+    if (b && b.st === 'soon' && S.ir.items.some(r => r.type === 'basal' && irActive(S.ir, r, S.plan) && (t => t && t <= now + 3600e3)(irNextShown(S.ir, r, now)))) return true; return plPending().some(a => a.sec === 'Insulina' && plAlarmKind(a) === 'basal'); } catch (e) { return false; }
 }
 function planBanner() {
-  if (S.route !== 'painel' && !S._acCollect) return ''; const l = plPending(); S._pk = l.map(x => x.key).join(','); const day = isoDate(new Date());
-  return l.slice(0, 3).map(a => `<div class="banner"${a.pump ? '' : ` data-occ="${esc(plOccId(day, a.key))}"`}><span><b>${a.sec === 'Medição' ? 'Medir.' : 'Hora do tratamento.'}</b> ${esc(a.label)} · <span class="num">${a.time}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap">${a.sec === 'Medição' ? `<button class="btn sm pri" data-act="new">Registrar</button>` : ''}<button class="btn sm ${a.sec === 'Medição' ? '' : 'pri'}" data-act="pl-done" data-k="${esc(a.key)}">Feito</button><button class="btn sm" data-act="pl-snooze" data-k="${esc(a.key)}">+10 min</button></span></div>`).join('');
+  if (S.route !== 'painel' && !S._acCollect) return ''; const l = plPending(); S._pk = l.map(x => x.key).join(','); const day = isoDate(new Date()), cap = S._acCollect ? l.length : 2, more = l.length - cap;
+  return l.slice(0, cap).map(a => `<div class="banner"${a.pump ? '' : ` data-occ="${esc(plOccId(day, a.key))}"`}><span><b>${a.sec === 'Medição' ? 'Medir.' : 'Hora do tratamento.'}</b> ${esc(a.label)} · <span class="num">${a.time}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap">${a.sec === 'Medição' ? `<button class="btn sm pri" data-act="new">Registrar</button>` : ''}<button class="btn sm ${a.sec === 'Medição' ? '' : 'pri'}" data-act="pl-done" data-k="${esc(a.key)}">Feito</button><button class="btn sm" data-act="pl-snooze" data-k="${esc(a.key)}">+10 min</button></span></div>`).join('') + (more > 0 ? `<div class="banner"><span><b>Tratamento.</b> Mais ${more} aviso${more === 1 ? '' : 's'} pendente${more === 1 ? '' : 's'}.</span><button class="btn sm" data-act="go" data-r="lembretes">Ver</button></div>` : '');
 }
 setInterval(() => { if (S.route === 'painel' && !document.getElementById('sheet-bg')) { const k = plPending().map(x => x.key).join(','); if (k !== (S._pk || '')) render(); } }, 30000);
 

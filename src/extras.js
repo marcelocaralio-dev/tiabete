@@ -934,8 +934,7 @@ function alertsPanel() {
   ${row('postDinner', c.postDinner, 'Medir 2 h após a insulina do jantar', 'Notifica 2 horas depois de registrar a insulina rápida do jantar. Some sozinha após 10 minutos sem medição.')}
   ${row('quiet', c.quiet, 'Silenciar à noite', 'Não notificar neste intervalo (o aviso de hipoglicemia continua).', `<span class="al-time"><input class="in al-tm" data-k="qFrom" type="time" value="${c.qFrom}" aria-label="Início do silêncio"><span>às</span><input class="in al-tm" data-k="qTo" type="time" value="${c.qTo}" aria-label="Fim do silêncio"></span>`)}
   <p class="hint" style="margin:10px 0 0">${IS_NATIVE ? 'Estas notificações tocam com o app fechado. Se o Android pedir, permita. Os lembretes diários estão logo abaixo.' : 'Estas notificações tocam com o app fechado no <b>aplicativo instalado (APK)</b>. Na versão web as escolhas ficam salvas, mas o navegador não notifica com o app fechado.'}</p></div>
-  <h2 class="sec">Alertas personalizados</h2><div class="card"><p class="hint" style="margin:0 0 10px">Crie avisos ligados às suas marcações (como “Dia de perna”) ou a valores de glicemia, com a sua própria mensagem.</p><button class="btn full" data-act="go" data-r="alertasp">Abrir alertas personalizados</button></div>
-  <h2 class="sec">Lembretes de horário</h2>`;
+  <h2 class="sec">Alertas personalizados</h2><div class="card"><p class="hint" style="margin:0 0 10px">Crie avisos ligados às suas marcações (como “Dia de perna”) ou a valores de glicemia, com a sua própria mensagem.</p><button class="btn full" data-act="go" data-r="alertasp">Abrir alertas personalizados</button></div>`;
 }
 document.addEventListener('change', async e => {
   const el = e.target.closest('.al-on, .al-sel, .al-tm'); if (!el) return;
@@ -947,11 +946,22 @@ document.addEventListener('change', async e => {
 });
 function viewLembretes() {
   const sv = S.icsPref || {};
-  return banners() + (typeof acModeCard === 'function' ? acModeCard() : '') + (typeof gxCard === 'function' && typeof mdEntryBtn === 'function' ? mdEntryBtn() : '') + alertsPanel() + (typeof irSummaryCard === 'function' ? irSummaryCard() : '') + (typeof plRemindersCard === 'function' ? plRemindersCard() : '') + `<p class="hint" style="margin:0 0 12px">Os avisos dentro do app só aparecem com ele aberto. Para ser lembrado com o app fechado, gere um arquivo de calendário e abra no celular: ele cria alarmes diários. Escolha os horários.</p>
+  const c = alCfg(), cnt = ks => ks.filter(k => c[k]).length, parts = alertsPanel().split('<h2 class="sec">').slice(1).map(x => [x.slice(0, x.indexOf('</h2>')), x.slice(x.indexOf('</h2>') + 5)]);
+  const pc = plCollect(true), pOn = pc.filter(a => !a.off).length, irI = irSumInfo(), ig = irGroups(S.ir, S.plan, Date.now());
+  const sec = (i, id, st) => parts[i] ? lbSection(id, parts[i][0], st, parts[i][1]) : '';
+  const planHtml = plRemindersCard().replace(/^<h2 class="sec">[^<]*<\/h2>/, ''), insHtml = irSummaryCard().replace(/^<h2 class="sec">[^<]*<\/h2>/, '');
+  return banners() + lbOverviewCard() + (typeof acModeCard === 'function' ? acModeCard() : '') + (typeof gxCard === 'function' && typeof mdEntryBtn === 'function' ? mdEntryBtn() : '')
+    + `<h2 class="sec">Por finalidade</h2>`
+    + lbSection('ins', 'Insulina', irI.t + (ig.attention.length ? ' · ' + ig.attention.length + ' precisa(m) de atenção' : ''), insHtml, ig.attention.length > 0)
+    + lbSection('plan', 'Medicamentos, medições e bomba', pc.length ? pOn + ' de ' + pc.length + ' horário' + (pc.length === 1 ? '' : 's') + ' ligado' + (pOn === 1 ? '' : 's') + (c.plan ? '' : ' · chave geral desligada') : 'Nenhum horário cadastrado', planHtml, !c.plan && pOn > 0)
+    + sec(0, 'inapp', cnt(['backup', 'rewards', 'plan', 'bBasal', 'bPre', 'bMiss', 'bLabel', 'bHypo', 'bHyper']) + ' de 9 faixas ligadas')
+    + sec(1, 'closed', cnt(['hypo', 'postFast', 'postLunch', 'postDinner', 'quiet']) + ' de 5 ligadas' + (IS_NATIVE ? '' : ' · só no app Android'))
+    + sec(2, 'custom', 'Por marcação ou valor de glicemia')
+    + lbSection('ics', 'Alarmes no calendário do celular', 'Arquivo .ics, opcional', `<p class="hint" style="margin:0 0 12px">Os avisos dentro do app só aparecem com ele aberto. Para ser lembrado com o app fechado, gere um arquivo de calendário e abra no celular: ele cria alarmes diários. Escolha os horários.</p>
   <div class="card"><div class="stack" style="gap:12px">${ICS_ITEMS.map(x => { const p = sv[x.k] || {}, on = p.on !== undefined ? p.on : x.k !== 'deitar'; return `<div class="row" style="justify-content:space-between;gap:10px;align-items:center"><label style="display:flex;flex-direction:row-reverse;justify-content:space-between;gap:10px;align-items:center;flex:1;min-width:0"><input type="checkbox" class="ics-on swt" role="switch" data-k="${x.k}" ${on ? 'checked' : ''}><span>${x.t}</span></label><input class="in ics-t" type="time" id="ics-${x.k}" value="${p.t || icsDefault(x.k)}" style="width:140px;flex:none"></div>`; }).join('')}</div>
   <div class="field" style="margin-top:14px"><label class="fl" for="ics-adv">Avisar com antecedência</label><select class="in" id="ics-adv"><option value="0">Na hora</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option></select></div></div>
   <button class="btn pri full" style="margin-top:12px" data-act="ics-make">Gerar arquivo de calendário</button>
-  <p class="hint" style="margin:10px 0 0">O horário da basal vem da sua média registrada, quando existe. Para parar os lembretes, apague os eventos “GLUXO” do calendário. Os horários são só avisos seus: o app não indica doses.</p>`;
+  <p class="hint" style="margin:10px 0 0">O horário da basal vem da sua média registrada, quando existe. Para parar os lembretes, apague os eventos “GLUXO” do calendário. Os horários são só avisos seus: o app não indica doses.</p>`);
 }
 const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 function makeICS(items, adv) {

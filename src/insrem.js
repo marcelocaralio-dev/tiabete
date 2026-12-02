@@ -49,11 +49,11 @@ setInterval(() => { try { irTzCheck(); } catch (e) { } }, 60000);
 /* ----- Aviso dentro do app (Início e central de alertas) ----- */
 function irBanner() {
   if (S.route !== 'painel' && !S._acCollect) return '';
-  const l = irDueNow(); S._irk = l.map(x => x.key).join(',');
-  return l.slice(0, 3).map(d => {
+  const l = irDueNow(); S._irk = l.map(x => x.key).join(','); const cap = S._acCollect ? l.length : 2, more = l.length - cap;
+  return l.slice(0, cap).map(d => {
     const tx = irText(d.r, irName(d.r), d.snoozed), a = `data-id="${esc(d.r.id)}" data-day="${d.day}"`;
     return `<div class="banner" data-occ="${esc(d.occ)}"><span><b>${esc(tx.title)}.</b> ${esc(irName(d.r))} · ${esc(irTipo(d.r))} · <span class="num">${d.r.time}</span>${d.snoozed ? ' (adiado)' : ''}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-act="ir-confirm" ${a}>Confirmar</button><button class="btn sm" data-act="ir-open" ${a}>Adiar ou ignorar</button></span></div>`;
-  }).join('');
+  }).join('') + (more > 0 ? `<div class="banner"><span><b>Insulina.</b> Mais ${more} lembrete${more === 1 ? '' : 's'} pendente${more === 1 ? '' : 's'}.</span><button class="btn sm" data-act="go" data-r="insrem">Ver</button></div>` : '');
 }
 /* Navegador/PWA: sem servidor só dá para avisar com a página aberta */
 setInterval(() => {
@@ -145,13 +145,14 @@ function irStatusBox() {
 async function irStatusRefresh() {
   const n = irNative(); if (n) { try { window.TB_IR_ST = await n.status(); } catch (e) { window.TB_IR_ST = { perm: 'prompt', exact: 'na', battery: null, pending: 0 }; } }
   const el = document.getElementById('ir-status'); if (el) el.innerHTML = irStatusBox();
+  if (typeof lbOverviewRefresh === 'function') lbOverviewRefresh();
   const sm = document.getElementById('ir-sum'); if (sm) { const i = irSumInfo(); sm.className = 'ir-st ' + i.s.lvl; const a = document.getElementById('ir-sum-t'), b = document.getElementById('ir-sum-d'); if (a) a.textContent = i.t; if (b) b.textContent = i.d; }
 }
 
 /* ----- Telas ----- */
 function irRowHTML(r) {
   const st = irStatusOf(r, S.plan), eff = irActive(S.ir, r, S.plan), now = Date.now(), name = irName(r), nx = eff ? irNextShown(S.ir, r, now) : null;
-  const msg = st === 'removed' ? 'Esta insulina saiu do Meu tratamento. O lembrete foi desativado: escolha outra insulina ou exclua.' : st === 'timegone' ? 'O horário mudou em Meu tratamento. Confirme o novo horário e ligue o lembrete.' : st === 'paused' ? 'O alarme desta insulina está desligado em Meu tratamento, por isso não toca.' : '';
+  const msg = st === 'removed' ? 'Esta insulina saiu do Meu tratamento. O lembrete foi desativado: escolha outra insulina ou exclua.' : st === 'timegone' ? 'O horário mudou em Meu tratamento. Confirme o novo horário e ligue o lembrete.' : st === 'paused' ? ({ alarm: 'O alarme desta insulina está desligado em Meu tratamento, por isso não toca.', time: 'Este horário foi desligado em Meu tratamento, por isso não toca.', suspended: 'Esta insulina está suspensa em Meu tratamento, por isso não toca.', confirm: 'Esta insulina ainda está “a confirmar” em Meu tratamento, por isso não toca.', type: 'A insulina não está marcada como tipo de tratamento em Meu tratamento, por isso não toca.' }[irPausedWhy(r, S.plan)] || 'O tratamento não pede este aviso agora, por isso não toca.') : '';
   const quiet = eff && plQuietAt(r.time) ? ' Não toca no silêncio noturno.' : '';
   return `<div class="ir-r ${eff ? '' : 'off'}"><div class="ir-h"><label class="pl-rs"><input type="checkbox" class="swt" role="switch" data-ir-on="${esc(r.id)}" ${r.on ? 'checked' : ''} ${st === 'removed' ? 'disabled' : ''} aria-label="Lembrete de ${esc(name)} às ${r.time}"></label>
     <div class="ir-i"><div class="ir-t"><span class="num ir-tm">${r.time}</span><b>${esc(name)}</b></div><div class="ir-s"><span class="tag ${r.type === 'basal' ? 'on' : ''}">${esc(irTipo(r))}</span><span class="tag">${esc(irDaysTxt(r))}</span></div>
@@ -162,8 +163,13 @@ function viewInsRem() {
   const ir = S.ir, miss = irMissing(ir, S.plan), has = (S.plan.insulin || []).length; setTimeout(irStatusRefresh, 60);
   let h = banners() + `<p class="hint" style="margin:0 0 12px">Avisos de aplicação de insulina basal e rápida. As insulinas vêm de <b>Meu tratamento</b>: o app não cria cadastro novo, não sugere dose e não muda nenhum horário do tratamento.</p>`;
   h += `<h2 class="sec">Situação das notificações</h2><div class="card pl-card" id="ir-status">${irStatusBox()}</div>`;
-  h += `<h2 class="sec">Lembretes cadastrados</h2><div class="card pl-card"><label class="al-l pl-sw" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-ir-master ${ir.on ? 'checked' : ''}><span><b>Lembretes de insulina ligados</b><small>Chave geral. Desligada, nenhum aviso de insulina toca.</small></span></label>
-    <div class="ir-list">${ir.items.map(irRowHTML).join('') || `<p class="hint" style="margin:12px 0 0">Nenhum lembrete ainda.${has ? ' Crie a partir do seu tratamento abaixo ou toque em “Novo lembrete”.' : ''}</p>`}</div>
+  const now = Date.now(), g = irGroups(ir, S.plan, now), due = irDueNow();
+  if (due.length) h += `<h2 class="sec">Pendentes agora</h2><div class="card pl-card"><div class="stack" style="gap:8px">${due.map(d => `<div class="ir-m"><span><b>${esc(irName(d.r))}</b><small>${esc(irTipo(d.r))} · ${d.r.time}${d.snoozed ? ' (adiado)' : ''}</small></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-act="ir-confirm" data-id="${esc(d.r.id)}" data-day="${d.day}">Confirmar</button><button class="btn sm" data-act="ir-open" data-id="${esc(d.r.id)}" data-day="${d.day}">Adiar ou ignorar</button></span></div>`).join('')}</div></div>`;
+  const nextE = g.active[0], grp = (t, l, cls) => l.length ? `<p class="eyebrow" style="margin:14px 0 6px">${t} · ${l.length}</p><div class="ir-list" style="margin-top:0">${l.map(e => irRowHTML(e.r)).join('')}</div>` : '';
+  h += `<h2 class="sec">Meus lembretes</h2><div class="card pl-card"><label class="al-l pl-sw" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-ir-master ${ir.on ? 'checked' : ''}><span><b>Lembretes de insulina ligados</b><small>Chave geral. Desligada, nenhum aviso de insulina toca.</small></span></label>
+    <p class="hint" style="margin:10px 0 0">${ir.items.length ? `<b>${g.active.length}</b> ativo${g.active.length === 1 ? '' : 's'} · <b>${g.attention.length}</b> precisa${g.attention.length === 1 ? '' : 'm'} de atenção · <b>${g.off.length}</b> desligado${g.off.length === 1 ? '' : 's'}.${nextE ? ' Próximo: <b>' + esc(irName(nextE.r)) + '</b>, ' + irFmtNext(nextE.next, now) + '.' : ''}` : 'Nenhum lembrete ainda.' + (has ? ' Crie a partir do seu tratamento abaixo ou toque em “Novo lembrete”.' : '')}</p>
+    ${grp('Precisam de atenção', g.attention)}${grp('Ativos', g.active)}${g.off.length ? `<details class="pl-it" data-lb="ir-off" ${(S.lbOpen || {})['ir-off'] ? 'open' : ''} style="margin-top:14px"><summary><span class="pl-s"><b>Desligados</b><small>${g.off.length} lembrete${g.off.length === 1 ? '' : 's'} que você desligou</small></span></summary><div class="ir-list" style="margin-top:10px">${g.off.map(e => irRowHTML(e.r)).join('')}</div></details>` : ''}
+    ${g.attention.some(e => e.st === 'removed' || e.st === 'timegone') ? `<button class="btn full" style="margin-top:12px" data-act="ir-clean">Excluir os que perderam o vínculo (${g.attention.filter(e => e.st === 'removed' || e.st === 'timegone').length})</button>` : ''}
     ${has ? '<button class="btn full" style="margin-top:12px" data-act="ir-new">+ Novo lembrete</button>' : `<div class="banner warn" style="margin:12px 0 0"><span><b>Nenhuma insulina cadastrada.</b> Cadastre a insulina em Meu tratamento: é de lá que os lembretes buscam o nome e o tipo.</span><button class="btn sm pri" data-act="go" data-r="esquemas">Abrir Meu tratamento</button></div>`}</div>`;
   if (miss.length) h += `<h2 class="sec">Criar a partir do meu tratamento</h2><div class="card pl-card"><p class="hint" style="margin:0 0 10px">Horários que você já cadastrou em Meu tratamento e ainda não têm lembrete. Se você mudar o horário lá, o lembrete acompanha.</p><div class="stack" style="gap:8px">${miss.map(m => `<div class="ir-m"><span><b>${esc(m.it.name || 'Sem nome')}</b><small>${esc(irRoleTxt(m.it.role))} · ${m.times.join(' · ')}</small></span><button class="btn sm pri" data-act="ir-make" data-item="${esc(m.it.id)}">Criar</button></div>`).join('')}</div>${miss.length > 1 ? '<button class="btn full" style="margin-top:10px" data-act="ir-make-all">Criar todos</button>' : ''}</div>`;
   h += `<h2 class="sec">Limitações</h2><div class="card pl-card"><details class="pl-it"><summary><span class="pl-s"><b>O que pode impedir um aviso</b><small>Android, bateria, navegador</small></span></summary><div class="pl-b hint" style="line-height:1.5">
@@ -237,6 +243,12 @@ document.addEventListener('click', async e => {
       S.ir.items = S.ir.items.filter(x => x.id !== r.id); for (const k of Object.keys(S.ir.state)) if (irStateRid(k) === r.id) delete S.ir.state[k];
       await irSave(); if (n) n.clear(r.id); irSync(150); closeSheet(); render(); toast('Lembrete excluído.');
     }
+    else if (a === 'ir-clean') {
+      const gone = S.ir.items.filter(r => r.flag === 'removed' || r.flag === 'timegone' || irStatusOf(r, S.plan) === 'removed'), ids = new Set(gone.map(r => r.id)); if (!ids.size) return;
+      if (el.dataset.ask !== '1') { const t0 = el.textContent; el.dataset.ask = '1'; el.textContent = 'Toque de novo para excluir ' + ids.size; setTimeout(() => { if (el.isConnected) { el.dataset.ask = ''; el.textContent = t0; } }, 4000); return; }
+      S.ir.items = S.ir.items.filter(r => !ids.has(r.id)); for (const k of Object.keys(S.ir.state)) if (ids.has(irStateRid(k))) delete S.ir.state[k];
+      await irSave(); if (n) ids.forEach(id => n.clear(id)); irSync(150); render(); toast(ids.size + ' lembrete' + (ids.size === 1 ? ' excluído' : 's excluídos') + '. O tratamento não foi alterado.');
+    }
     else if (a === 'ir-make') { const c = await irMake(el.dataset.item); if (c) { await irSave(); irSync(150); render(); toast(c + ' lembrete' + (c === 1 ? '' : 's') + ' criado' + (c === 1 ? '' : 's') + '.'); } }
     else if (a === 'ir-make-all') { let c = 0; for (const m of irMissing(S.ir, S.plan)) c += await irMake(m.it.id); if (c) { await irSave(); irSync(150); render(); toast(c + ' lembrete' + (c === 1 ? '' : 's') + ' criado' + (c === 1 ? '' : 's') + '.'); } }
     else if (a === 'ir-perm') {
@@ -262,3 +274,42 @@ document.addEventListener('change', async e => {
   if (t.id === 'irf-r') { const set = { all: [0, 1, 2, 3, 4, 5, 6], util: [1, 2, 3, 4, 5], fds: [0, 6] }[t.value]; if (set) document.querySelectorAll('.irf-d').forEach(x => { x.checked = set.includes(+x.dataset.d); }); return; }
   if (t.classList && t.classList.contains('irf-d')) { const d = [...document.querySelectorAll('.irf-d')].filter(x => x.checked).map(x => +x.dataset.d), r = $('#irf-r'); if (r) r.value = irRepOf(d); }
 });
+
+/* ----- Visão geral da área Lembretes: o que está ativo, o próximo, o que depende de configuração e o que impede o aviso ----- */
+S.lbOpen = {};
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('details[data-lb]')) S.lbOpen[d.dataset.lb] = d.open; }, true);
+function lbPlanNext(now) {
+  let best = null;
+  if (!alCfg().plan) return null;
+  for (const a of plCollect(false)) {
+    if (a.off) continue;
+    for (let d = 0; d < 8; d++) { const x = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate() + d); if (a.days.length && !a.days.includes(x.getDay())) continue; const ts = mkTs(isoDate(x), a.time); if (ts > now) { if (!best || ts < best.ts) best = { ts, label: a.label }; break; } }
+  }
+  return best;
+}
+function lbIssues() {
+  const out = [], ir = S.ir, now = Date.now(), st = window.TB_IR_ST;
+  if (irNative() && st && st.perm !== 'granted') out.push({ lvl: 'bad', t: 'Notificações do celular desativadas: os lembretes não tocam com o app fechado.', a: 'ir-' + (st.perm === 'prompt' ? 'perm' : 'settings'), l: st.perm === 'prompt' ? 'Permitir' : 'Configurações' });
+  const g = irGroups(ir, S.plan, now);
+  if (ir.items.length && !ir.on) out.push({ lvl: 'warn', t: 'A chave geral dos lembretes de insulina está desligada.', a: 'go', r: 'insrem', l: 'Abrir' });
+  if (g.attention.length) out.push({ lvl: 'warn', t: g.attention.length + ' lembrete' + (g.attention.length === 1 ? '' : 's') + ' de insulina sem aviso por causa de Meu tratamento.', a: 'go', r: 'insrem', l: 'Ver' });
+  const miss = irMissing(ir, S.plan).length; if (miss) out.push({ lvl: 'info', t: miss + ' insulina' + (miss === 1 ? '' : 's') + ' com horário ainda sem lembrete.', a: 'go', r: 'insrem', l: 'Criar' });
+  if (!alCfg().plan && plCollect(true).some(a => !a.off)) out.push({ lvl: 'warn', t: 'Os alarmes do tratamento estão desligados na chave geral.', a: 'go', r: 'lembretes', l: '' });
+  const tbd = ['insulin', 'meds', 'checks'].reduce((n, k) => n + (S.plan[k] || []).filter(x => !x.paused && (x.sug || (x.guess || []).length)).length, 0);
+  if (tbd) out.push({ lvl: 'info', t: tbd + ' item' + (tbd === 1 ? '' : 'ns') + ' do tratamento a confirmar: sem lembrete até você confirmar.', a: 'go', r: 'esquemas', l: 'Abrir' });
+  return out;
+}
+function lbOverviewHTML() {
+  const now = Date.now(), ir = S.ir; let nx = null;
+  for (const r of ir.items) if (irActive(ir, r, S.plan)) { const t = irNextShown(ir, r, now); if (t && (!nx || t < nx.ts)) nx = { ts: t, label: irName(r) }; }
+  const pn = lbPlanNext(now); if (pn && (!nx || pn.ts < nx.ts)) nx = pn;
+  const is = lbIssues(), lvl = is.some(x => x.lvl === 'bad') ? 'bad' : is.some(x => x.lvl === 'warn') ? 'warn' : 'ok';
+  return `<div class="ir-st ${lvl}"><span class="ir-dot" aria-hidden="true"></span><div><b>${nx ? 'Próximo lembrete: ' + esc(nx.label) + ', ' + irFmtNext(nx.ts, now) : 'Nenhum lembrete programado'}</b><small>${is.length ? is.length + ' ponto' + (is.length === 1 ? '' : 's') + ' de atenção abaixo.' : 'Tudo certo com os lembretes.'}</small></div></div>`
+    + (is.length ? `<div class="stack" style="gap:8px;margin-top:12px">${is.map(x => `<div class="ir-m"><span><small style="margin:0">${esc(x.t)}</small></span>${x.l ? `<button class="btn sm ${x.lvl === 'bad' ? 'pri' : ''}" data-act="${x.a}" ${x.r ? `data-r="${x.r}"` : ''}>${esc(x.l)}</button>` : ''}</div>`).join('')}</div>` : '');
+}
+const lbOverviewCard = () => `<h2 class="sec">Resumo dos lembretes</h2><div class="card pl-card" id="lb-ov">${lbOverviewHTML()}</div>`;
+function lbOverviewRefresh() { const el = document.getElementById('lb-ov'); if (el) el.innerHTML = lbOverviewHTML(); }
+function lbSection(id, title, state, html, forceOpen) {
+  const open = S.lbOpen[id] !== undefined ? S.lbOpen[id] : !!forceOpen;
+  return `<details class="pl-it" data-lb="${id}" ${open ? 'open' : ''} style="margin:10px 0"><summary><span class="pl-s"><b>${esc(title)}</b><small>${esc(state)}</small></span></summary><div style="margin-top:10px">${html}</div></details>`;
+}
