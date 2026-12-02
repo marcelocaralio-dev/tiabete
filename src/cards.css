@@ -133,7 +133,7 @@ button.gx-c:focus-visible { outline: 2px solid var(--brand-l, #f55); outline-off
 .gx-cw-sum { margin-bottom: 12px; }
 .cw-card .rw-bd:not(.on) { opacity: .78; }
 /* Alertas (histórico): barra por prioridade */
-.ac-it { padding-left: var(--gx-bar-pad); }
+.ac-it { position: relative; padding-left: var(--gx-bar-pad); }
 .ac-it[data-tone] { border-color: color-mix(in srgb, var(--tone) 26%, var(--line)); }
 .ac-it::before { content: ""; position: absolute; left: 0; top: var(--gx-bar-inset); bottom: var(--gx-bar-inset); width: var(--gx-bar-w); border-radius: var(--gx-bar-r); background: var(--tone, var(--ds-neu)); box-shadow: 0 0 12px rgba(var(--tone-rgb, 0, 0, 0), var(--gx-bar-glow)); pointer-events: none; }
 .ac-it.read { opacity: .78; }
