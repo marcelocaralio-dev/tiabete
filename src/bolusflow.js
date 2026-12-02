@@ -261,14 +261,14 @@ function blfRowRead(i, inp) {
 function blfStepFoods() {
   const f = blfF(), n = blfItems().length, ai = typeof aiState === 'function' && aiState() === 'ok';
   return `<div class="blf-scr blf-focus">${blfHead('foods')}<h2 class="blf-t">Sua refeição</h2>
-    <div id="blf-sum">${blfSummaryHTML()}</div>
-    <div id="blf-list">${blfListHTML()}</div>
-    <div id="blf-reuse">${blfReuseHTML()}</div>
     <p class="blf-cap blf-cap1">Adicionar alimento</p>
     <label class="blf-sb"><span class="blf-si" aria-hidden="true">${BLF_I.search}</span><input class="blf-search" id="blf-s" type="search" placeholder="Buscar alimento" aria-label="Buscar alimento" autocomplete="off" enterkeyhint="search" value="${esc(blfPick.q)}" data-bf-search="1"></label>
     ${faiPhotoBar('flow')}
     <div id="blf-zone">${blfZone()}</div>
     <div class="blf-quick" id="blf-quick">${blfQuickHTML()}</div>
+    <div id="blf-sum">${blfSummaryHTML()}</div>
+    <div id="blf-list">${blfListHTML()}</div>
+    <div id="blf-reuse">${blfReuseHTML()}</div>
     ${ai ? `<details class="blf-ai"${S.blUi.busy || (S.blUi.msg && S.blUi.msg[f.meal]) ? ' open' : ''}><summary>Descrever a refeição com IA</summary>${blAiBlock(f.meal)}</details>` : ''}
     ${blfCta(blfFoodsCtaTxt(n), { dis: !n })}</div>`;
 }
