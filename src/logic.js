@@ -915,9 +915,11 @@ function rewardEval(records, todayIso, skip) {
 
 /* ---------- Alertas personalizados (lógica pura; não calcula nem sugere doses) ----------
    Regra: { id, name, on, trig:{k:'mark'|'low'|'high', mark?, v?}, when:{t:'meal'|'time'|'after', meal?, lead?, time?, min?}, freq:'each'|'daily'|'once', msg }
-   Um alerta só existe enquanto a condição existir nos registros de HOJE: apagar/editar o registro cancela o aviso. */
+   Um alerta só existe enquanto a condição existir nos registros de hoje/ontem: apagar ou editar o registro cancela ou atualiza o aviso. */
 const CA_MEAL_DEF = { cafe: '07:00', almoco: '12:00', lanche: '16:00', jantar: '19:00' };
 const CA_MAXMSG = 240;
+const CA_GAP = 60 * 60000; /* registros seguidos que cumprem a mesma condição, com até 1 h entre um e outro, são um só acontecimento */
+const CA_SEED_OLD = 'Dia de perna identificado! Lembre-se de considerar seu ajuste personalizado de insulina na próxima refeição. Confira sua orientação antes de aplicar.';
 function caMealTimes(records, now) {
   const out = { ...CA_MEAL_DEF }, from = now - 45 * 864e5;
   for (const k of Object.keys(CA_MEAL_DEF)) {
@@ -928,57 +930,87 @@ function caMealTimes(records, now) {
 }
 function caClean(r) {
   r = r || {}; const t = r.trig || {}, w = r.when || {};
-  const k = ['mark', 'low', 'high'].includes(t.k) ? t.k : 'mark', num = x => { x = +x; return isFinite(x) ? Math.min(600, Math.max(20, Math.round(x))) : (k === 'low' ? 70 : 250); };
+  const k = ['mark', 'low', 'high'].includes(t.k) ? t.k : 'mark', dv = k === 'low' ? 70 : 250;
+  /* valor vazio ou inválido volta ao padrão (antes, vazio virava 20 mg/dL e um alerta “acima de” disparava em qualquer medição) */
+  const num = x => { if (x === '' || x == null) return dv; x = +x; return isFinite(x) ? Math.min(600, Math.max(20, Math.round(x))) : dv; };
   const wt = ['meal', 'time', 'after'].includes(w.t) ? w.t : 'meal';
+  /* horário fixo gera no máximo um aviso por dia: “a cada vez” não se aplica */
+  const fq = ['each', 'daily', 'once'].includes(r.freq) ? r.freq : 'daily';
   return {
-    id: String(r.id || ('ca' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))), name: String(r.name || 'Meu alerta').slice(0, 60).trim() || 'Meu alerta', on: r.on !== false,
+    id: String(r.id || '').replace(/[|\s]/g, '').slice(0, 40) || ('ca' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), name: String(r.name || 'Meu alerta').slice(0, 60).trim() || 'Meu alerta', on: r.on !== false,
     trig: k === 'mark' ? { k, mark: String(t.mark || 'perna').slice(0, 20) } : { k, v: num(t.v) },
     when: wt === 'meal' ? { t: wt, meal: ['next', ...Object.keys(CA_MEAL_DEF)].includes(w.meal) ? w.meal : 'next', lead: [0, 15, 30, 60].includes(+w.lead) ? +w.lead : 0 } : wt === 'time' ? { t: wt, time: /^\d\d:\d\d$/.test(w.time) ? w.time : '12:00' } : { t: wt, min: Math.min(720, Math.max(5, Math.round(+w.min) || 30)) },
-    freq: ['each', 'daily', 'once'].includes(r.freq) ? r.freq : 'daily', msg: String(r.msg || '').slice(0, CA_MAXMSG).trim()
+    freq: wt === 'time' && fq === 'each' ? 'daily' : fq, msg: String(r.msg || '').slice(0, CA_MAXMSG).trim()
   };
 }
 function caHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 710000 + (Math.abs(h) % 80000); }
 /* o id dos registros manuais começa com a hora de criação em base 36 */
 function caBorn(r) { const n = parseInt(String(r.id || '').slice(0, 8), 36); return isFinite(n) && n > 1.7e12 && n < 4.1e12 && Math.abs(n - r.ts) < 30 * 864e5 ? n : r.ts; }
-function caOccur(rule, records, today) {
-  const t = rule.trig;
-  return (records || []).filter(r => r && r.source !== 'exemplo' && r.date === today && typeof r.ts === 'number' && (t.k === 'mark' ? (r.marks || []).includes(t.mark) : t.k === 'low' ? typeof r.glucose === 'number' && r.glucose < t.v : typeof r.glucose === 'number' && r.glucose > t.v)).sort((a, b) => a.ts - b.ts);
+/* Acontecimentos da regra nos dias dados (hoje e ontem, para o aviso não sumir na virada do dia). Registros seguidos (até 1 h) = um acontecimento, ancorado no primeiro. */
+function caOccur(rule, records, days) {
+  const t = rule.trig, hit = r => t.k === 'mark' ? (r.marks || []).includes(t.mark) : typeof r.glucose === 'number' && (t.k === 'low' ? r.glucose < t.v : r.glucose > t.v);
+  const list = (records || []).filter(r => r && r.source !== 'exemplo' && days.includes(r.date) && typeof r.ts === 'number' && hit(r)).sort((a, b) => a.ts - b.ts), ev = [];
+  for (const r of list) {
+    const last = ev[ev.length - 1];
+    if (last && !r.noTime && !last.o.noTime && r.ts - last.end <= CA_GAP) { last.end = r.ts; if (last.ids.length < 8) last.ids.push(r.id); continue; }
+    ev.push({ o: r, end: r.ts, ids: [r.id] });
+  }
+  return ev;
 }
 function caInQuiet(ts, q) { if (!q || !q.on) return false; const d = new Date(ts), v = d.getHours() * 60 + d.getMinutes(), m = x => { const [h, mi] = String(x).split(':').map(Number); return h * 60 + mi; }, f = m(q.from), e = m(q.to); return f === e ? false : f < e ? (v >= f && v < e) : (v >= f || v < e); }
 function caAfterQuiet(ts, q) { let t = ts, n = 0; while (caInQuiet(t, q) && n++ < 400) t += 5 * 60000; return t; }
+/* Estado de “já avisou”: avisos de cada regra por dia e registros que já geraram aviso (para não repetir o mesmo acontecimento quando o registro é editado). */
+function caSeenInfo(st, ruleId) {
+  const days = new Set(), keys = new Set(), recs = new Map(), p = ruleId + '|';
+  for (const m of [st.seen, st.dis]) for (const k of Object.keys(m || {})) if (k.startsWith(p)) { keys.add(k); days.add(isoDate(new Date((+k.slice(p.length) || 0) * 60000))); }
+  for (const [k, ids] of Object.entries(st.rec || {})) if (k.startsWith(p)) for (const id of [].concat(ids)) recs.set(id, k);
+  return { days, keys, recs };
+}
 function caCompute(rules, records, now, opts) {
-  opts = opts || {}; const st = opts.state || {}, today = isoDate(new Date(now)), mt = opts.mealTimes || caMealTimes(records, now), q = opts.quiet, out = [], seen = new Set();
-  const dayTs = (day, hm) => mkTs(day, hm), tomorrow = isoDate(new Date(dayTs(today, '12:00') + 864e5));
+  opts = opts || {}; const st = opts.state || {}, today = isoDate(new Date(now)), yest = isoDate(new Date(now - 864e5)), mt = opts.mealTimes || caMealTimes(records, now), q = opts.quiet, out = [], seen = new Set();
+  const dayTs = (day, hm) => mkTs(day, hm), nextDay = d => isoDate(new Date(dayTs(d, '12:00') + 864e5));
   for (const raw of rules || []) {
     const rule = caClean(raw); if (!raw || raw.on === false || (rule.freq === 'once' && st.once && st.once[rule.id])) continue;
-    let occ = caOccur(rule, records, today); if (!occ.length) continue;
-    occ = rule.freq === 'each' ? occ.slice(0, 6) : [occ[0]];
-    for (const o of occ) {
-      const t0 = o.ts, w = rule.when; let at = null;
-      if (w.t === 'after') at = t0 + w.min * 60000;
-      else if (w.t === 'time') { at = dayTs(today, w.time); if (at <= t0) at = dayTs(tomorrow, w.time); }
+    let evs = caOccur(rule, records, [yest, today]); if (!evs.length) continue;
+    const info = caSeenInfo(st, rule.id), w = rule.when, cands = [];
+    for (const e of evs) {
+      const o = e.o, born = caBorn(o), t0 = o.noTime ? born : o.ts, base = Math.max(t0, born), D = o.noTime ? isoDate(new Date(born)) : o.date;
+      if (o.noTime && D !== o.date) continue; /* sem horário e lançado em outro dia: não há momento confiável */
+      let at = null;
+      if (w.t === 'after') { at = t0 + w.min * 60000; if (at < born) continue; } /* registro lançado depois do momento do aviso: ele nunca poderia ter sido mostrado a tempo */
+      else if (w.t === 'time') { at = dayTs(D, w.time); if (at <= base) continue; } /* o horário do dia do registro já passou: não vira aviso de outro dia */
       else {
-        const cand = (w.meal === 'next' ? Object.entries(mt) : [[w.meal, mt[w.meal]]]).map(([k, hm]) => dayTs(today, hm)).sort((a, b) => a - b);
-        const base = Math.max(t0, caBorn(o)); /* registro lançado depois da hora: conta a partir do momento em que foi criado (estável, sem duplicar avisos) */
-        let m = cand.find(x => x - w.lead * 60000 > base);
-        if (m == null && w.meal === 'next') m = Math.min(...Object.values(mt).map(hm => dayTs(tomorrow, hm)));
-        if (m == null) continue;
-        at = m - w.lead * 60000;
+        const D1 = nextDay(D), day = d => Object.values(w.meal === 'next' ? mt : { [w.meal]: mt[w.meal] }).map(hm => dayTs(d, hm)).sort((a, b) => a - b);
+        const cand = w.meal === 'next' ? [...day(D), ...day(D1)] : day(D); /* “próxima” pode ser a de amanhã; refeição escolhida vale só no dia do registro */
+        const m = cand.find(x => x - w.lead * 60000 > base); if (m == null) continue; at = m - w.lead * 60000;
       }
       at = caAfterQuiet(at, q); if (at < now - 3 * 3600e3) continue;
-      const key = rule.id + '|' + Math.round(at / 60000); if (seen.has(key)) continue; seen.add(key);
-      out.push({ key, id: caHash(key), ruleId: rule.id, recId: o.id, name: rule.name, at, title: 'GLUXO · ' + rule.name, body: rule.msg || 'Alerta personalizado: confira sua orientação.', route: 'alertasp' });
+      cands.push({ e, at, key: rule.id + '|' + Math.round(at / 60000) });
     }
+    cands.sort((a, b) => a.at - b.at);
+    const perDay = new Set(), taken = [];
+    for (const c of cands) {
+      if (seen.has(c.key)) continue;
+      const day = isoDate(new Date(c.at));
+      if (rule.freq === 'once' && taken.length) continue;
+      if (rule.freq === 'daily') { if (perDay.has(day) || (info.days.has(day) && !info.keys.has(c.key))) continue; perDay.add(day); }
+      if (rule.freq === 'each') { if (c.e.ids.some(id => info.recs.has(id) && info.recs.get(id) !== c.key)) continue; if (taken.length >= 8) continue; }
+      taken.push(c); seen.add(c.key);
+    }
+    for (const c of taken) out.push({ key: c.key, ruleId: rule.id, recId: c.e.o.id, recIds: c.e.ids, name: rule.name, at: c.at, title: 'GLUXO · ' + rule.name, body: rule.msg || 'Alerta personalizado: confira sua orientação.', route: 'alertasp' });
   }
-  return out.sort((a, b) => a.at - b.at);
+  out.sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : 1));
+  /* id do aviso no Android: igual para o mesmo aviso; se dois avisos caírem no mesmo número, o segundo usa o seguinte */
+  const used = new Set();
+  for (const x of out) { let id = caHash(x.key); while (used.has(id)) id = 710000 + ((id - 710000 + 1) % 80000); used.add(id); x.id = id; }
+  return out;
 }
+/* Modelos rápidos: só atalhos para começar. Cada um abre o fluxo já preenchido, e a mensagem é um lembrete neutro que você edita.
+   Não há modelo de glicemia alta/baixa: hipoglicemia já tem protocolo e faixas próprias em “Alertas e lembretes”; para um limite seu, use “Criar do zero”. */
 function caPresets() {
   return [
-    { name: 'Dia de perna', trig: { k: 'mark', mark: 'perna' }, when: { t: 'meal', meal: 'next', lead: 0 }, freq: 'daily', msg: 'Dia de perna identificado! Lembre-se de considerar seu ajuste personalizado de insulina na próxima refeição. Confira sua orientação antes de aplicar.' },
-    { name: 'Treino de membros superiores', trig: { k: 'mark', mark: 'superiores' }, when: { t: 'meal', meal: 'next', lead: 0 }, freq: 'daily', msg: 'Dia de treino de membros superiores. Confira sua orientação pessoal antes da próxima refeição.' },
-    { name: 'Atividade física prolongada', trig: { k: 'mark', mark: 'ativ' }, when: { t: 'after', min: 120 }, freq: 'daily', msg: 'Atividade física prolongada registrada. Meça sua glicemia e confira seu plano.' },
-    { name: 'Glicemia abaixo de…', trig: { k: 'low', v: 70 }, when: { t: 'after', min: 15 }, freq: 'each', msg: 'Passou um tempo desde uma glicemia baixa. Meça de novo e siga o protocolo do seu médico.' },
-    { name: 'Glicemia acima de…', trig: { k: 'high', v: 250 }, when: { t: 'after', min: 60 }, freq: 'each', msg: 'Glicemia alta registrada. Meça de novo e confira a orientação do seu médico.' }
+    { name: 'Dia de perna', trig: { k: 'mark', mark: 'perna' }, when: { t: 'meal', meal: 'next', lead: 0 }, freq: 'daily', msg: 'Dia de perna registrado. Confira sua orientação antes da próxima refeição.' },
+    { name: 'Medir depois da atividade', trig: { k: 'mark', mark: 'ativ' }, when: { t: 'after', min: 120 }, freq: 'daily', msg: 'Atividade física registrada há um tempo. Meça sua glicemia e confira seu plano.' }
   ];
 }
 

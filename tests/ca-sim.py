@@ -25,13 +25,14 @@ async def main():
         if await pg.query_selector('#gate-skip'): await pg.click('#gate-skip'); await pg.wait_for_timeout(300)
         for i in range(6):
             if await pg.query_selector('#rw-ok'): await pg.click('#rw-ok'); await pg.wait_for_timeout(200)
+        await pg.evaluate("(async()=>{S.ca.rules.push(caClean({...caPresets()[0],id:'ca-perna'}));await caSave();caSync();})()")  # não há mais alerta pronto: cria a partir do modelo
         pend = lambda: pg.evaluate("Object.values(__pend).filter(n=>n.channelId==='alertasp')")
         # registro com Dia de perna às 08:00 de hoje -> agenda no almoço
         await pg.evaluate("""(async()=>{const d=new Date(),ts=new Date(d.getFullYear(),d.getMonth(),d.getDate(),6,0).getTime();await Store.put('records',{id:window.__p1=Date.now().toString(36)+'p1',date:isoDate(d),time:'06:00',ts,glucose:110,source:'manual',marks:['perna']});await loadAll();})()"""); await pg.wait_for_timeout(1200)
         h = await pg.evaluate("new Date().getHours()")
         pn = await pend()
         chk(len(pn)>=1 and all(n['extra']['route']=='alertasp' for n in pn), f'agendou {len(pn)} notificação(ões) do alerta (hora atual {h}h)')
-        if pn: chk(pn[0]['body'].startswith('Dia de perna identificado!') and pn[0]['title'].startswith('GLUXO'), 'texto e título')
+        if pn: chk(pn[0]['body'].startswith('Dia de perna registrado.') and pn[0]['title'].startswith('GLUXO'), 'texto e título')
         # sem duplicar ao sincronizar de novo
         await pg.evaluate("caSync()"); await pg.wait_for_timeout(500); chk(len(await pend())==len(pn),'sincronizar de novo não duplica')
         # tocar abre a tela
