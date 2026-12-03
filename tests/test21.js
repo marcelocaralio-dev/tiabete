@@ -37,11 +37,11 @@ const anchored = g => g.vis && (Math.abs(g.left - 6 * (g.w / 56)) < 4 || Math.ab
   ok(g.cnt === 1 && g.cz === 1 && g.cp === 1, 'S4: uma única bolha, uma área de descarte e um painel após reabrir: ' + [g.cnt, g.cz, g.cp]);
   for (let i = 0; i < 5; i++) await pg.evaluate(() => { acRefresh(); acEnsure(); acSetMode('bubble'); }); g = await geo(pg); ok(g.cnt === 1 && g.cz === 1 && g.cp === 1, 'S5: ativar e atualizar várias vezes não duplica nada');
   /* a seção Alertas mostra o estado real */
-  await pg.evaluate(() => go('lembretes')); await sleep(400); const radio = await pg.evaluate(() => [...document.querySelectorAll('[data-acm]')].map(b => b.dataset.acm + ':' + b.getAttribute('aria-checked')).join(','));
+  await pg.evaluate(() => go('lembretes')); await sleep(400); const radio = await pg.evaluate(() => (document.querySelector('[data-ch-bubble]').checked ? 'bubble:true' : 'classic:true'));
   ok(/bubble:true/.test(radio), 'S6: Alertas mostra "Bolha flutuante" marcada: ' + radio);
   /* desativar e reabrir */
   await pg.evaluate(() => acSetMode('classic')); await ctx.close(); [ctx, pg] = await open(); g = await geo(pg); ok(!g.vis && g.mode === 'classic', 'S7: desativada continua desativada depois de reabrir'); ok(g.cnt === 0 || !g.vis, 'S8: nada é iniciado sozinho quando está desativada');
-  await pg.evaluate(() => go('lembretes')); await sleep(300); ok(/classic:true/.test(await pg.evaluate(() => [...document.querySelectorAll('[data-acm]')].map(b => b.dataset.acm + ':' + b.getAttribute('aria-checked')).join(','))), 'S9: Alertas mostra o modo convencional marcado');
+  await pg.evaluate(() => go('lembretes')); await sleep(300); ok(/classic:true/.test(await pg.evaluate(() => (document.querySelector('[data-ch-bubble]').checked ? 'bubble:true' : 'classic:true'))), 'S9: Alertas mostra o modo convencional marcado');
   /* ---- mensagens ---- */
   await pg.evaluate(() => acSetMode('bubble')); await sleep(400);
   const T = { curta: 'Glicemia registrada.', media: 'Lembrete de insulina rápida: confirme a aplicação antes da refeição para manter o registro do dia completo e correto.', longa: 'Atenção: a sua última medição ficou acima do limite que você definiu e já faz mais de duas horas. '.repeat(1) + 'Beba água, confira se aplicou a insulina prevista e meça novamente. Se estiver com sintomas como muita sede, náusea ou dor abdominal, procure atendimento. '.repeat(2) + 'Este texto é propositalmente longo para conferir que nada é cortado e que o botão de leitura completa aparece.' };

@@ -104,7 +104,7 @@ function gxHist(list, cards) {
 /* modo convencional: faixas de categorias desligadas saem da página (protegidas ficam) */
 const gxBanners = banners;
 banners = function () {
-  const h = gxBanners(); if (!h || S._acCollect || acBubbleOn() || Object.keys(GX_G).every(g => gxGet('c_' + g, 'on'))) return h;
+  const h = gxBanners(); if (!h || S._acCollect || !alInapp() || Object.keys(GX_G).every(g => gxGet('c_' + g, 'on'))) return h;
   const tx = e => e.textContent.replace(/\s+/g, ' ').trim(), off = new Set(acSources().filter(x => !gxAllowed(x)).flatMap(x => [...acTmpl(x.html).children].map(tx)));
   const t = document.createElement('template'); t.innerHTML = h; t.content.querySelectorAll('.banner').forEach(e => { if (off.has(tx(e))) e.remove(); }); return t.content.querySelector('.banner') ? t.innerHTML : '';
 };

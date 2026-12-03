@@ -72,3 +72,19 @@
 .lc-pt .in{width:112px}
 .lc-fix{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--s2);font-size:20px}
 @media (max-width:360px){.lc-r{flex-wrap:wrap}.lc-r .btn{margin-left:auto}}
+
+/* ===== etapa 3: canais, segurança, silêncio e formulário único de alerta personalizado ===== */
+.ap-ch{border:1px solid var(--line);border-radius:14px;background:var(--s2);padding:12px;display:flex;flex-direction:column;gap:10px}
+.ap-ch.on{border-color:var(--good-bd)}
+.ap-ch>.al-l{margin:0;flex:none}
+.ap-ch-b{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ap-safe{padding:12px 14px;border:1px solid var(--good-bd);border-left-width:4px;border-radius:14px;background:var(--good-bg);font-size:14.5px;line-height:1.45}
+.ap-safe b{display:block;margin-bottom:2px}
+.ap-who{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--s2)}
+.ca-form{gap:12px}
+.ca-more{border:1px solid var(--line);border-radius:14px;background:var(--s2)}
+.ca-more>summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:48px;display:flex;align-items:center;font-weight:600;font-size:15px}
+.ca-more>summary::-webkit-details-marker{display:none}
+.ca-more>summary::after{content:'▾';margin-left:auto;color:var(--mut);transition:transform .2s}
+.ca-more:not([open])>summary::after{transform:rotate(-90deg)}
+.ca-more>.field{padding:0 14px 12px}

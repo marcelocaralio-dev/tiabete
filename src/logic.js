@@ -984,7 +984,8 @@ function caCompute(rules, records, now, opts) {
         const cand = w.meal === 'next' ? [...day(D), ...day(D1)] : day(D); /* “próxima” pode ser a de amanhã; refeição escolhida vale só no dia do registro */
         const m = cand.find(x => x - w.lead * 60000 > base); if (m == null) continue; at = m - w.lead * 60000;
       }
-      at = caAfterQuiet(at, q); if (at < now - 3 * 3600e3) continue;
+      if (rule.trig.k === 'mark') at = caAfterQuiet(at, q); /* o silêncio noturno só adia avisos de marcação; os baseados em valor de glicemia são situação de atenção e não são silenciados */
+      if (at < now - 3 * 3600e3) continue;
       cands.push({ e, at, key: rule.id + '|' + Math.round(at / 60000) });
     }
     cands.sort((a, b) => a.at - b.at);

@@ -2,7 +2,7 @@
    Condição (marcação do registro ou glicemia acima/abaixo de um valor) + momento + mensagem + frequência.
    O GLUXO NÃO calcula nem sugere doses: o texto é um lembrete escrito pelo próprio usuário, conforme o plano dele.
    A lista de avisos é sempre recalculada dos registros de hoje e de ontem; apagar ou editar o registro cancela ou atualiza o aviso.
-   Criação em 4 passos (o que gera, quando, mensagem, frequência). Um mesmo acontecimento nunca gera dois avisos da mesma regra. */
+   Criação e edição em um único formulário compacto (o que gera, quando, mensagem; frequência e nome em “Mais opções”). Um mesmo acontecimento nunca gera dois avisos da mesma regra. */
 S.ca = { rules: [], state: { once: {}, seen: {}, dis: {}, rec: {} }, seeded: false };
 S._caList = [];
 const caQuiet = () => { const c = alCfg(); return { on: !!c.quiet, from: c.qFrom, to: c.qTo }; };
@@ -50,9 +50,9 @@ const CA_FREQ = { each: 'A cada vez que acontecer', daily: 'No máximo uma vez p
 const caTrigTxt = r => r.trig.k === 'mark' ? `Quando eu marcar “${MARKS[r.trig.mark] || MARKS_OLD[r.trig.mark] || r.trig.mark}” no registro` : r.trig.k === 'low' ? `Quando a glicemia ficar abaixo de ${r.trig.v} mg/dL` : `Quando a glicemia ficar acima de ${r.trig.v} mg/dL`;
 const caWhenTxt = r => { const w = r.when; return w.t === 'after' ? `${w.min} min depois do registro` : w.t === 'time' ? `às ${w.time}` : (w.meal === 'next' ? 'Na próxima refeição' : 'No ' + (MEALS[w.meal] || w.meal).toLowerCase()) + (w.lead ? ` (${w.lead} min antes)` : ''); };
 const caFmtAt = at => { const d = new Date(at), td = isoDate(new Date()), dd = isoDate(d); return (dd === td ? 'hoje' : dd === isoDate(new Date(Date.now() + 864e5)) ? 'amanhã' : fmtDate(dd).slice(0, 5)) + ' às ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-/* ----- criação em 4 passos: o que gera o aviso, quando, mensagem e frequência (só aparecem os campos que a escolha pede) ----- */
-const CA_STEPS = ['O que gera o aviso', 'Quando avisar', 'Mensagem', 'Frequência'], CA_Q = ['O que deve gerar o aviso?', 'Quando o aviso deve aparecer?', 'Qual mensagem você quer receber?', 'Com que frequência pode acontecer?'];
+/* ----- criação e edição em UM formulário compacto e progressivo (0.49.0, etapa 3): só aparecem os campos que a escolha pede; frequência e nome ficam em “Mais opções” ----- */
 const CA_LEADS = [[0, 'Na hora da refeição'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 h antes']], CA_AFTER = [15, 30, 45, 60, 90, 120, 180, 240];
+const CA_FQ = [['daily', 'No máximo uma vez por dia'], ['each', 'A cada vez que acontecer'], ['once', 'Uma única vez']];
 function caDraft(r, blankName) {
   return { id: r.id, on: r.on, name: blankName ? '' : r.name, tk: r.trig.k, mark: r.trig.mark || 'perna', v: r.trig.v != null ? String(r.trig.v) : '', wt: r.when.t, meal: r.when.meal || 'next', lead: String(r.when.lead || 0), time: r.when.time || '12:00', min: String(r.when.min || 30), freq: r.freq, msg: r.msg };
 }
@@ -60,64 +60,48 @@ const caAutoName = d => (d.tk === 'mark' ? (MARKS[d.mark] || MARKS_OLD[d.mark] |
 function caFromDraft(d) {
   return caClean({ id: d.id, name: String(d.name || '').trim() || caAutoName(d), on: d.on, trig: d.tk === 'mark' ? { k: 'mark', mark: d.mark } : { k: d.tk, v: d.v }, when: d.wt === 'meal' ? { t: 'meal', meal: d.meal, lead: +d.lead } : d.wt === 'time' ? { t: 'time', time: d.time } : { t: 'after', min: d.min }, freq: d.freq, msg: d.msg });
 }
-function caCheck(n, d) {
-  if (n === 1 && d.tk !== 'mark') { const v = Number(String(d.v).trim()); if (!String(d.v).trim() || !isFinite(v) || v < 20 || v > 600) return 'Informe um valor de glicemia entre 20 e 600 mg/dL.'; }
-  if (n === 2 && d.wt === 'time' && !/^\d\d:\d\d$/.test(d.time)) return 'Escolha o horário do aviso.';
-  if (n === 2 && d.wt === 'after') { const m = +d.min; if (!(m >= 5 && m <= 720)) return 'Escolha quantos minutos depois (de 5 a 720).'; }
+/* devolve a primeira orientação de preenchimento, ou '' quando está tudo certo */
+function caCheck(d) {
+  if (d.tk !== 'mark') { const v = Number(String(d.v).trim()); if (!String(d.v).trim() || !isFinite(v) || v < 20 || v > 600) return 'Informe um valor de glicemia entre 20 e 600 mg/dL.'; }
+  if (d.wt === 'time' && !/^\d\d:\d\d$/.test(d.time)) return 'Escolha o horário do aviso.';
+  if (d.wt === 'after') { const m = +d.min; if (!(m >= 5 && m <= 720)) return 'Escolha quantos minutos depois (de 5 a 720).'; }
   return '';
 }
-const caOpt = (f, v, cur, t, sub) => `<button type="button" class="ca-opt" role="radio" aria-checked="${cur === v}" data-act="ca-pick" data-f="${f}" data-v="${v}"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
-function caStepBody(n, d) {
-  const opts = (o, cur) => o.map(([k, l]) => `<option value="${esc(k)}" ${String(cur) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('');
-  if (n === 1) {
-    const marks = Object.entries(MARKS).filter(([k]) => k !== 'hipo' || d.mark === 'hipo'); /* “Reavaliação de hipoglicemia” é do protocolo de hipoglicemia: só aparece se uma regra antiga já a usa */
-    if (!MARKS[d.mark]) marks.push([d.mark, MARKS_OLD[d.mark] || d.mark]);
-    return `<div class="ca-grp" role="radiogroup" aria-labelledby="ca-st">${caOpt('tk', 'mark', d.tk, 'Uma marcação no registro', 'Ex.: Dia de perna, Atividade física')}${caOpt('tk', 'low', d.tk, 'Glicemia abaixo de um valor', 'Uma medição registrada abaixo do valor que você escolher')}${caOpt('tk', 'high', d.tk, 'Glicemia acima de um valor', 'Uma medição registrada acima do valor que você escolher')}</div>`
-      + (d.tk === 'mark' ? `<div class="field"><label class="fl" for="ca-mark">Qual marcação?</label><select class="in" id="ca-mark" data-f="mark">${opts(marks, d.mark)}</select></div>`
-        : `<div class="field"><label class="fl" for="ca-v">${d.tk === 'low' ? 'Abaixo de' : 'Acima de'} (mg/dL)</label><input class="in" id="ca-v" data-f="v" inputmode="numeric" maxlength="3" value="${esc(d.v)}" placeholder="Digite o valor"><p class="hint" style="margin:6px 0 0">Valor escolhido por você, de 20 a 600 mg/dL.</p></div>`);
-  }
-  if (n === 2) {
-    const mt = caMealTimes(S.records, Date.now());
-    let f = '';
-    if (d.wt === 'meal') f = `<div class="field"><label class="fl" for="ca-meal">Qual refeição?</label><select class="in" id="ca-meal" data-f="meal">${opts([['next', 'A próxima refeição depois do registro'], ...Object.entries(MEALS).map(([k, l]) => [k, l + ' (no dia do registro)'])], d.meal)}</select></div><div class="field"><label class="fl" for="ca-lead">Antecedência</label><select class="in" id="ca-lead" data-f="lead">${opts(CA_LEADS, d.lead)}</select></div><p class="hint" style="margin:0">Seus horários habituais: ${Object.entries(mt).sort((a, b) => a[1] < b[1] ? -1 : 1).map(([k, hm]) => `${esc(MEALS[k])} ${hm}`).join(' · ')}. Vêm da mediana dos seus registros; sem histórico, o padrão é 07:00, 12:00, 16:00 e 19:00.</p>`;
-    else if (d.wt === 'time') { const q = caQuiet(), inQ = /^\d\d:\d\d$/.test(d.time) && caInQuiet(mkTs(isoDate(new Date()), d.time), q); f = `<div class="field"><label class="fl" for="ca-time">Horário</label><input class="in" type="time" id="ca-time" data-f="time" value="${esc(d.time)}"></div><p class="hint" style="margin:0">Vale para o dia do registro: se esse horário já tiver passado quando você registrar, não há aviso.${inQ ? ` Esse horário cai no silêncio noturno (${esc(q.from)}–${esc(q.to)}): o aviso aparece quando ele terminar.` : ''}</p>`; }
-    else { const l = CA_AFTER.includes(+d.min) ? CA_AFTER : [...CA_AFTER, +d.min].sort((a, b) => a - b); f = `<div class="field"><label class="fl" for="ca-min">Quanto tempo depois do registro?</label><select class="in" id="ca-min" data-f="min">${opts(l.map(m => [m, m >= 60 && m % 60 === 0 ? (m / 60) + ' h' : m + ' min']), d.min)}</select></div>`; }
-    return `<div class="ca-grp" role="radiogroup" aria-labelledby="ca-st">${caOpt('wt', 'meal', d.wt, 'Em uma refeição', 'A próxima ou uma refeição escolhida')}${caOpt('wt', 'time', d.wt, 'Em um horário', 'Uma hora fixa do dia')}${caOpt('wt', 'after', d.wt, 'Um tempo depois do registro', 'Alguns minutos depois de registrar')}</div>` + f;
-  }
-  if (n === 3) return `<div class="field"><label class="fl" for="ca-msg">Mensagem do aviso</label><textarea class="in" id="ca-msg" data-f="msg" rows="4" maxlength="${CA_MAXMSG}" placeholder="Escreva o lembrete que quer receber">${esc(d.msg)}</textarea><p class="hint" style="margin:6px 0 0">Escreva apenas um lembrete seu. O GLUXO não define doses nem percentuais. Em branco, o aviso mostra: “Alerta personalizado: confira sua orientação.”</p></div><div class="field"><label class="fl" for="ca-name">Nome do alerta (opcional)</label><input class="in" id="ca-name" data-f="name" maxlength="60" value="${esc(d.name)}" placeholder="${esc(caAutoName(d))}"></div>`;
-  const fr = [['daily', 'No máximo uma vez por dia', 'Um aviso por dia, mesmo com vários registros.'], ['each', 'A cada vez que acontecer', 'Registros seguidos em até 1 hora contam como um só acontecimento.'], ['once', 'Uma única vez', 'Depois do primeiro aviso o alerta fica concluído; ligue-o de novo para reativar.']].filter(x => !(x[0] === 'each' && d.wt === 'time'));
-  const r = caFromDraft(d);
-  return `<div class="ca-grp" role="radiogroup" aria-labelledby="ca-st">${fr.map(x => caOpt('freq', x[0], d.freq, x[1], x[2])).join('')}</div><div class="ca-sum"><span class="fl">Resumo</span><div class="kv ca-kv"><div><span>Condição</span><b>${esc(caTrigTxt(r))}</b></div><div><span>Quando avisar</span><b>${esc(caWhenTxt(r))}</b></div><div><span>Mensagem</span><b>${esc(r.msg || 'Alerta personalizado: confira sua orientação.')}</b></div></div></div>`;
+const caSumHtml = d => { const r = caFromDraft(d); return `<span class="fl">Resumo</span><div class="kv ca-kv"><div><span>Condição</span><b>${esc(caTrigTxt(r))}</b></div><div><span>Quando avisar</span><b>${esc(caWhenTxt(r))}</b></div><div><span>Mensagem</span><b>${esc(r.msg || 'Alerta personalizado: confira sua orientação.')}</b></div><div><span>Frequência</span><b>${esc(CA_FREQ[r.freq] || '')}</b></div></div>`; };
+function caFormHtml() {
+  const W = S._caW, d = W.d, opts = (o, cur) => o.map(([k, l]) => `<option value="${esc(k)}" ${String(cur) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  if (d.wt === 'time' && d.freq === 'each') d.freq = 'daily';
+  const marks = Object.entries(MARKS).filter(([k]) => k !== 'hipo' || d.mark === 'hipo'); /* “Reavaliação de hipoglicemia” é do protocolo de hipoglicemia: só aparece se uma regra antiga já a usa */
+  if (!MARKS[d.mark]) marks.push([d.mark, MARKS_OLD[d.mark] || d.mark]);
+  const what = `<div class="field"><label class="fl" for="ca-tk">O que gera o aviso?</label><select class="in" id="ca-tk" data-f="tk" data-rr="1">${opts([['mark', 'Uma marcação no registro (ex.: Dia de perna)'], ['low', 'Glicemia abaixo de um valor'], ['high', 'Glicemia acima de um valor']], d.tk)}</select></div>`
+    + (d.tk === 'mark' ? `<div class="field"><label class="fl" for="ca-mark">Qual marcação?</label><select class="in" id="ca-mark" data-f="mark">${opts(marks, d.mark)}</select></div>`
+      : `<div class="field"><label class="fl" for="ca-v">${d.tk === 'low' ? 'Abaixo de' : 'Acima de'} (mg/dL)</label><input class="in" id="ca-v" data-f="v" inputmode="numeric" maxlength="3" value="${esc(d.v)}" placeholder="Digite o valor"><p class="hint" style="margin:6px 0 0">Valor escolhido por você, de 20 a 600 mg/dL. Vale para medições registradas hoje ou ontem.</p></div>`);
+  let when = `<div class="field"><label class="fl" for="ca-wt">Quando avisar?</label><select class="in" id="ca-wt" data-f="wt" data-rr="1">${opts([['meal', 'Em uma refeição'], ['time', 'Em um horário do dia'], ['after', 'Um tempo depois do registro']], d.wt)}</select></div>`;
+  if (d.wt === 'meal') { const mt = caMealTimes(S.records, Date.now()); when += `<div class="field"><label class="fl" for="ca-meal">Qual refeição?</label><select class="in" id="ca-meal" data-f="meal">${opts([['next', 'A próxima refeição depois do registro'], ...Object.entries(MEALS).map(([k, l]) => [k, l + ' (no dia do registro)'])], d.meal)}</select></div><div class="field"><label class="fl" for="ca-lead">Antecedência</label><select class="in" id="ca-lead" data-f="lead">${opts(CA_LEADS, d.lead)}</select></div><p class="hint" style="margin:0">Seus horários habituais: ${Object.entries(mt).sort((a, b) => a[1] < b[1] ? -1 : 1).map(([k, hm]) => `${esc(MEALS[k])} ${hm}`).join(' · ')}. Vêm dos seus registros; sem histórico, o padrão é 07:00, 12:00, 16:00 e 19:00.</p>`; }
+  else if (d.wt === 'time') { const q = caQuiet(), inQ = d.tk === 'mark' && /^\d\d:\d\d$/.test(d.time) && caInQuiet(mkTs(isoDate(new Date()), d.time), q); when += `<div class="field"><label class="fl" for="ca-time">Horário</label><input class="in" type="time" id="ca-time" data-f="time" value="${esc(d.time)}"></div><p class="hint" style="margin:0">Vale para o dia do registro: se esse horário já tiver passado quando você registrar, não há aviso.${inQ ? ` Esse horário cai no silêncio noturno (${esc(q.from)}–${esc(q.to)}): o aviso aparece quando ele terminar.` : ''}</p>`; }
+  else { const l = CA_AFTER.includes(+d.min) ? CA_AFTER : [...CA_AFTER, +d.min].sort((a, b) => a - b); when += `<div class="field"><label class="fl" for="ca-min">Quanto tempo depois do registro?</label><select class="in" id="ca-min" data-f="min">${opts(l.map(m => [m, m >= 60 && m % 60 === 0 ? (m / 60) + ' h' : m + ' min']), d.min)}</select></div>`; }
+  const msg = `<div class="field"><label class="fl" for="ca-msg">Mensagem do aviso</label><textarea class="in" id="ca-msg" data-f="msg" rows="3" maxlength="${CA_MAXMSG}" placeholder="Ex.: Lembrar de levar um lanche para o treino.">${esc(d.msg)}</textarea><p class="hint" style="margin:6px 0 0">Escreva apenas um lembrete seu. O GLUXO não define doses nem percentuais. Em branco, o aviso mostra: “Alerta personalizado: confira sua orientação.”</p></div>`;
+  const fq = CA_FQ.filter(x => !(x[0] === 'each' && d.wt === 'time'));
+  const more = `<details class="ca-more" id="ca-more" ${W.more ? 'open' : ''}><summary>Mais opções: frequência e nome</summary><div class="field"><label class="fl" for="ca-freq">Com que frequência pode avisar?</label><select class="in" id="ca-freq" data-f="freq">${opts(fq, d.freq)}</select><p class="hint" style="margin:6px 0 0">${d.freq === 'each' ? 'Registros seguidos em até 1 hora contam como um só acontecimento.' : d.freq === 'once' ? 'Depois do primeiro aviso o alerta fica concluído; reative-o para voltar a avisar.' : 'Um aviso por dia, mesmo com vários registros.'}</p></div><div class="field"><label class="fl" for="ca-name">Nome do alerta (opcional)</label><input class="in" id="ca-name" data-f="name" maxlength="60" value="${esc(d.name)}" placeholder="${esc(caAutoName(d))}"></div></details>`;
+  return `<h3 style="margin:0">${W.isNew ? 'Novo alerta' : 'Editar alerta'}</h3><p class="hint" style="margin:4px 0 12px">Preencha de cima para baixo. O resumo no fim mostra como o aviso vai ficar.</p><div class="stack ca-form">${what}${when}${msg}${more}<div class="ca-sum" id="ca-sumv">${caSumHtml(d)}</div></div><p class="err" id="ca-err" role="alert"></p><div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn grow" data-act="ca-cancel">Cancelar</button><button type="button" class="btn pri grow" data-act="ca-save">Salvar</button></div>`;
 }
-function caWzHtml() {
-  const W = S._caW, d = W.d, n = W.step;
-  if (n === 4 && d.wt === 'time' && d.freq === 'each') d.freq = 'daily';
-  const dots = CA_STEPS.map((t, i) => `<button type="button" class="ca-dot${i + 1 === n ? ' on' : ''}" data-act="ca-step" data-n="${i + 1}" ${i + 1 > W.max ? 'disabled' : ''} ${i + 1 === n ? 'aria-current="step"' : ''} aria-label="Passo ${i + 1}: ${t}"></button>`).join('');
-  const nav = n === 1 ? '<button type="button" class="btn grow" data-act="ca-cancel">Cancelar</button>' : '<button type="button" class="btn grow" data-act="ca-back">Voltar</button>';
-  return `<h3 style="margin:0">${W.isNew ? 'Novo alerta' : 'Editar alerta'}</h3><p class="ca-of">Passo ${n} de 4 · ${CA_STEPS[n - 1]}</p><div class="ca-dots">${dots}</div><h4 id="ca-st" tabindex="-1" class="ca-q">${CA_Q[n - 1]}</h4>${caStepBody(n, d)}<p class="err" id="ca-err" role="alert"></p><div class="row" style="gap:8px;margin-top:10px">${nav}${n === 4 ? '<button type="button" class="btn pri grow" data-act="ca-save">Salvar</button>' : '<button type="button" class="btn pri grow" data-act="ca-next">Continuar</button>'}</div>`;
-}
-function caWz(toTop) {
-  const box = document.getElementById('ca-wz'); if (!box || !S._caW) return; box.innerHTML = caWzHtml();
-  if (toTop) { const sh = document.querySelector('#sheet-bg .sheet'); if (sh) sh.scrollTop = 0; const h = document.getElementById('ca-st'); if (h) h.focus({ preventScroll: true }); }
-}
-function caOpen(r, isNew, blankName, step) { S._caW = { d: caDraft(r, blankName), isNew, step: step || 1, max: isNew && !step ? 1 : 4 }; openSheet('<div id="ca-wz"></div>'); caWz(); }
+function caWz() { const box = document.getElementById('ca-wz'); if (!box || !S._caW) return; box.innerHTML = caFormHtml(); }
+function caOpen(r, isNew, blankName) { const d = caDraft(r, blankName); S._caW = { d, isNew, more: !!(d.name && !blankName) || d.freq !== 'daily' }; openSheet('<div id="ca-wz"></div>'); caWz(); }
 const caErr = m => { const e = document.getElementById('ca-err'); if (e) e.textContent = m; };
 function caForget(id) { const p = id + '|', s = S.ca.state; for (const k of ['seen', 'dis', 'rec']) for (const x of Object.keys(s[k] || {})) if (x.startsWith(p)) delete s[k][x]; delete s.once[id]; }
-document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('#ca-wz [data-f]'); if (el && S._caW) S._caW.d[el.dataset.f] = el.value; });
-document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('#ca-wz [data-f]'); if (el && S._caW) S._caW.d[el.dataset.f] = el.value; });
+const caSumRefresh = () => { const el = document.getElementById('ca-sumv'); if (el && S._caW) el.innerHTML = caSumHtml(S._caW.d); const e = document.getElementById('ca-err'); if (e) e.textContent = ''; };
+document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('#ca-wz [data-f]'); if (el && S._caW) { S._caW.d[el.dataset.f] = el.value; caSumRefresh(); } });
+document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('#ca-wz [data-f]'); if (el && S._caW) { S._caW.d[el.dataset.f] = el.value; if (el.dataset.rr) { if (S._caW.d.wt === 'time' && S._caW.d.freq === 'each') S._caW.d.freq = 'daily'; caWz(); const nx = document.getElementById(el.id); if (nx) nx.focus({ preventScroll: true }); } else caSumRefresh(); } });
+document.addEventListener('toggle', e => { const el = e.target; if (el && el.id === 'ca-more' && S._caW) S._caW.more = el.open; }, true);
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act^="ca-"]'); if (!el) return; const act = el.dataset.act, id = el.dataset.id, find = () => S.ca.rules.find(x => x.id === id), W = S._caW;
   const done = async msg => { await caSave(); caSync(); S._caW = null; closeSheet(); render(); if (msg) toast(msg); };
   if (act === 'ca-new') { if (S.ca.rules.length >= 30) { toast('Limite de 30 alertas.'); return; } caOpen(caClean({ name: '', trig: { k: 'mark', mark: 'perna' }, when: { t: 'meal', meal: 'next' }, freq: 'daily' }), true, true); }
-  else if (act === 'ca-preset') { if (S.ca.rules.length >= 30) { toast('Limite de 30 alertas.'); return; } caOpen(caClean(caPresets()[+el.dataset.i]), true, false, 3); }
+  else if (act === 'ca-preset') { if (S.ca.rules.length >= 30) { toast('Limite de 30 alertas.'); return; } caOpen(caClean(caPresets()[+el.dataset.i]), true, false); }
   else if (act === 'ca-edit') { const r = find(); if (r) caOpen(r, false); }
   else if (act === 'ca-cancel') { S._caW = null; closeSheet(); }
-  else if (act === 'ca-pick' && W) { W.d[el.dataset.f] = el.dataset.v; if (W.d.wt === 'time' && W.d.freq === 'each') W.d.freq = 'daily'; caWz(); }
-  else if (act === 'ca-next' && W) { const m = caCheck(W.step, W.d); if (m) { caErr(m); return; } W.step = Math.min(4, W.step + 1); W.max = Math.max(W.max, W.step); caWz(true); }
-  else if (act === 'ca-back' && W) { W.step = Math.max(1, W.step - 1); caWz(true); }
-  else if (act === 'ca-step' && W) { const n = +el.dataset.n; if (n >= 1 && n <= W.max) { W.step = n; caWz(true); } }
   else if (act === 'ca-save' && W) {
-    for (const n of [1, 2]) { const m = caCheck(n, W.d); if (m) { W.step = n; caWz(true); caErr(m); return; } }
+    const m = caCheck(W.d); if (m) { caErr(m); const f = document.getElementById(W.d.tk !== 'mark' && /glicemia/.test(m) ? 'ca-v' : W.d.wt === 'time' ? 'ca-time' : 'ca-min'); if (f) f.focus(); return; }
     const r = caFromDraft(W.d); if (S.ca.rules.length >= 30 && !S.ca.rules.some(x => x.id === r.id)) { toast('Limite de 30 alertas.'); return; }
     const i = S.ca.rules.findIndex(x => x.id === r.id), old = i >= 0 ? S.ca.rules[i] : null;
     if (old && JSON.stringify([old.trig, old.when, old.freq]) !== JSON.stringify([r.trig, r.when, r.freq])) caForget(r.id); /* regra mudou: o que já avisou antes não vale para a nova */
@@ -127,5 +111,5 @@ document.addEventListener('click', async e => {
   else if (act === 'ca-tgl') { const r = find(); if (r) { r.on = !r.on; if (r.on) delete S.ca.state.once[r.id]; await done(r.on ? 'Alerta ligado.' : 'Alerta desligado.'); } }
   else if (act === 'ca-del') { const r = find(); if (!r) return; if (el.dataset.armed !== '1') { el.dataset.armed = '1'; el.textContent = 'Toque de novo para excluir'; setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = 'Excluir'; } }, 4000); return; } caForget(id); S.ca.rules = S.ca.rules.filter(x => x.id !== id); await done('Alerta excluído.'); }
   else if (act === 'ca-see') { const rid = el.dataset.rec; acNavigate(rid ? { v: 2, a: 'record', r: 'historico', p: { id: rid } } : { v: 2, r: 'historico', p: {} }); }
-  else if (act === 'ca-ok') { S.ca.state.dis[el.dataset.key] = Date.now(); await caSave(); caSync(); render(); }
+  else if (act === 'ca-ok') { const k = el.dataset.key, o = S._caList.find(x => x.key === k); S.ca.state.dis[k] = Date.now(); await caSave(); caSync(); try { if (o && typeof window.caNativeAck === 'function') window.caNativeAck(o.id); } catch (e) { } render(); } /* uma confirmação vale em todos os canais: some da faixa, da bolha e da bandeja do Android */
 });

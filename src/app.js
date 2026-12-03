@@ -215,7 +215,13 @@ const curRange = () => periodRanges(S.period, Date.now());
 
 /* ================= Telas ================= */
 function banners() {
-  if (typeof acBubbleOn === 'function' && acBubbleOn() && !S._acCollect) return '';
+  /* Avisos dentro das telas desligados (escolha em Alertas e lembretes). Com a bolha ligada, ela leva todos os avisos (os de segurança abrem a bolha mesmo escondida) e as telas ficam sem faixas, como sempre foi.
+     Sem a bolha, ficam só as faixas de segurança (hipoglicemia, glicemia muito alta, insulina, basal, armazenamento): proteção nunca depende de canal. */
+  if (!S._acCollect && typeof alInapp === 'function' && !alInapp()) {
+    if (typeof acBubbleOn === 'function' && acBubbleOn()) return '';
+    let live = []; try { live = acSources().filter(x => typeof gxSafe === 'function' && gxSafe(x)); } catch (e) { }
+    return live.length ? `<div class="banners">${live.map(x => x.html).join('')}</div>` : '';
+  }
   let h = '';
   if (!Store.persistent) h += `<div class="banner warn"><span>O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`;
   h += hypoBanner() + hyperBanner() + rwBanner() + drvBanner() + backupBanner() + basalBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');

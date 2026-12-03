@@ -4,6 +4,7 @@
    (insrem*.js, plan.js, alertas.js, alertcenter.js, alertstate-core.js, native/*.js). Esta camada só monta a interface e liga cada
    controle ao mecanismo que já existia. Seis blocos, todos recolhidos até a pessoa abrir:
    1 Como receber os avisos · 2 Lembretes do tratamento · 3 Outros lembretes · 4 Alertas personalizados · 5 Horários de silêncio · 6 Alertas de segurança.
+   Etapa 3 (0.49.0): canais de recebimento independentes (celular, bolha, dentro do app), alertas personalizados em um só formulário e silêncio noturno que nunca cala os alertas de segurança.
    Alterações são salvas na hora (sem botão “Salvar”). Rotas antigas (insrem, alertasp) viram atalhos para esta página (ROUTE_ALIAS em app.js). */
 
 const AP_SAFE = { bHypo: 'a faixa de hipoglicemia', bHyper: 'a faixa de glicemia muito alta', hypo: 'a reavaliação depois de uma hipoglicemia' };
@@ -42,9 +43,10 @@ function apState() {
 function apChipOf(id) {
   const s = apState(), c = s.c;
   if (id === 'rec') {
-    const st = window.TB_IR_ST, n = typeof irNative === 'function' ? irNative() : null;
-    if (n && st && st.perm !== 'granted') return { t: 'Falta permitir', cls: 'bad' };
-    return { t: acBubbleOn() ? 'Bolha' : 'Faixas', cls: 'ok' };
+    const st = window.TB_IR_ST, n = typeof irNative === 'function' ? irNative() : null, phone = alPhoneOn();
+    if (phone && n && st && st.perm !== 'granted') return { t: 'Falta permitir', cls: 'bad' };
+    const k = (phone && !!n ? 1 : 0) + (acBubbleOn() ? 1 : 0) + (alInapp() ? 1 : 0);
+    return k ? { t: k + (k === 1 ? ' canal ligado' : ' canais ligados'), cls: 'ok' } : { t: 'Só segurança', cls: 'warn' };
   }
   if (id === 'trat') return s.trat ? { t: apPl(s.trat, 'ativo', 'ativos'), cls: 'ok' } : s.tratOn ? { t: 'Ligado, sem tocar', cls: 'warn' } : { t: 'Nenhum ativo', cls: '' };
   if (id === 'outros') return { t: s.other + ' de 8 ligados', cls: s.other ? 'ok' : '' };
@@ -59,17 +61,24 @@ function apChips() {
   }
 }
 
-/* ----- bloco 1: como receber os avisos ----- */
+/* ----- bloco 1: como você quer receber os avisos? -----
+   Três canais independentes. Um mesmo aviso pode aparecer em mais de um deles, mas é SEMPRE o mesmo item (mesma chave de ocorrência, mesmo estado):
+   confirmar ou adiar em qualquer canal vale para todos. Alertas de segurança não dependem destas escolhas (ver bloco 6). */
+function apChRow(on, t, d, sw, extra, cls) {
+  return `<div class="ap-ch${on ? ' on' : ''}"><label class="al-l"><input type="checkbox" class="swt${cls ? ' ' + cls : ''}" role="switch" ${sw} ${on ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>${extra ? `<div class="ap-ch-b">${extra}</div>` : ''}</div>`;
+}
 function apReceive() {
-  const on = acBubbleOn(), un = typeof acUnread === 'function' ? acUnread() : 0, cur = on ? 'bubble' : 'classic';
-  const opt = (k, t, d) => `<button type="button" class="ac-opt${cur === k ? ' on' : ''}" role="radio" aria-checked="${cur === k}" data-acm="${k}"><span class="ac-r"></span><span style="min-width:0"><b>${t}</b><span class="dim">${d}</span></span></button>`;
-  const pers = typeof mdEntryBtn === 'function' ? mdEntryBtn() : '';
-  return `<h3 class="ap-h">Notificações no celular</h3><p class="ap-p">Avisos que chegam mesmo com o app fechado. No Android, o aparelho precisa permitir as notificações do GLUXO.</p><div id="ir-status">${irStatusBox()}</div>`
-    + (IS_NATIVE ? apSub('diag', 'Testar e resolver problemas', 'Permissão, bateria, fila do Android e teste', null, '<div id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>') : '')
-    + `<h3 class="ap-h">Avisos na bolha</h3><p class="ap-p">Escolha onde os avisos aparecem quando o app está aberto. Os dois modos usam os mesmos avisos e o mesmo histórico.</p>`
-    + `<div role="radiogroup" aria-label="Onde mostrar os avisos" class="stack" style="gap:8px">${opt('classic', 'Faixas nas páginas', 'Os avisos aparecem como faixas dentro de cada página.')}${opt('bubble', 'Bolha flutuante', 'Uma gota sobre as páginas: abre sozinha só para o que exige atenção e acende um indicador para o resto.')}</div>`
-    + (on ? `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${S.ac.hidden ? '<button type="button" class="btn" data-acm-do="show">Mostrar a bolha</button>' : ''}<button type="button" class="btn" data-acm-do="reset">Posição padrão da bolha</button></div>` : '')
-    + (pers ? `<div style="margin-top:10px">${pers}</div>` : '')
+  const bub = acBubbleOn(), inapp = alInapp(), phone = alPhoneOn(), un = typeof acUnread === 'function' ? acUnread() : 0, pers = typeof mdEntryBtn === 'function' ? mdEntryBtn() : '';
+  const phoneX = (phone ? '' : '<p class="ap-p">Desligado: nenhum lembrete é agendado no Android. A reavaliação depois de uma hipoglicemia continua tocando, se o Android permitir.</p>')
+    + `<div id="ir-status">${irStatusBox()}</div>` + (IS_NATIVE ? apSub('diag', 'Testar e resolver problemas', 'Permissão, bateria, fila do Android e teste', null, '<div id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>') : '');
+  const bubX = bub ? `<p class="ap-p">${un ? `<b>${apPl(un, 'aviso pendente', 'avisos pendentes')}</b> agora.` : 'Nenhum aviso pendente agora.'} Toque na gota para consultar, confirmar ou adiar sem sair da tela.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-acm-do="open">Ver avisos pendentes</button>${S.ac.hidden ? '<button type="button" class="btn" data-acm-do="show">Mostrar a bolha</button>' : ''}<button type="button" class="btn" data-acm-do="reset">Posição padrão da bolha</button></div><p class="hint" style="margin:0">Se você esconder a bolha, os alertas de segurança ainda voltam a aparecer nela.</p>` : '';
+  const none = !bub && !inapp && !(phone && IS_NATIVE) ? '<div class="banner warn" style="margin:0"><span><b>Nenhum canal comum ligado.</b> Os avisos comuns ficam só no histórico. Os alertas de segurança continuam aparecendo na tela.</span></div>' : '';
+  return `<p class="ap-p">Escolha uma ou mais formas. Cada uma funciona sozinha, e o mesmo aviso nunca vira duas confirmações: confirmar em um lugar vale para todos.</p>`
+    + apChRow(phone, 'Notificações no celular', 'Aparecem na barra de notificações do Android e podem tocar com o aplicativo fechado. O Android precisa permitir as notificações do GLUXO.' + (IS_NATIVE ? '' : ' Neste navegador só o aplicativo Android entrega notificações com o app fechado.'), 'data-k="chPhone"' + (IS_NATIVE ? '' : ' disabled'), phoneX, 'al-on')
+    + apChRow(bub, 'Bolha de alertas', 'Uma gota flutuante sobre as telas, com os avisos pendentes e as mesmas ações (confirmar, adiar, abrir).', 'data-ch-bubble="1"', bubX)
+    + apChRow(inapp, 'Avisos dentro do aplicativo', 'Faixas e avisos nas telas do GLUXO. Respeitam as preferências de exibição que você escolheu.', 'data-k="chInapp"', '', 'al-on')
+    + none
+    + (pers ? `<div>${pers}</div>` : '')
     + `<h3 class="ap-h">Avisos que já chegaram</h3><button type="button" class="btn full" data-act="go" data-r="alertashist">Ver histórico de alertas${un ? ` (${apPl(un, 'não lido', 'não lidos')})` : ''}</button>`;
 }
 
@@ -192,32 +201,35 @@ function apOthers() {
 /* ----- bloco 4: alertas personalizados ----- */
 function apCaRow(r) {
   const n = Date.now(), nx = S._caList.filter(x => x.ruleId === r.id && x.at > n)[0], due = caDue().some(x => x.ruleId === r.id), done = r.freq === 'once' && S.ca.state.once[r.id];
-  const st = !r.on ? 'Desligado' : done ? 'Já avisou (uma vez)' : due ? 'Aviso pendente agora' : nx ? 'Próximo aviso: ' + caFmtAt(nx.at) : 'Aguardando acontecer';
-  return `<div class="ap-ca${r.on ? '' : ' off'}"><div class="ap-ca-h"><div class="ap-ca-t"><b>${esc(r.name)}</b><small>${esc(caTrigTxt(r))} · ${esc(caWhenTxt(r))}</small><small class="ap-msg">“${esc(r.msg || 'Alerta personalizado: confira sua orientação.')}”</small><small class="ap-st">${esc(st)} · ${esc(CA_FREQ[r.freq] || '')}</small></div><button type="button" class="tgl" role="switch" aria-checked="${r.on}" aria-label="${esc(r.name)}: ${r.on ? 'ligado' : 'desligado'}" data-act="ca-tgl" data-id="${esc(r.id)}"><i>${r.on ? '✓' : ''}</i></button></div><div class="ap-ca-b"><button type="button" class="btn sm" data-act="ca-edit" data-id="${esc(r.id)}">Editar</button><button type="button" class="btn sm danger" data-act="ca-del" data-id="${esc(r.id)}">Excluir</button></div></div>`;
+  const st = !r.on ? 'Pausado' : done ? 'Já avisou (uma vez)' : due ? 'Aviso pendente agora' : nx ? 'Próximo aviso: ' + caFmtAt(nx.at) : 'Aguardando acontecer';
+  return `<div class="ap-ca${r.on ? '' : ' off'}"><div class="ap-ca-h"><div class="ap-ca-t"><b>${esc(r.name)}</b><small>${esc(caTrigTxt(r))} · ${esc(caWhenTxt(r))}</small><small class="ap-msg">“${esc(r.msg || 'Alerta personalizado: confira sua orientação.')}”</small><small class="ap-st">${esc(st)} · ${esc(CA_FREQ[r.freq] || '')}</small></div><button type="button" class="tgl" role="switch" aria-checked="${r.on}" aria-label="${esc(r.name)}: ${r.on ? 'ativo, toque para pausar' : 'pausado, toque para ativar'}" data-act="ca-tgl" data-id="${esc(r.id)}"><i>${r.on ? '✓' : ''}</i></button></div><div class="ap-ca-b"><button type="button" class="btn sm" data-act="ca-edit" data-id="${esc(r.id)}">Editar</button><button type="button" class="btn sm danger" data-act="ca-del" data-id="${esc(r.id)}">Excluir</button></div></div>`;
 }
 function apCustom() {
   const rules = S.ca.rules, on = rules.filter(r => r.on).length;
-  const how = `<div class="hint" style="line-height:1.5">• O aviso nasce de um registro de <b>hoje ou de ontem</b>. Se você apagar o registro ou tirar a marcação, ele é cancelado; se mudar o horário, ele é atualizado.<br>• Registros seguidos (até 1 hora) com a mesma condição contam como <b>um só acontecimento</b>.<br>• O silêncio noturno também vale aqui.<br>• Com o app aberto, o aviso aparece como faixa ou na bolha. No aplicativo instalado (APK) ele também toca com o app fechado, e tocar nele abre o registro que o gerou. Os avisos já recebidos ficam no histórico de alertas.<br>• <b>O GLUXO não calcula nem sugere doses de insulina.</b> A mensagem é um lembrete seu, conforme a orientação do seu médico. Em emergência, ligue 192 (SAMU).</div>`;
-  return `<p class="ap-p">Crie um aviso que liga algo dos seus registros a uma mensagem escrita por você. ${rules.length ? `<b>${on}</b> de ${rules.length} ${rules.length === 1 ? 'alerta ativo' : 'alertas ativos'}.` : ''}</p>`
+  const how = `<div class="hint" style="line-height:1.5">• O aviso nasce de um registro de <b>hoje ou de ontem</b>. Se você apagar o registro ou tirar a marcação, ele é cancelado; se mudar o horário, ele é atualizado.<br>• Registros seguidos (até 1 hora) com a mesma condição contam como <b>um só acontecimento</b>.<br>• O silêncio noturno só adia alertas por <b>marcação</b>; alertas por <b>valor de glicemia</b> avisam a qualquer hora.<br>• O aviso aparece nos canais que você escolheu em “Como você quer receber os avisos?”. No aplicativo instalado (APK), com as notificações do celular ligadas, ele também toca com o app fechado, e tocar nele abre o registro que o gerou. Confirmar em um canal vale para todos. Os avisos já recebidos ficam no histórico de alertas.<br>• <b>O GLUXO não calcula nem sugere doses de insulina.</b> A mensagem é um lembrete seu, conforme a orientação do seu médico. Em emergência, ligue 192 (SAMU).</div>`;
+  return `<p class="ap-p">Crie, edite, pause ou exclua avisos que ligam algo dos seus registros a uma mensagem escrita por você. ${rules.length ? `<b>${on}</b> de ${rules.length} ${rules.length === 1 ? 'alerta ativo' : 'alertas ativos'}.` : ''}</p>`
     + (rules.length ? `<div class="ap-cas">${rules.map(apCaRow).join('')}</div>` : '<p class="ap-p">Nenhum alerta ainda. Toque em “Novo alerta” ou escolha um modelo.</p>')
     + `<button type="button" class="btn pri full" style="margin-top:12px" data-act="ca-new">+ Novo alerta</button>`
-    + `<h3 class="ap-h">Modelos rápidos</h3><p class="ap-p">Atalhos para começar: abrem o alerta já preenchido. Confira os passos e ajuste a mensagem do seu jeito.</p><div class="chips">${caPresets().map((p, i) => `<button type="button" class="chip" data-act="ca-preset" data-i="${i}">${esc(p.name)}</button>`).join('')}</div>`
+    + `<h3 class="ap-h">Modelos rápidos</h3><p class="ap-p">Atalhos para começar: abrem o formulário já preenchido. Ajuste a mensagem do seu jeito e salve.</p><div class="chips">${caPresets().map((p, i) => `<button type="button" class="chip" data-act="ca-preset" data-i="${i}">${esc(p.name)}</button>`).join('')}</div>`
     + apSub('ca-how', 'Como funciona', 'Quando o aviso nasce, é atualizado ou cancelado', null, how);
 }
 
-/* ----- bloco 5: horários de silêncio ----- */
+/* ----- bloco 5: silenciar avisos durante a noite -----
+   O silêncio atinge SÓ avisos não urgentes (lembretes diários, medir depois da insulina, alertas personalizados por marcação e, se a pessoa escolher, os lembretes do tratamento).
+   Nunca atinge: faixa de hipoglicemia, glicemia muito alta, reavaliação depois de hipoglicemia (hypoSync não consulta o silêncio), alertas personalizados por valor de glicemia. */
 function apQuiet() {
   const c = alCfg();
-  return apRow('quiet', c.quiet, 'Silenciar à noite', 'Nesse intervalo os avisos não tocam. Os alertas de segurança de hipoglicemia continuam avisando.')
-    + `<div class="ap-time${c.quiet ? '' : ' dim'}"><label>Das <input class="in al-tm ap-q" data-k="qFrom" type="time" value="${esc(c.qFrom)}" aria-label="Início do silêncio" ${c.quiet ? '' : 'disabled'}></label><label>até as <input class="in al-tm ap-q" data-k="qTo" type="time" value="${esc(c.qTo)}" aria-label="Fim do silêncio" ${c.quiet ? '' : 'disabled'}></label></div>`
-    + `<label class="al-l pl-sw ap-row"><input type="checkbox" class="swt ap-q" role="switch" data-plm="plQuiet" ${c.plQuiet ? 'checked' : ''} ${c.quiet ? '' : 'disabled'}><span><b>Incluir os lembretes do tratamento</b><small>Ligado, os horários de insulina, remédios e medições também ficam em silêncio nesse período. Desligado, eles tocam mesmo à noite.</small></span></label>`
+  return apRow('quiet', c.quiet, 'Silenciar avisos durante a noite', 'Nesse período, os avisos comuns não tocam no celular. Quando o silêncio termina, eles voltam ao normal.')
+    + `<div class="ap-time${c.quiet ? '' : ' dim'}"><label>Início <input class="in al-tm ap-q" data-k="qFrom" type="time" value="${esc(c.qFrom)}" aria-label="Início do silêncio" ${c.quiet ? '' : 'disabled'}></label><label>Término <input class="in al-tm ap-q" data-k="qTo" type="time" value="${esc(c.qTo)}" aria-label="Fim do silêncio" ${c.quiet ? '' : 'disabled'}></label></div>`
+    + `<label class="al-l pl-sw ap-row"><input type="checkbox" class="swt ap-q" role="switch" data-plm="plQuiet" ${c.plQuiet ? 'checked' : ''} ${c.quiet ? '' : 'disabled'}><span><b>Incluir os lembretes do tratamento</b><small>Ligado, os horários de insulina, remédios e medições também ficam em silêncio nesse período. Desligado (o padrão), eles tocam mesmo à noite.</small></span></label>`
+    + `<div class="ap-who"><p class="ap-p"><b>Ficam em silêncio:</b> lembretes de horários fixos, “medir 2 h depois da insulina”, alertas personalizados por marcação e, se você ligar a opção acima, os lembretes do tratamento.</p><p class="ap-p"><b>Nunca ficam em silêncio:</b> hipoglicemia, glicemia muito alta, medir de novo depois de uma hipoglicemia e alertas personalizados por valor de glicemia. Esses avisos exigem atenção e avisam a qualquer hora.</p></div>`
     + (IS_NATIVE ? '' : '<p class="ap-p">No navegador estas escolhas ficam salvas, mas só o aplicativo Android avisa com o app fechado.</p>');
 }
 
 /* ----- bloco 6: alertas de segurança ----- */
 function apSafety() {
   const c = alCfg();
-  return `<p class="ap-p">São avisos ligados à sua segurança. Para desligar qualquer um, o app pede uma confirmação. Os limites de glicemia que disparam esses alertas não mudam aqui.</p>`
+  return `<div class="ap-safe" role="note"><b>Proteções que não dependem das suas escolhas de canal ou de silêncio.</b> Mesmo com todos os canais desligados e o silêncio noturno ligado, estes avisos continuam aparecendo na tela, e a reavaliação depois de uma hipoglicemia continua tocando no celular. Não existe uma chave que desligue todas as proteções de uma vez.</div><p class="ap-p">Para desligar qualquer um dos avisos abaixo, o app pede uma confirmação. Os limites de glicemia que disparam esses alertas não mudam aqui.</p>`
     + apRow('bHypo', c.bHypo, 'Faixa de hipoglicemia', 'Alerta vermelho quando a última medição está abaixo de 70 mg/dL.')
     + apRow('bHyper', c.bHyper, 'Faixa de glicemia muito alta', 'Alerta quando a última medição está muito elevada.')
     + apRow('hypo', c.hypo, 'Medir de novo depois de uma hipoglicemia', 'Depois de uma medição abaixo de 70 mg/dL, avisa para medir novamente. Segue o protocolo de hipoglicemia; não indica doses.', `<select class="in al-sel" data-k="hypoMin" aria-label="Minutos para medir de novo">${apOpts([10, 15, 20], c.hypoMin, x => x + ' min depois')}</select>`);
@@ -230,14 +242,14 @@ function viewLembretes() {
   setTimeout(() => { try { apRemStatus(); } catch (e) { } }, 90);
   const s = apState(), sec = (id, t, d, body, force) => apSec(id, t, d, apChipOf(id), body, force);
   return banners()
-    + `<p class="ap-intro">Tudo o que avisa você fica aqui. As mudanças são salvas na hora.</p>`
+    + `<p class="ap-intro">Tudo o que avisa você fica aqui. As mudanças são salvas na hora.</p><div class="ap-safe" role="note"><b>Alertas de segurança sempre ativos.</b> Hipoglicemia, glicemia muito alta e as proteções do protocolo de hipoglicemia continuam funcionando, não importa quais canais você ligue nem o silêncio noturno.</div>`
     + `<div class="card ap-top" id="lb-ov">${lbOverviewHTML()}</div>`
-    + sec('rec', 'Como receber os avisos', 'Notificações do celular, bolha e histórico', apReceive(), permBad)
+    + sec('rec', 'Como você quer receber os avisos?', 'Notificações do celular, bolha e avisos nas telas', apReceive(), permBad)
     + sec('trat', 'Lembretes do tratamento', 'Insulina, medicamentos, medições e bomba', apTreat(), false)
     + sec('outros', 'Outros lembretes', 'Cópia de segurança, registros do dia e horários fixos', apOthers(), false)
     + sec('pers', 'Alertas personalizados', 'Avisos criados por você, com a sua mensagem', apCustom(), false)
-    + sec('sil', 'Horários de silêncio', 'Períodos em que o celular não deve avisar', apQuiet(), false)
-    + sec('seg', 'Alertas de segurança', 'Hipoglicemia e glicemia muito alta', apSafety(), s.safe < 3);
+    + sec('sil', 'Silenciar avisos durante a noite', 'Início, término e quais avisos respeitam', apQuiet(), false)
+    + sec('seg', 'Alertas de segurança', 'Sempre ativos, independentes dos canais e do silêncio', apSafety(), s.safe < 3);
 }
 
 /* ----- ações ----- */
@@ -282,11 +294,21 @@ document.addEventListener('change', e => {
     if (el.checked) apPermNudge();
   }, 30);
 });
+/* canais: a bolha é um interruptor próprio (não troca mais com as faixas); celular e telas usam o salvamento comum das preferências */
+document.addEventListener('change', async e => {
+  const b = e.target.closest && e.target.closest('[data-ch-bubble]'); if (!b) return;
+  alChFreeze(); acSetMode(b.checked ? 'bubble' : 'classic'); await alSave(); setTimeout(() => { try { apChips(); } catch (x) { } }, 30);
+  toast(b.checked ? 'Bolha ligada.' : 'Bolha desligada.');
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest && e.target.closest('[data-k="chPhone"],[data-k="chInapp"]'); if (!el || S.route !== 'lembretes') return;
+  setTimeout(() => { try { alChFreeze(); acRefresh(); apChips(); render(); if (el.dataset.k === 'chPhone' && el.checked) apPermNudge(); } catch (x) { } }, 150);
+});
 document.addEventListener('click', e => { const el = e.target.closest('[data-act="ca-tgl"],[data-act="ca-new"]'); if (el && S.route === 'lembretes') setTimeout(() => { try { apChips(); } catch (x) { } }, 120); });
 /* permissão do Android: avisa quando o que a pessoa ligou ainda não pode tocar com o app fechado */
 function apPermNudge() {
   try {
     const n = typeof irNative === 'function' ? irNative() : null, st = window.TB_IR_ST;
-    if (n && st && st.perm && st.perm !== 'granted') { S.lbOpen.rec = true; toast('Falta permitir as notificações do Android para este aviso tocar com o app fechado. Veja “Como receber os avisos”.'); }
+    if (alPhoneOn() && n && st && st.perm && st.perm !== 'granted') { S.lbOpen.rec = true; toast('Falta permitir as notificações do Android para este aviso tocar com o app fechado. Veja “Como você quer receber os avisos?”.'); }
   } catch (e) { }
 }

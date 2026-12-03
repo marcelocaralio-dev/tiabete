@@ -3,10 +3,15 @@ S.events = []; S.lastBackup = 0; S.bkSnooze = 0;
 
 /* ---------- 1. Lembrete de backup ---------- */
 const BK_DAYS = 7;
-const AL_DEF = { bHypo: true, bHyper: true, bBasal: true, bMiss: true, bLabel: true, postFast: true, postLunch: true, postDinner: true, backup: true, backupDays: 7, rewards: true, plan: true, plQuiet: false, hypo: true, hypoMin: 15, quiet: false, qFrom: '22:00', qTo: '06:00' };
+const AL_DEF = { bHypo: true, bHyper: true, bBasal: true, bMiss: true, bLabel: true, postFast: true, postLunch: true, postDinner: true, backup: true, backupDays: 7, rewards: true, plan: true, chPhone: true, plQuiet: false, hypo: true, hypoMin: 15, quiet: false, qFrom: '22:00', qTo: '06:00' };
 S.alerts = { ...AL_DEF };
 S.profile = null;
 const alCfg = () => ({ ...AL_DEF, ...(S.alerts || {}) });
+/* Canais de recebimento (etapa 3). Três escolhas independentes: notificações do celular (chPhone), bolha (S.ac.mode) e avisos dentro das telas (chInapp).
+   chInapp nasceu depois: sem valor salvo, herda o comportamento antigo (faixas só quando a bolha estava desligada). Alertas de segurança NÃO dependem destas escolhas. */
+const alPhoneOn = () => alCfg().chPhone !== false;
+const alInapp = () => { const v = (S.alerts || {}).chInapp; return typeof v === 'boolean' ? v : !(S.ac && S.ac.mode === 'bubble'); };
+function alChFreeze() { if (typeof (S.alerts || {}).chInapp !== 'boolean') S.alerts = { ...alCfg(), chInapp: alInapp() }; }
 async function alSave() { try { await Store.put('meta', { id: 'alerts', value: S.alerts }); } catch (e) { } }
 const hasRealData = () => S.records.some(r => !isEx(r)) || S.exams.length > 0 || S.hba.some(x => !isEx(x) && x.source !== 'exame') || blDirty() || plHas();
 function backupBanner() {
@@ -839,7 +844,7 @@ async function applyBackupState(st, replace) {
   try { if (st.insRem && typeof st.insRem === 'object' && (replace || !S.ir.items.length)) { const c = irClean(st.insRem, uid); c.state = {}; c.tz = ''; S.ir = c; irReconcile(S.ir, S.plan); await irSave(); irSync(300); } } catch (e) { }
   try { if (st.alertCenter && typeof st.alertCenter === 'object' && (replace || !S.ac.items.length)) { const have = new Set(S.ac.items.map(x => x.id)); const inc = (Array.isArray(st.alertCenter.items) ? st.alertCenter.items : []).filter(x => x && x.id && x.key && !have.has(x.id)); S.ac.items = replace ? inc : S.ac.items.concat(inc); S.ac.items = S.ac.items.slice(0, AC_MAX); acSave(); } } catch (e) { }
   try { if (st.customAlerts && typeof st.customAlerts === 'object' && (replace || !S.ca.rules.length)) { caLoad(st.customAlerts); S.ca.seeded = true; await caSave(); caSync(); } } catch (e) { }
-  try { if (st.alerts && (replace || JSON.stringify(alCfg()) === JSON.stringify(AL_DEF))) { S.alerts = { ...AL_DEF, ...st.alerts }; await alSave(); } } catch (e) { }
+  try { if (st.alerts && (replace || JSON.stringify(alCfg()) === JSON.stringify(AL_DEF))) { S.alerts = { ...AL_DEF, ...st.alerts }; if (S.ac.mode === 'bubble') alChFreeze(); await alSave(); } } catch (e) { }
   try { if (Array.isArray(st.reportTemplates)) { const have = new Set((S.rpSaved || []).map(x => x.id)); S.rpSaved = rpCleanSaved(replace ? st.reportTemplates : (S.rpSaved || []).concat(st.reportTemplates.filter(x => x && !have.has(x.id)))); await rpPersist(); } } catch (e) { }
   try { if (st.gx && typeof st.gx === 'object') { const { sound, ...g } = st.gx; gxSave(g); } } catch (e) { }
   try { if (typeof st.swipeNav === 'boolean' && replace) { S.swipeNav = st.swipeNav; await Store.put('meta', { id: 'swipe-nav', value: S.swipeNav }); } } catch (e) { }

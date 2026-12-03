@@ -24,13 +24,13 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     /* leitura real do Android (permissão, bloqueio do sistema e dos canais, horário exato, bateria): a mesma do diagnóstico geral */
     try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; } } catch (e) { }
     try { st.pending = ((await ln.getPending()).notifications || []).filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX).length; } catch (e) { }
-    try { const now = Date.now(); st.want = S.ir.on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).length + irSnoozes(S.ir, S.plan, now).length : 0; } catch (e) { }
+    try { const now = Date.now(); st.want = S.ir.on && alPhoneOn() ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).length + irSnoozes(S.ir, S.plan, now).length : 0; } catch (e) { }
     return st;
   }
   /* Refaz o que falta, cancela o que sobrou e nunca agenda o mesmo aviso duas vezes (ids estáveis + assinatura) */
   async function syncOnce() {
     const ln = LN(); if (!ln || !S.irReady || !Store.persistent || !Store.metaOk) return; /* sem o banco real, nada é cancelado nem refeito */
-    const now = Date.now(), want = S.ir.on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = S.ir.on ? irSnoozes(S.ir, S.plan, now) : [];
+    const now = Date.now(), on = S.ir.on && alPhoneOn(), want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = on ? irSnoozes(S.ir, S.plan, now) : [];
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));
     let pend = []; try { pend = (await ln.getPending()).notifications || []; } catch (e) { }
     if (window.TB_EXPECT) window.TB_EXPECT.ir = all.map(n => ({ id: n.nid, at: n.snooze ? n.at : 0 }));

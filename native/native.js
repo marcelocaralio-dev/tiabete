@@ -105,6 +105,7 @@ if (NATIVE) {
     const ln = LN(), granted = await hasPerm();
     if (granted) { try { await ln.createChannel({ id: 'lembretes', name: 'Lembretes', description: 'Horários de medir a glicemia e da insulina', importance: 4, vibration: true }); } catch (x) { } }
     const list = []; let quiet = 0, dup = 0;
+    if (!alPhoneOn()) { await reconcile('rem', REM_IN, [], granted); return { n: 0, quiet: 0, dup: 0, off: true }; } /* canal “Notificações no celular” desligado: nada fica agendado no Android (as escolhas continuam salvas) */
     for (const it of items) {
       if ((it.k === 'basal' && irBasalAt(it.t)) || (it.k !== 'basal' && plMeasureAt(it.t))) { dup++; continue; }
       let [h, m] = it.t.split(':').map(Number); m -= adv; while (m < 0) { m += 60; h = (h + 23) % 24; }
@@ -153,7 +154,7 @@ if (NATIVE) {
       const mm = (await Store.all('meta')).find(x => x.id === 'post-sched'), map = (mm && mm.value) || {};
       const want = {}, KEY = { fast: 'postFast', lunch: 'postLunch', dinner: 'postDinner' };
       for (const x of S.inslog) {
-        if (!KEY[x.kind] || !c[KEY[x.kind]] || !x.ts) continue;
+        if (!alPhoneOn() || !KEY[x.kind] || !c[KEY[x.kind]] || !x.ts) continue;
         if (x.ts < now - (POST_MIN + POST_WIN + 5) * 60000 || x.ts > now + 60000) continue;
         const at = x.ts + POST_MIN * 60000, done = recs.some(q => q.ts >= at - 20 * 60000 && q.ts <= at + POST_WIN * 60000);
         want[postId(x.ts)] = { at, kind: x.kind, done };
@@ -199,7 +200,7 @@ if (NATIVE) {
     try {
       const mm = (await Store.all('meta')).find(x => x.id === 'plan-sched'), legacy = ((mm && mm.value) || []).filter(id => typeof id === 'number' && !inPlan(id) && id !== HYPO_ID);
       const used = new Set(), list = [], mkId = key => { let n = planHash(key); while (used.has(n)) n = n + 1 >= PLAN_MAX ? PLAN_MIN : n + 1; used.add(n); return n; };
-      if (alCfg().plan) {
+      if (alCfg().plan && alPhoneOn()) {
         const p = S.plan, on = k => p.types.includes(k), seen = new Set();
         /* lista única vinda do cadastro (plCollect): só horários e doses que a pessoa definiu; desligados ficam de fora */
         const quietOn = !!alCfg().plQuiet;
@@ -242,7 +243,7 @@ if (NATIVE) {
   window.caNativeSync = async list => {
     const ln = LN(); if (!ln || !cfgOk()) return; if (caBusy) { caNext = { list }; return; } caBusy = true; /* chamada durante a gravação: guarda a última lista e refaz depois */
     try {
-      const now = Date.now(), fut = (list || []).filter(x => x.at > now + 3000), granted = fut.length ? await hasPerm() : true;
+      const now = Date.now(), fut = alPhoneOn() ? (list || []).filter(x => x.at > now + 3000) : [], granted = fut.length ? await hasPerm() : true;
       if (fut.length && granted) { try { await ln.createChannel({ id: 'alertasp', name: 'Alertas personalizados', description: 'Avisos que você configurou no GLUXO', importance: 4, vibration: true }); } catch (x) { } }
       await reconcile('ca', CA_IN, fut.map(x => ({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } })), granted);
     } catch (e) { console.error(e); } finally { caBusy = false; if (caNext) { const n = caNext; caNext = null; setTimeout(() => window.caNativeSync(n.list), 50); } }
@@ -259,7 +260,7 @@ if (NATIVE) {
       if (p === 'granted') { if (permPrev && permPrev !== 'granted') { permWarned = false; window.tbCfgReady(); } }
       else if (!permWarned) {
         const rm = (await Store.all('meta')).find(x => x.id === 'rem-active');
-        if ((rm && rm.value) || (S.ir && S.ir.on) || (alCfg().plan && typeof plCollect === 'function' && plCollect(false).length)) { permWarned = true; toast('As notificações do GLUXO estão desligadas no Android. Seus lembretes continuam salvos e voltam a tocar quando você permitir.'); }
+        if (alPhoneOn() && ((rm && rm.value) || (S.ir && S.ir.on) || (alCfg().plan && typeof plCollect === 'function' && plCollect(false).length))) { permWarned = true; toast('As notificações do GLUXO estão desligadas no Android. Seus lembretes continuam salvos e voltam a tocar quando você permitir.'); }
       }
       permPrev = p;
     } catch (e) { }
@@ -272,7 +273,7 @@ if (NATIVE) {
   /* backup programado no Drive falhou: avisa também com notificação do Android */
   window.addEventListener('tb-drv-fail', async ev => {
     try {
-      const ln = LN(); if (!ln || !(await hasPerm())) return;
+      const ln = LN(); if (!ln || !alPhoneOn() || !(await hasPerm())) return;
       try { await ln.createChannel({ id: 'backup', name: 'Cópia no Drive', description: 'Avisos de falha da cópia programada', importance: 3 }); } catch (e) { }
       await ln.schedule({ notifications: [{ id: 998, title: 'GLUXO · cópia não concluída', body: ((ev && ev.detail) || 'A cópia no Google Drive falhou.') + ' Abra o app para tentar de novo.', channelId: 'backup', schedule: { at: new Date(Date.now() + 1500) } }] });
     } catch (e) { console.error(e); }
@@ -280,7 +281,9 @@ if (NATIVE) {
   const _loadAll = loadAll;
   loadAll = async function () { const r = await _loadAll.apply(this, arguments); hypoSync(); postSync(); return r; };
   setTimeout(hypoSync, 2000); setTimeout(() => { try { caSync(); } catch (e) { } }, 3000);
-  document.addEventListener('change', e => { if (e.target.closest('.al-on, .al-sel, .al-tm')) setTimeout(() => { hypoSync(); postSync(); remResync(); }, 60); });
+  document.addEventListener('change', e => { if (e.target.closest('.al-on, .al-sel, .al-tm')) setTimeout(() => { hypoSync(); postSync(); remResync(); try { caSync(); } catch (x) { } try { irSync(100); } catch (x) { } }, 60); });
+  /* “Entendi” num alerta personalizado: tira da bandeja do Android o mesmo aviso (uma ocorrência, uma confirmação, em qualquer canal) */
+  window.caNativeAck = async id => { const ln = LN(); if (!ln || !id) return; try { await ln.cancel({ notifications: [{ id }] }); await ln.removeDeliveredNotifications({ notifications: [{ id }] }); } catch (e) { } };
   /* ---- Diagnóstico: leitura real do Android (permissão, bloqueio, horário exato, bateria) e do que está de fato na fila ---- */
   const CH_IDS = ['lembretes', 'hipo', 'pos', 'tratamento', 'alertasp', 'backup', 'insrem', 'teste'];
   async function diagRaw() {
@@ -358,6 +361,7 @@ if (NATIVE) {
       if (!(await ensurePerm())) { toast('Permita as notificações do GLUXO nas configurações do Android.'); return; }
       const sc = await remSchedule(r.items, r.adv), n = sc.n;
       S.icsPref = r.pref; try { await Store.put('meta', { id: 'ics-pref', value: r.pref }); await Store.put('meta', { id: 'rem-active', value: { items: r.items, adv: r.adv } }); } catch (x) { }
+      if (sc.off) { toast('Horários salvos. As notificações do celular estão desligadas em “Como você quer receber os avisos?”: ligue para os lembretes tocarem.'); setTimeout(diagFill, 300); return; }
       toast(`${n} lembrete${n === 1 ? '' : 's'} ativado${n === 1 ? '' : 's'}.` + (sc.quiet ? ` ${sc.quiet} ficou fora por cair no silêncio noturno.` : '') + (sc.dup ? ` ${sc.dup} já ${sc.dup === 1 ? 'é avisado' : 'são avisados'} por Meu tratamento ou pelos lembretes de insulina.` : '')); setTimeout(diagFill, 300);
     } catch (err) { console.error(err); toast('Não consegui programar os lembretes.'); }
   }, true);

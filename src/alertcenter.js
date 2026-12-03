@@ -423,6 +423,7 @@ document.addEventListener('click', e => {
   el = e.target.closest('[data-acm-do]'); if (el) {
     const a = el.dataset.acmDo;
     if (a === 'show') { S.ac.hidden = false; acSave(true); acRefresh(); render(); }
+    else if (a === 'open') { S.ac.hidden = false; acSave(true); acRefresh(); const l = acList(); AC.id = l[0] ? l[0].id : null; AC.only = null; acOpen(12000); }
     else if (a === 'reset') { S.ac.pos = null; acSave(true); acPlace(); toast('Posição padrão restaurada.'); }
     else if (a === 'readall') { S.ac.items.forEach(x => { if (!x.dismissed) x.read = true; }); acSave(); acRefresh(); render(); }
     else if (a === 'more') { acHistN += 40; render(); }
