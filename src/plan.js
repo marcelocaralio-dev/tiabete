@@ -60,7 +60,7 @@ function plQuietAt(t) { const c = alCfg(); if (!c.plQuiet || !c.quiet) return fa
 /* Lista única de lembretes do tratamento: só o que a pessoa cadastrou (item, horário, dias). all=true inclui os desligados. */
 function plCollect(all) {
   const p = S.plan, out = [];
-  const add = (sec, items, on) => { if (on) items.forEach(it => { if (!plActive(it)) return; if (all || it.alarm) plRealTimes(it).forEach(t => { if (!plTime(t)) return; if (sec === 'Insulina' && typeof irCoversTime === 'function' && irCoversTime(it.id, t)) return; /* este horário já tem lembrete de insulina próprio: só ele responde */ const off = !it.alarm || (it.off || []).includes(t); if (off && !all) return; out.push({ key: it.id + '@' + t, time: t, label: it.name || sec, sec, itemId: it.id, dose: it.dose || '', days: it.days || [], off, secKey: sec === 'Insulina' ? 'insulin' : sec === 'Remédio' ? 'meds' : 'checks' }); }); }); };
+  const add = (sec, items, on) => { if (on) items.forEach(it => { if (!plActive(it)) return; if (all || it.alarm) plRealTimes(it).forEach(t => { if (!plTime(t)) return; if (sec === 'Insulina' && typeof irCoversTime === 'function' && irCoversTime(it.id, t)) return; /* este horário já tem lembrete de insulina próprio: só ele responde */ const off = !it.alarm || (it.off || []).includes(t); if (off && !all) return; out.push({ key: it.id + '@' + t, time: t, label: it.name || sec, sec, itemId: it.id, dose: it.dose || '', days: it.days || [], off, secKey: sec === 'Insulina' ? 'insulin' : sec === 'Medicamento' || sec === 'Remédio' ? 'meds' : 'checks' }); }); }); };
   add('Insulina', p.insulin, p.types.includes('insulina')); add('Medicamento', p.meds, p.types.includes('remedios')); add('Medição', p.checks, true);
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
@@ -165,7 +165,7 @@ function plItemHTML(sec, it) {
     ${sec === 'insulin' ? `<div class="field full"><label class="fl">Unidades por aplicação (Ui) · gire para escolher</label>${uipHTML({ id: 'pl-du-' + it.id, value: plDoseUi(it.dose), label: 'Unidades por aplicação' })}</div>` : ''}${sec === 'checks' ? '' : `<div class="field full"><label class="fl" for="pl-d-${it.id}">Dose indicada pela equipe</label><input class="in" id="pl-d-${it.id}" data-pl="dose" value="${esc(it.dose)}" maxlength="120" placeholder="Ex.: 1 comprimido · 10 Ui (como a equipe indicou)"></div>`}
     <div class="field full"><label class="fl" for="pl-o-${it.id}">Observações</label><input class="in" id="pl-o-${it.id}" data-pl="notes" value="${esc(it.notes)}" maxlength="200" placeholder="Ex.: junto com o almoço"></div></div>
     <label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-pl="alarm" ${it.alarm ? 'checked' : ''} ${n ? '' : 'disabled'}><span><b>Alarme nestes horários</b><small>${n ? 'Faixa no Início (e notificação no aplicativo Android) na hora marcada.' : 'Defina horários para poder ligar o alarme.'}</small></span></label>
-    ${sec === 'insulin' && typeof irCoversTime === 'function' && it.times.some(t => irCoversTime(it.id, t)) ? '<p class="hint" style="margin:8px 0 0">Os avisos dos horários desta insulina que têm lembrete próprio são feitos em <b>Lembretes de insulina</b> (com confirmação da aplicação), por isso não aparecem na lista de lembretes do tratamento.</p><button class="btn sm" style="margin-top:8px" data-act="go" data-r="insrem">Abrir Lembretes de insulina</button>' : ''}
+    ${sec === 'insulin' && typeof irCoversTime === 'function' && it.times.some(t => irCoversTime(it.id, t)) ? '<p class="hint" style="margin:8px 0 0">Os avisos dos horários desta insulina que têm lembrete próprio são feitos em <b>Alertas e lembretes</b> (com confirmação da aplicação), por isso não aparecem na lista de lembretes do tratamento.</p><button class="btn sm" style="margin-top:8px" data-act="ap-open" data-s="trat-ins">Gerenciar em Alertas e lembretes</button>' : ''}
     ${sec === 'insulin' ? `<div class="field full pl-gate"><label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-pl="gate-on" ${it.gate && it.gate.on ? 'checked' : ''}><span><b>Condição para registrar (opcional)</b><small>Só libera o botão de confirmar depois de uma glicemia de hoje a partir do valor abaixo. Regra sua, definida com a equipe; o app só compara e não recomenda dose.</small></span></label>${it.gate && it.gate.on ? `<label class="fl" for="pl-g-${it.id}">Glicemia mínima para liberar (mg/dL)</label><input class="in" id="pl-g-${it.id}" data-pl="gate-min" inputmode="numeric" value="${it.gate.min || ''}" placeholder="Ex.: 140">` : ''}</div>` : ''}
     ${plRemInfo(it)}
     ${sec === 'insulin' ? `<div class="stack" style="gap:8px;margin-top:12px"><p class="hint" style="margin:0">Trocou de insulina? Use <b>Registrar alteração → Substituir</b> em vez de mudar o nome: assim os históricos não se misturam.</p><button class="btn full" data-act="hx-ident" data-id="${it.id}">Identificação e datas</button>${it.sug ? '' : `<button class="btn full" data-act="hx-chg" data-id="${it.id}">Registrar alteração com data</button>`}</div>` : ''}
@@ -196,33 +196,6 @@ function plPumpCard() {
     ${p.lastChange ? `<button class="btn full" style="margin-top:10px" data-act="pl-pump-now">Troquei o cateter hoje</button>` : ''}</div>`;
 }
 
-/* ----- Lembretes do tratamento: lista central, uma linha por horário ----- */
-function plPlatform() {
-  const nat = typeof IS_NATIVE !== 'undefined' && IS_NATIVE;
-  if (nat) {
-    const n = window.TB_PLAN_N, perm = window.TB_PLAN_PERM;
-    if (perm === false) return '<div class="banner warn" style="margin:0 0 12px"><span><b>Notificações bloqueadas.</b> Ative em Configurações do Android → Apps → GLUXO → Notificações. Sem isso, os lembretes não tocam com o app fechado.</span></div>';
-    if (typeof n === 'number') return `<p class="hint" style="margin:0 0 12px">✓ ${n ? n + ' notificaç' + (n === 1 ? 'ão agendada' : 'ões agendadas') + ' no celular. Tocam com o app fechado e são refeitas sozinhas quando você altera o tratamento.' : 'Nenhuma notificação agendada agora.'}</p>`;
-    return '<p class="hint" style="margin:0 0 12px">Verificando as notificações do celular…</p>';
-  }
-  return '<div class="banner" style="margin:0 0 12px"><span><b>Aqui o lembrete aparece como faixa no Início, com o app aberto.</b> Para tocar com o app fechado, use o aplicativo Android (APK) do GLUXO.</span></div>';
-}
-function plRemindersCard() {
-  const c = alCfg(), all = plCollect(true), p = S.plan;
-  const rows = all.map(a => { const quiet = !a.off && plQuietAt(a.time);
-    return `<div class="pl-r ${a.off ? 'off' : ''}"><label class="pl-rs"><input type="checkbox" class="swt" role="switch" data-plr="${esc(a.key)}" data-sec="${a.secKey}" ${a.off ? '' : 'checked'} aria-label="Lembrete ${esc(a.label)} às ${a.time}"></label>
-      <button class="pl-rb" data-act="pl-rem-edit" data-k="${esc(a.key)}" data-sec="${a.secKey}"><span class="pl-rt num">${a.time}</span><span class="pl-ri"><b>${esc(a.label)}</b><small>${esc(a.sec)} · ${esc(plDaysTxt(a))}${a.dose && a.sec !== 'Medição' ? ' · ' + esc(a.dose) : ''}${quiet ? ' · não toca no silêncio noturno' : ''}</small></span><span class="pl-re" aria-hidden="true">Editar</span></button></div>`; }).join('');
-  const pump = p.types.includes('bomba') && p.pump.alarm && p.pump.lastChange ? `<p class="hint" style="margin:10px 0 0">Bomba: aviso de troca do cateter a cada ${p.pump.siteDays} dias, às ${esc(p.pump.siteTime)} (conforme você definiu).</p>` : '';
-  return `<h2 class="sec">Lembretes do tratamento</h2><div class="card pl-card">${plPlatform()}
-    <label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-plm="plan" ${c.plan ? 'checked' : ''}><span><b>Alarmes do tratamento ligados</b><small>Chave geral: faixa no Início e notificações de insulina, remédios, medições e cateter.</small></span></label>
-    ${c.quiet ? `<label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-plm="plQuiet" ${c.plQuiet ? 'checked' : ''}><span><b>Respeitar o silêncio noturno</b><small>${esc(c.qFrom)} às ${esc(c.qTo)}. Desligado, os horários de tratamento tocam mesmo nesse período.</small></span></label>` : ''}
-    <div class="pl-rl">${rows || '<p class="hint" style="margin:10px 0 0">Nenhum lembrete ainda. Cadastre horários nos itens de insulina, remédios e medições abaixo.</p>'}</div>${pump}
-    <p class="hint" style="margin:12px 0 0">Os lembretes usam só os medicamentos, doses e horários que <b>você</b> cadastrou. O app não cria nem muda horários de dose. Mudou o tratamento? Fale com a sua equipe e atualize aqui: os alarmes se ajustam sozinhos.</p>
-    <details class="pl-it" style="margin-top:12px"><summary><span class="pl-s"><b>Limitações por plataforma</b><small>Android, aplicativo instalado e navegador</small></span></summary><div class="pl-b hint" style="line-height:1.5">
-    <p style="margin:0 0 8px"><b>Aplicativo Android (APK).</b> Agenda alarmes no sistema: tocam com o app fechado e são refeitos quando você altera o tratamento. Podem falhar se: a permissão de notificações estiver negada; a economia de bateria do fabricante (Xiaomi, Samsung, Huawei e outros) travar o app, então deixe o GLUXO “sem restrição”; o modo Não perturbe estiver ligado; ou o app for forçado a parar (abra-o uma vez para voltar). Depois de reiniciar o celular, abra o app uma vez para garantir.</p>
-    <p style="margin:0 0 8px"><b>Aplicativo instalado pelo navegador.</b> Sem servidor, o navegador não permite agendar notificação com o app fechado, e no iPhone isso exige envio por servidor. Só aparece a faixa no Início com o app aberto.</p>
-    <p style="margin:0"><b>Versão web dentro do Claude.</b> Igual ao aplicativo instalado: faixa no Início enquanto a página está aberta.</p></div></details></div>`;
-}
 function plRemEdit(key, sec) {
   const it = S.plan[sec] && S.plan[sec].find(x => key.startsWith(x.id + '@')), t = key.slice(key.indexOf('@') + 1); if (!it) return '';
   const on = it.alarm && !(it.off || []).includes(t);

@@ -43,17 +43,8 @@ if (NATIVE) {
   const cfgOk = () => !!(S.irReady && Store.persistent && Store.metaOk);
   window.tbCfgReady = () => setTimeout(() => { remResync(); postSync(); postClean(); planSync(); hypoSync(); try { caSync(); } catch (e) { } }, 300);
   const REM_ID = { jejum: 101, almoco: 102, jantar: 103, deitar: 104, basal: 105 }, HYPO_ID = 201;
-  const remIntro = 'Estes lembretes diários tocam nos horários escolhidos, mesmo com o app fechado. Se Meu tratamento ou os lembretes de insulina já avisam no mesmo horário, o diário não repete.';
-  VIEWS.lembretes = function () {
-    let h = viewLembretes();
-    const k = h.indexOf('Os avisos dentro do app só aparecem'), a = h.lastIndexOf('<p', k), b = h.indexOf('</p>', k) + 4;
-    if (k >= 0) h = h.slice(0, a) + `<p class="hint" style="margin:0 0 12px">${remIntro}</p>` + h.slice(b);
-    h = h.split('Alarmes no calendário do celular').join('Lembretes diários do GLUXO').split('Arquivo .ics, opcional').join('Tocam com o app fechado');
-    h = h.replace('data-act="ics-make">Gerar arquivo de calendário</button>', 'data-act="rem-on">Ativar lembretes neste aparelho</button><button class="btn full" style="margin-top:8px" data-act="rem-off">Desligar todos os lembretes</button>');
-    setTimeout(diagFill, 60);
-    h = h.replace('Para parar os lembretes, apague os eventos “GLUXO” do calendário.', 'Para parar, use “Desligar todos os lembretes”.');
-    return h;
-  };
+  /* A página única Alertas e lembretes (src/central-alertas.js) já monta os lembretes diários e o diagnóstico no modo Android; aqui só preenche o diagnóstico. */
+  { const base = VIEWS.lembretes; VIEWS.lembretes = function () { const h = base(); setTimeout(diagFill, 60); return h; }; }
   const toMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
   const inQuiet = (h, m) => {
     const c = alCfg(); if (!c.quiet) return false;

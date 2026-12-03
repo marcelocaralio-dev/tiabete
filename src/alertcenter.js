@@ -76,11 +76,11 @@ function acSources() {
      hipo   "Glicemia baixa / Hipoglicemia"  -> protocolo de hipoglicemia (cronômetro e registro)
      hiper  "Glicemia muito elevada"         -> formulário de nova glicemia (nova medição de conferência)
      basal  "Basal"                          -> Início, no card da basal
-     insrem "Lembrete de insulina"           -> aviso daquela insulina (confirmar, adiar ou ignorar), sobre Lembretes de insulina
+     insrem "Lembrete de insulina"           -> aviso daquela insulina (confirmar, adiar ou ignorar), sobre o Início
      ca     "Alerta personalizado"           -> o registro que disparou o alerta (se não houver, Histórico)
      conq   "Nova conquista"                 -> Conquistas        bkp / drv / mem -> Cópia de segurança        ex "Dados de exemplo" -> formulário de nova glicemia
      toast  confirmações                     -> a tela onde a ação aconteceu (gravada na criação)
-   NENHUM tipo aponta para as telas de configuração de alertas (lembretes, alertasp). */
+   NENHUM tipo aponta para a tela de configuração de alertas (lembretes). */
 const AC_DEST_V = 2;
 const AC_REM_CTX = [{ a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }]; /* mesmas janelas de REM_WIN (extras.js) */
 const AC_REM_TXT = [[/jejum/i, 'jejum', 'cafe'], [/almo[cç]o/i, 'antes', 'almoco'], [/jantar/i, 'antes', 'jantar']];
@@ -101,7 +101,7 @@ const AC_DEST = {
   basal: () => ({ r: 'painel', s: '#ins-basal' }),
   rem: x => ({ a: 'new', p: acRemCtx(x) }),
   plano: x => (x.nav || /^medir/i.test(x.title || '')) ? { a: 'new' } : { r: 'painel', s: '#ins-basal, .tr-wrap' },
-  insrem: x => { const o = typeof ocParse === 'function' ? ocParse(x.occ) : null; return o ? { r: 'insrem', a: 'irsheet', p: { occ: x.occ, day: o.day, id: o.id, time: o.time } } : { r: 'insrem' }; },
+  insrem: x => { const o = typeof ocParse === 'function' ? ocParse(x.occ) : null; return o ? { r: 'painel', a: 'irsheet', p: { occ: x.occ, day: o.day, id: o.id, time: o.time } } : { r: 'painel' }; }, /* o aviso abre a confirmação sobre o Início; nunca uma tela de configuração */
   ca: x => x.rec ? { a: 'record', r: 'historico', p: { id: x.rec } } : { r: 'historico' },
   ex: () => ({ a: 'new' })
 };
@@ -297,6 +297,7 @@ function acDismiss(ids) { /* "Remover da lista": tira o aviso da bolha (não con
 /* Abre o destino de uma notificação. Devolve true se chegou ao destino. Nunca lança: qualquer falha vira false e o app segue normal. */
 function acNavigate(d) {
   if (!d || typeof d !== 'object') return false;
+  if (d.r === 'insrem' || d.r === 'alertasp') d = { ...d, r: d.r === 'insrem' ? 'painel' : 'historico' }; /* destinos gravados com as rotas antigas: vão à ação, nunca à configuração */
   const p = d.p || {}, hasRoute = typeof d.r === 'string' && typeof VIEWS === 'object' && typeof VIEWS[d.r] === 'function';
   const scrollTo = sel => { if (!sel) return; setTimeout(() => { try { const e = document.querySelector(sel); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }, 80); };
   try {
@@ -393,13 +394,6 @@ document.addEventListener('click', e => {
 });
 /* ----- configuração e histórico ----- */
 function acSetMode(m) { S.ac.mode = m === 'bubble' ? 'bubble' : 'classic'; if (m === 'bubble') S.ac.hidden = false; acSave(true); acCollapse(true); acRefresh(); render(); }
-function acModeCard(extra) {
-  const on = acBubbleOn(), un = acUnread(), opt = (k, t, d) => `<button class="ac-opt${(on ? 'bubble' : 'classic') === k ? ' on' : ''}" role="radio" aria-checked="${(on ? 'bubble' : 'classic') === k}" data-acm="${k}"><span class="ac-r"></span><span style="min-width:0"><b>${t}</b><span class="dim">${d}</span></span></button>`;
-  return `<h2 class="sec">Bolha e exibição dos alertas</h2><div class="card"><div role="radiogroup" aria-label="Modo de exibição dos alertas" class="stack" style="gap:8px">${opt('classic', 'Modo convencional', 'Faixas e avisos dentro de cada página.')}${opt('bubble', 'Bolha flutuante', 'Uma gota sobre as páginas: só se abre sozinha para o que exige atenção; o resto acende o indicador.')}</div>
-  <p class="hint" style="margin:10px 0 0">Vale na hora e fica salvo. Os dois modos usam os mesmos alertas e o mesmo histórico: trocar muda só a aparência.</p>
-  ${on ? `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${S.ac.hidden ? '<button class="btn" data-acm-do="show">Mostrar a bolha</button>' : ''}<button class="btn" data-acm-do="reset">Posição padrão</button></div>` : ''}
-  <div class="stack" style="gap:8px;margin-top:10px">${extra || ''}<button class="btn full" data-act="go" data-r="alertashist">Histórico de alertas${gxB('hist') ? (gxGet('badge', 'num') ? (un ? ` (${un} não lido${un > 1 ? 's' : ''})` : '') : un ? ' •' : '') : ''}</button></div></div>`;
-}
 /* Histórico = registro do que aconteceu (o quê, quando, de que área, lido ou não, e como terminou). Não é uma segunda central de avisos:
    a única ação por linha é trazer de volta à bolha um aviso AINDA ATIVO que foi removido de lá. */
 let acFilter = 'all', acHistCat = 'all', acHistN = 40;

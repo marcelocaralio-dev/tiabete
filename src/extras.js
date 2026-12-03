@@ -480,7 +480,7 @@ document.addEventListener('click', async e => {
 /* ---------- Tópicos expansíveis / retráteis ---------- */
 S.acc = {};
 const ACC_ALL = /[?&]all\b/.test(location.search); // gancho de teste: abre todos os tópicos
-const ACC_OPEN = { ia: ['como a ia', 'assistente'], painel: ['hoje', 'meu tratamento', 'evolucao'], insrem: [''], esquemas: ['diabetes', 'como voce', 'insulinas', 'medicamentos', 'bomba', 'outros', 'medicoes', 'configuracoes', 'historico'], historico: [''], bolus: [''], padroes: [''], conquistas: [''], ia: [''], alertasp: ['seus alertas'], backup: ['exportar', 'google drive', 'restaurar'], perfil: ['informa', 'meu tratamento', 'conta google'] }; // abertos por padrão; nas demais páginas, só o primeiro (ou todos, se forem até 2)
+const ACC_OPEN = { ia: ['como a ia', 'assistente'], painel: ['hoje', 'meu tratamento', 'evolucao'], esquemas: ['diabetes', 'como voce', 'insulinas', 'medicamentos', 'bomba', 'outros', 'medicoes', 'configuracoes', 'historico'], historico: [''], bolus: [''], padroes: [''], conquistas: [''], ia: [''], backup: ['exportar', 'google drive', 'restaurar'], perfil: ['informa', 'meu tratamento', 'conta google'] }; // abertos por padrão; nas demais páginas, só o primeiro (ou todos, se forem até 2)
 try { const a = JSON.parse(localStorage.getItem('tb-acc') || '{}'); if (a && typeof a === 'object') S.acc = a; } catch (e) { }
 const accSave = () => { try { localStorage.setItem('tb-acc', JSON.stringify(S.acc)); } catch (e) { } try { Store.put('meta', { id: 'acc', value: S.acc }); } catch (e) { } };
 const accKey = (route, h2, i) => route + '|' + (route === 'painel' && i === 0 ? 'hoje' : norm(h2.textContent).trim().split('·')[0].trim().slice(0, 40)); // 1º tópico do Painel muda de rótulo (Hoje/Ontem/data)
@@ -923,25 +923,6 @@ function icsDefault(k) {
   if (k === 'basal') { const bs = insStats(S.inslog.filter(x => x.kind === 'basal')); if (bs.n) return hhmm(bs.mean); }
   return ICS_ITEMS.find(x => x.k === k).d;
 }
-function alertsPanel() {
-  const c = alCfg(), sw = (k, on) => `<input type="checkbox" class="al-on swt" role="switch" data-k="${k}" ${on ? 'checked' : ''}>`, opt = (arr, v, f) => arr.map(x => `<option value="${x}" ${+x === +v ? 'selected' : ''}>${f(x)}</option>`).join('');
-  const row = (k, on, t, d, extra) => `<div class="al-row"><label class="al-l">${sw(k, on)}<span><b>${t}</b><small>${d}</small></span></label>${extra || ''}</div>`;
-  return `<h2 class="sec">Avisos dentro do app</h2><div class="card al-card"><p class="hint" style="margin:0 0 8px">Faixas que aparecem com o app aberto. Os alarmes do tratamento têm a chave própria em “Medicamentos, medições e bomba”.</p>
-  ${row('backup', c.backup, 'Lembrar de fazer cópia', 'Faixa no topo quando a última cópia está antiga.', `<select class="in al-sel" data-k="backupDays" aria-label="Intervalo da cópia">${opt([3, 7, 14, 30], c.backupDays, x => 'a cada ' + x + ' dias')}</select>`)}
-  ${row('rewards', c.rewards, 'Avisar conquistas', 'Mostrar a tela de comemoração ao atingir um marco.')}
-  ${row('bBasal', c.bBasal, 'Insulina basal', 'Faixa quando se aproxima ou passa de 24 h da última dose de basal.')}
-  ${row('bMiss', c.bMiss, 'Medição esquecida', 'Faixa quando ainda não há glicemia na janela do horário habitual.')}
-  ${row('bLabel', c.bLabel, 'Medições sem etiqueta', 'Aviso de medições sem jejum, antes ou depois da refeição.')}
-  ${row('bHypo', c.bHypo, 'Faixa de hipoglicemia', 'Alerta vermelho quando a última medição está abaixo de 70 mg/dL. É um aviso de segurança: desligue só se tiver certeza.')}
-  ${row('bHyper', c.bHyper, 'Faixa de glicemia muito alta', 'Alerta quando a última medição está muito elevada.')}</div>
-  <h2 class="sec">Notificações com o app fechado</h2><div class="card al-card">
-  ${row('hypo', c.hypo, 'Reavaliar após hipoglicemia', 'Depois de uma medição abaixo de 70 mg/dL, avisar para medir de novo. Segue o protocolo de hipoglicemia; não indica doses.', `<select class="in al-sel" data-k="hypoMin" aria-label="Minutos para reavaliar">${opt([10, 15, 20], c.hypoMin, x => x + ' min depois')}</select>`)}
-  ${row('postFast', c.postFast, 'Medir 2 h após a insulina do jejum', 'Avisa 2 horas depois de registrar a insulina rápida do jejum. Se você não registrar a glicemia em até 10 minutos depois, o aviso some.')}
-  ${row('postLunch', c.postLunch, 'Medir 2 h após a insulina do almoço', 'Notifica 2 horas depois de registrar a insulina rápida do almoço. Some sozinha após 10 minutos sem medição.')}
-  ${row('postDinner', c.postDinner, 'Medir 2 h após a insulina do jantar', 'Notifica 2 horas depois de registrar a insulina rápida do jantar. Some sozinha após 10 minutos sem medição.')}
-  ${row('quiet', c.quiet, 'Silenciar à noite', 'Não notificar neste intervalo (o aviso de hipoglicemia continua).', `<span class="al-time"><input class="in al-tm" data-k="qFrom" type="time" value="${c.qFrom}" aria-label="Início do silêncio"><span>às</span><input class="in al-tm" data-k="qTo" type="time" value="${c.qTo}" aria-label="Fim do silêncio"></span>`)}
-  ${IS_NATIVE ? '' : '<p class="hint" style="margin:10px 0 0">No navegador estas escolhas ficam salvas, mas só o aplicativo Android notifica com o app fechado.</p>'}</div>`;
-}
 document.addEventListener('change', async e => {
   const el = e.target.closest('.al-on, .al-sel, .al-tm'); if (!el) return;
   const k = el.dataset.k; S.alerts = alCfg();
@@ -950,26 +931,6 @@ document.addEventListener('change', async e => {
   else if (/^\d\d:\d\d$/.test(el.value)) S.alerts[k] = el.value;
   await alSave(); toast('Preferência salva.');
 });
-function viewLembretes() {
-  const sv = S.icsPref || {};
-  const c = alCfg(), cnt = ks => ks.filter(k => c[k]).length, parts = alertsPanel().split('<h2 class="sec">').slice(1).map(x => [x.slice(0, x.indexOf('</h2>')), x.slice(x.indexOf('</h2>') + 5)]);
-  const pc = plCollect(true), pOn = pc.filter(a => !a.off).length, irI = irSumInfo(), ig = irGroups(S.ir, S.plan, Date.now());
-  const sec = (i, id, st) => parts[i] ? lbSection(id, parts[i][0], st, parts[i][1]) : '';
-  const planHtml = plRemindersCard().replace(/^<h2 class="sec">[^<]*<\/h2>/, ''), insHtml = irSummaryCard().replace(/^<h2 class="sec">[^<]*<\/h2>/, '');
-  return banners() + lbOverviewCard() + (typeof acModeCard === 'function' ? acModeCard(typeof gxCard === 'function' && typeof mdEntryBtn === 'function' ? mdEntryBtn() : '') : '')
-    + `<h2 class="sec">Por finalidade</h2>`
-    + lbSection('ins', 'Insulina', irI.t + (ig.attention.length ? ' · ' + ig.attention.length + ' precisa(m) de atenção' : ''), insHtml, ig.attention.length > 0)
-    + lbSection('plan', 'Medicamentos, medições e bomba', pc.length ? pOn + ' de ' + pc.length + ' horário' + (pc.length === 1 ? '' : 's') + ' ligado' + (pOn === 1 ? '' : 's') + (c.plan ? '' : ' · chave geral desligada') : 'Nenhum horário cadastrado', planHtml, !c.plan && pOn > 0)
-    + sec(0, 'inapp', cnt(['backup', 'rewards', 'bBasal', 'bMiss', 'bLabel', 'bHypo', 'bHyper']) + ' de 7 faixas ligadas')
-    + sec(1, 'closed', cnt(['hypo', 'postFast', 'postLunch', 'postDinner']) + ' de 4 ligadas' + (c.quiet ? ' · silêncio ' + c.qFrom + '–' + c.qTo : '') + (IS_NATIVE ? '' : ' · só no app Android'))
-    + lbSection('ics', 'Alarmes no calendário do celular', 'Arquivo .ics, opcional', `<p class="hint" style="margin:0 0 12px">Os avisos dentro do app só aparecem com ele aberto. Para ser lembrado com o app fechado, gere um arquivo de calendário e abra no celular: ele cria eventos diários com alarme. Escolha os horários.</p>
-  <div class="card"><div class="stack" style="gap:12px">${ICS_ITEMS.map(x => { const p = sv[x.k] || {}, on = p.on !== undefined ? p.on : x.k !== 'deitar'; return `<div class="row" style="justify-content:space-between;gap:10px;align-items:center"><label style="display:flex;flex-direction:row-reverse;justify-content:space-between;gap:10px;align-items:center;flex:1;min-width:0"><input type="checkbox" class="ics-on swt" role="switch" data-k="${x.k}" ${on ? 'checked' : ''}><span>${x.t}</span></label><input class="in ics-t" type="time" id="ics-${x.k}" value="${p.t || icsDefault(x.k)}" style="width:140px;flex:none"></div>`; }).join('')}</div>
-  <div class="field" style="margin-top:14px"><label class="fl" for="ics-adv">Avisar com antecedência</label><select class="in" id="ics-adv"><option value="0">Na hora</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option></select></div></div>
-  <button class="btn pri full" style="margin-top:12px" data-act="ics-make">Gerar arquivo de calendário</button>
-  <p class="hint" style="margin:10px 0 0">O horário da basal vem da sua média registrada, quando existe. Os horários são só avisos seus: o app não indica doses.</p>
-  <p class="hint" style="margin:10px 0 0"><b>Depois de importado, o evento é do calendário do aparelho.</b> O GLUXO não consegue mudar nem apagar esses eventos, e o alarme depende das configurações do app de calendário. Para mudar um horário ou parar, edite ou apague os eventos “GLUXO” no calendário. Gerar o arquivo de novo e importar atualiza os mesmos eventos (não cria outros) na maioria dos calendários; se aparecerem repetidos, apague os antigos. Os horários seguem o fuso do aparelho.</p>`)
-    + (IS_NATIVE ? lbSection('diag', 'Diagnóstico das notificações', 'Permissão, bateria, fila do Android e teste', '<div id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>') : '');
-}
 const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 /* Dobra linhas longas em 75 bytes (RFC 5545) sem cortar caractere acentuado */
 const icsFold = line => { const enc = new TextEncoder(); if (enc.encode(line).length <= 75) return line; const out = []; let cur = '', n = 0; for (const ch of line) { const b = enc.encode(ch).length; if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; } cur += ch; n += b; } out.push(cur); return out.join('\r\n '); };
@@ -1517,7 +1478,7 @@ function viewConfig() {
     <div class="field"><label class="fl" for="uip-max">Máximo por aplicação (Ui)</label><input class="in" id="uip-max" inputmode="numeric" value="${S.uip.max}"></div>
     <div class="field"><label class="fl" for="uip-step">Passo da roleta</label><select class="in" id="uip-step"><option value="1" ${S.uip.step === 1 ? 'selected' : ''}>1 em 1 Ui</option><option value="0.5" ${S.uip.step === 0.5 ? 'selected' : ''}>0,5 em 0,5 Ui</option></select></div></div>
     <button class="btn pri full" style="margin-top:10px" data-act="uip-save">Salvar roleta</button></div>
-  <h2 class="sec">Outras configurações</h2><div class="stack">${link('perfil', 'Perfil', 'Nome, nascimento, tipo de diabetes e equipe de saúde')}${link('alertasp', 'Alertas personalizados', 'Avisos ligados a marcações como Dia de perna e à glicemia')}${link('lembretes', 'Alertas e lembretes', 'Chaves de cada aviso, lembretes de horário e silêncio noturno')}${link('bolus', 'Cálculo de bolus', 'Razão insulina/carboidrato, alimentos e refeições')}${VIEWS.ia ? link('ia', 'Inteligência artificial', 'Provedor, modelo e chave da API') : ''}${link('backup', 'Cópia de segurança', 'Cópia manual, Google Drive e restauração')}${link('esquemas', 'Meu tratamento', 'Insulinas e horários do tratamento')}</div>`;
+  <h2 class="sec">Outras configurações</h2><div class="stack">${link('perfil', 'Perfil', 'Nome, nascimento, tipo de diabetes e equipe de saúde')}${link('lembretes', 'Alertas e lembretes', 'Lembretes, notificações, bolha, alertas personalizados e silêncio noturno')}${link('bolus', 'Cálculo de bolus', 'Razão insulina/carboidrato, alimentos e refeições')}${VIEWS.ia ? link('ia', 'Inteligência artificial', 'Provedor, modelo e chave da API') : ''}${link('backup', 'Cópia de segurança', 'Cópia manual, Google Drive e restauração')}${link('esquemas', 'Meu tratamento', 'Insulinas e horários do tratamento')}</div>`;
 }
 
 

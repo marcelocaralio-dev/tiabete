@@ -28,7 +28,7 @@ async function caTick() {
   for (const x of S._caList) if (x.at <= n && !S.ca.state.seen[x.key]) { S.ca.state.seen[x.key] = n; if (x.recIds) S.ca.state.rec[x.key] = x.recIds.slice(0, 8); dirty = true; const r = S.ca.rules.find(y => y.id === x.ruleId); if (r && r.freq === 'once') S.ca.state.once[r.id] = n; }
   if (dirty) { caPrune(); await caSave(); caSync(); }
   const k = caDue().map(x => x.key).join(',');
-  if (k !== (S._cak || '')) { S._cak = k; if ((S.route === 'painel' || S.route === 'alertasp') && !document.getElementById('sheet-bg') && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) render(); }
+  if (k !== (S._cak || '')) { S._cak = k; if ((S.route === 'painel' || S.route === 'lembretes') && !document.getElementById('sheet-bg') && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) render(); }
 }
 setInterval(caTick, 30000);
 (function () { const _l = loadAll; loadAll = async function () { const r = await _l.apply(this, arguments); caSync(); caTick(); return r; }; })();
@@ -50,23 +50,6 @@ const CA_FREQ = { each: 'A cada vez que acontecer', daily: 'No máximo uma vez p
 const caTrigTxt = r => r.trig.k === 'mark' ? `Quando eu marcar “${MARKS[r.trig.mark] || MARKS_OLD[r.trig.mark] || r.trig.mark}” no registro` : r.trig.k === 'low' ? `Quando a glicemia ficar abaixo de ${r.trig.v} mg/dL` : `Quando a glicemia ficar acima de ${r.trig.v} mg/dL`;
 const caWhenTxt = r => { const w = r.when; return w.t === 'after' ? `${w.min} min depois do registro` : w.t === 'time' ? `às ${w.time}` : (w.meal === 'next' ? 'Na próxima refeição' : 'No ' + (MEALS[w.meal] || w.meal).toLowerCase()) + (w.lead ? ` (${w.lead} min antes)` : ''); };
 const caFmtAt = at => { const d = new Date(at), td = isoDate(new Date()), dd = isoDate(d); return (dd === td ? 'hoje' : dd === isoDate(new Date(Date.now() + 864e5)) ? 'amanhã' : fmtDate(dd).slice(0, 5)) + ' às ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-function caRuleCard(r) {
-  const nx = S._caList.filter(x => x.ruleId === r.id && x.at > Date.now())[0], due = caDue().some(x => x.ruleId === r.id), done = r.freq === 'once' && S.ca.state.once[r.id];
-  const status = !r.on ? '<span class="atag">Desligado</span>' : done ? '<span class="atag">Já avisou (uma vez)</span>' : '<span class="atag on">Ativo</span>';
-  return `<div class="card ca-card${r.on ? '' : ' off'}" data-tone="${r.on ? 'warn' : 'neu'}"><div class="sw-row" style="padding-top:0"><div style="min-width:0"><b>${esc(r.name)}</b><div style="margin-top:4px">${status}</div></div><button class="tgl" role="switch" aria-checked="${r.on}" aria-label="${esc(r.name)}: ${r.on ? 'ligado' : 'desligado'}" data-act="ca-tgl" data-id="${esc(r.id)}"><i>${r.on ? '✓' : ''}</i></button></div>
-  <div class="kv ca-kv"><div><span>Condição</span><b>${esc(caTrigTxt(r))}</b></div><div><span>Quando avisar</span><b>${esc(caWhenTxt(r))}</b></div><div><span>Frequência</span><b>${CA_FREQ[r.freq]}</b></div><div><span>Mensagem</span><b>${esc(r.msg || 'Alerta personalizado: confira sua orientação.')}</b></div></div>
-  <p class="hint" style="margin:8px 0 0">${r.on ? (due ? 'Há um aviso pendente agora.' : nx ? 'Próximo aviso: <b>' + caFmtAt(nx.at) + '</b>.' : 'Nenhum aviso agendado agora. Ele aparece quando a condição acontecer em um registro seu.') : 'Desligado: não avisa.'}</p>
-  <div class="row" style="gap:8px;margin-top:10px"><button class="btn grow" data-act="ca-edit" data-id="${esc(r.id)}">Editar</button><button class="btn danger" data-act="ca-del" data-id="${esc(r.id)}">Excluir</button></div></div>`;
-}
-function viewAlertasP() {
-  const rules = S.ca.rules, on = rules.filter(r => r.on).length;
-  let h = banners() + `<h2 class="sec">Seus alertas</h2>`;
-  h += `<div class="card"><p class="hint" style="margin:0"><b>${on}</b> ${on === 1 ? 'alerta ativo' : 'alertas ativos'} de ${rules.length}. Cada alerta liga algo dos seus registros a um aviso com o texto que você escrever.</p><button class="btn pri full" style="margin-top:10px" data-act="ca-new">+ Novo alerta</button></div>`;
-  h += rules.length ? rules.map(caRuleCard).join('') : '<div class="card"><div class="empty">Nenhum alerta ainda. Toque em “Novo alerta” ou escolha um modelo.</div></div>';
-  h += `<h2 class="sec">Modelos rápidos</h2><div class="card"><p class="hint" style="margin:0 0 10px">Atalhos para começar: abrem o alerta já preenchido. Confira os passos e ajuste a mensagem do seu jeito.</p><div class="chips">${caPresets().map((p, i) => `<button class="chip" data-act="ca-preset" data-i="${i}">${esc(p.name)}</button>`).join('')}</div></div>`;
-  h += `<details class="pl-it" data-lb="ca-how" ${(S.lbOpen || {})['ca-how'] ? 'open' : ''} style="margin:10px 0"><summary><span class="pl-s"><b>Como funciona</b><small>Quando o aviso nasce, é atualizado ou cancelado</small></span></summary><div class="hint" style="margin-top:10px;line-height:1.5">• O aviso nasce de um registro de <b>hoje ou de ontem</b>. Se você apagar o registro ou tirar a marcação, ele é cancelado; se mudar o horário, ele é atualizado.<br>• Registros seguidos (até 1 hora) com a mesma condição contam como <b>um só acontecimento</b>.<br>• O silêncio noturno de “Alertas e lembretes” também vale aqui.<br>• Com o app aberto, o aviso aparece como faixa no Início ou na bolha. No aplicativo instalado (APK) ele também toca com o app fechado, e tocar nele abre o registro que o gerou. Os avisos já recebidos ficam no Histórico de alertas.<br>• <b>O GLUXO não calcula nem sugere doses de insulina.</b> A mensagem é um lembrete seu, conforme a orientação do seu médico. Em emergência, ligue 192 (SAMU).</div></details>`;
-  return h;
-}
 /* ----- criação em 4 passos: o que gera o aviso, quando, mensagem e frequência (só aparecem os campos que a escolha pede) ----- */
 const CA_STEPS = ['O que gera o aviso', 'Quando avisar', 'Mensagem', 'Frequência'], CA_Q = ['O que deve gerar o aviso?', 'Quando o aviso deve aparecer?', 'Qual mensagem você quer receber?', 'Com que frequência pode acontecer?'];
 const CA_LEADS = [[0, 'Na hora da refeição'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 h antes']], CA_AFTER = [15, 30, 45, 60, 90, 120, 180, 240];
