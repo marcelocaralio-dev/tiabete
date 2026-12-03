@@ -912,6 +912,7 @@ function render() {
   try { if (typeof inFit === 'function') inFit(); } catch (e) { }   /* encaixe dos cards do Início (0.49.0) */
   try { if (S.pm) pmDraw(); } catch (e) { }
   try { iaMount(view, route); } catch (e) { }
+  try { aicMount(view, route); } catch (e) { }
   rewardSoon();
   setTimeout(drvAuto, 2500);
   setTimeout(insLink, 50); setTimeout(scrSetup, 30);

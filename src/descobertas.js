@@ -47,7 +47,7 @@ function dcDetail(d) {
   h += `<h4>Prioridade de leitura</h4><div class="dc-parts">${[['rec', 'Recorrência'], ['mag', 'Magnitude'], ['cons', 'Consistência'], ['atu', 'Atualidade'], ['evid', 'Evidências'], ['imp', 'Importância do indicador']].map(([k, l]) => `<div><span>${l}</span>${dcBar(d.parts[k] * 100)}</div>`).join('')}</div><p class="an-note">Evidência estatística (${d.stat}/100) e importância do indicador são medidas diferentes. A prioridade só ordena a leitura: não é diagnóstico nem avaliação de risco.</p>`;
   h += `<h4>Registros de origem</h4>${d.recTotal > recs.length ? `<p class="an-note">Mostrando ${recs.length} de ${d.recTotal} registros.</p>` : ''}${anRelated(recs, d.hist || { band: '' }, 'Ver os registros')}`;
   h += `<p class="dc-when"><span>Identificada em <b>${fmtDate(isoDate(new Date(d.firstSeen || Date.now())))}</b></span><span>Ocorrências ${d.first ? 'de ' + anDay(d.first) + ' a ' + anDay(d.last) : 'no período'}</span><span>Atualizada em <b>${fmtDate(isoDate(new Date(d.lastUpdate || Date.now())))}</b></span></p>`;
-  return h + `<button type="button" class="btn sm" data-act="an-go" data-k="${d.link}">Ver a análise completa</button></div>`;
+  return h + `<button type="button" class="btn sm" data-act="an-go" data-k="${d.link}">Ver a análise completa</button>${typeof HAS_CLAUDE !== 'undefined' && HAS_CLAUDE ? ` <button type="button" class="btn sm" data-aic-disc="${esc(d.key)}">Explicar com IA</button>` : ''}</div>`;
 }
 function dcCard(d) {
   const open = DC_ST.open.has(d.key), k = esc(d.key), cat = d.cats[0], rec = d.cats.includes('recentes');
