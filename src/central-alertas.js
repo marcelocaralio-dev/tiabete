@@ -33,13 +33,11 @@ const apTreatBtn = '<button type="button" class="btn full" data-act="go" data-r=
 
 /* ----- resumos (o que aparece no cabeçalho de cada bloco) ----- */
 function apState() {
-  const c = alCfg(), ir = S.ir, now = Date.now(); let irOn = 0, plOn = 0, pump = 0;
-  try { irOn = ir.items.filter(r => irActive(ir, r, S.plan)).length; } catch (e) { }
-  try { if (c.plan) plOn = plCollect(true).filter(a => !a.off).length; } catch (e) { }
-  try { const p = S.plan; if (c.plan && p.types.includes('bomba') && p.pump.alarm && p.pump.lastChange) pump = 1; } catch (e) { }
+  const c = alCfg(); let m = { ring: 0, on: 0 };
+  try { m = lcModelNow(); } catch (e) { }
   const other = ['backup', 'rewards', 'bBasal', 'bMiss', 'bLabel', 'postFast', 'postLunch', 'postDinner'].filter(k => c[k]).length;
   const caOn = (S.ca.rules || []).filter(r => r.on).length, safe = Object.keys(AP_SAFE).filter(k => c[k]).length;
-  return { c, irOn, plOn, pump, trat: irOn + plOn + pump, other, caOn, caN: (S.ca.rules || []).length, safe, now };
+  return { c, trat: m.ring, tratOn: m.on, other, caOn, caN: (S.ca.rules || []).length, safe };
 }
 function apChipOf(id) {
   const s = apState(), c = s.c;
@@ -48,7 +46,7 @@ function apChipOf(id) {
     if (n && st && st.perm !== 'granted') return { t: 'Falta permitir', cls: 'bad' };
     return { t: acBubbleOn() ? 'Bolha' : 'Faixas', cls: 'ok' };
   }
-  if (id === 'trat') return s.trat ? { t: apPl(s.trat, 'ligado', 'ligados'), cls: 'ok' } : { t: 'Nenhum ligado', cls: '' };
+  if (id === 'trat') return s.trat ? { t: apPl(s.trat, 'ativo', 'ativos'), cls: 'ok' } : s.tratOn ? { t: 'Ligado, sem tocar', cls: 'warn' } : { t: 'Nenhum ativo', cls: '' };
   if (id === 'outros') return { t: s.other + ' de 8 ligados', cls: s.other ? 'ok' : '' };
   if (id === 'pers') return s.caN ? { t: apPl(s.caOn, 'ativo', 'ativos'), cls: s.caOn ? 'ok' : '' } : { t: 'Nenhum', cls: '' };
   if (id === 'sil') return c.quiet ? { t: c.qFrom + ' às ' + c.qTo, cls: 'ok' } : { t: 'Desligado', cls: '' };
@@ -75,36 +73,94 @@ function apReceive() {
     + `<h3 class="ap-h">Avisos que já chegaram</h3><button type="button" class="btn full" data-act="go" data-r="alertashist">Ver histórico de alertas${un ? ` (${apPl(un, 'não lido', 'não lidos')})` : ''}</button>`;
 }
 
-/* ----- bloco 2: lembretes do tratamento ----- */
-function apPlanRow(a) {
-  const quiet = !a.off && plQuietAt(a.time);
-  return `<div class="pl-r ${a.off ? 'off' : ''}"><label class="pl-rs"><input type="checkbox" class="swt" role="switch" data-plr="${esc(a.key)}" data-sec="${a.secKey}" ${a.off ? '' : 'checked'} aria-label="Lembrete ${esc(a.label)} às ${a.time}"></label>
-    <button type="button" class="pl-rb" data-act="pl-rem-edit" data-k="${esc(a.key)}" data-sec="${a.secKey}"><span class="pl-rt num">${a.time}</span><span class="pl-ri"><b>${esc(a.label)}</b><small>${esc(plDaysTxt(a))}${a.dose && a.sec !== 'Medição' ? ' · ' + esc(a.dose) : ''}${quiet ? ' · não toca no silêncio noturno' : ''}</small></span><span class="pl-re" aria-hidden="true">Editar</span></button></div>`;
+/* ----- bloco 2: lembretes do tratamento (etapa 2: todos configurados aqui, por categoria) -----
+   A lista vem de lembretes-core.js (lcModel), que só LÊ o tratamento e os lembretes de insulina. Os interruptores gravam apenas campos de AVISO
+   (alarme/horários desligados do item, "ligado" do lembrete de insulina e os dias do aviso em S.alerts.rp). Dose, horário e nome só mudam em Meu tratamento. */
+const lcModelNow = () => lcModel(S.plan, S.ir, alCfg(), Date.now());
+const LC_EMPTY = { basal: 'Nenhuma insulina basal cadastrada em Meu tratamento.', rapida: 'Nenhuma insulina rápida cadastrada em Meu tratamento.', outra: 'Nenhum outro tipo de insulina cadastrado em Meu tratamento.', med: 'Nenhum medicamento cadastrado em Meu tratamento.', medicao: 'Nenhuma medição programada cadastrada em Meu tratamento.', bomba: '' };
+const LC_STATE = {
+  paused: 'Suspenso em Meu tratamento: sem avisos enquanto estiver suspenso.', ended: 'Encerrado em Meu tratamento: sem avisos.', confirm: 'Item a confirmar em Meu tratamento: não gera avisos até você confirmar.',
+  notimes: 'Sem horário fixo cadastrado. Para ter aviso, cadastre os horários em Meu tratamento.', nodate: 'Informe a data da última troca do cateter em Meu tratamento para ligar este aviso.',
+  removed: 'A insulina destes lembretes saiu de Meu tratamento. Exclua o lembrete ou cadastre a insulina de novo.'
+};
+const lcStateTxt = it => it.state === 'typeoff' ? (it.sec === 'insulin' ? 'A insulina não está marcada como tipo de tratamento em Meu tratamento: sem avisos.' : 'Medicamentos não está marcado como tipo de tratamento em Meu tratamento: sem avisos.') : (LC_STATE[it.state] || '');
+const LC_WHY = { masterPlan: 'A chave geral dos lembretes do tratamento está desligada.', masterIr: 'A chave geral dos lembretes de insulina está desligada.', type: 'O item está suspenso ou fora do tipo de tratamento em Meu tratamento.', removed: 'A insulina saiu de Meu tratamento.', timegone: 'O horário mudou em Meu tratamento: atualize o horário do aviso.' };
+function lcNextTxt(r, now) {
+  if (r.src === 'pump') return r.ring ? (r.overdue ? 'Troca prevista para ' + fmtDate(r.due) + ': o aviso fica até você tocar em “Feito”.' : 'Próxima troca: ' + fmtDate(r.due) + ' às ' + r.time + '.') : r.due ? 'Próxima troca prevista: ' + fmtDate(r.due) + '.' : '';
+  return r.ring ? 'Próximo aviso: ' + irFmtNext(r.next, now) + '.' : '';
 }
-function apPlanGroup(id, title, desc, sec, emptyTxt) {
-  const c = alCfg(), l = plCollect(true).filter(a => a.sec === sec), on = l.filter(a => !a.off).length;
-  const body = l.length ? `<div class="pl-rl" style="margin-top:0">${l.map(apPlanRow).join('')}</div>` : apEmpty(emptyTxt, apTreatBtn);
-  return apSub(id, title, desc, l.length ? { t: c.plan ? apPl(on, 'ligado', 'ligados') : 'Desligado', cls: c.plan && on ? 'ok' : '' } : { t: 'Nenhum' }, body);
+function lcRowHTML(it, r, now) {
+  const st = r.ring ? 'Ativo' : r.switchOn ? 'Ligado, sem tocar' : 'Desligado', nx = lcNextTxt(r, now), why = LC_WHY[r.why] || '';
+  const sw = r.src === 'pump' ? `data-pp="alarm" ${r.switchOn ? 'checked' : ''}` : `data-lc-row="${r.src}" data-item="${esc(r.itemId)}" data-ref="${esc(r.ref)}" ${r.switchOn ? 'checked' : ''} ${r.locked ? 'disabled' : ''}`;
+  const btn = r.src === 'pump' ? `<label class="lc-pt"><span>Avisar às</span><input class="in" type="time" data-pp="siteTime" value="${esc(r.time)}" aria-label="Horário do aviso da troca do cateter"></label>`
+    : r.src === 'ir' ? (r.why === 'removed' ? `<button type="button" class="btn sm danger" data-act="ir-del" data-id="${esc(r.ref)}">Excluir</button>` : `<button type="button" class="btn sm" data-act="ir-edit" data-id="${esc(r.ref)}">${r.why === 'timegone' ? 'Atualizar' : 'Configurar'}</button>`)
+    : `<button type="button" class="btn sm" data-act="lc-cfg" data-item="${esc(r.itemId)}" data-ref="${esc(r.ref)}">Configurar</button>`;
+  return `<div class="lc-r${r.ring ? ' on' : ''}"><label class="pl-rs"><input type="checkbox" class="swt" role="switch" ${sw} aria-label="Aviso de ${esc(it.name)} às ${esc(r.time)}"></label>
+    <div class="lc-ri"><div class="lc-t"><span class="num lc-tm">${esc(r.time)}</span><span class="lc-d">${esc(r.daysTxt)}</span><span class="tag ${r.ring ? 'on' : ''}">${st}</span></div>${r.src === 'ir' ? `<small>Com confirmação da aplicação${r.irType === 'rapida' && r.meal ? ' · ' + esc(IR_MEALS[r.meal] || '') : ''}</small>` : ''}${nx || r.quiet ? `<small>${esc(nx)}${r.quiet ? ' Não toca no silêncio noturno.' : ''}</small>` : ''}${why ? `<small class="lc-w">${esc(why)}</small>` : ''}</div>${btn}</div>`;
 }
-function apPump() {
-  const p = S.plan; if (!p.types.includes('bomba')) return '';
-  const due = p.pump.lastChange ? isoDate(new Date(addDays(mkTs(p.pump.lastChange, '12:00'), p.pump.siteDays))) : '';
-  const body = p.pump.lastChange
-    ? `<label class="al-l pl-sw" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-pp="alarm" ${p.pump.alarm ? 'checked' : ''}><span><b>Avisar a troca do cateter</b><small>Aviso às ${esc(p.pump.siteTime)}, a cada ${p.pump.siteDays} dias${due ? '. Próxima troca: ' + fmtDate(due) : ''}. Fica até você tocar em “Feito”.</small></span></label>`
-    : apEmpty('Informe a data da última troca do cateter em Meu tratamento para ligar este aviso.', apTreatBtn);
-  return apSub('trat-bomba', 'Bomba de insulina', 'Troca do cateter', { t: p.pump.alarm && p.pump.lastChange ? 'Ligado' : 'Desligado', cls: p.pump.alarm && p.pump.lastChange ? 'ok' : '' }, body);
+function lcItemHTML(it, now) {
+  const canSw = it.sec !== 'pump' && it.rows.some(r => !r.locked) && it.state !== 'removed';
+  const tbd = it.tbd.length ? `<small class="lc-w">Horário a confirmar em Meu tratamento: ${esc(it.tbd.join(' · '))}. Sem aviso até ser confirmado.</small>` : '';
+  const stx = lcStateTxt(it), more = it.state !== 'ok' || it.tbd.length;
+  return `<div class="lc-it${it.ring ? ' on' : ''}"><div class="lc-ih">${canSw ? `<label class="pl-rs"><input type="checkbox" class="swt" role="switch" data-lc-item="${esc(it.id)}" ${it.on ? 'checked' : ''} aria-label="Todos os avisos de ${esc(it.name)}"></label>` : ''}<div class="lc-in"><b>${esc(it.name)}</b>${it.dose ? `<small>${esc(it.dose)}</small>` : ''}<small>${it.ring ? 'Ativo' + (it.next ? ' · próximo aviso: ' + irFmtNext(it.next, now) : '') : it.rows.length ? (it.on ? 'Ligado, sem tocar' : 'Avisos desligados') : ''}</small></div></div>
+    ${stx ? `<p class="ap-p lc-sn">${esc(stx)}</p>` : ''}${tbd}${it.rows.length ? `<div class="lc-rows">${it.rows.map(r => lcRowHTML(it, r, now)).join('')}</div>` : ''}${more && it.state !== 'removed' ? '<button type="button" class="btn sm" data-act="go" data-r="esquemas">Abrir Meu tratamento</button>' : ''}</div>`;
+}
+function lcGroupHTML(g, now) {
+  const ins = ['basal', 'rapida', 'outra'].includes(g.k), chip = !g.items.length ? { t: 'Nenhum' } : !g.rows ? { t: 'Sem horários' } : { t: g.on + ' de ' + g.rows + ' ligados', cls: g.ring ? 'ok' : g.on ? 'warn' : '' };
+  const okOne = ins ? g.items.filter(i => i.state === 'ok' && i.sec === 'insulin') : [];
+  const body = g.items.length ? g.items.map(i => lcItemHTML(i, now)).join('') + (okOne.length ? `<button type="button" class="btn full" data-act="ir-new" data-item="${okOne.length === 1 ? esc(okOne[0].id) : ''}">+ Lembrete extra de insulina</button>` : '') : apEmpty(LC_EMPTY[g.k], apTreatBtn);
+  const attn = g.items.some(i => i.rows.some(r => r.why === 'removed' || r.why === 'timegone'));
+  return apSub('trat-' + g.k, g.t, g.d, chip, body, attn);
 }
 function apTreat() {
-  const c = alCfg(), ir = S.ir, g = irGroups(ir, S.plan, Date.now()), pl = plCollect(true).filter(a => a.sec === 'Insulina');
-  const insBody = irManageHTML() + (pl.length ? `<h3 class="ap-h">Outros horários de insulina do tratamento</h3><div class="pl-rl" style="margin-top:0">${pl.map(apPlanRow).join('')}</div>` : '');
-  const insOn = g.active.length + pl.filter(a => !a.off).length;
-  return `<label class="al-l pl-sw ap-master" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-plm="plan" ${c.plan ? 'checked' : ''}><span><b>Medicamentos, medições e bomba</b><small>Liga ou desliga de uma vez os avisos desses itens do seu tratamento. A insulina tem chave própria, no grupo abaixo.</small></span></label>`
-    + apSub('trat-ins', 'Insulina', 'Lembretes com confirmação da aplicação', ir.items.length || pl.length ? { t: apPl(insOn, 'ligado', 'ligados') + (g.attention.length ? ' · ' + g.attention.length + ' com atenção' : ''), cls: g.attention.length ? 'warn' : insOn ? 'ok' : '' } : { t: 'Nenhum' }, insBody, g.attention.length > 0)
-    + apPlanGroup('trat-med', 'Medicamentos', 'Horários dos remédios que você cadastrou', 'Medicamento', 'Nenhum medicamento com horário. Cadastre em Meu tratamento.')
-    + apPlanGroup('trat-med2', 'Medições de glicemia', 'Horários para medir', 'Medição', 'Nenhum horário de medição. Cadastre em Meu tratamento.')
-    + apPump()
-    + `<p class="ap-p" style="margin-top:12px">Os lembretes usam só os medicamentos, doses e horários que <b>você</b> cadastrou. O app não cria nem muda horários de dose. Mudou o tratamento? Fale com a sua equipe e atualize em Meu tratamento: os avisos se ajustam sozinhos.</p>`;
+  const c = alCfg(), ir = S.ir, now = Date.now(), m = lcModelNow(), due = irDueNow();
+  const lost = (ir.items || []).filter(r => r.flag === 'removed' || r.flag === 'timegone' || irStatusOf(r, S.plan) === 'removed');
+  let h = '';
+  if (due.length) h += `<h3 class="ap-h">Pendentes agora</h3><div class="stack" style="gap:8px">${due.map(d => `<div class="ir-m"><span><b>${esc(irName(d.r))}</b><small>${esc(irTipo(d.r))} · ${d.r.time}${d.snoozed ? ' (adiado)' : ''}</small></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn sm pri" data-act="ir-confirm" data-id="${esc(d.r.id)}" data-day="${d.day}">Confirmar</button><button type="button" class="btn sm" data-act="ir-open" data-id="${esc(d.r.id)}" data-day="${d.day}">Adiar ou ignorar</button></span></div>`).join('')}</div>`;
+  h += `<label class="al-l pl-sw ap-master" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-plm="plan" ${c.plan ? 'checked' : ''}><span><b>Lembretes do tratamento</b><small>Chave geral: liga ou desliga de uma vez os avisos de medicamentos, medições, bomba e horários de insulina sem confirmação.</small></span></label>`;
+  if (ir.items.length) h += `<label class="al-l pl-sw ap-master" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-ir-master ${ir.on ? 'checked' : ''}><span><b>Lembretes de insulina com confirmação</b><small>Chave geral dos lembretes de insulina que pedem “Confirmar que apliquei”. Desligada, nenhum deles toca.</small></span></label>`;
+  if (!m.items) h += `<div class="banner warn" style="margin:0"><span><b>Nada cadastrado ainda.</b> Os lembretes são feitos a partir do que você cadastrou em Meu tratamento: insulinas, medicamentos, medições e bomba. Cadastre lá e volte aqui para escolher quando ser avisado.</span><button type="button" class="btn sm pri" data-act="go" data-r="esquemas">Abrir Meu tratamento</button></div>`;
+  h += m.groups.filter(g => g.k !== 'bomba' || g.items.length).map(g => lcGroupHTML(g, now)).join('');
+  if (lost.length) h += `<button type="button" class="btn full" data-act="ir-clean">Excluir os lembretes que perderam o vínculo (${lost.length})</button>`;
+  return h + `<p class="ap-p" style="margin-top:12px">Os lembretes usam só os medicamentos, doses e horários que <b>você</b> cadastrou. Aqui você escolhe se quer ser avisado e em quais dias; <b>horário e dose só mudam em Meu tratamento</b>, e os avisos se ajustam sozinhos quando você muda lá. O app não cria nem muda horários de dose e não indica doses.</p>`;
 }
+/* ----- ações do bloco 2 ----- */
+function lcEditor(itemId, t) {
+  const it = lcItemOf(S.plan, itemId); if (!it || !lcTime(t)) return '';
+  const on = !!it.alarm && !(it.off || []).includes(t), base = lcEffDays(it.days), eff = lcEffDays(lcRemDays(it, t, alCfg().rp));
+  const chips = LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" class="lc-d" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('');
+  return `<h2>Configurar lembrete</h2><p class="hint" style="margin:0 0 12px"><b>${esc(it.name || 'Sem nome')}</b>${it.dose && lcSecOf(S.plan, it.id) !== 'checks' ? ' · ' + esc(it.dose) : ''}</p>
+    <div class="stack"><div class="field"><span class="fl">Horário do tratamento</span><div class="lc-fix"><b class="num">${esc(t)}</b></div><small class="hint" style="display:block;margin-top:4px">Este horário vem de Meu tratamento e não muda aqui. Para mudar o horário ou a dose, edite o item em Meu tratamento.</small></div>
+    <label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" id="lc-on" ${on ? 'checked' : ''}><span><b>Lembrete ligado</b><small>Só liga ou desliga o aviso deste horário.</small></span></label>
+    <div class="field"><span class="fl">Dias do aviso</span><div class="row" style="gap:6px">${chips}</div><small class="hint" style="display:block;margin-top:4px">${base.length < 7 ? 'Os dias desabilitados estão fora do tratamento deste item.' : 'Desmarque os dias em que não quer ser avisado. O tratamento cadastrado não muda.'}</small></div>
+    <p class="err" id="lc-err" role="alert"></p><button type="button" class="btn pri full" data-act="lc-save" data-item="${esc(it.id)}" data-t="${esc(t)}">Salvar</button><button type="button" class="btn full" data-act="close">Cancelar</button></div>`;
+}
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act="lc-cfg"],[data-act="lc-save"]'); if (!el) return;
+  if (el.dataset.act === 'lc-cfg') { const h = lcEditor(el.dataset.item, el.dataset.ref); if (h) openSheet(h); return; }
+  try {
+    const it = lcItemOf(S.plan, el.dataset.item), t = el.dataset.t; if (!it) { closeSheet(); return; }
+    const on = $('#lc-on').checked, days = [...document.querySelectorAll('.lc-d')].filter(x => x.checked && !x.disabled).map(x => +x.dataset.d);
+    const res = lcSetDays(alCfg().rp, it, t, days); if (!res.ok) { $('#lc-err').textContent = res.err; return; }
+    const sp = JSON.stringify([it.alarm, it.off]), ch = lcSetRow(S.plan, S.ir, it.id, 'pl', t, on), planCh = sp !== JSON.stringify([it.alarm, it.off]);
+    const pr = lcPruneRp(res.rp, S.plan), rpCh = JSON.stringify(pr.rp) !== JSON.stringify(alCfg().rp || {});
+    if (planCh) await plSave(); if (ch) await irSave(); if (rpCh) { S.alerts = { ...(S.alerts || {}), rp: pr.rp }; await alSave(); }
+    irSync(100); closeSheet(); render(); toast('Lembrete atualizado. O tratamento não foi alterado.'); if (on) apPermNudge();
+  } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
+});
+/* interruptores: de um item (todos os horários dele) e de um horário */
+document.addEventListener('change', async e => {
+  const el = e.target.closest && e.target.closest('[data-lc-row],[data-lc-item]'); if (!el) return;
+  try {
+    const id = el.dataset.lcItem !== undefined ? el.dataset.lcItem : el.dataset.item, it = lcItemOf(S.plan, id); if (!it) return;
+    const sp = JSON.stringify([it.alarm, it.off]);
+    const ch = el.dataset.lcItem !== undefined ? lcSetItem(S.plan, S.ir, id, el.checked) : lcSetRow(S.plan, S.ir, id, el.dataset.lcRow === 'ir' ? 'ir' : 'pl', el.dataset.ref, el.checked);
+    if (ch) { if (sp !== JSON.stringify([it.alarm, it.off])) await plSave(); await irSave(); irSync(100); }
+    render(); if (el.checked) apPermNudge();
+  } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
+});
+/* bomba: alarme e horário do aviso usam o mesmo tratamento de plan.js; aqui só redesenha as linhas */
+document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('[data-pp="alarm"],[data-pp="siteTime"]'); if (el && S.route === 'lembretes') setTimeout(() => { if (S.route === 'lembretes') render(); }, 250); });
 
 /* ----- bloco 3: outros lembretes ----- */
 function apDaily() {
@@ -219,7 +275,7 @@ document.addEventListener('change', e => {
 }, true);
 /* depois de salvar: atualiza os resumos e habilita/desabilita os campos do silêncio */
 document.addEventListener('change', e => {
-  const el = e.target.closest && e.target.closest('.al-on, .al-sel, .al-tm, [data-plm], [data-ir-on], [data-ir-master], [data-plr], [data-pp="alarm"]'); if (!el || S.route !== 'lembretes') return;
+  const el = e.target.closest && e.target.closest('.al-on, .al-sel, .al-tm, [data-plm], [data-ir-on], [data-ir-master], [data-lc-row], [data-lc-item], [data-pp="alarm"]'); if (!el || S.route !== 'lembretes') return;
   setTimeout(() => {
     try { apChips(); } catch (x) { }
     if (el.dataset && el.dataset.k === 'quiet') { const on = !!alCfg().quiet; document.querySelectorAll('.ap-q').forEach(x => { x.disabled = !on; }); const t = document.querySelector('.ap-time'); if (t) t.classList.toggle('dim', !on); }

@@ -25,6 +25,8 @@ const irName = r => irNameOf(S.plan, r);
 const irById = id => S.ir.items.find(x => x.id === id);
 const irRepOf = d => { const k = irDays(d).join(); return !k ? 'all' : k === '1,2,3,4,5' ? 'util' : k === '0,6' ? 'fds' : 'custom'; };
 const irDaysTxt = r => { const k = irRepOf(r.days); return k === 'all' ? 'todos os dias' : k === 'util' ? 'dias úteis' : k === 'fds' ? 'fins de semana' : r.days.map(x => PL_WD[x]).join(', '); };
+/* lembrete ligado a um horário que ainda existe em Meu tratamento: insulina e horário vêm de lá e não mudam aqui (só ligado, dias e antecedência) */
+const irLinkLocked = r => !!(r && r.src && (S.plan.insulin || []).some(x => x.id === r.itemId && (x.times || []).includes(r.src)));
 const irDueDay = r => { const now = Date.now(), t = mkTs(isoDate(new Date(now)), r.time); return t > now + 30 * 60000 ? isoDate(new Date(now - 864e5)) : isoDate(new Date(now)); };
 
 /* ----- Sincronia com o tratamento ----- */
@@ -32,6 +34,7 @@ async function irAfterPlan() {
   if (!S.irReady) return;
   try {
     const res = irReconcile(S.ir, S.plan); if (res.changed) await irSave();
+    try { const pr = lcPruneRp(alCfg().rp, S.plan); if (pr.changed) { S.alerts = { ...(S.alerts || {}), rp: pr.rp }; await alSave(); } } catch (e) { } /* dias do aviso de horários que saíram do tratamento */
     irSync(400);
     if (res.notes.length) { toast(res.notes[0]); if ((S.route === 'lembretes' || S.route === 'esquemas') && !document.getElementById('sheet-bg') && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) render(); }
   } catch (e) { console.error(e); }
@@ -183,22 +186,22 @@ function irEditor(r, pre) {
   const lst = S.plan.insulin || [], cur = r || pre || {}, it0 = lst.find(x => x.id === cur.itemId) || lst[0], it = it0 || {}, role = irRoleType(it.role);
   const type = cur.type || role || 'rapida', time = cur.time || (it.times && it.times[0]) || '08:00', days = cur.days || (it.days || []), on = r ? r.on : true;
   const meal = type === 'rapida' ? (cur.meal !== undefined && cur.meal !== '' ? cur.meal : irMealGuess(it.name, time)) : '';
-  const rep = irRepOf(days), eff = days.length ? days : [0, 1, 2, 3, 4, 5, 6], removed = r && !lst.some(x => x.id === r.itemId);
+  const lock = irLinkLocked(r), rep = irRepOf(days), eff = days.length ? days : [0, 1, 2, 3, 4, 5, 6], removed = r && !lst.some(x => x.id === r.itemId);
   const opts = lst.map(x => `<option value="${esc(x.id)}" data-role="${esc(x.role || '')}" ${it0 && x.id === it0.id && !removed ? 'selected' : ''}>${esc(x.name || 'Sem nome')} (${esc(irRoleTxt(x.role))})</option>`).join('');
   return `<h2>${r ? 'Editar lembrete' : 'Novo lembrete de insulina'}</h2><p class="hint" style="margin:0 0 12px">A insulina vem de Meu tratamento. Aqui você só define quando ser lembrado.</p>
-  <div class="stack"><div class="field"><label class="fl" for="irf-i">Insulina</label><select class="in" id="irf-i">${removed ? '<option value="" selected>Escolha uma insulina…</option>' : ''}${opts}</select></div>
+  <div class="stack"><div class="field"><label class="fl" for="irf-i">Insulina</label><select class="in" id="irf-i" ${lock ? 'disabled' : ''}>${removed ? '<option value="" selected>Escolha uma insulina…</option>' : ''}${opts}</select></div>
   <div class="field"><label class="fl" for="irf-ty">Tipo</label><select class="in" id="irf-ty" ${role ? 'disabled' : ''}><option value="basal" ${type === 'basal' ? 'selected' : ''}>Basal</option><option value="rapida" ${type === 'rapida' ? 'selected' : ''}>Rápida</option></select>${role ? '<small class="hint" style="display:block;margin-top:4px">O tipo segue o cadastro da insulina em Meu tratamento.</small>' : ''}</div>
   <div class="field" id="irf-mw" ${type === 'rapida' ? '' : 'hidden'}><label class="fl" for="irf-m">Refeição</label><select class="in" id="irf-m">${Object.entries(IR_MEALS).map(([k, v]) => `<option value="${k}" ${meal === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-  <div class="field"><label class="fl" for="irf-t">Horário da aplicação</label><input class="in" type="time" id="irf-t" value="${esc(time)}"></div>
+  <div class="field"><label class="fl" for="irf-t">Horário da aplicação</label><input class="in" type="time" id="irf-t" value="${esc(time)}" ${lock ? 'disabled' : ''}>${lock ? '<small class="hint" style="display:block;margin-top:4px">Este horário vem de Meu tratamento e não muda aqui. Para mudá-lo, edite a insulina em Meu tratamento: o lembrete acompanha.</small>' : ''}</div>
   <div class="field"><label class="fl" for="irf-r">Repetição</label><select class="in" id="irf-r">${[['all', 'Todos os dias'], ['util', 'Dias úteis'], ['fds', 'Fins de semana'], ['custom', 'Personalizada']].map(([k, v]) => `<option value="${k}" ${rep === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
   <div class="field"><span class="fl">Dias da semana</span><div class="row" style="gap:6px">${PL_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" class="irf-d" data-d="${d}" ${eff.includes(d) ? 'checked' : ''}><span>${w}</span></label>`).join('')}</div></div>
   <label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" id="irf-on" ${on ? 'checked' : ''}><span><b>Lembrete ligado</b></span></label>
   <p class="err" id="irf-err" role="alert"></p><button class="btn pri full" data-act="ir-save" ${r ? `data-id="${esc(r.id)}"` : ''} ${pre && pre.src ? `data-src="${esc(pre.src)}"` : ''}>Salvar</button>${r ? `<button class="btn full danger" data-act="ir-del" data-id="${esc(r.id)}" data-sheet="1">Excluir lembrete</button>` : ''}<button class="btn full" data-act="close">Cancelar</button></div>`;
 }
 async function irSaveForm(el) {
-  const err = m => { $('#irf-err').textContent = m; return false; }, id = el.dataset.id, itemId = $('#irf-i').value, it = (S.plan.insulin || []).find(x => x.id === itemId);
+  const err = m => { $('#irf-err').textContent = m; return false; }, id = el.dataset.id, lk = id && irLinkLocked(irById(id)), itemId = lk ? irById(id).itemId : $('#irf-i').value, it = (S.plan.insulin || []).find(x => x.id === itemId);
   if (!it) return err('Escolha a insulina. Se ela não estiver na lista, cadastre em Meu tratamento.');
-  const time = $('#irf-t').value; if (!irTime(time)) return err('Informe um horário válido.');
+  const time = lk ? irById(id).time : $('#irf-t').value; if (!irTime(time)) return err('Informe um horário válido.');
   const days = [...document.querySelectorAll('.irf-d')].filter(x => x.checked).map(x => +x.dataset.d); if (!days.length) return err('Marque pelo menos um dia.');
   const role = irRoleType(it.role), type = role || $('#irf-ty').value, meal = type === 'rapida' ? $('#irf-m').value : '', dd = irDays(days);
   const clash = S.ir.items.find(x => x.id !== id && x.itemId === itemId && x.time === time && irEffDays(x).some(d => days.includes(d)));
@@ -223,7 +226,7 @@ document.addEventListener('click', async e => {
     else if (a === 'ir-snooze') await irSnoozeDo(el.dataset.id, el.dataset.day, +el.dataset.m);
     else if (a === 'ir-ignore') await irIgnoreDo(el.dataset.id, el.dataset.day);
     else if (a === 'ir-treat') { closeSheet(); go('esquemas'); }
-    else if (a === 'ir-new') openSheet(irEditor(null, null));
+    else if (a === 'ir-new') openSheet(irEditor(null, el.dataset.item ? { itemId: el.dataset.item } : null));
     else if (a === 'ir-edit') { const r = irById(el.dataset.id); if (r) openSheet(irEditor(r)); }
     else if (a === 'ir-save') await irSaveForm(el);
     else if (a === 'ir-del') {

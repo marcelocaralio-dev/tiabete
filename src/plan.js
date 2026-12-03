@@ -60,7 +60,7 @@ function plQuietAt(t) { const c = alCfg(); if (!c.plQuiet || !c.quiet) return fa
 /* Lista única de lembretes do tratamento: só o que a pessoa cadastrou (item, horário, dias). all=true inclui os desligados. */
 function plCollect(all) {
   const p = S.plan, out = [];
-  const add = (sec, items, on) => { if (on) items.forEach(it => { if (!plActive(it)) return; if (all || it.alarm) plRealTimes(it).forEach(t => { if (!plTime(t)) return; if (sec === 'Insulina' && typeof irCoversTime === 'function' && irCoversTime(it.id, t)) return; /* este horário já tem lembrete de insulina próprio: só ele responde */ const off = !it.alarm || (it.off || []).includes(t); if (off && !all) return; out.push({ key: it.id + '@' + t, time: t, label: it.name || sec, sec, itemId: it.id, dose: it.dose || '', days: it.days || [], off, secKey: sec === 'Insulina' ? 'insulin' : sec === 'Medicamento' || sec === 'Remédio' ? 'meds' : 'checks' }); }); }); };
+  const add = (sec, items, on) => { if (on) items.forEach(it => { if (!plActive(it)) return; if (all || it.alarm) plRealTimes(it).forEach(t => { if (!plTime(t)) return; if (sec === 'Insulina' && typeof irCoversTime === 'function' && irCoversTime(it.id, t)) return; /* este horário já tem lembrete de insulina próprio: só ele responde */ const off = !it.alarm || (it.off || []).includes(t); if (off && !all) return; out.push({ key: it.id + '@' + t, time: t, label: it.name || sec, sec, itemId: it.id, dose: it.dose || '', days: lcRemDays(it, t, alCfg().rp), off, secKey: sec === 'Insulina' ? 'insulin' : sec === 'Medicamento' || sec === 'Remédio' ? 'meds' : 'checks' }); }); }); };
   add('Insulina', p.insulin, p.types.includes('insulina')); add('Medicamento', p.meds, p.types.includes('remedios')); add('Medição', p.checks, true);
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
@@ -101,7 +101,7 @@ function plOccStatus(occ, now) {
   if (!it.times.includes(p.time)) return { st: 'cancelado', why: 'horario' };
   if (!it.alarm || (it.off || []).includes(p.time)) return { st: 'desativado', why: 'config' };
   if (sec === 'insulin' && typeof irCoversTime === 'function' && irCoversTime(it.id, p.time)) return { st: 'cancelado', why: 'substituido' };
-  if (it.days.length && !it.days.includes(new Date(mkTs(p.day, '12:00')).getDay())) return { st: 'cancelado', why: 'dia' };
+  { const dd = lcRemDays(it, p.time, alCfg().rp); if (dd.length && !dd.includes(new Date(mkTs(p.day, '12:00')).getDay())) return { st: 'cancelado', why: 'dia' }; } /* dias do aviso = dias do item ∩ preferência de aviso */
   const key = p.id + '@' + p.time; plDoneRoll();
   if (S.planDone.day === p.day) { const st = S.planDone.map[key]; if (st === 1) return { st: 'concluido', why: 'confirmado' }; if (typeof st === 'number' && st > now) return { st: 'programado', why: 'adiado' }; }
   if (sec === 'checks' && p.day === isoDate(new Date(now)) && plCheckDone(p.time)) return { st: 'concluido', why: 'registro' };
@@ -165,7 +165,7 @@ function plItemHTML(sec, it) {
     ${sec === 'insulin' ? `<div class="field full"><label class="fl">Unidades por aplicação (Ui) · gire para escolher</label>${uipHTML({ id: 'pl-du-' + it.id, value: plDoseUi(it.dose), label: 'Unidades por aplicação' })}</div>` : ''}${sec === 'checks' ? '' : `<div class="field full"><label class="fl" for="pl-d-${it.id}">Dose indicada pela equipe</label><input class="in" id="pl-d-${it.id}" data-pl="dose" value="${esc(it.dose)}" maxlength="120" placeholder="Ex.: 1 comprimido · 10 Ui (como a equipe indicou)"></div>`}
     <div class="field full"><label class="fl" for="pl-o-${it.id}">Observações</label><input class="in" id="pl-o-${it.id}" data-pl="notes" value="${esc(it.notes)}" maxlength="200" placeholder="Ex.: junto com o almoço"></div></div>
     <label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-pl="alarm" ${it.alarm ? 'checked' : ''} ${n ? '' : 'disabled'}><span><b>Alarme nestes horários</b><small>${n ? 'Faixa no Início (e notificação no aplicativo Android) na hora marcada.' : 'Defina horários para poder ligar o alarme.'}</small></span></label>
-    ${sec === 'insulin' && typeof irCoversTime === 'function' && it.times.some(t => irCoversTime(it.id, t)) ? '<p class="hint" style="margin:8px 0 0">Os avisos dos horários desta insulina que têm lembrete próprio são feitos em <b>Alertas e lembretes</b> (com confirmação da aplicação), por isso não aparecem na lista de lembretes do tratamento.</p><button class="btn sm" style="margin-top:8px" data-act="ap-open" data-s="trat-ins">Gerenciar em Alertas e lembretes</button>' : ''}
+    ${sec === 'insulin' && typeof irCoversTime === 'function' && it.times.some(t => irCoversTime(it.id, t)) ? '<p class="hint" style="margin:8px 0 0">Os avisos dos horários desta insulina que têm lembrete próprio são feitos em <b>Alertas e lembretes</b> (com confirmação da aplicação), por isso não aparecem na lista de lembretes do tratamento.</p><button class="btn sm" style="margin-top:8px" data-act="ap-open" data-s="trat">Gerenciar em Alertas e lembretes</button>' : ''}
     ${sec === 'insulin' ? `<div class="field full pl-gate"><label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-pl="gate-on" ${it.gate && it.gate.on ? 'checked' : ''}><span><b>Condição para registrar (opcional)</b><small>Só libera o botão de confirmar depois de uma glicemia de hoje a partir do valor abaixo. Regra sua, definida com a equipe; o app só compara e não recomenda dose.</small></span></label>${it.gate && it.gate.on ? `<label class="fl" for="pl-g-${it.id}">Glicemia mínima para liberar (mg/dL)</label><input class="in" id="pl-g-${it.id}" data-pl="gate-min" inputmode="numeric" value="${it.gate.min || ''}" placeholder="Ex.: 140">` : ''}</div>` : ''}
     ${plRemInfo(it)}
     ${sec === 'insulin' ? `<div class="stack" style="gap:8px;margin-top:12px"><p class="hint" style="margin:0">Trocou de insulina? Use <b>Registrar alteração → Substituir</b> em vez de mudar o nome: assim os históricos não se misturam.</p><button class="btn full" data-act="hx-ident" data-id="${it.id}">Identificação e datas</button>${it.sug ? '' : `<button class="btn full" data-act="hx-chg" data-id="${it.id}">Registrar alteração com data</button>`}</div>` : ''}
@@ -196,30 +196,11 @@ function plPumpCard() {
     ${p.lastChange ? `<button class="btn full" style="margin-top:10px" data-act="pl-pump-now">Troquei o cateter hoje</button>` : ''}</div>`;
 }
 
-function plRemEdit(key, sec) {
-  const it = S.plan[sec] && S.plan[sec].find(x => key.startsWith(x.id + '@')), t = key.slice(key.indexOf('@') + 1); if (!it) return '';
-  const on = it.alarm && !(it.off || []).includes(t);
-  return `<h2>Editar lembrete</h2><p class="hint" style="margin:0 0 12px"><b>${esc(it.name || 'Sem nome')}</b>${it.dose ? ' · ' + esc(it.dose) : ''}. Nome e dose se editam no item, em Meu tratamento.</p>
-    <div class="stack"><div class="field"><label class="fl" for="plr-t">Horário</label><input class="in" type="time" id="plr-t" value="${t}"></div>
-    <div class="field"><span class="fl">Dias da semana (vale para todos os horários deste item)</span><div class="row" style="gap:6px">${PL_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" class="plr-d" data-d="${d}" ${!it.days.length || it.days.includes(d) ? 'checked' : ''}><span>${w}</span></label>`).join('')}</div></div>
-    <label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" id="plr-on" ${on ? 'checked' : ''}><span><b>Lembrete ligado</b></span></label>
-    <p class="err" id="plr-err" role="alert"></p><button class="btn pri full" data-act="pl-rem-save" data-id="${it.id}" data-sec="${sec}" data-t="${t}">Salvar</button><button class="btn full" data-act="close">Cancelar</button></div>`;
-}
-document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-act="pl-rem-edit"],[data-act="pl-rem-save"]'); if (!el) return;
-  if (el.dataset.act === 'pl-rem-edit') { const h = plRemEdit(el.dataset.k, el.dataset.sec); if (h) openSheet(h); return; }
-  const it = S.plan[el.dataset.sec].find(x => x.id === el.dataset.id); if (!it) return; const t0 = el.dataset.t, t1 = $('#plr-t').value, err = m => { $('#plr-err').textContent = m; };
-  if (!plTime(t1)) return err('Informe um horário válido.');
-  if (t1 !== t0 && it.times.includes(t1)) return err('Este item já tem um lembrete nesse horário.');
-  const days = [...document.querySelectorAll('.plr-d')].filter(x => x.checked).map(x => +x.dataset.d); if (!days.length) return err('Marque pelo menos um dia.');
-  const on = $('#plr-on').checked; it.times = it.times.map(x => x === t0 ? t1 : x).sort(); it.off = (it.off || []).filter(x => x !== t0 && x !== t1); if (!on) it.off.push(t1); else it.alarm = true;
-  it.days = days.length === 7 ? [] : days; await plSave(); closeSheet(); render(); toast('Lembrete atualizado.');
-});
 document.addEventListener('change', async e => {
   const t = e.target; if (!t.dataset) return;
   if (t.dataset.plm) { S.alerts = { ...(S.alerts || {}), [t.dataset.plm]: t.checked }; await alSave(); render(); return; }
   if (t.dataset.plr) { const key = t.dataset.plr, it = S.plan[t.dataset.sec].find(x => key.startsWith(x.id + '@')), tm = key.slice(key.indexOf('@') + 1); if (!it) return;
-    it.off = (it.off || []).filter(x => x !== tm); if (t.checked) it.alarm = true; else it.off.push(tm); await plSave(); render(); }
+    if (lcSetRow(S.plan, S.ir, it.id, 'pl', tm, t.checked)) { await plSave(); if (typeof irSave === 'function') await irSave(); } render(); } /* só o aviso: ligar um horário não liga os outros */
 });
 /* ---- Central Meu tratamento (dentro do Meu perfil) ---- */
 function dbCard() {
@@ -269,7 +250,7 @@ function planCards() {
   if (on('bomba')) h += plPumpCard();
   h += plOthersCard();
   h += plListCard('checks', 'Medições programadas', 'Horários em que você quer ser lembrado de medir a glicemia. Os alarmes aparecem como faixa no Início.', 'Adicionar medição');
-  return h + plRemindersCard() + (typeof trManageCards === 'function' ? trManageCards() : '') + plSettingsCard();
+  return h + (typeof trManageCards === 'function' ? trManageCards() : '') + plSettingsCard();
 }
 function plPicker(sec) {
   const groups = sec === 'insulin' ? PL_INS.map(g => [g[0], g[2], g[1]]) : PL_MEDS.map(g => [g[0], g[1], 'oral']);
