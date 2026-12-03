@@ -51,8 +51,13 @@ function ehSection() {
   h += `<p class="hint" style="margin:0 0 10px">Toque em um exame para ver todos os resultados, o gráfico e a comparação. Referências são as informadas por cada laboratório.</p>${ehFilters()}<div id="eh-grid">${ehGrid()}</div>`;
   return h;
 }
+/* Botões do topo de Exames. reg: registrar à mão (funciona sem IA; vira o botão principal quando a IA não está pronta).
+   sum: resumo para a consulta (só com exames e IA). Montados em exams.js, que decide a ordem na tela. */
 function ehTopActions(aiOk) {
-  return `<div class="stack" style="margin-top:12px"><button class="btn pri full" data-act="eh-new">Registrar resultado de exame</button></div>${S.exams.length && aiOk ? `<div class="row" style="margin-top:10px"><button class="btn full" data-act="eh-ai-all" ${S.eh.busy ? 'disabled' : ''}>Preparar resumo para a consulta</button></div><div id="eh-out-all">${ehOut('geral|*')}</div>` : ''}`;
+  return {
+    reg: `<button class="btn ${aiOk ? '' : 'pri '}full" data-act="eh-new">Registrar resultado de exame</button>`,
+    sum: S.exams.length && aiOk ? `<div class="row" style="margin-top:10px"><button class="btn full" data-act="eh-ai-all" ${S.eh.busy ? 'disabled' : ''}>Preparar resumo para a consulta</button></div><div id="eh-out-all">${ehOut('geral|*')}</div>` : ''
+  };
 }
 
 /* ---------- detalhe de um exame ---------- */

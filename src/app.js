@@ -527,7 +527,7 @@ function hbaForm(x) {
 function viewHba() {
   let h = banners() + prNotice('hba1c');
   h += `<p class="hint" style="margin:0 0 12px">Resultados de <b>exames de laboratório</b>. Estimativas calculadas ficam separadas, mais abaixo.</p><button class="btn pri full" data-act="hba-new">Adicionar resultado</button>`;
-  h += lastExamBox();
+  h += lastExamBox({ hba: false });
   if (S.hba.length) { const L = S.hba[S.hba.length - 1], ev = a1cEval(L.value, S.a1cT), key = 'l' + L.id + L.value + '|' + S.a1cT, an = S.a1mKey2 !== key; S.a1mKey2 = key; h += `<h2 class="sec">Último exame de laboratório</h2><div class="card hba2 hb-${ev.k}"><div class="hr-top"><div class="eyebrow">${fmtDate(L.date)}${L.lab ? ' · ' + esc(L.lab) : ''}</div></div><div class="hba2-v"><span class="num">${fn(L.value, 1)}</span><small>%</small></div><div class="hr-state" style="margin-top:6px">${a1cBadge(L.value)}</div>${a1cMeter(L.value, S.a1cT, an)}</div>`; }
   h += `<div style="height:16px"></div>` + TBCards.g({ title: 'Avaliador · meta de HbA1c (MODY)', sub: 'Meta atual: ' + fn(S.a1cT, 1) + '%', tone: 'brand' }, `<div class="row" style="align-items:flex-end"><div class="field grow"><label class="fl" for="a1c-t">Meta (%)</label><input class="in" id="a1c-t" inputmode="decimal" value="${numAttr(S.a1cT)}"></div><button class="btn pri" data-act="a1c-save">Salvar</button></div><p class="hint">O avaliador compara a HbA1c com esta meta: até ela, <b>Dentro da faixa</b>; acima, <b>Acima da faixa</b>. O padrão do app é 7,0%. No MODY a meta depende do subtipo (por exemplo, no MODY 2 a HbA1c costuma ficar levemente elevada e estável). Defina o valor junto com seu médico.</p>`);
   h += `<h2 class="sec">Resultados laboratoriais</h2>`;

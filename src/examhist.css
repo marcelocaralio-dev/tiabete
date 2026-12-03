@@ -30,3 +30,12 @@
 .eh-bd { padding: 0 12px 12px; border-top: 1px solid var(--line); }
 .eh-kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14.5px; }
 .eh-t td small, .eh-t th small { display: block; color: var(--mut); font-size: 12px; }
+
+/* Card "Seus exames" (último exame e última HbA1c): rótulo em cima, data e tempo embaixo; sem quebra confusa em tela estreita */
+.le-box { margin: 12px 0 0; }
+.le-list { margin-top: 8px; }
+.le-i + .le-i { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
+.le-l { font-size: 14px; color: var(--mut); }
+.le-v { margin-top: 2px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.le-v .dim { font-size: 15px; }
+.le-s { margin-top: 2px; font-size: 14px; color: var(--mut); overflow-wrap: anywhere; }

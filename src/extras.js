@@ -23,17 +23,27 @@ function sinceTxt(iso) {
   const d = Math.max(0, Math.round((startOfDay(Date.now()) - startOfDay(mkTs(iso, '12:00'))) / DAY));
   if (d === 0) return 'hoje';
   if (d < 45) return d + (d === 1 ? ' dia' : ' dias');
-  const m = Math.round(d / 30.44);
+  const m = Math.floor(d / 30.44);   /* meses completos: 112 dias = 3 meses, não 4 */
   if (m < 24) return m + (m === 1 ? ' mês' : ' meses');
   return Math.floor(d / 365.25) + ' anos';
 }
-function lastExamBox() {
-  const ex = S.exams.filter(e => e.date).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const lab = S.hba.filter(x => !isEx(x)).sort((a, b) => b.date.localeCompare(a.date))[0];
+/* Card "Seus exames": o último exame (laudo enviado ou resultado registrado à mão) e a última HbA1c de laboratório.
+   Quando a HbA1c veio do mesmo laudo, ela aparece dentro do item do exame (sem repetir data e tempo).
+   opts.hba === false: não mostra a HbA1c (a tela Hemoglobina glicada já traz o último resultado logo abaixo). */
+function lastExamBox(opts) {
+  const byDate = (a, b) => b.date.localeCompare(a.date);
+  const ex = S.exams.filter(e => e.date).sort(byDate)[0];
+  const showHba = !(opts && opts.hba === false);
+  const lab = showHba ? S.hba.filter(x => !isEx(x) && x.date && x.value != null).sort(byDate)[0] : null;
   if (!ex && !lab) return '';
-  const old = d => Math.round((startOfDay(Date.now()) - startOfDay(mkTs(d, '12:00'))) / DAY) > 90;
-  const row = (t, d) => `<div class="row sp" style="gap:10px"><span>${t}</span><span style="text-align:right"><b class="num">${fmtDate(d)}</b> <span class="dim">· há ${sinceTxt(d)}</span>${old(d) ? ' <span class="tag warn">mais de 3 meses</span>' : ''}</span></div>`;
-  return `<div class="card soft" style="margin:12px 0 0"><div class="stack" style="gap:8px">${ex ? row('Último exame enviado', ex.date) : ''}${lab ? row('Última HbA1c de laboratório', lab.date) : ''}</div><p class="hint" style="margin:8px 0 0">Com que frequência repetir os exames é uma decisão do seu médico.</p></div>`;
+  const when = d => `<b class="num">${fmtDate(d)}</b><span class="dim"> · há ${sinceTxt(d)}</span>`;
+  const item = (label, d, sub) => `<div class="le-i"><div class="le-l">${label}</div><div class="le-v">${when(d)}</div>${sub ? `<div class="le-s">${sub}</div>` : ''}</div>`;
+  const sameExam = !!(ex && lab && lab.source === 'exame' && lab.date === ex.date);
+  const pct = lab ? `<b class="num">${fn(lab.value, 1)}%</b>` : '';
+  let h = '';
+  if (ex) h += item('Último exame', ex.date, (ex.source === 'manual' ? 'Resultado registrado à mão' : 'Laudo enviado') + (sameExam ? ' · HbA1c ' + pct : ''));
+  if (lab && !sameExam) h += item('Última HbA1c', lab.date, pct + (lab.source === 'exame' ? ' · lida de um laudo enviado' : lab.lab ? ' · ' + esc(lab.lab) : ' · registrada à mão'));
+  return `<div class="card soft le-box"><div class="eyebrow">Seus exames</div><div class="le-list">${h}</div><p class="hint" style="margin:10px 0 0">Com que frequência repetir os exames é uma decisão do seu médico.</p></div>`;
 }
 
 /* ---------- 2. Variação da refeição (depois − antes, no mesmo dia) ---------- */

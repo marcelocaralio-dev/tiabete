@@ -199,15 +199,19 @@ function viewExames() {
   const dated = exLaudos().filter(e => e.date).length;
   let h = banners();
   const aiOk = aiState() === 'ok';
-  h += aiCard('exames') + (aiOk ? '' : '<div style="height:12px"></div>');
-  h += `<p class="hint" style="margin:0 0 12px">Envie seus exames em <b>PDF</b> (ou foto). A IA lê cada um, dá uma <b>nota de 0 a 10</b> e explica o contexto. Você também pode <b>registrar resultados à mão</b> e acompanhar cada exame ao longo do tempo.</p>
-  ${lastExamBox()}${typeof ehTopActions === 'function' ? ehTopActions(aiOk) : ''}<div style="height:12px"></div>
+  /* Com a IA pronta, quem mostra o estado é a etiqueta do topo (#ia-tag): repetir "IA conectada" aqui só confunde. */
+  if (!aiOk) h += aiCard('exames') + '<div style="height:12px"></div>';
+  const act = typeof ehTopActions === 'function' ? ehTopActions(aiOk) : { reg: '', sum: '' }, off = S.ex.busy || !aiOk ? 'disabled' : '';
+  h += `<p class="hint" style="margin:0 0 12px">Envie seus exames em <b>PDF</b> (ou foto): a IA lê cada um, dá uma <b>nota de 0 a 10</b> e explica o contexto. Você também pode <b>registrar resultados à mão</b>, sem usar a IA, e acompanhar cada exame ao longo do tempo.</p>
+  ${lastExamBox()}
   <input type="file" id="ex-file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/gif" multiple hidden>
-  <div class="stack"><button class="btn pri full" data-act="ex-pick" ${S.ex.busy || !aiOk ? 'disabled' : ''}>Enviar exames (PDF ou foto)</button>
-  <button class="btn full" data-act="ex-paste" ${S.ex.busy || !aiOk ? 'disabled' : ''}>Colar o texto de um laudo</button></div>`;
+  <div class="stack" style="margin-top:12px"><button class="btn ${aiOk ? 'pri ' : ''}full" data-act="ex-pick" ${off}>Enviar exames (PDF ou foto)</button>
+  <button class="btn full" data-act="ex-paste" ${off}>Colar o texto de um laudo</button>
+  ${act.reg}</div>`;
   if (S.ex.paste) h += `<div class="card" style="margin-top:12px"><label class="fl" for="ex-text">Cole aqui o texto do laudo</label><textarea class="in" id="ex-text" style="min-height:160px" placeholder="Copie o texto do site do laboratório ou do PDF e cole aqui"></textarea><div class="row" style="margin-top:10px"><button class="btn pri grow" data-act="ex-paste-go">Analisar</button><button class="btn" data-act="ex-paste">Cancelar</button></div></div>`;
+  h += act.sum;
   h += queueHTML();
-  h += `<div class="card soft" style="margin-top:12px;border-style:dashed"><p class="hint" style="margin:0"><b>Privacidade.</b> Ao analisar, o texto do exame (sem CPF nem e-mail) é enviado ao Claude da sua conta, depois de você autorizar. Os resultados ficam salvos só neste navegador; o PDF em si não é guardado. A análise é educativa, <b>não é diagnóstico</b> e não indica tratamento. Confira sempre com o laudo original e converse com seu médico.</p></div>`;
+  h += `<div class="card soft" style="margin-top:12px;border-style:dashed"><p class="hint" style="margin:0"><b>Privacidade.</b> Ao analisar, o texto do exame (sem CPF nem e-mail) é enviado ao Claude da sua conta, depois de você autorizar. Os resultados ficam salvos só neste aparelho; o PDF em si não é guardado. A análise é educativa, <b>não é diagnóstico</b> e não indica tratamento. Confira sempre com o laudo original e converse com seu médico.</p></div>`;
   if (typeof ehSection === 'function') h += ehSection();
   h += `<h2 class="sec">Laudos enviados</h2>`;
   if (!exLaudos().length) h += `<div class="card">${emptyBlock('Nenhum laudo enviado', 'Envie um PDF para a IA ler. Cada laudo aparece aqui com a nota e a data.')}</div>`;
