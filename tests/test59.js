@@ -157,7 +157,7 @@ ok(bw.includes("rd('src/modos.css')"), 'estilos incluídos no build');
 ok(/'tb-modo'\]/.test(rd('src/persist.js')), 'escolha do modo entra na cópia durável (sobrevive ao reinício)');
 const ini = rd('src/init.js'); ok(ini.indexOf('psRestore()') < ini.indexOf('mdBoot()') && ini.indexOf('mdBoot()') < ini.indexOf('render();'), 'mdBoot roda depois da restauração e antes da primeira tela');
 ok(/typeof mdCard === 'function' \? mdCard\(\)/.test(rd('src/app.js')), 'Aparência mostra o seletor de modo');
-ok(!/data-r="gxexp">Personalização · GLUXO Experience/.test(rd('src/extras.js')) && (rd('src/extras.js').match(/mdEntryBtn\(\)/g) || []).length === 1 && !/mdEntryBtn\(\)/.test(rd('src/extras.js').split('function viewConfig')[1] || ''), 'entrada isolada saiu das Configurações (só Lembretes mantém o atalho dos alertas)');
+ok(!/data-r="gxexp">Personalização · GLUXO Experience/.test(rd('src/extras.js')) && !/mdEntryBtn\(\)/.test(rd('src/extras.js')) && (rd('src/central-alertas.js').match(/mdEntryBtn\(\)/g) || []).length === 1, 'entrada isolada saiu das Configurações (só a página Alertas e lembretes mantém o atalho)');
 ok(/if \(!gxhPers\(\)\) return gxhLockNote\(\)/.test(rd('src/inicio.js')), 'Modo Padrão não mostra o botão de personalizar a tela inicial');
 ok(/filter\(f => !gxhLocked\(f\)\)/.test(rd('src/gxhub.js')), 'restaurar categoria nunca apaga configuração de recurso travado');
 ok(rd('package.json').includes('node tests/test59.js'), 'teste na lista do npm test');
