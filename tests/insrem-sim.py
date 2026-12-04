@@ -138,7 +138,7 @@ async def main():
         pg2, errs2 = await boot(b, False)
         await pg2.evaluate("(async()=>{S.plan.types=['insulina'];S.plan.insulin=[plItem0({name:'Lispro (Humalog)',role:'rapida',times:['12:00']})];await plSave();go('insrem');})()"); await pg2.wait_for_timeout(900)
         t = await pg2.evaluate("document.body.innerText")
-        ok('não conseguem agendar notificações para quando o app está fechado' in t, 'web/PWA: informa a limitação de notificações em segundo plano')
+        ok('não consegue agendar avisos para quando o app está fechado' in t, 'web/PWA: informa a limitação de notificações em segundo plano')
         ok('Criar a partir do meu tratamento' in t, 'web: criação a partir do tratamento funciona')
         ok(not errs2, 'web sem erros de JavaScript: ' + '; '.join(errs2[:3]))
         await b.close()

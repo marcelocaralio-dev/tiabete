@@ -34,6 +34,8 @@
   try { const dm = (await Store.all('meta')).find(x => x.id === 'discoveries'); dcLoad(dm ? dm.value : null); } catch (e) { }
   try { const mc = (await Store.all('meta')).find(x => x.id === 'metrics-cfg'); if (mc && typeof mtLoadCfg === 'function') mtLoadCfg(mc.value); } catch (e) { }
   try { const ad = (await Store.all('meta')).find(x => x.id === 'alert-day'); if (ad) adLoad(ad.value); } catch (e) { }
+  /* Etapa 4: migração das configurações antigas de alertas, depois de TUDO ter sido lido e antes de qualquer agendamento (tbCfgReady, irSync). Idempotente; não apaga nada. */
+  try { await alMigRun({ boot: true }); } catch (e) { console.error(e); }
   S.adReady = true; S.irReady = true; try { acSync(); } catch (e) { }
   try { if (typeof tbCfgReady === 'function') tbCfgReady(); } catch (e) { }
   try { await drvLoadPref(); setTimeout(() => { try { drvAuto(); } catch (e) { } }, 3000); } catch (e) { }

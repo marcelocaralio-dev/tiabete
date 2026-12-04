@@ -48,7 +48,7 @@ function apChipOf(id) {
     const k = (phone && !!n ? 1 : 0) + (acBubbleOn() ? 1 : 0) + (alInapp() ? 1 : 0);
     return k ? { t: k + (k === 1 ? ' canal ligado' : ' canais ligados'), cls: 'ok' } : { t: 'Só segurança', cls: 'warn' };
   }
-  if (id === 'trat') return s.trat ? { t: apPl(s.trat, 'ativo', 'ativos'), cls: 'ok' } : s.tratOn ? { t: 'Ligado, sem tocar', cls: 'warn' } : { t: 'Nenhum ativo', cls: '' };
+  if (id === 'trat') return s.trat ? { t: apPl(s.trat, 'ativo', 'ativos'), cls: 'ok' } : s.tratOn ? { t: 'Ligado, mas não toca', cls: 'warn' } : { t: 'Nenhum ativo', cls: '' };
   if (id === 'outros') return { t: s.other + ' de 8 ligados', cls: s.other ? 'ok' : '' };
   if (id === 'pers') return s.caN ? { t: apPl(s.caOn, 'ativo', 'ativos'), cls: s.caOn ? 'ok' : '' } : { t: 'Nenhum', cls: '' };
   if (id === 'sil') return c.quiet ? { t: c.qFrom + ' às ' + c.qTo, cls: 'ok' } : { t: 'Desligado', cls: '' };
@@ -99,7 +99,7 @@ function lcNextTxt(r, now) {
   return r.ring ? 'Próximo aviso: ' + irFmtNext(r.next, now) + '.' : '';
 }
 function lcRowHTML(it, r, now) {
-  const st = r.ring ? 'Ativo' : r.switchOn ? 'Ligado, sem tocar' : 'Desligado', nx = lcNextTxt(r, now), why = LC_WHY[r.why] || '';
+  const st = r.ring ? 'Ativo' : r.switchOn ? 'Ligado, mas não toca' : 'Desligado', nx = lcNextTxt(r, now), why = LC_WHY[r.why] || '';
   const sw = r.src === 'pump' ? `data-pp="alarm" ${r.switchOn ? 'checked' : ''}` : `data-lc-row="${r.src}" data-item="${esc(r.itemId)}" data-ref="${esc(r.ref)}" ${r.switchOn ? 'checked' : ''} ${r.locked ? 'disabled' : ''}`;
   const btn = r.src === 'pump' ? `<label class="lc-pt"><span>Avisar às</span><input class="in" type="time" data-pp="siteTime" value="${esc(r.time)}" aria-label="Horário do aviso da troca do cateter"></label>`
     : r.src === 'ir' ? (r.why === 'removed' ? `<button type="button" class="btn sm danger" data-act="ir-del" data-id="${esc(r.ref)}">Excluir</button>` : `<button type="button" class="btn sm" data-act="ir-edit" data-id="${esc(r.ref)}">${r.why === 'timegone' ? 'Atualizar' : 'Configurar'}</button>`)
@@ -111,7 +111,7 @@ function lcItemHTML(it, now) {
   const canSw = it.sec !== 'pump' && it.rows.some(r => !r.locked) && it.state !== 'removed';
   const tbd = it.tbd.length ? `<small class="lc-w">Horário a confirmar em Meu tratamento: ${esc(it.tbd.join(' · '))}. Sem aviso até ser confirmado.</small>` : '';
   const stx = lcStateTxt(it), more = it.state !== 'ok' || it.tbd.length;
-  return `<div class="lc-it${it.ring ? ' on' : ''}"><div class="lc-ih">${canSw ? `<label class="pl-rs"><input type="checkbox" class="swt" role="switch" data-lc-item="${esc(it.id)}" ${it.on ? 'checked' : ''} aria-label="Todos os avisos de ${esc(it.name)}"></label>` : ''}<div class="lc-in"><b>${esc(it.name)}</b>${it.dose ? `<small>${esc(it.dose)}</small>` : ''}<small>${it.ring ? 'Ativo' + (it.next ? ' · próximo aviso: ' + irFmtNext(it.next, now) : '') : it.rows.length ? (it.on ? 'Ligado, sem tocar' : 'Avisos desligados') : ''}</small></div></div>
+  return `<div class="lc-it${it.ring ? ' on' : ''}"><div class="lc-ih">${canSw ? `<label class="pl-rs"><input type="checkbox" class="swt" role="switch" data-lc-item="${esc(it.id)}" ${it.on ? 'checked' : ''} aria-label="Todos os avisos de ${esc(it.name)}"></label>` : ''}<div class="lc-in"><b>${esc(it.name)}</b>${it.dose ? `<small>${esc(it.dose)}</small>` : ''}<small>${it.ring ? 'Ativo' + (it.next ? ' · próximo aviso: ' + irFmtNext(it.next, now) : '') : it.rows.length ? (it.on ? 'Ligado, mas não toca' : 'Avisos desligados') : ''}</small></div></div>
     ${stx ? `<p class="ap-p lc-sn">${esc(stx)}</p>` : ''}${tbd}${it.rows.length ? `<div class="lc-rows">${it.rows.map(r => lcRowHTML(it, r, now)).join('')}</div>` : ''}${more && it.state !== 'removed' ? '<button type="button" class="btn sm" data-act="go" data-r="esquemas">Abrir Meu tratamento</button>' : ''}</div>`;
 }
 function lcGroupHTML(g, now) {
@@ -126,10 +126,10 @@ function apTreat() {
   const lost = (ir.items || []).filter(r => r.flag === 'removed' || r.flag === 'timegone' || irStatusOf(r, S.plan) === 'removed');
   let h = '';
   if (due.length) h += `<h3 class="ap-h">Pendentes agora</h3><div class="stack" style="gap:8px">${due.map(d => `<div class="ir-m"><span><b>${esc(irName(d.r))}</b><small>${esc(irTipo(d.r))} · ${d.r.time}${d.snoozed ? ' (adiado)' : ''}</small></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn sm pri" data-act="ir-confirm" data-id="${esc(d.r.id)}" data-day="${d.day}">Confirmar</button><button type="button" class="btn sm" data-act="ir-open" data-id="${esc(d.r.id)}" data-day="${d.day}">Adiar ou ignorar</button></span></div>`).join('')}</div>`;
-  h += `<label class="al-l pl-sw ap-master" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-plm="plan" ${c.plan ? 'checked' : ''}><span><b>Lembretes do tratamento</b><small>Chave geral: liga ou desliga de uma vez os avisos de medicamentos, medições, bomba e horários de insulina sem confirmação.</small></span></label>`;
+  h += `<label class="al-l pl-sw ap-master" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-plm="plan" ${c.plan ? 'checked' : ''}><span><b>Lembretes do tratamento</b><small>Liga ou desliga de uma vez os avisos de medicamentos, medições, bomba e horários de insulina.</small></span></label>`;
   if (ir.items.length) h += `<label class="al-l pl-sw ap-master" style="margin-top:0"><input type="checkbox" class="swt" role="switch" data-ir-master ${ir.on ? 'checked' : ''}><span><b>Lembretes de insulina com confirmação</b><small>Chave geral dos lembretes de insulina que pedem “Confirmar que apliquei”. Desligada, nenhum deles toca.</small></span></label>`;
   if (!m.items) h += `<div class="banner warn" style="margin:0"><span><b>Nada cadastrado ainda.</b> Os lembretes são feitos a partir do que você cadastrou em Meu tratamento: insulinas, medicamentos, medições e bomba. Cadastre lá e volte aqui para escolher quando ser avisado.</span><button type="button" class="btn sm pri" data-act="go" data-r="esquemas">Abrir Meu tratamento</button></div>`;
-  h += m.groups.filter(g => g.k !== 'bomba' || g.items.length).map(g => lcGroupHTML(g, now)).join('');
+  if (m.items) h += m.groups.filter(g => g.k !== 'bomba' || g.items.length).map(g => lcGroupHTML(g, now)).join('');  /* sem nada cadastrado, só o aviso acima: nada de grupos vazios repetindo o mesmo botão */
   if (lost.length) h += `<button type="button" class="btn full" data-act="ir-clean">Excluir os lembretes que perderam o vínculo (${lost.length})</button>`;
   return h + `<p class="ap-p" style="margin-top:12px">Os lembretes usam só os medicamentos, doses e horários que <b>você</b> cadastrou. Aqui você escolhe se quer ser avisado e em quais dias; <b>horário e dose só mudam em Meu tratamento</b>, e os avisos se ajustam sozinhos quando você muda lá. O app não cria nem muda horários de dose e não indica doses.</p>`;
 }
@@ -242,7 +242,7 @@ function viewLembretes() {
   setTimeout(() => { try { apRemStatus(); } catch (e) { } }, 90);
   const s = apState(), sec = (id, t, d, body, force) => apSec(id, t, d, apChipOf(id), body, force);
   return banners()
-    + `<p class="ap-intro">Tudo o que avisa você fica aqui. As mudanças são salvas na hora.</p><div class="ap-safe" role="note"><b>Alertas de segurança sempre ativos.</b> Hipoglicemia, glicemia muito alta e as proteções do protocolo de hipoglicemia continuam funcionando, não importa quais canais você ligue nem o silêncio noturno.</div>`
+    + `<p class="ap-intro">Tudo o que avisa você fica aqui. As mudanças são salvas na hora.</p>`
     + `<div class="card ap-top" id="lb-ov">${lbOverviewHTML()}</div>`
     + sec('rec', 'Como você quer receber os avisos?', 'Notificações do celular, bolha e avisos nas telas', apReceive(), permBad)
     + sec('trat', 'Lembretes do tratamento', 'Insulina, medicamentos, medições e bomba', apTreat(), false)
@@ -287,7 +287,7 @@ document.addEventListener('change', e => {
 }, true);
 /* depois de salvar: atualiza os resumos e habilita/desabilita os campos do silêncio */
 document.addEventListener('change', e => {
-  const el = e.target.closest && e.target.closest('.al-on, .al-sel, .al-tm, [data-plm], [data-ir-on], [data-ir-master], [data-lc-row], [data-lc-item], [data-pp="alarm"]'); if (!el || S.route !== 'lembretes') return;
+  const el = e.target.closest && e.target.closest('.al-on, .al-sel, .al-tm, [data-plm], [data-ir-master], [data-lc-row], [data-lc-item], [data-pp="alarm"]'); if (!el || S.route !== 'lembretes') return;
   setTimeout(() => {
     try { apChips(); } catch (x) { }
     if (el.dataset && el.dataset.k === 'quiet') { const on = !!alCfg().quiet; document.querySelectorAll('.ap-q').forEach(x => { x.disabled = !on; }); const t = document.querySelector('.ap-time'); if (t) t.classList.toggle('dim', !on); }
