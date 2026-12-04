@@ -4,9 +4,8 @@ S.eh = { cat: '', per: 'all', key: null, unit: null, dper: 'all', sel: [], all: 
 const EH_PER = [['all', 'Tudo'], ['6m', '6 meses'], ['1a', '1 ano'], ['2a', '2 anos']];
 const ehFrom = p => p === '6m' ? isoDate(new Date(Date.now() - 182 * DAY)) : p === '1a' ? isoDate(new Date(Date.now() - 365 * DAY)) : p === '2a' ? isoDate(new Date(Date.now() - 730 * DAY)) : '';
 const ehVal = p => p.value != null ? `<b class="num">${fnum(p.value, 3)}</b>${p.unit ? ' <span class="dim">' + esc(p.unit) + '</span>' : ''}` : `<b>${esc(p.text || '—')}</b>`;
-const EH_REF_UI = { dentro: ['ok', '✓', 'Dentro da referência informada'], abaixo: ['low', '▼', 'Abaixo da referência informada'], acima: ['high', '▲', 'Acima da referência informada'], sem: ['', '–', 'Sem referência informada'] };
-const EH_REF_SHORT = { dentro: 'Dentro da ref.', abaixo: 'Abaixo da ref.', acima: 'Acima da ref.', sem: 'Sem referência' };
-const ehBadgeShort = p => { const r = ehRef(p), u = EH_REF_UI[r.st]; return `<span class="badge ${u[0]}" title="${u[2]}" aria-label="${u[2]}">${u[1]} ${EH_REF_SHORT[r.st]}</span>`; };
+const EH_REF_UI = { dentro: ['ok', '✓', 'Dentro da referência'], abaixo: ['low', '▼', 'Abaixo da referência'], acima: ['high', '▲', 'Acima da referência'], sem: ['', '–', 'Sem referência'] };
+const ehBadgeShort = p => { const r = ehRef(p), u = EH_REF_UI[r.st]; return `<span class="badge ${u[0]}" title="${u[2]}" aria-label="${u[2]}">${u[1]} ${u[2]}</span>`; };
 const ehBadge = p => { const r = ehRef(p), u = EH_REF_UI[r.st]; return `<span class="badge ${u[0]}">${u[1]} ${u[2]}</span>`; };
 const ehHasKey = () => !!(S.eh.key && ehSeries(S.exams).by[S.eh.key]);
 const ehArrow = d => d.dir === 'subiu' ? '▲' : d.dir === 'desceu' ? '▼' : '=';
@@ -23,7 +22,7 @@ function ehSpark(pts) {
 function ehCard(s, pts) {
   const uk = ehPrimaryUnit(pts), up = uk == null ? [] : ehOfUnit(pts, uk), last = pts[pts.length - 1], tr = ehTrend(up);
   const multi = s.units.length > 1;
-  return `<button type="button" class="card eh-card" data-act="eh-open" data-k="${esc(s.key)}" aria-label="Abrir histórico de ${esc(s.name)}">
+  return `<button type="button" class="card eh-card eh-s-${ehRef(last).st}" data-act="eh-open" data-k="${esc(s.key)}" aria-label="Abrir histórico de ${esc(s.name)}">
     <div class="eh-top"><span class="eh-nm">${esc(s.name)}</span><span class="eh-n dim">${pts.length}×</span></div>
     <div class="eh-val">${ehVal(last)}</div>
     <div class="eh-dt dim">${fmtDate(last.date)}${last.lab ? ' · ' + esc(last.lab) : ''}</div>
@@ -68,7 +67,7 @@ function ehDetail() {
   const units = s.units, uk = units.some(u => u.uk === S.eh.unit) ? S.eh.unit : (ehPrimaryUnit(s.points) || (units[0] && units[0].uk) || ''), up = ehOfUnit(all, uk);
   const last = all[all.length - 1], tr = ehTrend(up), ulabel = (units.find(u => u.uk === uk) || {}).label || '';
   const chip = (act, v, label, on) => `<button type="button" class="seg-b ${on ? 'on' : ''}" aria-pressed="${on}" data-act="${act}" data-v="${esc(v)}">${esc(label)}</button>`;
-  let h = `<div class="card red eh-head"><div class="eyebrow">${esc(s.cat)}</div><div class="eh-title">${esc(s.name)}</div>
+  let h = `<div class="card red eh-head eh-s-${last ? ehRef(last).st : 'sem'}"><div class="eyebrow">${esc(s.cat)}</div><div class="eh-title">${esc(s.name)}</div>
     ${last ? `<div class="eh-big">${ehVal(last)}</div><div class="eh-dt dim">Resultado mais recente · ${fmtDate(last.date)}${last.lab ? ' · ' + esc(last.lab) : ''}</div><div class="eh-chips">${ehBadge(last)}${ehRef(last).text ? `<span class="tag">Referência do laudo: ${esc(ehRef(last).text)}</span>` : ''}</div>` : `<p class="hint">Nenhum resultado neste período.</p>`}
     <div class="row" style="margin-top:12px"><button class="btn sm pri" data-act="eh-new" data-k="${esc(s.key)}">Novo resultado</button></div></div>`;
   h += `<div class="pill-row eh-fl" style="margin-top:12px" role="group" aria-label="Período">${EH_PER.map(([k, l]) => chip('eh-dper', k, l, S.eh.dper === k)).join('')}</div>`;

@@ -88,3 +88,6 @@
 .ca-more>summary::after{content:'▾';margin-left:auto;color:var(--mut);transition:transform .2s}
 .ca-more:not([open])>summary::after{transform:rotate(-90deg)}
 .ca-more>.field{padding:0 14px 12px}
+
+/* Cards de interruptor em coluna: altura só do conteúdo (o flex-basis 220px do .al-l valia como altura e deixava espaço sobrando) */
+.ap-body>.al-l,.ap-subb>.al-l,.ap-master,.stack>.al-l{flex:0 0 auto}

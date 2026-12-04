@@ -39,3 +39,12 @@
 .le-v { margin-top: 2px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .le-v .dim { font-size: 15px; }
 .le-s { margin-top: 2px; font-size: 14px; color: var(--mut); overflow-wrap: anywhere; }
+
+/* Degradê pelo estado frente à referência do laudo: dentro = verde, abaixo/acima = vermelho, sem referência = neutro.
+   Card grande (detalhe) com degradê forte; cards pequenos (lista) com degradê mais suave. */
+.card.red.eh-head.eh-s-dentro { background: linear-gradient(160deg, #0F4A2B 0%, #0A2418 55%, var(--s1) 100%); border-color: var(--good-bd); }
+.card.red.eh-head.eh-s-sem { background: linear-gradient(160deg, var(--s2) 0%, var(--s1) 70%); border-color: var(--line); }
+:root[data-theme="light"] .card.red.eh-head.eh-s-dentro { background: linear-gradient(160deg, #CDEFD9 0%, #EAF8EF 60%, var(--s1) 100%); border-color: #86C9A2; }
+:root[data-theme="light"] .card.red.eh-head.eh-s-sem { background: linear-gradient(160deg, var(--s2) 0%, var(--s1) 70%); border-color: var(--line); }
+.card.eh-card.eh-s-dentro { background: linear-gradient(160deg, color-mix(in srgb, var(--good-fill) 16%, var(--s1)) 0%, color-mix(in srgb, var(--good-fill) 5%, var(--s1)) 55%, var(--s1) 100%); border-color: var(--good-bd); }
+.card.eh-card.eh-s-abaixo, .card.eh-card.eh-s-acima { background: linear-gradient(160deg, color-mix(in srgb, var(--red) 18%, var(--s1)) 0%, color-mix(in srgb, var(--red) 6%, var(--s1)) 55%, var(--s1) 100%); border-color: var(--rd-bd); }
