@@ -6,6 +6,7 @@
   await Store.init();
   /* As configurações salvas precisam ser LIDAS antes de qualquer gravação. Se a leitura falhar, nada em "meta" é gravado por cima (Store.metaOk). */
   if (Store.persistent) { let ok = false; for (let i = 0; i < 3 && !ok; i++) { try { await Store.all('meta'); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 500 * (i + 1))); } } Store.metaOk = ok; if (!ok) { try { toast('Não consegui ler suas configurações salvas. Feche e abra o app de novo; nada foi apagado.'); } catch (e) { } } }
+  try { await rsBoot(); } catch (e) { console.error(e); } /* ANTES de ler qualquer dado: substituição interrompida na vez anterior é desfeita por inteiro (snapshot), nunca fica pela metade */
   try { await psRestore(); } catch (e) { }
   try { mdBoot(); } catch (e) { }   /* modo de interface: escolha inicial e perda de Premium, antes de a primeira tela ser desenhada */
   await loadAll();
@@ -54,6 +55,7 @@
   try { await heBoot(); } catch (e) { console.error(e); }
   S.route = routeFromHash();
   render();
+  try { rsAfterBoot(); } catch (e) { }
   try { if (window.GxSplash) GxSplash.done('app'); } catch (e) { }
   S.irLive = true; try { irFlushQueue(); irSync(1500); } catch (e) { }
   try { flSchedule(); } catch (e) { } /* biblioteca nutricional: importação e índice só depois da abertura, em segundo plano */

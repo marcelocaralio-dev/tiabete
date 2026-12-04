@@ -42,9 +42,26 @@ const Store = {
           let t; try { t = mode === 'readwrite' ? db.transaction(store, mode, { durability: 'strict' }) : db.transaction(store, mode); } catch (e) { rej(e); return; }
           const out = f(t.objectStore(store)); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
         });
-      } catch (e) { if (k >= 1) throw e; this.db = null; await new Promise(r => setTimeout(r, 150)); }
+      } catch (e) { if (k >= 1) { if (mode === 'readwrite') this.wfail++; throw e; } this.db = null; await new Promise(r => setTimeout(r, 150)); }
     }
   },
+  /* Transação ÚNICA sobre vários stores (tudo grava ou nada grava). `f` recebe { store: objectStore } e só enfileira operações (put/delete/clear).
+     Usada pela restauração segura e pela recuperação; ignora o congelamento de gravações (`frozen`), que só bloqueia o resto do app. Idempotente: pode repetir uma vez. */
+  async atomic(names, f) {
+    if (!this.persistent) throw new Error('not-persistent');
+    for (let k = 0; ; k++) {
+      try {
+        const db = await this._db();
+        return await new Promise((res, rej) => {
+          let t; try { t = db.transaction(names, 'readwrite', { durability: 'strict' }); } catch (e) { rej(e); return; }
+          const o = {}; names.forEach(n => { o[n] = t.objectStore(n); });
+          try { f(o); } catch (e) { try { t.abort(); } catch (x) { } rej(e); return; }
+          t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
+        });
+      } catch (e) { if (k >= 1) { this.wfail++; throw e; } this.db = null; await new Promise(r => setTimeout(r, 150)); }
+    }
+  },
+  wfail: 0, frozen: false, /* wfail: gravações que falharam nesta sessão (a restauração confere se aumentou); frozen: recusa gravações comuns enquanto uma recuperação termina */
   all(store) {
     if (!this.persistent) return Promise.resolve([...this.mem[store]]);
     return this._run(store, 'readonly', s => s.getAll());
@@ -52,14 +69,17 @@ const Store = {
   putMany(store, arr) {
     if (!this.persistent) { arr.forEach(o => { const i = this.mem[store].findIndex(x => x.id === o.id); if (i >= 0) this.mem[store][i] = o; else this.mem[store].push(o); }); return Promise.resolve(); }
     /* Se as configurações salvas não puderam ser lidas na abertura, não grava por cima (evita trocar o que está salvo pelos valores padrão). */
-    if (store === 'meta' && !this.metaOk) return Promise.reject(new Error('meta-unreadable'));
+    if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
+    if (store === 'meta' && !this.metaOk) { this.wfail++; return Promise.reject(new Error('meta-unreadable')); }
     return this._run(store, 'readwrite', s => { arr.forEach(o => s.put(o)); return null; });
   },
+  get(store, id) { if (!this.persistent) return Promise.resolve(this.mem[store].find(x => x.id === id)); return this._run(store, 'readonly', s => s.get(id)); },
   put(store, o) { return this.putMany(store, [o]); },
   del(store, id) { return this.delMany(store, [id]); },
   delMany(store, ids) {
     if (!this.persistent) { this.mem[store] = this.mem[store].filter(x => !ids.includes(x.id)); return Promise.resolve(); }
-    if (store === 'meta' && !this.metaOk) return Promise.reject(new Error('meta-unreadable'));
+    if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
+    if (store === 'meta' && !this.metaOk) { this.wfail++; return Promise.reject(new Error('meta-unreadable')); }
     return this._run(store, 'readwrite', s => { ids.forEach(i => s.delete(i)); return null; });
   }
 };
@@ -766,7 +786,7 @@ function viewBackup() {
       <div class="stack"><button class="btn pri full" data-act="rest-merge">Juntar aos meus dados</button>
       <button class="btn danger full" data-act="rest-replace-ask">Substituir tudo por esta cópia</button></div></div>`;
   }
-  h += lastBackupLine();
+  h += (typeof rsCard === 'function' ? rsCard() : '') + lastBackupLine();
   h += `</div><h2 class="sec">Apagar dados</h2><div class="card" style="border-color:var(--low-bd)"><p class="hint" style="margin:0 0 12px">Remove os dados <b>deste aparelho</b> de forma definitiva. Não dá para desfazer: faça uma cópia antes.</p><div class="stack"><button class="btn danger full" data-act="wipe-ask" data-w="records">Apagar todas as medições (${S.records.filter(r => !isEx(r)).length})</button><button class="btn danger full" data-act="wipe-ask" data-w="all">Apagar tudo</button></div></div>`;
   return h;
 }
@@ -779,6 +799,7 @@ async function wipeData(w) {
   try { if (typeof heWipe === 'function') await heWipe(); } catch (e) { }
   try { if (typeof dcWipe === 'function') dcWipe(); } catch (e) { }
   await Store.delMany('records', S.records.map(r => r.id));
+  if (w === 'all') { try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { } } /* a cópia de proteção da restauração também guarda dados de saúde: sai junto */
   if (w === 'all') { await Store.delMany('hba1c', S.hba.map(r => r.id)); await Store.delMany('schemes', S.schemes.map(r => r.id)); await Store.delMany('exams', S.exams.map(r => r.id)); await Store.delMany('events', S.events.map(r => r.id)); await Store.delMany('inslog', S.inslog.map(r => r.id)); S.inslog = []; S.ins = { basalTs: null, day: isoDate(new Date()), fast: null, lunch: null, dinner: null, dinnerMin: S.ins.dinnerMin }; await Store.put('meta', { id: 'insulin', ...S.ins }); }
   if (w === 'all') { try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { } } /* chave e configuração da IA saem junto: "apagar tudo" não pode deixar credencial no aparelho */
   S.imp = null; S.rest = null; S.day = null; if (S.ex) { S.ex.sel = null; S.ex.narr = {}; S.ex.queue = []; if (w === 'all') S.ex.id = null; }
@@ -985,6 +1006,10 @@ document.addEventListener('click', async e => {
       case 'pick-json': $('#rest-file').click(); break;
       case 'rest-merge': await restoreBackup(false); break;
       case 'rest-replace-ask': restReplaceSheet(); break;
+      case 'rs-undo-ask': rsUndoSheet(); break;
+      case 'rs-undo': { const t = $('#rs-t'); if (!t || t.value.trim().toUpperCase() !== 'DESFAZER') break; el.disabled = true; try { await rsUndo(); } finally { closeSheet(); } break; }
+      case 'rs-drop-ask': el.dataset.act = 'rs-drop'; el.textContent = 'Toque de novo para descartar'; el.classList.add('pri'); setTimeout(() => { if (el.isConnected && el.dataset.act === 'rs-drop') { el.dataset.act = 'rs-drop-ask'; el.textContent = 'Descartar proteção'; el.classList.remove('pri'); } }, 4000); break;
+      case 'rs-drop': await rsDrop(); break;
       case 'rest-replace': { const t = $('#rest-t'); if (!t || t.value.trim() !== 'SUBSTITUIR') break; el.disabled = true; try { await restoreBackup(true); } finally { closeSheet(); } break; }
     }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
@@ -1012,6 +1037,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'rest-t') { const b = $('#rest-go'); if (b) b.disabled = e.target.value.trim() !== 'SUBSTITUIR'; return; }
+  if (e.target.id === 'rs-t') { const b = $('#rs-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'DESFAZER'; return; }
   if (e.target.id === 'wipe-t') { const b = $('#wipe-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'APAGAR'; return; }
   if (e.target.id === 'ex-q') { S.ex.q = e.target.value; const l = $('#ex-list'); if (l) l.innerHTML = exListHTML(); return; }
   if (e.target.id === 'h-q') { S.hist.q = e.target.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); }
@@ -1137,25 +1163,35 @@ function restReplaceSheet() {
   const x = S.rest; if (!x) return;
   const cats = bkCats(x); if (!cats.length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; }
   const d = x.exportedAt ? new Date(x.exportedAt) : null, when = d && !isNaN(d) ? ' (gerada em ' + esc(d.toLocaleString('pt-BR')) + ')' : '';
-  openSheet(`<h2>Substituir todos os dados?</h2><p style="margin:0 0 10px">Os dados atuais deste aparelho serão <b>substituídos</b> pelo conteúdo da cópia escolhida${when}.</p><div class="eyebrow">O que existe nesta cópia</div><ul style="margin:6px 0 12px;padding-left:20px">${cats.map(c => `<li>${esc(bkLine(c))}</li>`).join('')}</ul><p style="margin:0 0 10px"><b>Atenção:</b> o que você tem hoje (${S.records.filter(r => !isEx(r)).length} medições, ${S.hba.length} HbA1c, ${S.schemes.length} esquemas, ${S.exams.length} exames) e que não estiver nesta cópia poderá ser perdido. Isso não pode ser desfeito.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rest-t">Digite SUBSTITUIR para confirmar</label><input class="in" id="rest-t" autocomplete="off" autocapitalize="characters" placeholder="SUBSTITUIR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rest-go" data-act="rest-replace" disabled>Substituir definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
+  openSheet(`<h2>Substituir todos os dados?</h2><p style="margin:0 0 10px">Os dados atuais deste aparelho serão <b>substituídos</b> pelo conteúdo da cópia escolhida${when}.</p><div class="eyebrow">O que existe nesta cópia</div><ul style="margin:6px 0 12px;padding-left:20px">${cats.map(c => `<li>${esc(bkLine(c))}</li>`).join('')}</ul><p style="margin:0 0 10px"><b>Atenção:</b> o que você tem hoje (${S.records.filter(r => !isEx(r)).length} medições, ${S.hba.length} HbA1c, ${S.schemes.length} esquemas, ${S.exams.length} exames) e que não estiver nesta cópia será substituído. Depois de concluir, você poderá desfazer por alguns dias.</p><p class="hint" style="margin:0 0 10px">O GLUXO guarda automaticamente, neste aparelho, uma cópia de proteção do que existe hoje e a usa para recuperar tudo se a substituição for interrompida. Ela não vale como cópia externa: a recomendação de fazer uma cópia continua.${typeof rsUndoNote === 'function' ? rsUndoNote() : ''}</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rest-t">Digite SUBSTITUIR para confirmar</label><input class="in" id="rest-t" autocomplete="off" autocapitalize="characters" placeholder="SUBSTITUIR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rest-go" data-act="rest-replace" disabled>Substituir definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
+/* O que entra no banco, calculado só a partir do arquivo e do que já existe (`cur`). Função pura: não lê nem grava nada.
+   Na junção `cur` é o estado atual; na substituição é vazio (tudo que existe será trocado). */
+function bkLists(x, cur) {
+  const haveK = new Set(cur.records.map(dedupKey)), haveId = new Set(cur.records.map(r => r.id)); let added = 0, dup = 0; const addR = [];
+  x.records.forEach(r => { const k = dedupKey(r); if (haveId.has(r.id) || haveK.has(k)) { dup++; return; } haveK.add(k); haveId.add(r.id); addR.push(r); added++; });
+  const hs = new Set(cur.hba.map(h => h.date + '|' + h.value)); const addH = x.hba.filter(h => !hs.has(h.date + '|' + h.value));
+  const sid = new Set(cur.schemes.map(s => s.id)); const addS = x.schemes.filter(s => !sid.has(s.id));
+  const eid = new Set(cur.exams.map(x => x.id)), eh = new Set(cur.exams.map(x => x.hash).filter(Boolean)); const addE = (x.exams || []).filter(e => !eid.has(e.id) && !(e.hash && eh.has(e.hash)));
+  const evk = new Set(cur.events.map(v => v.date + '|' + v.text)), evid = new Set(cur.events.map(v => v.id)); const addEv = (x.events || []).filter(v => !evid.has(v.id) && !evk.has(v.date + '|' + v.text));
+  const ik = new Set(cur.inslog.map(v => v.kind + '|' + v.ts)), iid = new Set(cur.inslog.map(v => v.id)); const addI = (x.inslog || []).filter(v => !iid.has(v.id) && !ik.has(v.kind + '|' + v.ts));
+  /* registro já existente sem UI/nome: completa com o que veio no backup (nunca troca um valor existente) */
+  const fix = []; for (const v of (x.inslog || [])) { const c = cur.inslog.find(c => c.id === v.id || (c.kind === v.kind && c.ts === v.ts)); if (!c) continue; const n = { ...c }; let ch = false; if (c.units == null && v.units != null) { n.units = v.units; ch = true; } if (!c.name && v.name) { n.name = v.name; ch = true; } if (!c.insId && v.insId) { n.insId = v.insId; ch = true; } if (ch) fix.push(n); }
+  return { addR, added, dup, addH, addS, addE, addEv, addI, fix };
+}
+const bkRestoreToast = (x, L, replace) => `Restaurado: ${L.added} medições novas, ${L.dup} já existiam` + (L.addE.length ? `, ${L.addE.length} exame(s)` : '') + (S._blRes ? `. Bolus: ${S._blRes.foods + S._blRes.upd} alimento(s), ${S._blRes.tpl} modelo(s), ${S._blRes.meals} refeição(ões)` : (x.state && x.state.bolus && replace ? '. Bolus restaurado' : '')) + '.';
 async function restoreBackup(replace) {
   const x = S.rest; if (!x) return;
   if (!bkCats(x).length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; } /* nada é apagado sem conteúdo restaurável */
-  if (replace) { await Store.delMany('records', S.records.map(r => r.id)); await Store.delMany('hba1c', S.hba.map(r => r.id)); await Store.delMany('schemes', S.schemes.map(r => r.id)); await Store.delMany('exams', S.exams.map(r => r.id)); await Store.delMany('events', S.events.map(r => r.id)); await Store.delMany('inslog', S.inslog.map(r => r.id)); await loadAll(); }
-  else if (hasExamples()) await removeExamples();
-  const haveK = new Set(S.records.map(dedupKey)), haveId = new Set(S.records.map(r => r.id)); let added = 0, dup = 0; const addR = [];
-  x.records.forEach(r => { const k = dedupKey(r); if (haveId.has(r.id) || haveK.has(k)) { dup++; return; } haveK.add(k); haveId.add(r.id); addR.push(r); added++; });
-  const hk = new Set(S.hba.map(h => h.id + '|' + h.date + '|' + h.value)), hs = new Set(S.hba.map(h => h.date + '|' + h.value)); const addH = x.hba.filter(h => !hs.has(h.date + '|' + h.value));
-  const sid = new Set(S.schemes.map(s => s.id)); const addS = x.schemes.filter(s => !sid.has(s.id));
-  await Store.putMany('records', addR); await Store.putMany('hba1c', addH); await Store.putMany('schemes', addS);
-  const eid = new Set(S.exams.map(x => x.id)), eh = new Set(S.exams.map(x => x.hash).filter(Boolean)); const addE = (x.exams || []).filter(e => !eid.has(e.id) && !(e.hash && eh.has(e.hash))); await Store.putMany('exams', addE);
-  const evk = new Set(S.events.map(v => v.date + '|' + v.text)), evid = new Set(S.events.map(v => v.id)); await Store.putMany('events', (x.events || []).filter(v => !evid.has(v.id) && !evk.has(v.date + '|' + v.text)));
-  { const ik = new Set(S.inslog.map(v => v.kind + '|' + v.ts)), iid = new Set(S.inslog.map(v => v.id)); await Store.putMany('inslog', (x.inslog || []).filter(v => !iid.has(v.id) && !ik.has(v.kind + '|' + v.ts)));
-    /* registro já existente sem UI/nome: completa com o que veio no backup (nunca troca um valor existente) */
-    const fix = []; for (const v of (x.inslog || [])) { const cur = S.inslog.find(c => c.id === v.id || (c.kind === v.kind && c.ts === v.ts)); if (!cur) continue; const n = { ...cur }; let ch = false; if (cur.units == null && v.units != null) { n.units = v.units; ch = true; } if (!cur.name && v.name) { n.name = v.name; ch = true; } if (!cur.insId && v.insId) { n.insId = v.insId; ch = true; } if (ch) fix.push(n); }
-    if (fix.length) await Store.putMany('inslog', fix); }
-  if (replace && x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12) { S.a1cT = x.settings.a1cTarget; await Store.put('meta', { id: 'a1c-target', value: S.a1cT }); }
-  await applyBackupState(x.state, replace);
-  S.rest = null; await loadAll(); render(); toast(`Restaurado: ${added} medições novas, ${dup} já existiam` + (addE.length ? `, ${addE.length} exame(s)` : '') + (S._blRes ? `. Bolus: ${S._blRes.foods + S._blRes.upd} alimento(s), ${S._blRes.tpl} modelo(s), ${S._blRes.meals} refeição(ões)` : (x.state && x.state.bolus && replace ? '. Bolus restaurado' : '')) + '.');
+  /* Substituição: nada é apagado antes de existir um snapshot persistente e verificado; ver "Restauração segura" em extras.js */
+  if (replace) { await rsReplace(x); return; }
+  if (hasExamples()) await removeExamples();
+  const L = bkLists(x, S);
+  await Store.putMany('records', L.addR); await Store.putMany('hba1c', L.addH); await Store.putMany('schemes', L.addS);
+  await Store.putMany('exams', L.addE);
+  await Store.putMany('events', L.addEv);
+  await Store.putMany('inslog', L.addI);
+  if (L.fix.length) await Store.putMany('inslog', L.fix);
+  await applyBackupState(x.state, false);
+  S.rest = null; await loadAll(); render(); toast(bkRestoreToast(x, L, false));
 }

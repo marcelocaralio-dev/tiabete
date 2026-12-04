@@ -835,20 +835,22 @@ async function insLink() {
 }
 
 /* ---------- estado do app dentro do backup (insulinas, conquistas, refeições salvas) ---------- */
-async function applyBackupState(st, replace) {
+/* `errs` (opcional): a restauração segura passa uma lista para saber se alguma seção falhou; sem ela tudo continua como sempre (falha de uma seção não impede as outras). */
+async function applyBackupState(st, replace, errs) {
+  const bad = n => { if (errs) errs.push(n); };
   if (!st) return;
-  try { if (st.profile && typeof st.profile === 'object' && (replace || !S.profile)) { S.profile = pfClean(st.profile); await pfSave(); } } catch (e) { }
-  try { if (st.metricsCfg && typeof st.metricsCfg === 'object' && typeof mtLoadCfg === 'function' && (replace || !mtCfgExport())) { mtLoadCfg(st.metricsCfg); await mtSaveCfg(); } } catch (e) { }
-  try { if (st.plan && typeof st.plan === 'object' && (replace || !plHas())) { plLoad(st.plan); await plSave(); } } catch (e) { }
-  try { if (st.thHist && typeof st.thHist === 'object' && typeof thImport === 'function') await thImport(st.thHist, replace); } catch (e) { }
-  try { if (st.insRem && typeof st.insRem === 'object' && (replace || !S.ir.items.length)) { const c = irClean(st.insRem, uid); c.state = {}; c.tz = ''; S.ir = c; irReconcile(S.ir, S.plan); await irSave(); irSync(300); } } catch (e) { }
-  try { if (st.alertCenter && typeof st.alertCenter === 'object' && (replace || !S.ac.items.length)) { const have = new Set(S.ac.items.map(x => x.id)); const inc = (Array.isArray(st.alertCenter.items) ? st.alertCenter.items : []).filter(x => x && x.id && x.key && !have.has(x.id)); S.ac.items = replace ? inc : S.ac.items.concat(inc); S.ac.items = S.ac.items.slice(0, AC_MAX); acSave(); } } catch (e) { }
-  try { if (st.customAlerts && typeof st.customAlerts === 'object' && (replace || !S.ca.rules.length)) { caLoad(st.customAlerts); S.ca.seeded = true; await caSave(); caSync(); } } catch (e) { }
-  try { if (st.alerts && (replace || JSON.stringify(alCfg()) === JSON.stringify(AL_DEF))) { S.alerts = { ...AL_DEF, ...st.alerts }; if (S.ac.mode === 'bubble') alChFreeze(); await alSave(); } } catch (e) { }
-  try { if (Array.isArray(st.reportTemplates)) { const have = new Set((S.rpSaved || []).map(x => x.id)); S.rpSaved = rpCleanSaved(replace ? st.reportTemplates : (S.rpSaved || []).concat(st.reportTemplates.filter(x => x && !have.has(x.id)))); await rpPersist(); } } catch (e) { }
-  try { if (st.gx && typeof st.gx === 'object') { const { sound, ...g } = st.gx; gxSave(g); } } catch (e) { }
-  try { if (typeof st.swipeNav === 'boolean' && replace) { S.swipeNav = st.swipeNav; await Store.put('meta', { id: 'swipe-nav', value: S.swipeNav }); } } catch (e) { }
-  try { if (st.bolus && typeof st.bolus === 'object') { S._blRes = null; if (replace) blLoad(st.bolus); else S._blRes = blMerge(st.bolus); await Store.put('meta', { id: 'bolus', value: S.bl }); try { if (typeof fsAfterRestore === 'function') fsAfterRestore(!!replace); } catch (e) { } } } catch (e) { console.error(e); }
+  try { if (st.profile && typeof st.profile === 'object' && (replace || !S.profile)) { S.profile = pfClean(st.profile); await pfSave(); } } catch (e) { bad('profile'); }
+  try { if (st.metricsCfg && typeof st.metricsCfg === 'object' && typeof mtLoadCfg === 'function' && (replace || !mtCfgExport())) { mtLoadCfg(st.metricsCfg); await mtSaveCfg(); } } catch (e) { bad('metricsCfg'); }
+  try { if (st.plan && typeof st.plan === 'object' && (replace || !plHas())) { plLoad(st.plan); await plSave(); } } catch (e) { bad('plan'); }
+  try { if (st.thHist && typeof st.thHist === 'object' && typeof thImport === 'function') await thImport(st.thHist, replace); } catch (e) { bad('thHist'); }
+  try { if (st.insRem && typeof st.insRem === 'object' && (replace || !S.ir.items.length)) { const c = irClean(st.insRem, uid); c.state = {}; c.tz = ''; S.ir = c; irReconcile(S.ir, S.plan); await irSave(); irSync(300); } } catch (e) { bad('insRem'); }
+  try { if (st.alertCenter && typeof st.alertCenter === 'object' && (replace || !S.ac.items.length)) { const have = new Set(S.ac.items.map(x => x.id)); const inc = (Array.isArray(st.alertCenter.items) ? st.alertCenter.items : []).filter(x => x && x.id && x.key && !have.has(x.id)); S.ac.items = replace ? inc : S.ac.items.concat(inc); S.ac.items = S.ac.items.slice(0, AC_MAX); acSave(); } } catch (e) { bad('alertCenter'); }
+  try { if (st.customAlerts && typeof st.customAlerts === 'object' && (replace || !S.ca.rules.length)) { caLoad(st.customAlerts); S.ca.seeded = true; await caSave(); caSync(); } } catch (e) { bad('customAlerts'); }
+  try { if (st.alerts && (replace || JSON.stringify(alCfg()) === JSON.stringify(AL_DEF))) { S.alerts = { ...AL_DEF, ...st.alerts }; if (S.ac.mode === 'bubble') alChFreeze(); await alSave(); } } catch (e) { bad('alerts'); }
+  try { if (Array.isArray(st.reportTemplates)) { const have = new Set((S.rpSaved || []).map(x => x.id)); S.rpSaved = rpCleanSaved(replace ? st.reportTemplates : (S.rpSaved || []).concat(st.reportTemplates.filter(x => x && !have.has(x.id)))); await rpPersist(); } } catch (e) { bad('reportTemplates'); }
+  try { if (st.gx && typeof st.gx === 'object') { const { sound, ...g } = st.gx; gxSave(g); } } catch (e) { bad('gx'); }
+  try { if (typeof st.swipeNav === 'boolean' && replace) { S.swipeNav = st.swipeNav; await Store.put('meta', { id: 'swipe-nav', value: S.swipeNav }); } } catch (e) { bad('swipeNav'); }
+  try { if (st.bolus && typeof st.bolus === 'object') { S._blRes = null; if (replace) blLoad(st.bolus); else S._blRes = blMerge(st.bolus); await Store.put('meta', { id: 'bolus', value: S.bl }); try { if (typeof fsAfterRestore === 'function') await fsAfterRestore(!!replace); } catch (e) { } } } catch (e) { console.error(e); bad('bolus'); }
   try {
     const i = st.insulin;
     if (i && typeof i === 'object') {
@@ -858,12 +860,215 @@ async function applyBackupState(st, replace) {
       if (replace || (clean.basalTs && clean.basalTs > (S.ins.basalTs || 0))) { S.ins = replace ? clean : { ...S.ins, basalTs: clean.basalTs }; if (replace || clean.day === isoDate(new Date())) { if (clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; } } insLoaded = true; insSync(); await insSave(); }
     }
     const r = st.rewards;
-    if (r && r.got && typeof r.got === 'object') { const cur = rwState(); try { cwRestore(r, replace); } catch (e) { console.error(e); } for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d; cur.init = true; await rwSave(); }
+    if (r && r.got && typeof r.got === 'object') { const cur = rwState(); try { cwRestore(r, replace); } catch (e) { console.error(e); bad('rewards'); } for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d; cur.init = true; await rwSave(); }
     if (Array.isArray(st.saved)) { const have = new Set((S.saved || []).map(m => m.id)), map = (S._blRes && S._blRes.map) || {}; /* alimento reaproveitado na união: a refeição salva restaurada aponta para o local */ S.saved = (S.saved || []).concat(st.saved.filter(m => m && m.id && m.name && !have.has(m.id)).map(m => Array.isArray(m.items) ? { ...m, items: m.items.map(i => i && map[i.f] ? { ...i, f: map[i.f] } : i) } : m)); await savedSave(); }
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); bad('insulin'); }
   /* Etapa 4: cópias de versões antigas voltam com o formato antigo; a mesma migração segura (idempotente) deixa tudo no formato único */
-  try { if (typeof alMigRun === 'function') await alMigRun({ restore: true }); } catch (e) { console.error(e); }
+  try { if (typeof alMigRun === 'function') await alMigRun({ restore: true }); } catch (e) { console.error(e); bad('misc'); }
 }
+/* ================= Restauração segura (substituir tudo) =================
+   Problema (C1): "Substituir" apagava os dados atuais e só depois gravava os do arquivo, em operações separadas. Uma interrupção no meio deixava
+   a pessoa sem os dados antigos e com uma restauração incompleta.
+   Arquitetura (nada aqui depende de internet, do Google Drive ou de cache):
+   1) SNAPSHOT: antes de qualquer exclusão, tudo o que a substituição pode apagar ou alterar (os 6 stores de dados + as chaves de "meta" que a restauração
+      grava + 3 espelhos do localStorage) é lido do banco, serializado e gravado num banco PRIVADO e SEPARADO do app ("gluxo-restore-snap", IndexedDB),
+      com hash SHA-256. A gravação é relida do disco e conferida (hash, contagens, ids). Se algo falhar, a substituição nem começa.
+      Chaves de IA, token do Google, PIN, licença e a chave de cifra do Drive NÃO entram (lista fechada RS_META).
+   2) DIÁRIO: só com o snapshot verificado grava-se em "meta" o registro "restore-op" com estado "applying". Só então algo é apagado.
+   3) SUBSTITUIÇÃO: os 6 stores de dados são trocados numa ÚNICA transação do IndexedDB (tudo ou nada). Depois vêm as configurações (não atômicas, módulo a módulo);
+      a conclusão é conferida (releitura dos stores, falhas de gravação contadas pelo Store, falhas de cada seção). Só então o diário passa a "committed".
+   4) RECUPERAÇÃO: falha em qualquer ponto depois do snapshot, ou diário "applying" encontrado na abertura (app fechado, aparelho reiniciado, sem espaço):
+      o snapshot é reaplicado por inteiro numa única transação (stores + meta + diário "rolledback"), conferido e só então descartado. Nunca mistura antigo e novo.
+      Se não der para recuperar com segurança, o snapshot e o diário ficam preservados, nada novo é substituído e a pessoa recebe orientação.
+   5) DESFAZER: com o diário "committed" o snapshot é mantido por RS_KEEP_MS; "Desfazer" (confirmação digitada) reaplica o snapshot por inteiro.
+      Cada operação tem um opId único: um snapshot só é aplicado se o opId do diário for o mesmo e o hash conferir.
+   Nada disto altera "last-backup" nem conta como cópia externa. Nada é escrito em log, enviado ou compartilhado. */
+const RS_STORES = ['records', 'hba1c', 'schemes', 'exams', 'events', 'inslog'];
+const RS_META = ['a1c-target', 'profile', 'metrics-cfg', 'plan', 'ther-hist', 'ins-rem', 'alert-center', 'custom-alerts', 'alerts', 'report-templates', 'swipe-nav', 'bolus', 'insulin', 'rewards', 'saved-meals', 'ics-pref', 'alerts-mig', 'alerts-mig-orig', 'foodsync', 'foodlib-queue', 'hypo-episodes'];
+const RS_LS = ['tb-gx', 'tb-acb', 'tb-he'];
+const RS_OP = 'restore-op', RS_DB = 'gluxo-restore-snap', RS_KEEP_MS = 7 * 864e5;
+const RS = { busy: false, op: null, notice: null, blocked: null };
+const rsFail = (code, msg) => { const e = new Error(msg || code); e.rs = code; return e; };
+const rsLog = (stage, e) => { try { console.error('restore-safe', stage, e && (e.rs || e.name || 'erro')); } catch (x) { } }; /* só etapa e tipo do erro: nunca conteúdo */
+async function rsHash(str) {
+  try { if (typeof crypto !== 'undefined' && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return 'sha256:' + [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch (e) { }
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 'c53:' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0') + ':' + str.length;
+}
+const rsStable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x);
+/* banco privado separado: abre, executa uma transação e fecha (não deixa conexão pendurada) */
+function rsDbRun(mode, f) {
+  return new Promise((res, rej) => {
+    let rq; try { rq = indexedDB.open(RS_DB, 1); } catch (e) { rej(e); return; }
+    rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('snap')) d.createObjectStore('snap', { keyPath: 'id' }); };
+    rq.onblocked = () => rej(new Error('blocked')); rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => {
+      const db = rq.result; let t, out;
+      try { t = mode === 'readwrite' ? db.transaction('snap', mode, { durability: 'strict' }) : db.transaction('snap', mode); out = f(t.objectStore('snap')); } catch (e) { try { db.close(); } catch (x) { } rej(e); return; }
+      t.oncomplete = () => { try { db.close(); } catch (x) { } res(out && out.result); }; t.onerror = () => { try { db.close(); } catch (x) { } rej(t.error); }; t.onabort = () => { try { db.close(); } catch (x) { } rej(t.error || new Error('abort')); };
+    };
+  });
+}
+const rsSnapGet = id => rsDbRun('readonly', s => s.get(id));
+const rsSnapPut = rec => rsDbRun('readwrite', s => s.put(rec));
+const rsSnapKeys = () => rsDbRun('readonly', s => s.getAllKeys());
+const rsSnapDelExcept = keep => rsDbRun('readwrite', s => { const rq = s.getAllKeys(); rq.onsuccess = () => rq.result.forEach(k => { if (k !== keep) s.delete(k); }); return rq; });
+/* lê do BANCO (não da memória) tudo o que a substituição pode apagar ou alterar */
+async function rsRead() {
+  const data = { v: 1, stores: {}, meta: {}, ls: {} };
+  for (const n of RS_STORES) data.stores[n] = await Store.all(n);
+  const metas = await Store.all('meta'); for (const id of RS_META) { const m = metas.find(x => x.id === id); if (m) data.meta[id] = m; }
+  for (const k of RS_LS) { try { const v = localStorage.getItem(k); if (v != null) data.ls[k] = v; } catch (e) { } }
+  return data;
+}
+const rsCounts = d => { const c = {}; RS_STORES.forEach(n => { c[n] = d.stores[n].length; }); c.meta = Object.keys(d.meta).length; c.ls = Object.keys(d.ls).length; return c; };
+function rsShape(d) { return !!d && d.v === 1 && d.stores && RS_STORES.every(n => Array.isArray(d.stores[n])) && d.meta && typeof d.meta === 'object' && d.ls && typeof d.ls === 'object'; }
+/* confere o banco contra um snapshot (ids de cada store e conteúdo exato das chaves de meta); devolve null se bate, ou o primeiro ponto divergente */
+async function rsDiff(d) {
+  for (const n of RS_STORES) { const now = await Store.all(n); if (now.length !== d.stores[n].length) return n; const ids = new Set(now.map(r => r.id)); if (!d.stores[n].every(r => ids.has(r.id))) return n; if (rsStable(now.slice().sort((a, b) => a.id < b.id ? -1 : 1)) !== rsStable(d.stores[n].slice().sort((a, b) => a.id < b.id ? -1 : 1))) return n; }
+  const metas = await Store.all('meta');
+  for (const id of RS_META) { const m = metas.find(x => x.id === id); if (!!m !== !!d.meta[id] || (m && rsStable(m) !== rsStable(d.meta[id]))) return 'meta:' + id; }
+  return null;
+}
+/* Passos 2 e 3: cria o snapshot, grava no banco privado e RELÊ do disco para conferir. Lança se qualquer coisa falhar (nada foi alterado). */
+async function rsCreate() {
+  const opId = 'op' + uid(), data = await rsRead(), payload = JSON.stringify(data), hash = await rsHash(payload), counts = rsCounts(data), at = Date.now();
+  await rsSnapPut({ id: opId, v: 1, at, hash, counts, payload });
+  const back = await rsSnapGet(opId);
+  if (!back || back.id !== opId || back.hash !== hash || typeof back.payload !== 'string' || back.payload.length !== payload.length) throw rsFail('snap-readback');
+  if (await rsHash(back.payload) !== hash) throw rsFail('snap-hash');
+  let d; try { d = JSON.parse(back.payload); } catch (e) { throw rsFail('snap-parse'); }
+  if (!rsShape(d) || rsStable(rsCounts(d)) !== rsStable(counts)) throw rsFail('snap-shape');
+  for (const n of RS_STORES) if (rsStable(d.stores[n]) !== rsStable(data.stores[n])) throw rsFail('snap-content');
+  return { opId, hash, counts, at };
+}
+async function rsOp() { try { return (await Store.get('meta', RS_OP)) || null; } catch (e) { return null; } }
+async function rsPutOp(op) { await Store.atomic(['meta'], o => { o.meta.put(op); }); const b = await Store.get('meta', RS_OP); if (!b || b.opId !== op.opId || b.status !== op.status) throw rsFail('op-readback'); RS.op = op.status === 'committed' ? b : null; }
+/* Snapshot lido do banco privado e validado: só serve se o opId e o hash batem com o diário. */
+async function rsLoadSnap(op) {
+  let sn; try { sn = await rsSnapGet(op.opId); } catch (e) { return { why: 'snap-read' }; }
+  if (!sn || sn.id !== op.opId) return { why: 'snap-missing' };
+  if (sn.hash !== op.hash || typeof sn.payload !== 'string') return { why: 'snap-mismatch' };
+  if (await rsHash(sn.payload) !== sn.hash) return { why: 'snap-corrupt' };
+  let d; try { d = JSON.parse(sn.payload); } catch (e) { return { why: 'snap-corrupt' }; }
+  if (!rsShape(d)) return { why: 'snap-corrupt' };
+  return { data: d };
+}
+/* Reaplica o snapshot por inteiro numa única transação (stores + meta + diário). Os espelhos do localStorage vêm antes (repetir é inofensivo). */
+async function rsApply(d, op, finalStatus) {
+  for (const k of RS_LS) { try { if (d.ls[k] != null) localStorage.setItem(k, d.ls[k]); else localStorage.removeItem(k); } catch (e) { } }
+  await Store.atomic([...RS_STORES, 'meta'], o => {
+    for (const n of RS_STORES) { o[n].clear(); d.stores[n].forEach(r => o[n].put(r)); }
+    for (const id of RS_META) { if (d.meta[id]) o.meta.put(d.meta[id]); else o.meta.delete(id); }
+    o.meta.put({ ...op, status: finalStatus, done: Date.now() });
+  });
+}
+async function rsClear() { try { await Store.atomic(['meta'], o => { o.meta.delete(RS_OP); }); } catch (e) { rsLog('clear-op', e); return false; } try { await rsSnapDelExcept(null); } catch (e) { rsLog('clear-snap', e); } RS.op = null; return true; }
+/* Recupera: usado na abertura (diário "applying") e quando a substituição falha. Devolve { ok } ou { ok:false, why }. */
+async function rsRecover() {
+  const op = await rsOp(); if (!op) return { ok: false, why: 'no-op' };
+  if (op.status !== 'applying') return { ok: false, why: 'not-applying' };
+  const r = await rsLoadSnap(op); if (!r.data) return { ok: false, why: r.why };
+  try { await rsApply(r.data, op, 'rolledback'); } catch (e) { rsLog('recover-apply', e); return { ok: false, why: 'apply' }; }
+  let bad; try { bad = await rsDiff(r.data); } catch (e) { bad = 'read'; }
+  if (bad) return { ok: false, why: 'verify' };
+  await rsClear(); /* só agora a proteção temporária pode sair; se isto falhar, o diário já diz "rolledback" e a abertura seguinte limpa */
+  return { ok: true };
+}
+/* Abertura: roda antes de qualquer leitura de dados. */
+async function rsBoot() {
+  if (!Store.persistent || !Store.metaOk) return;
+  const op = await rsOp();
+  if (!op) { try { if ((await rsSnapKeys()).length) await rsSnapDelExcept(null); } catch (e) { } return; } /* snapshot sem diário = preparo interrompido antes de apagar qualquer coisa: descarta */
+  if (op.status === 'applying') {
+    const r = await rsRecover();
+    if (r.ok) RS.notice = 'A última substituição de dados foi interrompida antes de terminar. Seus dados anteriores foram recuperados por inteiro. Se quiser, escolha a cópia e tente substituir de novo.';
+    else RS.blocked = { why: r.why };
+  } else if (op.status === 'committed') {
+    let has = true; try { has = (await rsSnapKeys()).includes(op.opId); } catch (e) { }
+    if (!has || Date.now() - (op.committedAt || 0) > RS_KEEP_MS) { await rsClear(); } else { RS.op = op; try { await rsSnapDelExcept(op.opId); } catch (e) { } } /* vencida ou sem snapshot: não há o que desfazer */
+  } else if (op.status === 'rolledback' || op.status === 'undone') await rsClear();
+  else RS.blocked = { why: 'status' };
+}
+function rsAfterBoot() {
+  if (RS.blocked) openSheet(`<h2>Substituição interrompida</h2><p style="margin:0 0 10px">Uma substituição de dados foi interrompida e <b>não consegui recuperar o estado anterior automaticamente</b>.</p><p style="margin:0 0 10px">Seus dados de proteção continuam guardados neste aparelho e o GLUXO tenta de novo a cada abertura. Enquanto isso, <b>não faça nova substituição</b> e não apague dados. Feche e abra o app; se a mensagem voltar, libere espaço no aparelho e tente de novo, ou restaure uma cópia externa (.json) com "Juntar aos meus dados".</p><button class="btn full" data-act="close">Entendi</button>`);
+  else if (RS.notice) { toast(RS.notice); RS.notice = null; }
+}
+/* ---- Passo 5 a 7: a substituição em si ---- */
+async function rsVerifyStores(L, superset) {
+  const want = { records: L.addR, hba1c: L.addH, schemes: L.addS, exams: L.addE, events: L.addEv, inslog: L.addI };
+  for (const n of RS_STORES) { const now = await Store.all(n), ids = new Set(now.map(r => r.id)); if (superset ? now.length < want[n].length : now.length !== want[n].length) throw rsFail('verify-' + n); if (!want[n].every(r => ids.has(r.id))) throw rsFail('verify-' + n); }
+}
+async function rsReplace(x) {
+  if (RS.busy) return; RS.busy = true; let opId = null, applying = false;
+  try {
+    if (RS.blocked) { toast('Há uma recuperação pendente de uma substituição anterior. Feche e abra o app antes de substituir de novo. Nada foi alterado.'); return; }
+    if (!Store.persistent || !Store.metaOk) { toast('Não consigo proteger seus dados atuais neste momento (armazenamento indisponível). A substituição foi cancelada e nada foi alterado.'); return; }
+    let snap; try { snap = await rsCreate(); } catch (e) { rsLog('snapshot', e); try { await rsSnapDelExcept((await rsOp() || {}).opId || null); } catch (x2) { } toast('Não consegui criar e conferir a cópia de proteção dos seus dados atuais. A substituição foi cancelada e nada foi alterado.'); return; }
+    opId = snap.opId;
+    try { await rsPutOp({ id: RS_OP, v: 1, opId, status: 'applying', at: snap.at, hash: snap.hash, counts: snap.counts }); } catch (e) { rsLog('journal', e); try { await rsSnapDelExcept((await rsOp() || {}).opId || null); } catch (x2) { } toast('Não consegui registrar a operação de substituição. A substituição foi cancelada e nada foi alterado.'); return; }
+    try { await rsSnapDelExcept(opId); } catch (e) { } /* o desfazer da restauração anterior termina aqui: o diário agora é desta operação */
+    applying = true;
+    const L = bkLists(x, { records: [], hba: [], schemes: [], exams: [], events: [], inslog: [] }), wf0 = Store.wfail, errs = [];
+    await Store.atomic(RS_STORES, o => { RS_STORES.forEach(n => o[n].clear()); L.addR.forEach(r => o.records.put(r)); L.addH.forEach(r => o.hba1c.put(r)); L.addS.forEach(r => o.schemes.put(r)); L.addE.forEach(r => o.exams.put(r)); L.addEv.forEach(r => o.events.put(r)); L.addI.forEach(r => o.inslog.put(r)); });
+    await rsVerifyStores(L, false);
+    await loadAll();
+    if (x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12) { S.a1cT = x.settings.a1cTarget; await Store.put('meta', { id: 'a1c-target', value: S.a1cT }); }
+    await applyBackupState(x.state, true, errs);
+    if (Store.wfail !== wf0) throw rsFail('write-failed');
+    if (errs.length) throw rsFail('section-failed');
+    await rsVerifyStores(L, true);
+    { const m = await Store.get('meta', 'a1c-target'); if (x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12 && (!m || m.value !== x.settings.a1cTarget)) throw rsFail('verify-a1c'); }
+    await rsPutOp({ id: RS_OP, v: 1, opId, status: 'committed', at: snap.at, hash: snap.hash, counts: snap.counts, committedAt: Date.now() });
+    applying = false;
+    S.rest = null; await loadAll(); render(); toast(bkRestoreToast(x, L, true) + ' Você pode desfazer em Backup.');
+  } catch (e) {
+    rsLog('replace', e);
+    if (applying) await rsRollback(); else toast('A substituição foi cancelada e nada foi alterado.');
+  } finally { RS.busy = false; }
+}
+/* Falha depois de existir snapshot: congela as gravações comuns (nada em memória pode regravar por cima), recupera por inteiro e reabre o app. */
+async function rsRollback() {
+  Store.frozen = true;
+  let r; try { r = await rsRecover(); } catch (e) { rsLog('rollback', e); r = { ok: false, why: 'exception' }; }
+  if (r.ok) { toast('A substituição não pôde ser concluída. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
+  else { RS.blocked = { why: r.why }; try { rsAfterBoot(); } catch (e) { } }
+}
+/* ---- Desfazer ---- */
+const rsWhen = op => new Date(op.committedAt || op.at).toLocaleString('pt-BR');
+function rsCard() {
+  if (RS.blocked) return `<div class="card" style="margin-top:14px;border-color:var(--low-bd)"><div class="eyebrow">Substituição interrompida</div><p class="hint" style="margin:6px 0 0">Não consegui recuperar automaticamente o estado anterior. Seus dados de proteção estão preservados e o app tenta de novo a cada abertura. Não faça nova substituição; feche e abra o app.</p></div>`;
+  const op = RS.op; if (!op || op.status !== 'committed') return '';
+  const left = Math.max(1, Math.ceil((RS_KEEP_MS - (Date.now() - op.committedAt)) / 864e5));
+  return `<div class="card" style="margin-top:14px"><div class="eyebrow">Desfazer a última substituição</div><p class="hint" style="margin:6px 0 10px">A substituição de ${esc(rsWhen(op))} guardou, só neste aparelho, tudo o que existia antes. Dá para voltar por inteiro ao estado anterior por mais ${left} dia${left === 1 ? '' : 's'}. O que for registrado depois da restauração será descartado ao desfazer.</p><div class="row"><button class="btn grow" data-act="rs-undo-ask">Desfazer substituição</button><button class="btn" data-act="rs-drop-ask">Descartar proteção</button></div></div>`;
+}
+const rsUndoNote = () => RS.op && RS.op.status === 'committed' ? ' A possibilidade de desfazer a substituição anterior termina quando esta começar.' : '';
+function rsUndoSheet() {
+  const op = RS.op; if (!op || op.status !== 'committed') { toast('Não há substituição para desfazer.'); return; }
+  openSheet(`<h2>Desfazer a substituição?</h2><p style="margin:0 0 10px">Tudo volta ao estado de <b>antes</b> da substituição de ${esc(rsWhen(op))}: medições, HbA1c, esquemas, exames, bolus, plano e demais configurações. <b>Nada é misturado.</b></p><p style="margin:0 0 10px"><b>Atenção:</b> o que foi registrado ou alterado depois dessa substituição será descartado.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rs-t">Digite DESFAZER para confirmar</label><input class="in" id="rs-t" autocomplete="off" autocapitalize="characters" placeholder="DESFAZER"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rs-go" data-act="rs-undo" disabled>Voltar ao estado anterior</button><button class="btn" data-act="close">Cancelar</button></div>`);
+}
+async function rsUndo() {
+  if (RS.busy) return; RS.busy = true;
+  try {
+    const op = await rsOp(); if (!op || op.status !== 'committed' || !RS.op || RS.op.opId !== op.opId) { toast('Não há substituição para desfazer.'); return; }
+    const r = await rsLoadSnap(op); if (!r.data) { toast('A cópia de proteção não está íntegra. Nada foi alterado.'); return; }
+    Store.frozen = true; /* nada em memória regrava por cima; o app reabre ao final */
+    try { await rsApply(r.data, op, 'undone'); } catch (e) { rsLog('undo-apply', e); Store.frozen = false; toast('Não consegui desfazer. Nada foi alterado.'); return; }
+    let bad; try { bad = await rsDiff(r.data); } catch (e) { bad = 'read'; }
+    if (bad) { RS.blocked = { why: 'verify' }; rsLog('undo-verify', bad); toast('Desfazer não pôde ser conferido. A proteção foi preservada.'); return; }
+    await rsClear();
+    toast('Substituição desfeita: o estado anterior foi recuperado por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1500);
+  } finally { RS.busy = false; }
+}
+/* descartar a proteção: só com diário "committed" (substituição concluída e conferida) */
+async function rsDrop() {
+  const op = await rsOp(); if (!op || op.status !== 'committed') { RS.op = null; render(); return; }
+  if (await rsClear()) { toast('Proteção descartada. A substituição não pode mais ser desfeita.'); render(); } else toast('Não consegui descartar agora. Nada foi alterado.');
+}
+/* "Apagar tudo" também apaga a proteção (ela guarda dados de saúde) */
+async function rsDiscard() { try { await rsSnapDelExcept(null); } catch (e) { } try { await Store.atomic(['meta'], o => { o.meta.delete(RS_OP); }); } catch (e) { } RS.op = null; }
+
 async function askPersist() { try { if (navigator.storage && navigator.storage.persist) { S.persisted = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } } catch (e) { } }
 
 /* ---------- Refeições salvas (atalho de registro; sem cálculo de dose) ---------- */
