@@ -1134,9 +1134,11 @@ function bkValidate(j) {
   if (['hba1c', 'schemes', 'exams', 'events', 'inslog'].some(k => j[k] != null && !Array.isArray(j[k])) || (j.state != null && !bkObj(j.state)) || (j.settings != null && !bkObj(j.settings))) throw bkFail('Este arquivo está com a estrutura danificada e não pode ser restaurado.');
   const okRec = r => r && typeof r.date === 'string' && parseDate(r.date) && typeof r.glucose === 'number' && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
   const recs = j.records.filter(okRec).map(r => ({ ...r, id: r.id || uid(), time: r.time || '00:00', ts: mkTs(r.date, r.time || '00:00') }));
-  const rest = { state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
+  const rest = { present: { records: Array.isArray(j.records) && (!j.records.length || recs.length > 0), hba: Array.isArray(j.hba1c) && (!j.hba1c.length || (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').length > 0), schemes: Array.isArray(j.schemes) && (!j.schemes.length || (j.schemes || []).some(x => x && x.name && parseDate(x.start))), exams: Array.isArray(j.exams) && (!j.exams.length || (j.exams || []).some(x => x && Array.isArray(x.items))), events: Array.isArray(j.events) && (!j.events.length || (j.events || []).some(x => x && parseDate(x.date) && typeof x.text === 'string')), inslog: Array.isArray(j.inslog) && (!j.inslog.length || (j.inslog || []).some(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0)) }, invalidCategories: [], state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
   const rawN = j.records.length + bkN(j.hba1c) + bkN(j.schemes) + bkN(j.exams) + bkN(j.events) + bkN(j.inslog);
   rest.bad = rawN - (rest.records.length + rest.hba.length + rest.schemes.length + rest.exams.length + rest.events.length + rest.inslog.length);
+  const invalidMap = [['records', j.records, rest.records], ['hba', j.hba1c, rest.hba], ['schemes', j.schemes, rest.schemes], ['exams', j.exams, rest.exams], ['events', j.events, rest.events], ['inslog', j.inslog, rest.inslog]];
+  rest.invalidCategories = invalidMap.filter(([k, raw, clean]) => Array.isArray(raw) && raw.length > clean.length).map(([k]) => ({ records: 'Medições', hba: 'Resultados de HbA1c', schemes: 'Esquemas de tratamento', exams: 'Exames', events: 'Eventos', inslog: 'Registros de insulina' }[k]));
   if (!bkCats(rest).length) throw bkFail(rawN ? 'Esta cópia não tem nenhum dado utilizável para restaurar: os registros do arquivo estão inválidos ou incompletos.' : 'Esta cópia está vazia: não há nenhum dado para restaurar.');
   return rest;
 }
@@ -1179,19 +1181,58 @@ function bkLists(x, cur) {
   const fix = []; for (const v of (x.inslog || [])) { const c = cur.inslog.find(c => c.id === v.id || (c.kind === v.kind && c.ts === v.ts)); if (!c) continue; const n = { ...c }; let ch = false; if (c.units == null && v.units != null) { n.units = v.units; ch = true; } if (!c.name && v.name) { n.name = v.name; ch = true; } if (!c.insId && v.insId) { n.insId = v.insId; ch = true; } if (ch) fix.push(n); }
   return { addR, added, dup, addH, addS, addE, addEv, addI, fix };
 }
-const bkRestoreToast = (x, L, replace) => `Restaurado: ${L.added} medições novas, ${L.dup} já existiam` + (L.addE.length ? `, ${L.addE.length} exame(s)` : '') + (S._blRes ? `. Bolus: ${S._blRes.foods + S._blRes.upd} alimento(s), ${S._blRes.tpl} modelo(s), ${S._blRes.meals} refeição(ões)` : (x.state && x.state.bolus && replace ? '. Bolus restaurado' : '')) + '.';
+const bkRestoreToast = (x, L, replace) => {
+  const present = x.present || { records: true };
+  const med = present.records ? `Restauradas ${L.added} medições${L.dup ? `; ${L.dup} já existiam` : ''}` : 'Medições não estavam nesta cópia e foram preservadas';
+  return med + (L.addE.length ? `; ${L.addE.length} exame(s)` : '') + (S._blRes ? `. Bolus: ${S._blRes.foods + S._blRes.upd} alimento(s), ${S._blRes.tpl} modelo(s), ${S._blRes.meals} refeição(ões)` : (x.state && x.state.bolus && replace ? '. Bolus restaurado' : '')) + '.';
+};
+const bkTopSummary = (x, replace) => {
+  const names = { hba: 'Resultados de HbA1c', schemes: 'Esquemas de tratamento', exams: 'Exames', events: 'Eventos', inslog: 'Registros de insulina' };
+  const p = x.present || {}, restored = [], empty = [], absent = [], invalid = x.invalidCategories || [];
+  for (const k of Object.keys(names)) {
+    if (p[k]) {
+      const n = (x[k] || []).length;
+      if (!n && replace) empty.push(names[k]); else if (n) restored.push(names[k]);
+    } else if (invalid.includes(names[k])) { /* conteúdo existia, mas foi rejeitado na validação */ }
+    else absent.push(names[k]);
+  }
+  const invalidUnique = [...new Set(invalid)];
+  const parts = [];
+  if (restored.length) parts.push('Também restaurados: ' + restored.join(', ') + '.');
+  if (empty.length) parts.push('Categorias vazias aplicadas: ' + empty.join(', ') + '.');
+  if (absent.length) parts.push((replace ? 'Não estavam na cópia e foram preservados: ' : 'Não estavam na cópia: ') + absent.join(', ') + '.');
+  if (invalidUnique.length) parts.push('Dados inválidos ignorados em: ' + invalidUnique.join(', ') + '.');
+  return parts.length ? ' ' + parts.join(' ') : '';
+};
+const bkStateSummary = (r, x) => {
+  if (!r) return '';
+  const parts = [];
+  if (r.restored.length) parts.push('Também recuperados: ' + r.restored.join(', ') + '.');
+  if (r.absent.length) parts.push('Não estavam nesta cópia: ' + r.absent.join(', ') + '.');
+  if (r.invalid.length) parts.push('Dados inválidos ignorados: ' + r.invalid.join(', ') + '.');
+  if (r.failed.length) parts.push('Falha ao restaurar: ' + r.failed.join(', ') + '.');
+  return parts.length ? ' ' + parts.join(' ') : '';
+};
+
 async function restoreBackup(replace) {
   const x = S.rest; if (!x) return;
   if (!bkCats(x).length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; } /* nada é apagado sem conteúdo restaurável */
   /* Substituição: nada é apagado antes de existir um snapshot persistente e verificado; ver "Restauração segura" em extras.js */
   if (replace) { await rsReplace(x); return; }
-  if (hasExamples()) await removeExamples();
-  const L = bkLists(x, S);
-  await Store.putMany('records', L.addR); await Store.putMany('hba1c', L.addH); await Store.putMany('schemes', L.addS);
-  await Store.putMany('exams', L.addE);
-  await Store.putMany('events', L.addEv);
-  await Store.putMany('inslog', L.addI);
-  if (L.fix.length) await Store.putMany('inslog', L.fix);
-  await applyBackupState(x.state, false);
-  S.rest = null; await loadAll(); render(); toast(bkRestoreToast(x, L, false));
+  try {
+    if (hasExamples()) await removeExamples();
+    const L = bkLists(x, S);
+    await Store.putMany('records', L.addR); await Store.putMany('hba1c', L.addH); await Store.putMany('schemes', L.addS);
+    await Store.putMany('exams', L.addE);
+    await Store.putMany('events', L.addEv);
+    await Store.putMany('inslog', L.addI);
+    if (L.fix.length) await Store.putMany('inslog', L.fix);
+    const stateResult = await applyBackupState(x.state, false);
+    S.rest = null; await loadAll(); render();
+    toast(bkRestoreToast(x, L, false) + bkTopSummary(x, false) + bkStateSummary(stateResult, x));
+  } catch (e) {
+    console.error('backup-restore-merge', e && (e.name || 'Error'));
+    S.rest = null; await loadAll(); render();
+    toast('A junção não pôde ser concluída integralmente. Algumas informações podem ter sido adicionadas antes da falha. Confira seus dados antes de tentar novamente.');
+  }
 }

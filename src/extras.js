@@ -837,34 +837,124 @@ async function insLink() {
 /* ---------- estado do app dentro do backup (insulinas, conquistas, refeições salvas) ---------- */
 /* `errs` (opcional): a restauração segura passa uma lista para saber se alguma seção falhou; sem ela tudo continua como sempre (falha de uma seção não impede as outras). */
 async function applyBackupState(st, replace, errs) {
-  const bad = n => { if (errs) errs.push(n); };
-  if (!st) return;
-  try { if (st.profile && typeof st.profile === 'object' && (replace || !S.profile)) { S.profile = pfClean(st.profile); await pfSave(); } } catch (e) { bad('profile'); }
-  try { if (st.metricsCfg && typeof st.metricsCfg === 'object' && typeof mtLoadCfg === 'function' && (replace || !mtCfgExport())) { mtLoadCfg(st.metricsCfg); await mtSaveCfg(); } } catch (e) { bad('metricsCfg'); }
-  try { if (st.plan && typeof st.plan === 'object' && (replace || !plHas())) { plLoad(st.plan); await plSave(); } } catch (e) { bad('plan'); }
-  try { if (st.thHist && typeof st.thHist === 'object' && typeof thImport === 'function') await thImport(st.thHist, replace); } catch (e) { bad('thHist'); }
-  try { if (st.insRem && typeof st.insRem === 'object' && (replace || !S.ir.items.length)) { const c = irClean(st.insRem, uid); c.state = {}; c.tz = ''; S.ir = c; irReconcile(S.ir, S.plan); await irSave(); irSync(300); } } catch (e) { bad('insRem'); }
-  try { if (st.alertCenter && typeof st.alertCenter === 'object' && (replace || !S.ac.items.length)) { const have = new Set(S.ac.items.map(x => x.id)); const inc = (Array.isArray(st.alertCenter.items) ? st.alertCenter.items : []).filter(x => x && x.id && x.key && !have.has(x.id)); S.ac.items = replace ? inc : S.ac.items.concat(inc); S.ac.items = S.ac.items.slice(0, AC_MAX); acSave(); } } catch (e) { bad('alertCenter'); }
-  try { if (st.customAlerts && typeof st.customAlerts === 'object' && (replace || !S.ca.rules.length)) { caLoad(st.customAlerts); S.ca.seeded = true; await caSave(); caSync(); } } catch (e) { bad('customAlerts'); }
-  try { if (st.alerts && (replace || JSON.stringify(alCfg()) === JSON.stringify(AL_DEF))) { S.alerts = { ...AL_DEF, ...st.alerts }; if (S.ac.mode === 'bubble') alChFreeze(); await alSave(); } } catch (e) { bad('alerts'); }
-  try { if (Array.isArray(st.reportTemplates)) { const have = new Set((S.rpSaved || []).map(x => x.id)); S.rpSaved = rpCleanSaved(replace ? st.reportTemplates : (S.rpSaved || []).concat(st.reportTemplates.filter(x => x && !have.has(x.id)))); await rpPersist(); } } catch (e) { bad('reportTemplates'); }
-  try { if (st.gx && typeof st.gx === 'object') { const { sound, ...g } = st.gx; gxSave(g); } } catch (e) { bad('gx'); }
-  try { if (typeof st.swipeNav === 'boolean' && replace) { S.swipeNav = st.swipeNav; await Store.put('meta', { id: 'swipe-nav', value: S.swipeNav }); } } catch (e) { bad('swipeNav'); }
-  try { if (st.bolus && typeof st.bolus === 'object') { S._blRes = null; if (replace) blLoad(st.bolus); else S._blRes = blMerge(st.bolus); await Store.put('meta', { id: 'bolus', value: S.bl }); try { if (typeof fsAfterRestore === 'function') await fsAfterRestore(!!replace); } catch (e) { } } } catch (e) { console.error(e); bad('bolus'); }
-  try {
-    const i = st.insulin;
-    if (i && typeof i === 'object') {
-      const lu = {}; if (i.lastU && typeof i.lastU === 'object') ['basal', 'fast', 'lunch', 'dinner'].forEach(k => { const u = +i.lastU[k]; if (isFinite(u) && u > 0 && u <= 300) lu[k] = u; });
-      const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: i.skip && typeof i.skip === 'object' ? i.skip : {} };
-      { const cur = S.ins.lastU || {}; const mg = replace ? { ...clean.lastU } : { ...clean.lastU, ...cur }; S.ins.lastU = mg; insLoaded = true; await insSave(); }
-      if (replace || (clean.basalTs && clean.basalTs > (S.ins.basalTs || 0))) { S.ins = replace ? clean : { ...S.ins, basalTs: clean.basalTs }; if (replace || clean.day === isoDate(new Date())) { if (clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; } } insLoaded = true; insSync(); await insSave(); }
-    }
-    const r = st.rewards;
-    if (r && r.got && typeof r.got === 'object') { const cur = rwState(); try { cwRestore(r, replace); } catch (e) { console.error(e); bad('rewards'); } for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d; cur.init = true; await rwSave(); }
-    if (Array.isArray(st.saved)) { const have = new Set((S.saved || []).map(m => m.id)), map = (S._blRes && S._blRes.map) || {}; /* alimento reaproveitado na união: a refeição salva restaurada aponta para o local */ S.saved = (S.saved || []).concat(st.saved.filter(m => m && m.id && m.name && !have.has(m.id)).map(m => Array.isArray(m.items) ? { ...m, items: m.items.map(i => i && map[i.f] ? { ...i, f: map[i.f] } : i) } : m)); await savedSave(); }
-  } catch (e) { console.error(e); bad('insulin'); }
-  /* Etapa 4: cópias de versões antigas voltam com o formato antigo; a mesma migração segura (idempotente) deixa tudo no formato único */
-  try { if (typeof alMigRun === 'function') await alMigRun({ restore: true }); } catch (e) { console.error(e); bad('misc'); }
+  const result = { restored: [], absent: [], invalid: [], failed: [] };
+  const report = (status, name) => { result[status].push(name); if (status === 'failed' && Array.isArray(errs)) errs.push(name); };
+  const has = (k) => !!st && Object.prototype.hasOwnProperty.call(st, k);
+  const validObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const run = async (key, label, validate, apply) => {
+    if (!has(key)) { report('absent', label); return; }
+    const value = st[key];
+    if (!validate(value)) { report('invalid', label); return; }
+    try { await apply(value); report('restored', label); }
+    catch (e) { console.error('backup-restore-category', key, e && (e.name || 'Error')); report('failed', label); }
+  };
+  if (!validObj(st)) {
+    ['Perfil','Configurações de métricas','Plano de tratamento','Histórico terapêutico','Lembretes de insulina','Central de alertas','Alertas personalizados','Alertas','Modelos de relatórios','GLUXO Experience','Navegação','Bolus','Insulinas','Conquistas','Refeições salvas'].forEach(n => report('absent', n));
+    return result;
+  }
+  await run('profile', 'Perfil', validObj, async v => {
+    if (!replace && S.profile) return;
+    S.profile = pfClean(v); await Store.put('meta', { id: 'profile', value: S.profile });
+    const saved = await Store.get('meta', 'profile'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.profile)) throw new Error('readback');
+  });
+  await run('metricsCfg', 'Configurações de métricas', validObj, async v => {
+    if (!replace && mtCfgExport()) return;
+    if (typeof mtLoadCfg !== 'function') throw new Error('unsupported');
+    mtLoadCfg(v); await Store.put('meta', { id: 'metrics-cfg', value: mtCfgExport() });
+    const saved = await Store.get('meta', 'metrics-cfg'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(mtCfgExport())) throw new Error('readback');
+  });
+  await run('plan', 'Plano de tratamento', validObj, async v => {
+    if (!replace && plHas()) return;
+    plLoad(v); await plSave(); const saved = await Store.get('meta', 'plan');
+    if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.plan)) throw new Error('readback');
+  });
+  await run('thHist', 'Histórico terapêutico', validObj, async v => {
+    if (typeof thImport !== 'function' || typeof TH === 'undefined' || !TH.ready) throw new Error('unsupported');
+    await thImport(v, !!replace); const saved = await Store.get('meta', 'ther-hist');
+    if (!saved || !saved.value || JSON.stringify(saved.value.events || []) !== JSON.stringify(TH.events || [])) throw new Error('readback');
+  });
+  await run('insRem', 'Lembretes de insulina', validObj, async v => {
+    const c = irClean(v, uid); c.state = {}; c.tz = '';
+    if (replace || !S.ir.items.length) { S.ir = c; }
+    else { const have = new Set((S.ir.items || []).map(x => x.id)); S.ir.items = (S.ir.items || []).concat(c.items.filter(x => !have.has(x.id))); }
+    irReconcile(S.ir, S.plan); await Store.put('meta', { id: 'ins-rem', value: S.ir });
+    const saved = await Store.get('meta', 'ins-rem'); if (!saved) throw new Error('readback');
+    irSync(300);
+  });
+  await run('alertCenter', 'Central de alertas', v => validObj(v) && (v.items == null || (Array.isArray(v.items) && v.items.every(x => x && x.id && x.key))), async v => {
+    const incoming = Array.isArray(v.items) ? v.items.filter(x => x && x.id && x.key) : [];
+    if (replace) S.ac.items = incoming;
+    else { const have = new Set(S.ac.items.map(x => x.id)); S.ac.items = S.ac.items.concat(incoming.filter(x => !have.has(x.id))); }
+    S.ac.items = S.ac.items.slice(0, AC_MAX);
+    if (v.mode) S.ac.mode = v.mode;
+    const value = { mode: S.ac.mode, pos: S.ac.pos, hidden: S.ac.hidden, ts: S.ac.ts || Date.now(), items: S.ac.items.map(({ html, ...r }) => r) };
+    await Store.put('meta', { id: 'alert-center', value });
+    const saved = await Store.get('meta', 'alert-center'); if (!saved || !Array.isArray(saved.value.items) || JSON.stringify(saved.value.items) !== JSON.stringify(value.items)) throw new Error('readback');
+  });
+  await run('customAlerts', 'Alertas personalizados', validObj, async v => {
+    if (!replace && S.ca.rules.length) return;
+    caLoad(v); S.ca.seeded = true; await Store.put('meta', { id: 'custom-alerts', value: S.ca });
+    const saved = await Store.get('meta', 'custom-alerts'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.ca)) throw new Error('readback'); caSync();
+  });
+  await run('alerts', 'Preferências de alertas', validObj, async v => {
+    if (!replace && JSON.stringify(alCfg()) !== JSON.stringify(AL_DEF)) return;
+    S.alerts = replace ? { ...AL_DEF, ...v } : { ...alCfg(), ...v };
+    if (S.ac.mode === 'bubble') alChFreeze();
+    await Store.put('meta', { id: 'alerts', value: S.alerts });
+    const saved = await Store.get('meta', 'alerts'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.alerts)) throw new Error('readback');
+  });
+  await run('reportTemplates', 'Modelos de relatórios', Array.isArray, async v => {
+    S.rpSaved = replace ? rpCleanSaved(v) : rpCleanSaved((S.rpSaved || []).concat(v.filter(x => x && !S.rpSaved.some(y => y.id === x.id))));
+    await Store.put('meta', { id: 'report-templates', value: S.rpSaved });
+    const saved = await Store.get('meta', 'report-templates'); if (!saved || !Array.isArray(saved.value) || JSON.stringify(saved.value) !== JSON.stringify(S.rpSaved)) throw new Error('readback');
+  });
+  await run('gx', 'Configurações do GLUXO Experience', validObj, async v => {
+    const { sound, ...g } = v;
+    if (Object.keys(g).length) localStorage.setItem(GX_LS, JSON.stringify(g)); else localStorage.removeItem(GX_LS);
+    const back = localStorage.getItem(GX_LS);
+    if (Object.keys(g).length ? back !== JSON.stringify(g) : back != null) throw new Error('readback');
+  });
+  await run('swipeNav', 'Navegação', v => typeof v === 'boolean', async v => {
+    if (!replace) return;
+    S.swipeNav = v; await Store.put('meta', { id: 'swipe-nav', value: v });
+    const saved = await Store.get('meta', 'swipe-nav'); if (!saved || saved.value !== v) throw new Error('readback');
+  });
+  await run('bolus', 'Dados do Bolus', v => validObj(v) && Array.isArray(v.foods) && validObj(v.tpl), async v => {
+    S._blRes = null; if (replace) blLoad(v); else S._blRes = blMerge(v);
+    await Store.put('meta', { id: 'bolus', value: S.bl });
+    const saved = await Store.get('meta', 'bolus'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.bl)) throw new Error('readback');
+    if (typeof fsAfterRestore === 'function') await fsAfterRestore(!!replace);
+  });
+  await run('insulin', 'Registros de insulina', validObj, async i => {
+    const lu = {};
+    if (i.lastU && validObj(i.lastU)) ['basal', 'fast', 'lunch', 'dinner'].forEach(k => { const u = +i.lastU[k]; if (isFinite(u) && u > 0 && u <= 300) lu[k] = u; });
+    const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: validObj(i.skip) ? i.skip : {} };
+    S.ins = replace ? clean : { ...S.ins, lastU: { ...lu, ...(S.ins.lastU || {}) } };
+    if (!replace && clean.basalTs && clean.basalTs > (S.ins.basalTs || 0)) S.ins.basalTs = clean.basalTs;
+    if (replace || clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; }
+    insLoaded = true; insSync(); await insSave();
+    const saved = await Store.get('meta', 'insulin'); if (!saved || ['lastU','basalTs','day','fast','lunch','dinner','dinnerMin','skip'].some(k => JSON.stringify(saved[k]) !== JSON.stringify(S.ins[k]))) throw new Error('readback');
+  });
+  await run('rewards', 'Conquistas', validObj, async r => {
+    if (!validObj(r.got)) throw new Error('invalid');
+    const cur = rwState(); cwRestore(r, !!replace);
+    if (!replace) for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d;
+    cur.init = true; await rwSave();
+    const saved = await Store.get('meta', 'rewards'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.rw)) throw new Error('readback');
+  });
+  await run('saved', 'Refeições salvas', v => Array.isArray(v) && v.every(m => m && typeof m.id === 'string' && typeof m.name === 'string'), async arr => {
+    const map = (S._blRes && S._blRes.map) || {};
+    const incoming = arr.filter(m => m && m.id && m.name).map(m => Array.isArray(m.items) ? { ...m, items: m.items.map(i => i && map[i.f] ? { ...i, f: map[i.f] } : i) } : m);
+    if (replace) S.saved = incoming;
+    else { const have = new Set((S.saved || []).map(m => m.id)); S.saved = (S.saved || []).concat(incoming.filter(m => !have.has(m.id))); }
+    await Store.put('meta', { id: 'saved-meals', value: S.saved });
+    const saved = await Store.get('meta', 'saved-meals'); if (!saved || !Array.isArray(saved.value) || JSON.stringify(saved.value) !== JSON.stringify(S.saved)) throw new Error('readback');
+  });
+  if (typeof alMigRun === 'function') {
+    try { await alMigRun({ restore: true }); }
+    catch (e) { console.error('backup-restore-category', 'migração de alertas', e && (e.name || 'Error')); report('failed', 'Atualização de alertas'); }
+  }
+  return result;
 }
 /* ================= Restauração segura (substituir tudo) =================
    Problema (C1): "Substituir" apagava os dados atuais e só depois gravava os do arquivo, em operações separadas. Uma interrupção no meio deixava
@@ -1001,7 +1091,7 @@ async function rsVerifyStores(L, superset) {
   for (const n of RS_STORES) { const now = await Store.all(n), ids = new Set(now.map(r => r.id)); if (superset ? now.length < want[n].length : now.length !== want[n].length) throw rsFail('verify-' + n); if (!want[n].every(r => ids.has(r.id))) throw rsFail('verify-' + n); }
 }
 async function rsReplace(x) {
-  if (RS.busy) return; RS.busy = true; let opId = null, applying = false;
+  if (RS.busy) return; RS.busy = true; let opId = null, applying = false, failedCategories = [];
   try {
     if (RS.blocked) { toast('Há uma recuperação pendente de uma substituição anterior. Feche e abra o app antes de substituir de novo. Nada foi alterado.'); return; }
     if (!Store.persistent || !Store.metaOk) { toast('Não consigo proteger seus dados atuais neste momento (armazenamento indisponível). A substituição foi cancelada e nada foi alterado.'); return; }
@@ -1010,29 +1100,42 @@ async function rsReplace(x) {
     try { await rsPutOp({ id: RS_OP, v: 1, opId, status: 'applying', at: snap.at, hash: snap.hash, counts: snap.counts }); } catch (e) { rsLog('journal', e); try { await rsSnapDelExcept((await rsOp() || {}).opId || null); } catch (x2) { } toast('Não consegui registrar a operação de substituição. A substituição foi cancelada e nada foi alterado.'); return; }
     try { await rsSnapDelExcept(opId); } catch (e) { } /* o desfazer da restauração anterior termina aqui: o diário agora é desta operação */
     applying = true;
+    const snapData = (await rsLoadSnap(await rsOp())).data;
+    if (!snapData) throw rsFail('snapshot-unavailable');
     const L = bkLists(x, { records: [], hba: [], schemes: [], exams: [], events: [], inslog: [] }), wf0 = Store.wfail, errs = [];
-    await Store.atomic(RS_STORES, o => { RS_STORES.forEach(n => o[n].clear()); L.addR.forEach(r => o.records.put(r)); L.addH.forEach(r => o.hba1c.put(r)); L.addS.forEach(r => o.schemes.put(r)); L.addE.forEach(r => o.exams.put(r)); L.addEv.forEach(r => o.events.put(r)); L.addI.forEach(r => o.inslog.put(r)); });
-    await rsVerifyStores(L, false);
+    const present = x.present || { records: true, hba: true, schemes: true, exams: true, events: true, inslog: true };
+    const wanted = {
+      records: present.records ? L.addR : snapData.stores.records,
+      hba1c: present.hba ? L.addH : snapData.stores.hba1c,
+      schemes: present.schemes ? L.addS : snapData.stores.schemes,
+      exams: present.exams ? L.addE : snapData.stores.exams,
+      events: present.events ? L.addEv : snapData.stores.events,
+      inslog: present.inslog ? L.addI : snapData.stores.inslog
+    };
+    await Store.atomic(RS_STORES, o => { RS_STORES.forEach(n => { o[n].clear(); wanted[n].forEach(r => o[n].put(r)); }); });
+    await rsVerifyStores({ addR: wanted.records, addH: wanted.hba1c, addS: wanted.schemes, addE: wanted.exams, addEv: wanted.events, addI: wanted.inslog }, false);
     await loadAll();
     if (x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12) { S.a1cT = x.settings.a1cTarget; await Store.put('meta', { id: 'a1c-target', value: S.a1cT }); }
-    await applyBackupState(x.state, true, errs);
+    const stateResult = await applyBackupState(x.state, true, errs);
     if (Store.wfail !== wf0) throw rsFail('write-failed');
-    if (errs.length) throw rsFail('section-failed');
-    await rsVerifyStores(L, true);
+    if (errs.length) { failedCategories = errs.slice(); throw rsFail('section-failed'); }
+    await rsVerifyStores({ addR: wanted.records, addH: wanted.hba1c, addS: wanted.schemes, addE: wanted.exams, addEv: wanted.events, addI: wanted.inslog }, false);
     { const m = await Store.get('meta', 'a1c-target'); if (x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12 && (!m || m.value !== x.settings.a1cTarget)) throw rsFail('verify-a1c'); }
     await rsPutOp({ id: RS_OP, v: 1, opId, status: 'committed', at: snap.at, hash: snap.hash, counts: snap.counts, committedAt: Date.now() });
     applying = false;
-    S.rest = null; await loadAll(); render(); toast(bkRestoreToast(x, L, true) + ' Você pode desfazer em Backup.');
+    S.rest = null; await loadAll(); render();
+    const detail = typeof bkStateSummary === 'function' ? bkStateSummary(stateResult, x) : '';
+    toast(bkRestoreToast(x, L, true) + (typeof bkTopSummary === 'function' ? bkTopSummary(x, true) : '') + detail + ' Você pode desfazer em Backup.');
   } catch (e) {
     rsLog('replace', e);
-    if (applying) await rsRollback(); else toast('A substituição foi cancelada e nada foi alterado.');
+    if (applying) await rsRollback(failedCategories); else toast('A substituição foi cancelada e nada foi alterado.');
   } finally { RS.busy = false; }
 }
 /* Falha depois de existir snapshot: congela as gravações comuns (nada em memória pode regravar por cima), recupera por inteiro e reabre o app. */
-async function rsRollback() {
+async function rsRollback(failedCategories) {
   Store.frozen = true;
   let r; try { r = await rsRecover(); } catch (e) { rsLog('rollback', e); r = { ok: false, why: 'exception' }; }
-  if (r.ok) { toast('A substituição não pôde ser concluída. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
+  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
   else { RS.blocked = { why: r.why }; try { rsAfterBoot(); } catch (e) { } }
 }
 /* ---- Desfazer ---- */

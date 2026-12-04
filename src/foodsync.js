@@ -197,9 +197,18 @@ function fsStart() {
 /* restauração de backup: a nuvem nunca é apagada por ela. Alimentos que a cópia não tem voltam da nuvem (recarga completa); os que a cópia trouxe diferentes entram como edição comum e, se a nuvem também mudou, as duas versões ficam. */
 async function fsAfterRestore(replace) {
   try {
-    await fsLoad(); if (replace) { Object.keys(FS.base).forEach(id => { if (!FS.base[id].del && !blFood(id)) delete FS.base[id]; }); FS.seq = 0; }
-    fsScan(); await fsSave(); fsKick();
-  } catch (e) { }
+    await fsLoad();
+    if (replace) { Object.keys(FS.base).forEach(id => { if (!FS.base[id].del && !blFood(id)) delete FS.base[id]; }); FS.seq = 0; }
+    fsScan();
+    const value = { v: 1, base: FS.base, seq: FS.seq, conf: FS.conf, last: FS.last };
+    await Store.put('meta', { id: FS_META, value });
+    const metas = await Store.all('meta'); const saved = metas.find(x => x.id === FS_META);
+    if (!saved || JSON.stringify(saved.value) !== JSON.stringify(value)) throw new Error('food-sync-readback');
+    fsKick();
+  } catch (e) {
+    console.error('backup-restore-category', 'biblioteca de alimentos', e && (e.name || 'Error'));
+    throw e;
+  }
 }
 
 /* ---- indicador discreto (tela de alimentos) ---- */
