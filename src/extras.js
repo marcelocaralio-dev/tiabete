@@ -854,12 +854,12 @@ async function applyBackupState(st, replace, errs) {
     catch (e) { console.error('backup-restore-category', key, e && (e.name || 'Error')); report('failed', label); }
   };
   if (!validObj(st)) {
-    ['Perfil','Configurações de métricas','Plano de tratamento','Histórico terapêutico','Lembretes de insulina','Central de alertas','Alertas personalizados','Alertas','Modelos de relatórios','GLUXO Experience','Navegação','Bolus','Insulinas','Conquistas','Refeições salvas'].forEach(n => report('absent', n));
+    ['Perfil','Configurações de métricas','Plano de tratamento','Histórico terapêutico','Lembretes de insulina','Central de alertas','Alertas personalizados','Alertas','Modelos de relatórios','GLUXO Experience','Navegação','Bolus','Configuração da roleta de insulina','Insulinas','Conquistas','Refeições salvas'].forEach(n => report('absent', n));
     return result;
   }
   await run('profile', 'Perfil', validObj, async v => {
-    if (!replace && S.profile) return;
-    S.profile = pfClean(v); await Store.put('meta', { id: 'profile', value: S.profile });
+    if (!replace && (S.profile || !Object.keys(v).length)) return;
+    S.profile = Object.keys(v).length ? pfClean(v) : null; await Store.put('meta', { id: 'profile', value: S.profile });
     const saved = await Store.get('meta', 'profile'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.profile)) throw new Error('readback');
   });
   await run('metricsCfg', 'Configurações de métricas', validObj, async v => {
@@ -915,6 +915,7 @@ async function applyBackupState(st, replace, errs) {
   });
   await run('gx', 'Configurações do GLUXO Experience', validObj, async v => {
     const { sound, ...g } = v;
+    if (!replace && !Object.keys(g).length) return;
     if (Object.keys(g).length) localStorage.setItem(GX_LS, JSON.stringify(g)); else localStorage.removeItem(GX_LS);
     const back = localStorage.getItem(GX_LS);
     if (Object.keys(g).length ? back !== JSON.stringify(g) : back != null) throw new Error('readback');
@@ -923,6 +924,13 @@ async function applyBackupState(st, replace, errs) {
     if (!replace) return;
     S.swipeNav = v; await Store.put('meta', { id: 'swipe-nav', value: v });
     const saved = await Store.get('meta', 'swipe-nav'); if (!saved || saved.value !== v) throw new Error('readback');
+  });
+  await run('uiCfg', 'Configuração da roleta de insulina', v => validObj(v) && Number.isInteger(v.max) && v.max >= 5 && v.max <= 300 && [1, 0.5].includes(v.step), async v => {
+    if (typeof uipClean !== 'function') throw new Error('unsupported');
+    S.uip = uipClean(v);
+    await Store.put('meta', { id: 'ui-cfg', value: S.uip });
+    const saved = await Store.get('meta', 'ui-cfg');
+    if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.uip)) throw new Error('readback');
   });
   await run('bolus', 'Dados do Bolus', v => validObj(v) && Array.isArray(v.foods) && validObj(v.tpl), async v => {
     S._blRes = null; if (replace) blLoad(v); else S._blRes = blMerge(v, S._blMergeChoices || {});
