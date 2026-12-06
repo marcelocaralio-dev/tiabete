@@ -109,7 +109,13 @@ const AN_SECS = [
 const anSecsOn = () => typeof gxanOn === 'function' ? AN_SECS.filter(s => gxanOn(s.id)) : AN_SECS;
 function anSecHTML(s, M) {
   const open = anOpen().has(s.id);
-  return `<section class="an-sec an-c${s.c}${open ? ' open' : ''}" id="an-${s.id}" data-an="${s.id}"><button type="button" class="an-h" data-act="an-toggle" data-k="${s.id}" aria-expanded="${open}" aria-controls="an-b-${s.id}"><span class="an-h-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${AN_ICONS[s.id]}</svg></span><span class="an-h-t"><b>${s.t}</b><span class="an-h-s">${s.sum(M)}</span></span><span class="an-h-chev" aria-hidden="true">›</span></button><div class="an-b" id="an-b-${s.id}" role="region" aria-label="${s.t}" ${open ? '' : 'hidden'}>${open ? s.body(M) : ''}</div></section>`;
+  // Uma seção defeituosa não pode impedir a montagem de toda a tela Análise.
+  let summary = '', body = '';
+  try { summary = s.sum(M) || ''; } catch (err) { console.error('[GLUXO Análise] Falha no resumo da seção ' + s.id, err); summary = '<span class="an-sc-i dim">Resumo temporariamente indisponível</span>'; }
+  if (open) {
+    try { body = s.body(M) || ''; } catch (err) { console.error('[GLUXO Análise] Falha no conteúdo da seção ' + s.id, err); body = '<div class="an-empty an-section-error"><b>Esta seção não pôde ser calculada</b><span>As demais áreas da Análise continuam disponíveis. Consulte o diagnóstico do aplicativo para identificar a origem.</span></div>'; }
+  }
+  return `<section class="an-sec an-c${s.c}${open ? ' open' : ''}" id="an-${s.id}" data-an="${s.id}"><button type="button" class="an-h" data-act="an-toggle" data-k="${s.id}" aria-expanded="${open}" aria-controls="an-b-${s.id}"><span class="an-h-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${AN_ICONS[s.id]}</svg></span><span class="an-h-t"><b>${s.t}</b><span class="an-h-s">${summary}</span></span><span class="an-h-chev" aria-hidden="true">›</span></button><div class="an-b" id="an-b-${s.id}" role="region" aria-label="${s.t}" ${open ? '' : 'hidden'}>${body}</div></section>`;
 }
 
 /* 1. Visão geral */
@@ -382,7 +388,10 @@ function viewAnalise() {
 /* ---------- eventos ---------- */
 function anFill(id) {
   const sec = document.getElementById('an-' + id), s = AN_SECS.find(x => x.id === id); if (!sec || !s) return;
-  const b = sec.querySelector('.an-b'); if (b && !b.firstElementChild && !b.textContent.trim()) { b.innerHTML = s.body(anModel()); try { attachCharts(b); } catch (e) { } }
+  const b = sec.querySelector('.an-b'); if (b && !b.firstElementChild && !b.textContent.trim()) {
+    try { b.innerHTML = s.body(anModel()) || ''; try { attachCharts(b); } catch (e) { } }
+    catch (err) { console.error('[GLUXO Análise] Falha ao expandir a seção ' + id, err); b.innerHTML = '<div class="an-empty an-section-error"><b>Esta seção não pôde ser calculada</b><span>As demais áreas continuam disponíveis. Feche e tente novamente após atualizar os dados.</span></div>'; }
+  }
 }
 function anSet(id, on) {
   const sec = document.getElementById('an-' + id); if (!sec) return;

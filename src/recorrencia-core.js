@@ -23,7 +23,7 @@ function rcEvolution(units, hits, minOcc) {
 }
 function rcModel(records, o = {}) {
   const c = { ...RC_DEF, ...o.crit }, seen = new Set(), recs = []; let dup = 0;
-  (records || []).slice().sort((a, b) => a.ts - b.ts).forEach(r => { if (!r || !isFinite(r.glucose) || !r.date) return; const k = [r.date, rcHas(r) ? r.time : r.id, r.glucose].join('|'); if (seen.has(k)) dup++; else { seen.add(k); recs.push(r); } });
+  (Array.isArray(records) ? records : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && Number.isFinite(r.ts) && Number.isFinite(r.glucose) && r.date).slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, rcHas(r) ? r.time : r.id, r.glucose].join('|'); if (seen.has(k)) dup++; else { seen.add(k); recs.push(r); } });
   const out = [], U = (rs, hit) => rs.map(r => ({ ts: r.ts, date: r.date, rs: [r], hit: !!hit(r) }));
   const add = (id, cat, type, band, name, units, p = {}) => {
     const hits = units.filter(u => u.hit), rate = rcRate(hits, units), days = rcDays(hits);

@@ -683,7 +683,7 @@ document.addEventListener('submit', async e => {
 S.hyperOff = {};
 try { S.hyperOff = JSON.parse(localStorage.getItem('tb-hyper-off') || '{}') || {}; } catch (e) { }
 function hyperState() {
-  const real = S.records.filter(r => !r.noTime && r.source !== 'exemplo' && r.ts).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
+  const real = (Array.isArray(S.records) ? S.records : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && !r.noTime && r.source !== 'exemplo' && Number.isFinite(r.glucose) && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
   return last && last.glucose > LIM.vhigh && Date.now() - last.ts <= 4 * 3600e3 ? last : null;
 }
 function hyperBanner() {
