@@ -23,8 +23,8 @@ function inPrefsSave(p) {
 
 /* Modelo calculado uma vez por combinação de dados/período/minuto (as telas redesenham com frequência). */
 function inModel() {
-  const now = Date.now(), R = S.records, n = R.length, last = R[n - 1];
-  let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + Math.round(R[i].glucose * 10) + (R[i].ts % 100003)) % 1000000007;
+  const now = Date.now(), R = (S.records || []).filter(r => r && typeof r === 'object'), n = R.length, last = R[n - 1];
+  let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + (Number.isFinite(R[i].glucose) ? Math.round(R[i].glucose * 10) : 0) + ((Number(R[i].ts) || 0) % 100003)) % 1000000007;
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
   const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
   if (inMemo.key === key) return inMemo.m;

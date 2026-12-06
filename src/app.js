@@ -118,7 +118,9 @@ const isEx = o => o && (o.source === 'exemplo' || o.example === true);
 const hasExamples = () => S.records.some(isEx) || S.hba.some(isEx) || S.schemes.some(isEx);
 
 async function loadAll() {
-  S.records = (await Store.all('records')).sort((a, b) => a.ts - b.ts);
+  // Registros nulos ou não-objetos podem existir após importações/restaurações antigas.
+  // Ignore-os em memória para impedir que uma tela interrompa toda a navegação; não apaga nada do banco.
+  S.records = (await Store.all('records')).filter(r => r && typeof r === 'object' && !Array.isArray(r)).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
   S.hba = (await Store.all('hba1c')).sort((a, b) => a.date.localeCompare(b.date));
   S.schemes = (await Store.all('schemes')).sort((a, b) => a.start.localeCompare(b.start));
   S.exams = (await Store.all('exams')).sort((a, b) => (a.date || '').localeCompare(b.date || ''));

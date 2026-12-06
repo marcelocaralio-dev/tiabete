@@ -14,7 +14,7 @@ function anOpenSave() { try { localStorage.setItem(AN_LS, JSON.stringify([...anO
 
 /* ---------- modelo (calculado sob demanda e guardado) ---------- */
 function anModel() {
-  const R = S.records, n = R.length, a = S.ana, now = Date.now(); let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + Math.round(R[i].glucose * 10) + (R[i].ts % 100003) + dsRecSig(R[i])) % 1000000007;
+  const R = (S.records || []).filter(r => r && typeof r === 'object'), n = R.length, a = S.ana, now = Date.now(); let cs = 0; for (let i = 0; i < n; i++) { const r = R[i]; cs = (cs * 31 + (Number.isFinite(r.glucose) ? Math.round(r.glucose * 10) : 0) + ((Number(r.ts) || 0) % 100003) + dsRecSig(r)) % 1000000007; }
   const key = [n, cs, a.range, a.agg, a.A.from, a.A.to, a.B.from, a.B.to, S.events.length, isoDate(new Date(now)), LIM.low, LIM.high, JSON.stringify(anTmSet())].join('|');
   if (anMemo.key === key) return anMemo.M;
   const W = anWindows(R, a.range, now), cache = {}, lazy = (k, f) => () => (k in cache ? cache[k] : (cache[k] = f()));

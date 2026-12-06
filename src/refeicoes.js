@@ -10,8 +10,8 @@ function rfeState() {
 }
 function rfeSave() { try { localStorage.setItem(RFE_LS, JSON.stringify(rfeSt)); } catch (e) { } }
 function rfeModel() {
-  const st = rfeState(), R = anBase(S.records), bl = S.bl || { meals: [] }; let cs = 0;
-  for (let i = 0; i < R.length; i++) cs = (cs * 31 + Math.round(R[i].glucose * 10) + (R[i].ts % 100003) + (R[i].context ? R[i].context.length : 0) + (R[i].meal ? R[i].meal.length * 7 : 0) + Math.round((R[i].carbs || 0) * 3)) % 1000000007;
+  const st = rfeState(), R = anBase(S.records || []), bl = S.bl || { meals: [] }; let cs = 0;
+  for (let i = 0; i < R.length; i++) { const r = R[i]; if (!r || typeof r !== 'object') continue; cs = (cs * 31 + (Number.isFinite(r.glucose) ? Math.round(r.glucose * 10) : 0) + ((Number(r.ts) || 0) % 100003) + (r.context ? r.context.length : 0) + (r.meal ? r.meal.length * 7 : 0) + Math.round((r.carbs || 0) * 3)) % 1000000007; }
   const bm = (bl.meals || []).length, bs = (bl.meals || []).reduce((a, m) => (a * 31 + Math.round(m.net * 10) + (m.ts % 100003)) % 1000000007, 0), fd = (bl.foods || []).length;
   const key = [R.length, cs, bm, bs, fd, Object.keys(bl.days || {}).length, JSON.stringify(st.f), LIM.low, LIM.high].join('|');
   if (rfeMemo.key === key) return rfeMemo.M;

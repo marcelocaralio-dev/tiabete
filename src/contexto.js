@@ -64,7 +64,7 @@ const cxInsOpts = () => ({ now: Date.now(), days: +cxo('ins', 'win'), kinds: cxK
 const cxPatOpts = () => ({ now: Date.now(), minOcc: +cxo('pat', 'minocc'), markLabels: typeof MARKS === 'object' ? MARKS : {}, kinds: cxKinds('pat', ['meal', 'timing', 'activity', 'marks', 'events']) });
 function cxCalm() { try { return typeof hypoEpisode === 'function' && !!hypoEpisode(S.records, Date.now()); } catch (e) { return false; } }   /* durante um episódio de hipoglicemia o foco é o protocolo: nada de sugestões */
 let cxMemo = { sig: '', route: '', items: [] };
-function cxSig() { let h = 0; for (const r of S.records) h = (h * 31 + (r.glucose | 0) + (r.ts % 997)) | 0; let lk = ''; try { lk = localStorage.getItem('tb-gx') || ''; } catch (e) { } return [S.records.length, h, (S.events || []).length, lk.length, lk.slice(0, 400), typeof licStatus === 'function' ? licStatus() : '', new Date().toDateString(), Math.floor(Date.now() / 600000)].join('|'); }
+function cxSig() { let h = 0; for (const r of (S.records || [])) { if (!r || typeof r !== 'object') continue; h = (h * 31 + ((Number(r.glucose) || 0) | 0) + ((Number(r.ts) || 0) % 997)) | 0; } let lk = ''; try { lk = localStorage.getItem('tb-gx') || ''; } catch (e) { } return [S.records.length, h, (S.events || []).length, lk.length, lk.slice(0, 400), typeof licStatus === 'function' ? licStatus() : '', new Date().toDateString(), Math.floor(Date.now() / 600000)].join('|'); }
 function cxItems(route) {
   if (!cxMaster() || !CX_ROUTES.includes(route)) return [];
   const sig = cxSig(); if (cxMemo.sig === sig && cxMemo.route === route) return cxMemo.items;
