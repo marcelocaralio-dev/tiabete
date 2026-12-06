@@ -50,7 +50,22 @@ function fsScan() {
   if (n) { FL.queue = q; fsQSave(); } return n;
 }
 /* exclusão explícita feita pela pessoa (tela de alimentos): entra na fila; nunca se deduz exclusão pela ausência do alimento (restauração de backup não apaga na nuvem) */
-function fsMarkDel(id) { try { FL.queue = flQueueAdd(FL.queue, 'delete', id, Date.now()); fsQSave(); fsKick(); } catch (e) { } }
+async function fsMarkDel(id) {
+  FL.queue = flQueueAdd(FL.queue, 'delete', id, Date.now());
+  /* A lápide da fila e a biblioteca já editada são persistidas na MESMA transação.
+     Assim, uma interrupção não pode gravar a exclusão local sem gravar também a operação pendente. */
+  await Store.atomic(['meta'], o => {
+    o.meta.put({ id: FL_QID, value: FL.queue });
+    if (S && S.bl) o.meta.put({ id: 'bolus', value: S.bl });
+  });
+  const saved = await Store.all('meta');
+  const q = saved.find(x => x.id === FL_QID), b = saved.find(x => x.id === 'bolus');
+  if (!q || JSON.stringify(flQueueClean(q.value)) !== JSON.stringify(flQueueClean(FL.queue)) || (S && S.bl && (!b || JSON.stringify(b.value) !== JSON.stringify(S.bl)))) {
+    throw new Error('food-sync-delete-readback');
+  }
+  fsKick();
+  return true;
+}
 const fsPending = () => (FL.queue || []).length;
 
 /* ---- aplicar na biblioteca local ---- */

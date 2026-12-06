@@ -46,9 +46,9 @@ function d1() {
   const login = async (sub, dev) => { const r = await call('/v1/session', { id_token: await idTok(sub), device_id: dev, device_name: 'Cel' }); return `Device ${dev}.${r.data.device_secret}`; };
 
   /* aparelho simulado: o app de verdade (foodlib-core, foodsync-core, foodlib.js, foodsync.js) sobre um banco em memória */
-  function device(auth) {
-    const mem = { meta: [], foodlib: [] }, S = { bl: { foods: [], tpl: { sem: {}, fds: {} }, days: {}, meals: [] }, flQ: null };
-    const Store = { persistent: true, metaOk: true, async all(s) { return mem[s].slice(); }, async putMany(s, a) { a.forEach(o => { const i = mem[s].findIndex(x => x.id === o.id); if (i >= 0) mem[s][i] = JSON.parse(JSON.stringify(o)); else mem[s].push(JSON.parse(JSON.stringify(o))); }); }, put(s, o) { return this.putMany(s, [o]); } };
+  function device(auth, sharedMem) {
+    const mem = sharedMem || { meta: [], foodlib: [] }, S = { bl: { foods: [], tpl: { sem: {}, fds: {} }, days: {}, meals: [] }, flQ: null };
+    const Store = { persistent: true, metaOk: true, async all(s) { return mem[s].slice(); }, async putMany(s, a) { a.forEach(o => { const i = mem[s].findIndex(x => x.id === o.id); if (i >= 0) mem[s][i] = JSON.parse(JSON.stringify(o)); else mem[s].push(JSON.parse(JSON.stringify(o))); }); }, async atomic(names, fn) { const o = {}; names.forEach(n => { o[n] = { put: v => { const i = mem[n].findIndex(x => x.id === v.id); if (i >= 0) mem[n][i] = JSON.parse(JSON.stringify(v)); else mem[n].push(JSON.parse(JSON.stringify(v))); } }; }); fn(o); }, put(s, o) { return this.putMany(s, [o]); } };
     const sb = { S, Store, console, setTimeout: (f) => 0, clearTimeout() { }, setInterval() { return 0; }, Date, JSON, Math, Map, Set, Promise, Object, Array, String, Number, isFinite, parseInt, Error,
       document: { addEventListener() { }, getElementById() { return null; }, hidden: false, visibilityState: 'visible' }, window: {}, navigator: { onLine: true },
       LK: { cfg: true, loaded: true, api: 'https://w.test' }, licAuth: async () => auth, esc: s => String(s), toast() { }, blToday: () => '2026-12-01', blFood: id => S.bl.foods.find(f => f.id === id) || null, blSave() { }, blNm: s => String(s).toLowerCase(), requestIdleCallback: undefined,
@@ -97,7 +97,12 @@ function d1() {
   ok(A.S.bl.foods.some(f => f.carb === 55) && A.S.bl.foods.some(f => f.carb === 40), '7) os dois valores editados estão preservados');
 
   /* 7b) exclusão: propaga e não reaparece; edição x exclusão preserva a edição */
-  A.S.bl.foods = A.S.bl.foods.filter(f => f.id !== 'f2off'); A.fsMarkDel('f2off'); await A.sync(); await B.sync();
+  NET.down = true; A.S.bl.foods = A.S.bl.foods.filter(f => f.id !== 'f2off'); await A.fsMarkDel('f2off');
+  const durableQueue = A.mem.meta.find(x => x.id === 'foodlib-queue'), durableBolus = A.mem.meta.find(x => x.id === 'bolus');
+  ok(durableQueue && durableQueue.value.some(x => x.id === 'f2off' && x.op === 'delete') && durableBolus && !durableBolus.value.foods.some(x => x.id === 'f2off'), '7a) exclusão local e fila pendente são persistidas juntas em uma transação');
+  const AReload = device(authA, A.mem); AReload.S.bl = JSON.parse(JSON.stringify(durableBolus.value)); await AReload.sync();
+  ok(AReload.fsPending() === 1 && !AReload.food('f2off'), '7b) fila de exclusão sobrevive à recriação do processo/dispositivo simulado');
+  NET.down = false; A = AReload; await A.sync(); await B.sync();
   ok(!B.food('f2off'), '7) exclusão no aparelho A chega ao B');
   await B.sync(); await A.sync(); ok(!A.food('f2off') && !B.food('f2off') && db.raw.prepare("SELECT deleted FROM food_sync WHERE id='f2off'").get().deleted === 1, '7) o alimento excluído não reaparece (lápide na nuvem)');
   NET.down = true; A.S.bl.foods = A.S.bl.foods.filter(f => f.id !== 'fia1'); A.fsMarkDel('fia1'); B.food('fia1').fiber = 4; await A.sync(); await B.sync(); NET.down = false;
