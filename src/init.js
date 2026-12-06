@@ -3,7 +3,18 @@
   const today = Date.now();
   S.ana.A = { from: isoDate(new Date(addDays(today, -29))), to: isoDate(new Date(today)) };
   S.ana.B = { from: isoDate(new Date(addDays(today, -59))), to: isoDate(new Date(addDays(today, -30))) };
-  await Store.init();
+  const storageReady = await Store.init();
+  /* Não inicializa uma sessão vazia quando o banco persistente não abre. Isso evita que
+     registros pareçam ausentes, que dados de exemplo sejam criados e que o usuário grave
+     alterações apenas em memória. Um reload permite tentar novamente após corrigir o ambiente. */
+  if (!storageReady) {
+    const reason = Store.initError && Store.initError.message === 'indexeddb-unavailable'
+      ? 'O armazenamento local deste ambiente está desativado ou não é compatível.'
+      : 'Não foi possível abrir o banco de dados local do GLUXO.';
+    document.body.innerHTML = `<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#09080b;color:#f5f2f6;font-family:Manrope,system-ui,sans-serif"><section style="width:min(100%,440px);padding:24px;border:1px solid #71313d;border-radius:18px;background:#151116"><div style="font-size:12px;letter-spacing:.14em;color:#ff667d;font-weight:800">GLUXO · PROTEÇÃO DE DADOS</div><h1 style="font-size:23px;margin:14px 0 8px">Armazenamento indisponível</h1><p style="line-height:1.55;color:#d2cbd4">${reason} Para proteger seu histórico, o aplicativo não abriu uma sessão temporária nem permitirá alterações que poderiam desaparecer ao fechar o app.</p><p style="line-height:1.55;color:#aaa1ad;font-size:13px">Seus dados existentes não foram apagados por esta tentativa. Verifique se o armazenamento do aplicativo/navegador está habilitado e tente novamente.</p><button onclick="location.reload()" style="width:100%;padding:14px;border:0;border-radius:12px;background:#e44760;color:white;font-weight:800;font-size:15px">Tentar novamente</button></section></main>`;
+    try { if (window.GxSplash) GxSplash.done('app'); } catch (e) { }
+    return;
+  }
   /* As configurações salvas precisam ser LIDAS antes de qualquer gravação. Se a leitura falhar, nada em "meta" é gravado por cima (Store.metaOk). */
   if (Store.persistent) { let ok = false; for (let i = 0; i < 3 && !ok; i++) { try { await Store.all('meta'); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 500 * (i + 1))); } } Store.metaOk = ok; if (!ok) { try { toast('Não consegui ler suas configurações salvas. Feche e abra o app de novo; nada foi apagado.'); } catch (e) { } } }
   try { await rsBoot(); } catch (e) { console.error(e); } /* ANTES de ler qualquer dado: substituição interrompida na vez anterior é desfeita por inteiro (snapshot), nunca fica pela metade */

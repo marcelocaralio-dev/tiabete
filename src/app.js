@@ -1,36 +1,57 @@
 /* ================= Armazenamento local (IndexedDB) ================= */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const Store = {
-  db: null, persistent: false, metaOk: true, mem: { records: [], hba1c: [], schemes: [], meta: [], exams: [], events: [], inslog: [], foodlib: [] },
+  db: null, persistent: false, metaOk: true, initError: null,
   /* Abre o banco com novas tentativas: numa abertura fria (app encerrado à força, aparelho lento) a primeira tentativa pode demorar.
      Só cai para a memória se todas falharem; nesse caso nada é gravado nem apagado no banco real. */
   _open(ms) {
     return new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('timeout')), ms);
-      const rq = indexedDB.open('glicotrack', SCHEMA_VERSION);
+      let settled = false;
+      const finish = (err, value) => {
+        if (settled) { if (!err && value) { try { value.close(); } catch (e) { } } return; }
+        settled = true; clearTimeout(t);
+        if (err) rej(err); else res(value);
+      };
+      const t = setTimeout(() => finish(new Error('timeout')), ms);
+      let rq;
+      try { rq = indexedDB.open('glicotrack', SCHEMA_VERSION); }
+      catch (e) { finish(e); return; }
       /* Migrações só ADICIONAM stores. Nunca apagam dados. Próximas versões: novo bloco "if (old < N)". */
       rq.onupgradeneeded = e => {
         const db = rq.result, old = e.oldVersion;
         ['records', 'hba1c', 'schemes', 'meta', 'exams', 'events', 'inslog', 'foodlib'].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'id' }); });
       };
-      rq.onsuccess = () => { clearTimeout(t); const db = rq.result; db.onversionchange = () => { try { db.close(); } catch (e) { } if (Store.db === db) Store.db = null, Store._reopen = null; }; db.onclose = () => { if (Store.db === db) Store.db = null; }; res(db); };
-      rq.onerror = () => { clearTimeout(t); rej(rq.error); };
-      rq.onblocked = () => { clearTimeout(t); rej(new Error('blocked')); };
+      rq.onsuccess = () => {
+        const db = rq.result;
+        if (settled) { try { db.close(); } catch (e) { } return; }
+        db.onversionchange = () => { try { db.close(); } catch (e) { } if (Store.db === db) Store.db = null, Store._reopen = null; };
+        db.onclose = () => { if (Store.db === db) Store.db = null; };
+        finish(null, db);
+      };
+      rq.onerror = () => finish(rq.error || new Error('indexeddb-open-failed'));
+      rq.onblocked = () => finish(new Error('blocked'));
     });
   },
   async init() {
+    /* Sem IndexedDB não existe persistência segura. Não habilita modo em memória: ele poderia
+       parecer funcional, mas perderia glicemias, refeições e tratamentos ao encerrar o app. */
+    if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') {
+      this.db = null; this.persistent = false; this.initError = new Error('indexeddb-unavailable'); return false;
+    }
     const waits = [6000, 10000, 15000];
     for (let i = 0; i < waits.length && !this.db; i++) {
-      try { this.db = await this._open(waits[i]); } catch (e) { this.db = null; await new Promise(r => setTimeout(r, 400 * (i + 1))); }
+      try { this.db = await this._open(waits[i]); } catch (e) { this.db = null; this.initError = e; await new Promise(r => setTimeout(r, 400 * (i + 1))); }
     }
     this.persistent = !!this.db;
     if (this.db) { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { } }
+    else this.initError = this.initError || new Error('indexeddb-open-failed');
     this.metaOk = true;
+    return this.persistent;
   },
   /* Conexão fechada pelo sistema (pouca memória, atualização): reabre uma vez e usa de novo, em vez de perder a gravação. */
   async _db() {
     if (this.db) return this.db;
-    if (!this.persistent) return null;
+    if (!this.persistent) throw new Error('persistent-storage-unavailable');
     if (!this._reopen) this._reopen = this._open(10000).then(d => { this.db = d; this._reopen = null; return d; }, e => { this._reopen = null; throw e; });
     return this._reopen;
   },
@@ -63,21 +84,21 @@ const Store = {
   },
   wfail: 0, frozen: false, /* wfail: gravações que falharam nesta sessão (a restauração confere se aumentou); frozen: recusa gravações comuns enquanto uma recuperação termina */
   all(store) {
-    if (!this.persistent) return Promise.resolve([...this.mem[store]]);
+    if (!this.persistent) return Promise.reject(new Error('persistent-storage-unavailable'));
     return this._run(store, 'readonly', s => s.getAll());
   },
   putMany(store, arr) {
-    if (!this.persistent) { arr.forEach(o => { const i = this.mem[store].findIndex(x => x.id === o.id); if (i >= 0) this.mem[store][i] = o; else this.mem[store].push(o); }); return Promise.resolve(); }
+    if (!this.persistent) { this.wfail++; return Promise.reject(new Error('persistent-storage-unavailable')); }
     /* Se as configurações salvas não puderam ser lidas na abertura, não grava por cima (evita trocar o que está salvo pelos valores padrão). */
     if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
     if (store === 'meta' && !this.metaOk) { this.wfail++; return Promise.reject(new Error('meta-unreadable')); }
     return this._run(store, 'readwrite', s => { arr.forEach(o => s.put(o)); return null; });
   },
-  get(store, id) { if (!this.persistent) return Promise.resolve(this.mem[store].find(x => x.id === id)); return this._run(store, 'readonly', s => s.get(id)); },
+  get(store, id) { if (!this.persistent) return Promise.reject(new Error('persistent-storage-unavailable')); return this._run(store, 'readonly', s => s.get(id)); },
   put(store, o) { return this.putMany(store, [o]); },
   del(store, id) { return this.delMany(store, [id]); },
   delMany(store, ids) {
-    if (!this.persistent) { this.mem[store] = this.mem[store].filter(x => !ids.includes(x.id)); return Promise.resolve(); }
+    if (!this.persistent) { this.wfail++; return Promise.reject(new Error('persistent-storage-unavailable')); }
     if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
     if (store === 'meta' && !this.metaOk) { this.wfail++; return Promise.reject(new Error('meta-unreadable')); }
     return this._run(store, 'readwrite', s => { ids.forEach(i => s.delete(i)); return null; });
@@ -1270,13 +1291,34 @@ async function restoreBackup(replace) {
   /* Substituição: nada é apagado antes de existir um snapshot persistente e verificado; ver "Restauração segura" em extras.js */
   if (replace) { await rsReplace(x); return; }
   try {
-    if (hasExamples()) await removeExamples();
+    const hadExamples = hasExamples();
     const L = bkLists(x, S);
-    await Store.putMany('records', L.addR); await Store.putMany('hba1c', L.addH); await Store.putMany('schemes', L.addS);
-    await Store.putMany('exams', L.addE);
-    await Store.putMany('events', L.addEv);
-    await Store.putMany('inslog', L.addI);
-    if (L.fix.length) await Store.putMany('inslog', L.fix);
+    if (Store.persistent) {
+      /* A junção de backup é uma única operação: uma falha não deixa só parte das categorias gravadas.
+         A remoção dos exemplos também participa da transação e só acontece se todos os dados forem aceitos. */
+      const stores = ['records', 'hba1c', 'schemes', 'exams', 'events', 'inslog'];
+      const exampleIds = {
+        records: hadExamples ? S.records.filter(isEx).map(r => r.id) : [],
+        hba1c: hadExamples ? S.hba.filter(isEx).map(r => r.id) : [],
+        schemes: hadExamples ? S.schemes.filter(isEx).map(r => r.id) : []
+      };
+      await Store.atomic(stores, o => {
+        for (const n of ['records', 'hba1c', 'schemes']) exampleIds[n].forEach(id => o[n].delete(id));
+        L.addR.forEach(r => o.records.put(r));
+        L.addH.forEach(r => o.hba1c.put(r));
+        L.addS.forEach(r => o.schemes.put(r));
+        L.addE.forEach(r => o.exams.put(r));
+        L.addEv.forEach(r => o.events.put(r));
+        L.addI.forEach(r => o.inslog.put(r));
+        L.fix.forEach(r => o.inslog.put(r));
+      });
+    } else {
+      /* Ambiente sem IndexedDB: mantém o modo temporário já existente, sem alegar atomicidade. */
+      if (hadExamples) await removeExamples();
+      await Store.putMany('records', L.addR); await Store.putMany('hba1c', L.addH); await Store.putMany('schemes', L.addS);
+      await Store.putMany('exams', L.addE); await Store.putMany('events', L.addEv); await Store.putMany('inslog', L.addI);
+      if (L.fix.length) await Store.putMany('inslog', L.fix);
+    }
     const stateResult = await applyBackupState(x.state, false);
     const bolusFailed = stateResult.failed.includes('Bolus');
     if (bolusFailed) S._blRes = null;

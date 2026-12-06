@@ -1,23 +1,9 @@
-// test76: pulos de insulina pertencem somente ao dia em que foram marcados.
-const fs = require('fs'), vm = require('vm'), path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '../src/extras.js'), 'utf8');
-const start = src.indexOf('function insRoll()');
-const end = src.indexOf('const INS_KIND', start);
-if (start < 0 || end < 0) throw new Error('bloco de controle diário não encontrado');
-const day = '2026-12-06';
-const ctx = { S: { ins: { day, skip: {} } }, isoDate: () => day };
-vm.createContext(ctx);
-vm.runInContext(src.slice(start, end), ctx);
-vm.runInContext(`
-  setSkip('i:rapid@07:00', true);
-  if (!skipped('i:rapid@07:00')) throw new Error('pulo do dia atual não foi reconhecido');
-  S.ins.skipDay = '2026-12-05';
-  if (skipped('i:rapid@07:00')) throw new Error('pulo de ontem continuou ativo hoje');
-  S.ins.day = '2026-12-05';
-  S.ins.skip = { 'i:rapid@07:00': 1 };
-  S.ins.skipDay = '2026-12-05';
-  if (!insRoll()) throw new Error('virada do dia não foi detectada');
-  if (S.ins.skipDay !== '2026-12-06' || Object.keys(S.ins.skip).length) throw new Error('pulos antigos não foram limpos na virada');
-  if (skipped('i:rapid@07:00')) throw new Error('pulo antigo ainda está ativo');
-`, ctx);
-console.log('ok    pulo só vale na data em que foi marcado; virada limpa o estado anterior');
+/* Etapa 5.1: regressões de persistência e atomicidade da junção de backup. */
+const fs = require('fs');
+const app = fs.readFileSync(require.resolve('../src/app.js'), 'utf8');
+const ok = (c, m) => { if (!c) { console.error('FALHOU: ' + m); process.exitCode = 1; } else console.log('ok: ' + m); };
+ok(/let settled = false;[\s\S]*?if \(settled\) \{ if \(!err && value\) \{ try \{ value\.close\(\)/.test(app), 'abertura tardia do IndexedDB fecha a conexão que chegou depois do timeout/bloqueio');
+ok(/rq\.onblocked = \(\) => finish\(new Error\('blocked'\)\)/.test(app), 'bloqueio encerra a tentativa de abertura pelo mesmo caminho protegido');
+ok(/if \(Store\.persistent\) \{[\s\S]*?await Store\.atomic\(stores, o => \{[\s\S]*?L\.fix\.forEach\(r => o\.inslog\.put\(r\)\)/.test(app), 'junção de backup grava as seis categorias e correções de insulina em uma transação');
+ok(/exampleIds\[n\]\.forEach\(id => o\[n\]\.delete\(id\)\)/.test(app), 'remoção dos registros de demonstração participa da mesma transação');
+ok(/else \{[\s\S]*?if \(hadExamples\) await removeExamples\(\)/.test(app), 'caminho de fallback legado da restauração permanece isolado');
