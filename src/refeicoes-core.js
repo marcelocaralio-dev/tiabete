@@ -20,6 +20,8 @@ const rfNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0
 const rfMean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const rfSd = a => { if (a.length < 2) return null; const m = rfMean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
 const rfMed = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+/* Episódios de refeição podem existir sem nenhuma medição associada. Nunca presumir que post existe. */
+function rfEpisodeReadings(ep) { const value = r => r && typeof r === 'object' && Number.isFinite(r.glucose) ? r.glucose : null; const pre = value(ep && ep.pre), post = value(ep && ep.post); return { pre, post, label: pre == null ? (post == null ? '— → —' : `— → ${post}`) : (post == null ? `${pre} → —` : `${pre} → ${post}`) }; }
 function rfCorr(xs, ys) {
   const n = xs.length; if (n < 3) return null; const mx = rfMean(xs), my = rfMean(ys); let a = 0, b = 0, c = 0;
   for (let i = 0; i < n; i++) { a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) ** 2; c += (ys[i] - my) ** 2; }
@@ -31,18 +33,18 @@ const rfWeekend = d => { const [y, m, dd] = d.split('-').map(Number), g = new Da
 function rfReal(recs) { return (recs || []).filter(r => r && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && isFinite(r.glucose) && typeof r.ts === 'number'); }
 function rfDedupeRecs(recs) {
   const seen = new Set(), out = []; let dup = 0;
-  recs.slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, r.noTime ? '' : r.time, r.glucose, r.context || '', r.meal || ''].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(r); });
+  (Array.isArray(recs) ? recs : []).filter(r => r && typeof r === 'object' && Number.isFinite(r.ts) && Number.isFinite(r.glucose)).slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, r.noTime ? '' : r.time, r.glucose, r.context || '', r.meal || ''].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(r); });
   return { recs: out, dup };
 }
 function rfDedupeMeals(ms) {
   const seen = new Set(), out = []; let dup = 0;
-  (ms || []).filter(m => m && typeof m.ts === 'number' && typeof m.net === 'number').slice().sort((a, b) => a.ts - b.ts).forEach(m => { const k = [m.date, m.time, m.meal, Math.round(m.net * 10)].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(m); });
+  (Array.isArray(ms) ? ms : []).filter(m => m && typeof m === 'object' && Number.isFinite(m.ts) && m.ts > 0 && Number.isFinite(m.net) && m.net >= 0 && typeof m.date === 'string' && typeof m.meal === 'string').slice().sort((a, b) => a.ts - b.ts).forEach(m => { const k = [m.date, m.time, m.meal, Math.round(m.net * 10)].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(m); });
   return { meals: out, dup };
 }
 /* mesma conta do Bolus (blCalc), usada só para reconhecer a composição; o app pode injetar a própria (opt.calc) */
 function rfCalcDefault(foods) {
   const map = new Map((foods || []).map(f => [f.id, f]));
-  return it => { const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber) }; };
+  return it => { if (!it || typeof it !== 'object') return null; const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber) }; };
 }
 function rfFoodsOf(log, bl, calc) {
   const own = Array.isArray(log.its) && log.its.length ? log.its : null; /* alimentos guardados no próprio registro: nunca se completa pela lista do dia */
@@ -52,7 +54,7 @@ function rfFoodsOf(log, bl, calc) {
   else if (bl && bl.days && bl.days[log.date]) { if (plan && plan.length) { items = plan; src = 'dia'; } }
   else if (bl && bl.tpl) { const t = (rfWeekend(log.date) ? bl.tpl.fds : bl.tpl.sem) || {}; if (t[log.meal] && t[log.meal].length) { items = t[log.meal]; src = 'modelo'; } }
   if (!items) return null;
-  const rows = items.map(it => calc(it)).filter(Boolean); if (!rows.length || (own && rows.length !== own.length)) return null;
+  const rows = items.map(it => it && typeof it === 'object' ? calc(it) : null).filter(Boolean); if (!rows.length || (own && rows.length !== own.length)) return null;
   const net = rows.reduce((s, r) => s + r.net, 0); if (Math.abs(net - log.net) > 0.6) return null;   /* só aceita se o total bate com o registrado */
   return { src, rows: rows.map(r => ({ id: r.f.id, name: r.f.name, q: r.q, unit: r.f.basis === 'g' ? 'g' : (r.f.unit || 'un'), carb: r.carb, fiber: r.fiber, net: r.net, est: !!r.f.est })) };
 }
@@ -237,4 +239,4 @@ function rfModel(records, bl, filter, opt) {
   return { built, all: built.eps, list, filter: f, byMeal: rfByMeal(list), stats: rfStats(list), carbs: rfCarbs(list), foodsFreq: rfFoodsFreq(list), groups: rfGroups(list), repeated: rfRepeated(list), patterns: rfPatterns(list), quality: rfQuality(list, built), foodNames: [...foods].sort((a, b) => a.localeCompare(b, 'pt-BR')), hidden: built.eps.length - list.length };
 }
 
-if (typeof module !== 'undefined') module.exports = { RF_MIN, RF_MIN_OCC, RF_MIN_MEAN, RF_PRE, RF_POST, RF_GAP_SHORT, RF_GAP_LONG, RF_MEALS, RF_BINS, rfMealName, rfNorm, rfReal, rfDedupeRecs, rfDedupeMeals, rfCalcDefault, rfFoodsOf, rfBuild, rfFilterDefaults, rfFilterClean, rfApply, rfRepeatIds, rfStats, rfByMeal, rfCarbs, rfFoodsFreq, rfGroups, rfRepeated, rfCompare, rfPatterns, rfQuality, rfModel };
+if (typeof module !== 'undefined') module.exports = { rfEpisodeReadings, RF_MIN, RF_MIN_OCC, RF_MIN_MEAN, RF_PRE, RF_POST, RF_GAP_SHORT, RF_GAP_LONG, RF_MEALS, RF_BINS, rfMealName, rfNorm, rfReal, rfDedupeRecs, rfDedupeMeals, rfCalcDefault, rfFoodsOf, rfBuild, rfFilterDefaults, rfFilterClean, rfApply, rfRepeatIds, rfStats, rfByMeal, rfCarbs, rfFoodsFreq, rfGroups, rfRepeated, rfCompare, rfPatterns, rfQuality, rfModel };
