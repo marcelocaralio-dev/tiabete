@@ -1,0 +1,25 @@
+/* ================= GLUXO · Consistência global de etiquetas =================
+   Última camada visual do build. Uniformiza alinhamento e impede que rótulos
+   longos estourem cards ou colunas estreitas. Preserva cores e estados locais. */
+:is(.badge, .tag, .chip, .gx-tag, .ds-badge) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.25;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.badge, .tag, .chip, .gx-tag, .ds-badge) > svg {
+  flex: none;
+}
+:is(.badge, .tag, .chip, .gx-tag, .ds-badge) > :not(svg) {
+  min-width: 0;
+  max-width: 100%;
+}
+.chip {
+  justify-content: center;
+  text-align: center;
+}
