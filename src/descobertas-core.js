@@ -15,7 +15,9 @@ const dsIsoD = ms => { const d = new Date(ms); return d.getFullYear() + '-' + St
 
 /* ---------- impressão digital (invalida o cache quando um registro é criado, editado ou excluído) ---------- */
 function dsRecSig(r) {
-  const s = [r.id, r.ts, r.time, r.noTime ? 1 : 0, r.glucose, r.context, r.meal, (r.marks || []).join(','), r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.mealDesc].join('|');
+  if (!r || typeof r !== 'object') return 0;
+  const marks = Array.isArray(r.marks) ? r.marks.join(',') : '';
+  const s = [r.id, r.ts, r.time, r.noTime ? 1 : 0, r.glucose, r.context, r.meal, marks, r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.mealDesc].join('|');
   let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h >>> 0;
 }
 function dsFp(records, extra) {

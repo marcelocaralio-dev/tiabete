@@ -13,9 +13,10 @@ const AN_MIN_FIND = 10;           /* mínimo de medições para uma descoberta/a
 const AN_RANGES = ['all', '7', '14', '30', '90', '180'];
 
 /* ---------- utilitários ---------- */
-const anReal = recs => (recs || []).filter(r => r && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && isFinite(r.glucose) && typeof r.ts === 'number');
-/* Base única da tela: registros reais; só sem nenhum real (pessoa nova olhando os exemplos) os exemplos servem de base. */
-const anBase = recs => { const r = anReal(recs); return r.length ? r : (recs || []).filter(x => x && typeof x.glucose === 'number' && typeof x.ts === 'number'); };
+const anValidRecords = recs => (Array.isArray(recs) ? recs : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.glucose >= 10 && r.glucose <= 1000 && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0 && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+const anReal = recs => anValidRecords(recs).filter(r => r.source !== 'exemplo' && r.example !== true);
+/* Base única da tela: somente medições completas; se não houver reais, exemplos válidos podem ser usados. */
+const anBase = recs => { const r = anReal(recs); return r.length ? r : anValidRecords(recs); };
 const anHi = r => (r && r.context === 'jejum') ? ANC.FAST.high : ANC.LIM.high;
 const anHour = r => (r.noTime || !r.time) ? null : parseInt(r.time.slice(0, 2), 10);
 const anBlockOf = r => { const h = anHour(r); return h == null ? -1 : ANC.TIME_BLOCKS.findIndex(b => h >= b.a && h < b.b); };
@@ -391,4 +392,4 @@ function anTModel(base, st, now, scr) {
   return { W, defs, all, groups, total, days, noTimeN, cross, heat, span, hl: anTHighlights(groups), quality: anTQuality(groups, total, days, W, noTimeN, st), evoK, evo: evoG ? { ...anTEvo(evoG.recs, span), k: evoG.k, t: evoG.t } : null };
 }
 
-if (typeof module !== 'undefined') module.exports = { AN_MIN, AN_MIN_FIND, AN_RANGES, AN_SLOTS, anReal, anBase, anWindows, anSummary, anDelta, anSlots, anSlotOf, anBlocks, anGroupStats, anHypo, anHyper, anVariability, anCompare, anRecurrence, anPairs, anAssociations, anDiscoveries, anHistory, anCorr, anBlockOf, AN_T_MIN_HL, AN_T_STEPS, AN_T_RANGES, AN_T_WD, AN_T_HIST, anTDefaults, anTParseCuts, anTBands, anTDefs, anTWindow, anTStats, anTTimes, anTHighlights, anTQuality, anTHeat, anTEvo, anTModel };
+if (typeof module !== 'undefined') module.exports = { AN_MIN, AN_MIN_FIND, AN_RANGES, AN_SLOTS, anValidRecords, anReal, anBase, anWindows, anSummary, anDelta, anSlots, anSlotOf, anBlocks, anGroupStats, anHypo, anHyper, anVariability, anCompare, anRecurrence, anPairs, anAssociations, anDiscoveries, anHistory, anCorr, anBlockOf, AN_T_MIN_HL, AN_T_STEPS, AN_T_RANGES, AN_T_WD, AN_T_HIST, anTDefaults, anTParseCuts, anTBands, anTDefs, anTWindow, anTStats, anTTimes, anTHighlights, anTQuality, anTHeat, anTEvo, anTModel };

@@ -14,14 +14,17 @@ function anOpenSave() { try { localStorage.setItem(AN_LS, JSON.stringify([...anO
 
 /* ---------- modelo (calculado sob demanda e guardado) ---------- */
 function anModel() {
-  const R = (S.records || []).filter(r => r && typeof r === 'object'), n = R.length, a = S.ana, now = Date.now(); let cs = 0; for (let i = 0; i < n; i++) { const r = R[i]; cs = (cs * 31 + (Number.isFinite(r.glucose) ? Math.round(r.glucose * 10) : 0) + ((Number(r.ts) || 0) % 100003) + dsRecSig(r)) % 1000000007; }
-  const key = [n, cs, a.range, a.agg, a.A.from, a.A.to, a.B.from, a.B.to, S.events.length, isoDate(new Date(now)), LIM.low, LIM.high, JSON.stringify(anTmSet())].join('|');
+  const R = anValidRecords(S.records), n = R.length, a = S.ana && typeof S.ana === 'object' ? S.ana : (S.ana = { range: 'all', agg: 'week', A: { from: '', to: '' }, B: { from: '', to: '' } }), now = Date.now();
+  a.A = a.A && typeof a.A === 'object' ? a.A : { from: '', to: '' }; a.B = a.B && typeof a.B === 'object' ? a.B : { from: '', to: '' };
+  let cs = 0; for (let i = 0; i < n; i++) { const r = R[i]; cs = (cs * 31 + Math.round(r.glucose * 10) + (r.ts % 100003) + dsRecSig(r)) % 1000000007; }
+  const events = Array.isArray(S.events) ? S.events.filter(e => e && typeof e === 'object') : [];
+  const key = [n, cs, a.range, a.agg, a.A.from, a.A.to, a.B.from, a.B.to, events.length, isoDate(new Date(now)), LIM.low, LIM.high, JSON.stringify(anTmSet())].join('|');
   if (anMemo.key === key) return anMemo.M;
   const W = anWindows(R, a.range, now), cache = {}, lazy = (k, f) => () => (k in cache ? cache[k] : (cache[k] = f()));
   const rl = a.range === 'all' ? 'todo o histórico' : 'últimos ' + a.range + ' dias';
   const M = { now, range: a.range, rl, cur: W.cur, prev: W.prev, curR: W.curR, prevR: W.prevR, base: W.base, sum: anSummary(W.cur), psum: W.prev ? anSummary(W.prev) : null,
     slots: lazy('slots', () => anSlots(W.cur, W.prev)), blocks: lazy('blocks', () => anBlocks(W.cur, W.prev)), hypo: lazy('hypo', () => anHypo(W.cur)), hyper: lazy('hyper', () => anHyper(W.cur)),
-    vari: lazy('vari', () => anVariability(W.cur)), rec: lazy('rec', () => anRecurrence(W.cur, MARKS)), assoc: lazy('assoc', () => anAssociations(W.cur, S.events)),
+    vari: lazy('vari', () => anVariability(W.cur)), rec: lazy('rec', () => anRecurrence(W.cur, MARKS)), assoc: lazy('assoc', () => anAssociations(W.cur, events)),
     disc: lazy('disc', () => anDiscoveries(W.cur, W.prev, rl)), hist: lazy('hist', () => anHistory(R)), tm: lazy('tm', () => anTModel(W.base, anTmSet(), now, W)) };
   anMemo = { key, M }; return M;
 }
@@ -71,7 +74,7 @@ function anScatter(pts, xl, yl) {
 }
 const anNote = t => `<p class="an-note">${t}</p>`;
 const anEmpty = (t, d) => `<div class="an-empty"><b>${t}</b><span>${d}</span></div>`;
-const anRecs = ids => { const set = new Set(ids), a = S.records.filter(r => set.has(r.id)); return a; };
+const anRecs = ids => { const set = new Set(ids), a = anValidRecords(S.records).filter(r => set.has(r.id)); return a; };
 function anRelated(recs, hist, label) {
   if (!recs.length && !hist) return '';
   return `<details class="an-rel"><summary>${label || 'Registros relacionados'}${recs.length ? ` (${recs.length})` : ''}</summary>${recs.length ? pmRecList(recs) : ''}${hist ? `<button type="button" class="btn sm an-hbtn" data-act="an-hist" data-band="${hist.band || ''}" data-ctx="${hist.ctx || ''}">Ver no histórico</button>` : ''}</details>`;
