@@ -8,7 +8,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
   const G = { conn: false, profile: null, loaded: false, access: null, exp: 0, pending: null, cid: (window.TB_GOOGLE_CLIENT_ID || '').trim(), baked: !!(window.TB_GOOGLE_CLIENT_ID || '').trim(), busy: false, msg: '' };
   const P = n => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins[n]) || null;
   const E = (code, aiMsg) => ({ code, aiMsg });
-  const reauth = () => E('needs_reauth', 'A conexão com o Google expirou. Toque em “Conectar conta Google” de novo.');
+  const reauth = () => E('needs_reauth', 'A autorização do Google precisa ser renovada. Toque em “Conectar conta Google” e permita novamente o acesso ao Drive.');
   const b64u = u8 => btoa(String.fromCharCode.apply(null, u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
   const form = o => ({ headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: o });
@@ -17,7 +17,13 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
      backup é aberta; o licenciamento e a tela de entrada esperam por ela (TB_DRV.ready). */
   async function load() {
     G.loaded = true;
-    try { if (!G.baked) G.cid = ((await SEC.getCfg('g-client')) || '').trim(); G.conn = await SEC.has('g-refresh'); G.profile = await SEC.getCfg('g-profile'); } catch (e) { }
+    try {
+      if (!G.baked) G.cid = ((await SEC.getCfg('g-client')) || '').trim();
+      G.conn = await SEC.has('g-refresh');
+      const savedProfile = await SEC.getCfg('g-profile');
+      G.profile = savedProfile && typeof savedProfile === 'object' ? { email: String(savedProfile.email || ''), name: String(savedProfile.name || '') } : null;
+      if (savedProfile && (savedProfile.sub || Object.keys(savedProfile).some(k => !['email', 'name'].includes(k)))) await SEC.setCfg('g-profile', G.profile);
+    } catch (e) { }
     try { if (S.route === 'backup') render(); } catch (e) { }
   }
   /* evento "tb-auth": detail.type = 'restored' (conta lida do aparelho na abertura), 'connected' (login concluído), 'disconnected' ou 'changed' */
@@ -32,6 +38,9 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     try { return await tryOnce(first, first ? ms : Math.min(ms, url.startsWith(UP) ? 30000 : 15000)); }
     catch (e) {
       if (!(e && (e.code === 'ai_timeout' || e.net || e.code === 'ai_network'))) throw e;
+      /* Um POST de upload pode ter chegado ao Google mesmo sem resposta. Repeti-lo automaticamente
+         por outro transporte pode duplicar o arquivo; a próxima tentativa consulta appProperties antes de enviar. */
+      if (url.startsWith(UP) && String(o.method || 'GET').toUpperCase() === 'POST') throw E('drv_uncertain', 'Não foi possível confirmar se o Google recebeu a cópia. Tente novamente; o GLUXO verificará se ela já chegou antes de enviar outra.');
       if (!first) { try { const r = await tryOnce(true, ms); G.preferFetch = true; return r; } catch (e2) { e = e2; } }
       if (e && e.code === 'ai_timeout') throw E('drv_timeout', 'O Google não respondeu a tempo (etapa: ' + step + '). Tente de novo.');
       if (e && (e.net || e.code === 'ai_network')) throw E('drv_network', 'Não foi possível falar com o Google (etapa: ' + step + (e.aiMsg && /\(([^)]+)\)\s*$/.test(e.aiMsg) ? ', ' + e.aiMsg.match(/\(([^)]+)\)\s*$/)[1] : '') + ').');
@@ -51,7 +60,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     const r = await tokenCall({ grant_type: 'refresh_token', refresh_token: rt });
     /* só apaga o login guardado quando o Google diz que ele não vale mais (invalid_grant); outro erro 400/401 (ex.: ID do cliente errado) não destrói a conexão */
     if ((r.status === 400 || r.status === 401) && r.data && r.data.error === 'invalid_grant') { await SEC.del('g-refresh'); G.conn = false; G.access = null; throw reauth(); }
-    if (r.status === 400 || r.status === 401) throw E('drv_auth', 'O Google recusou a autorização' + (r.data && r.data.error ? ' (' + String(r.data.error).slice(0, 40) + ')' : '') + '. Confira o ID do cliente ou saia e entre de novo com o Google.');
+    if (r.status === 400 || r.status === 401) throw E('drv_auth', 'O Google não aceitou a autorização. Confira a conexão e entre novamente com a conta Google.');
     if (r.status >= 300 || !r.data || !r.data.access_token) throw E('upstream_error', 'O Google não respondeu. Tente de novo em instantes.');
     G.access = r.data.access_token; G.exp = Date.now() + (r.data.expires_in || 3600) * 1000; return G.access;
   }
@@ -63,17 +72,21 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     if (r.status === 404) throw E('tool_error', 'Item não encontrado no Drive.');
     if (r.status === 403 || r.status === 429) {
       /* motivo real devolvido pelo Google (ex.: rateLimitExceeded, accessNotConfigured, insufficientPermissions) */
-      const er = (r.data && r.data.error) || {}, why = String((er.errors && er.errors[0] && er.errors[0].reason) || er.status || (typeof er === 'string' ? er : '') || '').slice(0, 50), txt = String(er.message || '').slice(0, 90), all = JSON.stringify(r.data || '').slice(0, 600);
+      const er = (r.data && r.data.error) || {}, why = String((er.errors && er.errors[0] && er.errors[0].reason) || er.status || (typeof er === 'string' ? er : '') || '').slice(0, 50), all = JSON.stringify(r.data || '').slice(0, 600);
       const rate = /ratelimit|quotaexceeded|dailylimitexceeded$|resource_exhausted|sharingratelimit/i.test(why) || r.status === 429 || (!why && /rate limit|quota/i.test(all));
       if (rate && !o._rl) { await new Promise(ok => setTimeout(ok, 2500)); return api(url, Object.assign({}, o, { _rl: 1 }), retry); } /* uma nova tentativa com pausa */
-      const tag = ' (motivo do Google: ' + (why || r.status) + (txt ? ' · ' + txt : '') + ')';
-      if (rate) throw E('drv_rate', 'O Google limitou as consultas. Tente de novo em alguns minutos.' + tag);
-      if (/accessnotconfigured|service_disabled|has not been used|is disabled/i.test(why + ' ' + all)) throw E('drv_forbidden', 'A API do Google Drive não está ativada no projeto do app (veja o guia de configuração).' + tag);
-      if (/unreg|unauthenticated/i.test(why + ' ' + all)) throw E('drv_forbidden', 'O Google não reconheceu o acesso do app. Saia da conta e entre de novo.' + tag);
-      throw E('drv_forbidden', 'O Google negou o acesso. Reconecte a conta e aceite a permissão do Drive.' + tag);
+      if (rate) throw E('drv_rate', 'O Google limitou o uso do Drive. Tente novamente em alguns minutos.');
+      if (/accessnotconfigured|service_disabled|has not been used|is disabled/i.test(why + ' ' + all)) throw E('drv_forbidden', 'O serviço Google Drive não está habilitado para esta integração. Consulte o responsável pela configuração do aplicativo.');
+      if (/insufficientpermissions/i.test(why + ' ' + all)) {
+        try { await SEC.del('g-refresh'); } catch (e) { }
+        G.conn = false; G.access = null; G.exp = 0;
+        throw reauth();
+      }
+      if (/unreg|unauthenticated|appnotauthorized/i.test(why + ' ' + all)) throw reauth();
+      throw E('drv_forbidden', 'O Google não autorizou esta operação. Reconecte a conta e confira as permissões do GLUXO.');
     }
     if (r.status >= 500) throw E('upstream_error', 'O Drive não respondeu. Tente de novo em instantes.');
-    if (r.status >= 300) throw E('tool_error', 'O Drive recusou o pedido (erro ' + r.status + ').');
+    if (r.status >= 300) throw E('tool_error', 'O Google Drive não aceitou a operação. Tente novamente ou reconecte a conta.');
     return r;
   }
   const qOf = q => String(q || '').replace(/\btitle\s*=/g, 'name =').replace(/\bparentId\s*=\s*'([^']+)'/g, "'$1' in parents").replace(/\bowner\s*=\s*'me'/g, "'me' in owners");
@@ -116,6 +129,16 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
           return { id: r.data && r.data.id };
         }
         const meta = { name: input.title }; if (input.parentId) meta.parents = [input.parentId];
+        /* Chave privada do app no Drive: permite reconhecer o mesmo conteúdo após timeout/resposta perdida,
+           sem sobrescrever arquivos e sem criar cópias duplicadas numa nova tentativa. */
+        const fp = String(input.appProperties && input.appProperties.gluxoFingerprint || '').replace(/[^a-f0-9]/gi, '').slice(0, 64);
+        if (fp && input.parentId) {
+          const q = `'${String(input.parentId).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}' in parents and trashed = false and appProperties has { key='gluxoFingerprint' and value='${fp}' }`;
+          const check = await api(`${API}/files?q=${encodeURIComponent(q)}&pageSize=1&fields=${encodeURIComponent('files(id,name,size,createdTime)')}`, { method: 'GET' });
+          const found = check.data && Array.isArray(check.data.files) ? check.data.files[0] : null;
+          if (found && found.id) return { id: found.id, name: found.name, size: found.size == null ? null : +found.size, createdTime: found.createdTime, reused: true };
+          meta.appProperties = { gluxoFingerprint: fp, gluxoBackup: '1' };
+        }
         const bd = 'tb' + rnd(12);
         const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${json(meta)}\r\n--${bd}\r\nContent-Type: ${input.contentMimeType || 'application/json'}\r\n\r\n${input.textContent || ''}\r\n--${bd}--`;
         const r = await api(`${UP}/files?uploadType=multipart&fields=id,name,size,createdTime`, { method: 'POST', headers: { 'content-type': `multipart/related; boundary=${bd}` }, body, ms: 90000 });
@@ -160,9 +183,9 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
       if (!pend || q.get('state') !== pend.state) throw E('x', 'Resposta de login inesperada. Tente conectar de novo.');
       if (q.get('error')) throw E('x', q.get('error') === 'access_denied' ? 'Você não autorizou o acesso ao Drive.' : 'O Google recusou o login (' + q.get('error') + ').');
       const r = await tokenCall({ grant_type: 'authorization_code', code: q.get('code'), code_verifier: pend.verifier, redirect_uri: REDIRECT });
-      if (r.status >= 300 || !r.data || !r.data.refresh_token) throw E('x', 'Não foi possível concluir o login' + (r.data && r.data.error_description ? ': ' + r.data.error_description : '.'));
+      if (r.status >= 300 || !r.data || !r.data.refresh_token) throw E('x', 'Não foi possível concluir o login. Confira a configuração do Google e tente novamente.');
       G.idToken = r.data.id_token || null; G.idAt = Date.now(); G.idErr = null; await SEC.set('g-refresh', r.data.refresh_token); G.access = r.data.access_token; G.exp = Date.now() + (r.data.expires_in || 3600) * 1000; G.conn = true; G.msg = '';
-      try { const pl = JSON.parse(decodeURIComponent(escape(atob(String(r.data.id_token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); G.profile = { email: pl.email || '', name: pl.name || '', sub: pl.sub || '' }; await SEC.setCfg('g-profile', G.profile); } catch (e) { }
+      try { const pl = JSON.parse(decodeURIComponent(escape(atob(String(r.data.id_token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); G.profile = { email: pl.email || '', name: pl.name || '' }; await SEC.setCfg('g-profile', G.profile); } catch (e) { }
       toast('Conta Google conectada.');
     } catch (e) { G.msg = e.aiMsg || 'Falha ao conectar.'; }
     G.busy = false; render(); notify(G.conn ? 'connected' : 'changed');
@@ -178,7 +201,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
       if (rt) { try { await withTimeout(http('https://oauth2.googleapis.com/revoke', Object.assign({ method: 'POST' }, form({ token: rt }))), 6000); } catch (e) { } }
       await SEC.del('g-refresh');
     } catch (e) {
-      console.error(e); G.busy = false; toast('Não foi possível sair da conta agora. Nada foi apagado. Tente de novo.'); render(); notify('changed'); return;
+      G.busy = false; toast('Não foi possível sair da conta agora. Nada foi apagado. Tente de novo.'); render(); notify('changed'); return;
     }
     try { await SEC.setCfg('g-profile', null); } catch (e) { console.error(e); }
     try { await SEC.setCfg('login-skip', false); } catch (e) { console.error(e); }
@@ -190,7 +213,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act="g-in"],[data-act="g-out"],[data-act="g-out-ask"]'); if (!el) return;
     if (el.dataset.act === 'g-out-ask') { askSignOut(); return; }
-    (el.dataset.act === 'g-in' ? connect() : disconnect()).catch(x => { console.error(x); G.busy = false; G.msg = 'Algo deu errado. Tente de novo.'; render(); });
+    (el.dataset.act === 'g-in' ? connect() : disconnect()).catch(() => { G.busy = false; G.msg = 'Algo deu errado. Tente de novo.'; render(); });
   });
   const A = P('App'); if (A && A.addListener) A.addListener('appUrlOpen', d => onUrl(d && d.url));
   /* se o usuário fechar o navegador sem concluir, o botão volta ao normal ao retornar ao app */
@@ -207,8 +230,8 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     G.conn = true;
     let r; try { r = await tokenCall({ grant_type: 'refresh_token', refresh_token: rt }); }
     catch (e) { G.idErr = { code: 'network', msg: 'Sem conexão para confirmar a sua conta Google. Tente de novo com a internet ligada.' }; return null; }
-    if (r.status === 400 || r.status === 401) { G.idErr = { code: 'needs_reauth', msg: 'O Google não aceitou renovar o seu login' + (r.data && r.data.error ? ' (' + String(r.data.error).slice(0, 40) + ')' : '') + '. Toque em “Entrar com Google” para conectar de novo.' }; return null; }
-    if (r.status >= 300 || !r.data) { G.idErr = { code: 'google_error', msg: 'O Google não respondeu direito (erro ' + r.status + '). Tente de novo em instantes.' }; return null; }
+    if (r.status === 400 || r.status === 401) { G.idErr = { code: 'needs_reauth', msg: 'O Google não aceitou renovar o seu login. Toque em “Entrar com Google” para conectar de novo.' }; return null; }
+    if (r.status >= 300 || !r.data) { G.idErr = { code: 'google_error', msg: 'O Google não respondeu corretamente. Tente de novo em instantes.' }; return null; }
     if (!r.data.id_token) { G.idErr = { code: 'no_id_token', msg: 'O Google não enviou a identidade da conta. Saia e entre de novo com o Google.' }; return null; }
     G.idToken = r.data.id_token; G.idAt = Date.now(); G.idErr = null;
     if (r.data.access_token) { G.access = r.data.access_token; G.exp = Date.now() + (r.data.expires_in || 3600) * 1000; }

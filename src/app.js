@@ -1281,6 +1281,7 @@ async function restoreBackup(replace) {
     const bolusFailed = stateResult.failed.includes('Bolus');
     if (bolusFailed) S._blRes = null;
     S.rest = null; await loadAll(); render();
+    if (typeof markBackupImported === 'function') await markBackupImported();
     toast((bolusFailed ? 'A junção dos dados do Bolus não foi concluída. Os dados locais foram recarregados sem aplicar as alterações do Bolus.' : bkRestoreToast(x, L, false)) + bkTopSummary(x, false) + bkStateSummary(stateResult, x));
   } catch (e) {
     console.error('backup-restore-merge', e && (e.name || 'Error'));

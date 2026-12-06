@@ -1,5 +1,5 @@
 /* ================= Extras: lembrete de backup, refeições, mapa de calor, eventos, último exame, resumo para consulta ================= */
-S.events = []; S.lastBackup = 0; S.bkSnooze = 0; S.backupHistory = { generatedAt: 0, deviceAt: 0, deviceName: '', deviceUri: '', driveAt: 0, driveFileId: '', driveStatus: '', driveAttemptAt: 0, driveAttemptStatus: '' };
+S.events = []; S.lastBackup = 0; S.bkSnooze = 0; S.backupHistory = { generatedAt: 0, deviceAt: 0, deviceName: '', deviceUri: '', driveAt: 0, driveFileId: '', driveStatus: '', driveAttemptAt: 0, driveAttemptStatus: '', importedAt: 0 };
 
 /* ---------- 1. Lembrete de backup ---------- */
 const BK_DAYS = 7;
@@ -21,9 +21,10 @@ function backupBanner() {
   if (days !== null && days < alCfg().backupDays) return '';
   return `<div class="banner warn"><span><b>Cópia.</b> ${days === null ? 'Você ainda não confirmou uma cópia fora do app.' : `Faz ${days} dia${days === 1 ? '' : 's'} desde a última cópia externa confirmada.`}</span><span class="row"><button class="btn sm pri" data-act="bk-json">Fazer cópia</button><button class="btn sm" data-act="bk-snooze">Depois</button></span></div>`;
 }
-const lastBackupLine = () => { const h = S.backupHistory || {}, date = t => t ? new Date(t).toLocaleString('pt-BR') : 'nenhum ainda'; return `<div class="card" style="margin-top:10px"><b>Histórico de cópias</b><p class="hint" style="margin:8px 0 0">Backup preparado no app: <b>${date(h.generatedAt)}</b></p><p class="hint" style="margin:5px 0 0">Arquivo salvo no dispositivo: <b>${date(h.deviceAt)}</b>${h.deviceName ? ` · ${esc(h.deviceName)}` : ''}</p><p class="hint" style="margin:5px 0 0">Google Drive: <b>${date(h.driveAt)}</b>${h.driveFileId ? ` · arquivo confirmado` : ''}${h.driveAttemptStatus === 'fail' ? ` · última tentativa falhou (${date(h.driveAttemptAt)})` : h.driveAttemptStatus === 'sending' ? ' · envio em andamento' : ''}</p></div><p class="hint" style="margin:6px 0 0">Proteção do armazenamento local do app: <b>${S.persisted ? 'ativa' : 'não concedida'}</b>. Isso não substitui uma cópia externa.</p>`; };
+const lastBackupLine = () => { const h = S.backupHistory || {}, date = t => t ? new Date(t).toLocaleString('pt-BR') : 'nenhum ainda', st = ({ sending: 'envio em andamento', unchanged: 'sem alterações desde a última cópia', cancelled: 'envio cancelado', interrupted: 'envio interrompido', auth: 'autorização necessária', permission: 'permissão negada', network: 'falha de conexão', storage: 'limite do serviço atingido', fail: 'última tentativa falhou' })[h.driveAttemptStatus] || ''; return `<div class="card" style="margin-top:10px"><b>Histórico de cópias</b><p class="hint" style="margin:8px 0 0">Backup preparado no app: <b>${date(h.generatedAt)}</b></p><p class="hint" style="margin:5px 0 0">Arquivo salvo no dispositivo: <b>${date(h.deviceAt)}</b>${h.deviceName ? ` · ${esc(h.deviceName)}` : ''}</p><p class="hint" style="margin:5px 0 0">Backup importado/restaurado: <b>${date(h.importedAt)}</b></p><p class="hint" style="margin:5px 0 0">Google Drive: <b>${date(h.driveAt)}</b>${h.driveFileId ? ` · arquivo confirmado` : ''}${st ? ` · ${st} (${date(h.driveAttemptAt)})` : ''}</p></div><p class="hint" style="margin:6px 0 0">Proteção do armazenamento local do app: <b>${S.persisted ? 'ativa' : 'não concedida'}</b>. Isso não substitui uma cópia externa.</p>`; };
 async function saveBackupHistory() { try { await Store.put('meta', { id: 'backup-history', ...S.backupHistory }); } catch (e) { } }
 async function markBackupGenerated() { S.backupHistory.generatedAt = Date.now(); await saveBackupHistory(); }
+async function markBackupImported() { S.backupHistory.importedAt = Date.now(); await saveBackupHistory(); }
 async function markDeviceExport(name, uri) { S.backupHistory.deviceAt = Date.now(); S.backupHistory.deviceName = String(name || '').slice(0, 180); S.backupHistory.deviceUri = String(uri || '').slice(0, 500); S.lastBackup = S.backupHistory.deviceAt; await saveBackupHistory(); try { await Store.put('meta', { id: 'last-backup', ts: S.lastBackup }); } catch (e) { } }
 async function markDriveBackup(fileId) { S.backupHistory.driveAt = Date.now(); S.backupHistory.driveFileId = String(fileId || '').slice(0, 300); S.backupHistory.driveStatus = 'ok'; S.backupHistory.driveAttemptAt = S.backupHistory.driveAt; S.backupHistory.driveAttemptStatus = 'ok'; await saveBackupHistory(); }
 async function markDriveAttempt(status) { S.backupHistory.driveAttemptAt = Date.now(); S.backupHistory.driveAttemptStatus = status; await saveBackupHistory(); }
@@ -1137,6 +1138,7 @@ async function rsReplace(x) {
     await rsPutOp({ id: RS_OP, v: 1, opId, status: 'committed', at: snap.at, hash: snap.hash, counts: snap.counts, committedAt: Date.now() });
     applying = false;
     S.rest = null; await loadAll(); render();
+    if (typeof markBackupImported === 'function') await markBackupImported();
     const detail = typeof bkStateSummary === 'function' ? bkStateSummary(stateResult, x) : '';
     toast(bkRestoreToast(x, L, true) + (typeof bkTopSummary === 'function' ? bkTopSummary(x, true) : '') + detail + ' Você pode desfazer em Backup.');
   } catch (e) {
@@ -1509,9 +1511,10 @@ function drvErrTxt(e) {
   if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Você não autorizou o app a usar o Google Drive. Toque de novo e permita.';
   if (c === 'blocked_by_policy') return 'Sua organização bloqueou este acesso ao Drive.';
   if (c === 'drv_timeout') return 'O Google Drive demorou demais para responder. Tente de novo.';
+  if (c === 'drv_uncertain') return 'O envio não pôde ser confirmado. Tente novamente; antes de reenviar, o GLUXO verificará se a cópia já chegou ao Drive.';
   if (c === 'drv_network') return 'Sem conexão com o Google. Verifique a internet e tente de novo.';
   if (c === 'server_unavailable' || c === 'upstream_error') return 'O Drive não respondeu. Tente de novo em instantes.';
-  return 'Não foi possível falar com o Drive' + (e && e.message ? ': ' + String(e.message).slice(0, 80) : '.');
+  return 'Não foi possível concluir a operação no Google Drive. Confira a conexão e tente novamente.';
 }
 const drvFiles = p => (p && Array.isArray(p.files)) ? p.files : Array.isArray(p) ? p : [];
 /* FONTE ÚNICA DA VERDADE de "Fazer cópia ao abrir o app": o registro 'drive-pref' em meta (IndexedDB). S.drv.auto é só o espelho em memória.
@@ -1576,7 +1579,9 @@ async function drvBackup(manual) {
     await drvDeadline((async () => {
       const ek = await secDriveKey(), body = ek ? await secSeal(txt, ek.key, b64d(ek.salt), ek.iter) : txt;
       let pid = await drvFolder(), now = new Date(), name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
-      const mk = fid => drvCall('create_file', { title: name, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: fid });
+      const suffix = fp ? fp.slice(0, 8) : String(now.getSeconds()).padStart(2, '0');
+      name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${suffix}.json`;
+      const mk = fid => drvCall('create_file', { title: name, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: fid, appProperties: fp ? { gluxoFingerprint: fp } : undefined });
       let up;
       try { up = await mk(pid); }
       catch (e) { if (e && e.code === 'tool_error') { S.drv.folderId = null; pid = await drvFolder(); up = await mk(pid); } else throw e; }
@@ -1589,9 +1594,10 @@ async function drvBackup(manual) {
   } catch (e) {
     const prevFail = d.lastStatus === 'fail', prevMsg = d.lastMsg, prevSeen = d.failSeen >= d.lastAt; /* situação ANTES desta tentativa */
     d.lastCode = (e && e.code) || 'error'; d.failAt = Date.now(); d.msg = drvErrTxt(e); d.lastAt = d.failAt; d.lastStatus = 'fail'; d.lastMsg = d.msg;
+    const attemptStatus = /cancel|declin/i.test(d.lastCode) ? 'cancelled' : /needs_reauth|drv_auth|drv_not_connected/i.test(d.lastCode) ? 'auth' : d.lastCode === 'drv_forbidden' ? 'permission' : d.lastCode === 'drv_network' ? 'network' : d.lastCode === 'drv_rate' ? 'storage' : /timeout|upstream_error|drv_uncertain/i.test(d.lastCode) ? 'interrupted' : 'fail';
     /* Mesma falha de antes (nova tentativa automática do mesmo problema) é o MESMO aviso: não reabre a faixa já dispensada, não notifica de novo e não gera outro item no histórico. Falha diferente, ou depois de uma cópia que deu certo, é aviso novo. */
     const again = prevFail && prevMsg === d.msg; if (again && prevSeen) d.failSeen = d.lastAt;
-    await drvSavePref(); if (typeof markDriveAttempt === 'function') await markDriveAttempt('fail'); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
+    await drvSavePref(); if (typeof markDriveAttempt === 'function') await markDriveAttempt(attemptStatus); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
   }
   finally { drvEnd(id); if (S.route === 'backup') render(); }
 }
