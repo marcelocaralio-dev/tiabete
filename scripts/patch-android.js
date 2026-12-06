@@ -58,12 +58,12 @@ if (fs.existsSync(g)) {
     if (!pk) { console.warn('Pacote do MainActivity não encontrado; plugins nativos não registrados.'); return; }
     writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); writeBackupExport(path.dirname(f), pk);
     if (!j.includes('setTextZoom') && /extends\s+BridgeActivity\s*\{\s*\}/.test(j)) {
-      j = j.replace(/extends\s+BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setTextZoom(100);\n        getBridge().getWebView().getSettings().setUseWideViewPort(true);\n        getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);\n    }');
+      j = j.replace(/extends\s+BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setTextZoom(100);\n        getBridge().getWebView().getSettings().setUseWideViewPort(true);\n        getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);\n    }\n}');
     }
     // Registro explícito do plugin de identificação Android. Além de facilitar a auditoria,
     // mantém o registro verificável pelas proteções estáticas de privacidade do test35.
     if (!j.includes('registerPlugin(TbDevicePlugin.class)')) {
-      if (/super\\.onCreate\\(savedInstanceState\\);/.test(j)) j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TbDevicePlugin.class);\\n        super.onCreate(savedInstanceState);');
+      if (/super\.onCreate\(savedInstanceState\);/.test(j)) j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TbDevicePlugin.class);\n        super.onCreate(savedInstanceState);');
       else console.warn('Não foi possível registrar TbDevicePlugin: onCreate não encontrado.');
     }
     const regs = ['TbExpirePlugin', 'TbBiometricPlugin', 'TbSettingsPlugin', 'BackupExportPlugin'];
