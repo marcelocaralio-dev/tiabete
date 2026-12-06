@@ -1,5 +1,5 @@
 /* ================= Extras: lembrete de backup, refeições, mapa de calor, eventos, último exame, resumo para consulta ================= */
-S.events = []; S.lastBackup = 0; S.bkSnooze = 0;
+S.events = []; S.lastBackup = 0; S.bkSnooze = 0; S.backupHistory = { generatedAt: 0, deviceAt: 0, deviceName: '', deviceUri: '', driveAt: 0, driveFileId: '', driveStatus: '', driveAttemptAt: 0, driveAttemptStatus: '' };
 
 /* ---------- 1. Lembrete de backup ---------- */
 const BK_DAYS = 7;
@@ -14,14 +14,19 @@ const alInapp = () => { const v = (S.alerts || {}).chInapp; return typeof v === 
 function alChFreeze() { if (typeof (S.alerts || {}).chInapp !== 'boolean') S.alerts = { ...alCfg(), chInapp: alInapp() }; }
 async function alSave() { try { await Store.put('meta', { id: 'alerts', value: S.alerts }); } catch (e) { } }
 const hasRealData = () => S.records.some(r => !isEx(r)) || S.exams.length > 0 || S.hba.some(x => !isEx(x) && x.source !== 'exame') || blDirty() || plHas();
+function backupExternalAt() { return Math.max(S.backupHistory.deviceAt || 0, S.backupHistory.driveAt || 0); }
 function backupBanner() {
   if (!alCfg().backup || !hasRealData() || Date.now() < S.bkSnooze) return '';
-  const days = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / DAY) : null;
+  const last = backupExternalAt(), days = last ? Math.floor((Date.now() - last) / DAY) : null;
   if (days !== null && days < alCfg().backupDays) return '';
-  return `<div class="banner warn"><span><b>Cópia.</b> ${days === null ? 'Você ainda não fez uma cópia deste aparelho.' : `Faz ${days} dia${days === 1 ? '' : 's'} desde a última cópia.`} Seus dados ficam só neste navegador.</span><span class="row"><button class="btn sm pri" data-act="bk-json">Fazer cópia</button><button class="btn sm" data-act="bk-snooze">Depois</button></span></div>`;
+  return `<div class="banner warn"><span><b>Cópia.</b> ${days === null ? 'Você ainda não confirmou uma cópia fora do app.' : `Faz ${days} dia${days === 1 ? '' : 's'} desde a última cópia externa confirmada.`}</span><span class="row"><button class="btn sm pri" data-act="bk-json">Fazer cópia</button><button class="btn sm" data-act="bk-snooze">Depois</button></span></div>`;
 }
-const lastBackupLine = () => `<p class="hint" style="margin:10px 0 0">Última cópia: <b>${S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('pt-BR') + ' (há ' + sinceTxt(isoDate(new Date(S.lastBackup))) + ')' : 'nenhum ainda'}</b>. O app lembra a cada ${alCfg().backupDays} dias (ajuste em Alertas e lembretes).</p><p class="hint" style="margin:6px 0 0">Proteção do navegador contra limpeza automática: <b>${S.persisted ? 'ativa' : 'não concedida'}</b>. Mesmo ativa, limpar os dados do site apaga tudo; a cópia é a garantia.</p>`;
-async function markBackup() { S.lastBackup = Date.now(); try { await Store.put('meta', { id: 'last-backup', ts: S.lastBackup }); } catch (e) { } }
+const lastBackupLine = () => { const h = S.backupHistory || {}, date = t => t ? new Date(t).toLocaleString('pt-BR') : 'nenhum ainda'; return `<div class="card" style="margin-top:10px"><b>Histórico de cópias</b><p class="hint" style="margin:8px 0 0">Backup preparado no app: <b>${date(h.generatedAt)}</b></p><p class="hint" style="margin:5px 0 0">Arquivo salvo no dispositivo: <b>${date(h.deviceAt)}</b>${h.deviceName ? ` · ${esc(h.deviceName)}` : ''}</p><p class="hint" style="margin:5px 0 0">Google Drive: <b>${date(h.driveAt)}</b>${h.driveFileId ? ` · arquivo confirmado` : ''}${h.driveAttemptStatus === 'fail' ? ` · última tentativa falhou (${date(h.driveAttemptAt)})` : h.driveAttemptStatus === 'sending' ? ' · envio em andamento' : ''}</p></div><p class="hint" style="margin:6px 0 0">Proteção do armazenamento local do app: <b>${S.persisted ? 'ativa' : 'não concedida'}</b>. Isso não substitui uma cópia externa.</p>`; };
+async function saveBackupHistory() { try { await Store.put('meta', { id: 'backup-history', ...S.backupHistory }); } catch (e) { } }
+async function markBackupGenerated() { S.backupHistory.generatedAt = Date.now(); await saveBackupHistory(); }
+async function markDeviceExport(name, uri) { S.backupHistory.deviceAt = Date.now(); S.backupHistory.deviceName = String(name || '').slice(0, 180); S.backupHistory.deviceUri = String(uri || '').slice(0, 500); S.lastBackup = S.backupHistory.deviceAt; await saveBackupHistory(); try { await Store.put('meta', { id: 'last-backup', ts: S.lastBackup }); } catch (e) { } }
+async function markDriveBackup(fileId) { S.backupHistory.driveAt = Date.now(); S.backupHistory.driveFileId = String(fileId || '').slice(0, 300); S.backupHistory.driveStatus = 'ok'; S.backupHistory.driveAttemptAt = S.backupHistory.driveAt; S.backupHistory.driveAttemptStatus = 'ok'; await saveBackupHistory(); }
+async function markDriveAttempt(status) { S.backupHistory.driveAttemptAt = Date.now(); S.backupHistory.driveAttemptStatus = status; await saveBackupHistory(); }
 
 /* ---------- 6. Tempo desde o último exame ---------- */
 function sinceTxt(iso) {
@@ -1477,7 +1482,7 @@ new MutationObserver(ms => { if (ms.every(m => m.target.nodeType === 1 && m.targ
 
 /* ================= Backup no Google Drive (conector do Claude) ================= */
 const DRV = 'Google Drive', DRV_FOLDER = 'GLUXO Backups', DRV_FOLDER_OLD = 'TiaBete Backups'; /* nome antigo: só para achar a pasta das cópias já feitas */
-S.drv = { auto: false, folderId: null, lastTs: 0, busy: false, msg: '', list: null, failAt: 0, freq: '1', custom: 3, notify: true, lastStatus: '', lastMsg: '', lastAt: 0, failSeen: 0 };
+S.drv = { auto: false, folderId: null, lastTs: 0, lastFileId: '', busy: false, msg: '', list: null, failAt: 0, freq: '1', custom: 3, notify: true, lastStatus: '', lastMsg: '', lastAt: 0, failSeen: 0 };
 /* intervalo escolhido, em ms (menos 2 h de folga, para o diário valer mesmo abrindo o app um pouco mais cedo) */
 const drvGap = () => { const d = S.drv, n = d.freq === 'custom' ? Math.min(90, Math.max(1, Math.round(+d.custom) || 1)) : (+d.freq || 1); return n * 86400000 - 2 * 3600000; };
 async function drvMcp() { try { return window.claude && window.claude.use ? await window.claude.use('mcp') : null; } catch (e) { return null; } }
@@ -1510,7 +1515,12 @@ async function drvLoadPref() {
   if (drvPrefReady) return true;
   try {
     const dp = (await Store.all('meta')).find(x => x.id === 'drive-pref');
-    if (dp) Object.assign(S.drv, { auto: !!dp.auto, folderId: dp.folderId || null, lastTs: dp.lastTs || 0, freq: ['1', '7', '15', '30', 'custom'].includes(String(dp.freq)) ? String(dp.freq) : '1', custom: dp.custom >= 1 && dp.custom <= 90 ? dp.custom : 3, notify: dp.notify !== false, lastStatus: dp.lastStatus || '', lastMsg: dp.lastMsg || '', lastAt: dp.lastAt || 0, failSeen: dp.failSeen || 0, lastHash: dp.lastHash || '' });
+    if (dp) Object.assign(S.drv, { auto: !!dp.auto, folderId: dp.folderId || null, lastTs: dp.lastTs || 0, lastFileId: dp.lastFileId || '', freq: ['1', '7', '15', '30', 'custom'].includes(String(dp.freq)) ? String(dp.freq) : '1', custom: dp.custom >= 1 && dp.custom <= 90 ? dp.custom : 3, notify: dp.notify !== false, lastStatus: dp.lastStatus || '', lastMsg: dp.lastMsg || '', lastAt: dp.lastAt || 0, failSeen: dp.failSeen || 0, lastHash: dp.lastHash || '' });
+    /* Migração do histórico antigo: lastTs era atualizado apenas após confirmação do Drive. */
+    if (dp && S.backupHistory && S.drv.lastStatus === 'ok' && S.drv.lastTs > (S.backupHistory.driveAt || 0)) {
+      S.backupHistory.driveAt = S.drv.lastTs; S.backupHistory.driveFileId = S.drv.lastFileId || ''; S.backupHistory.driveStatus = 'ok';
+      if (typeof saveBackupHistory === 'function') await saveBackupHistory();
+    }
     drvPrefReady = true; return true;
   } catch (e) { return false; }
 }
@@ -1520,7 +1530,7 @@ function drvSavePref(setAuto) {
     if (!(await drvLoadPref())) return false;
     let cur = null; try { cur = (await Store.all('meta')).find(x => x.id === 'drive-pref') || null; } catch (e) { return false; }
     const auto = typeof setAuto === 'boolean' ? setAuto : (cur ? !!cur.auto : !!d.auto);
-    try { await Store.put('meta', { id: 'drive-pref', auto, folderId: d.folderId, lastTs: d.lastTs, freq: d.freq, custom: d.custom, notify: d.notify, lastStatus: d.lastStatus, lastMsg: d.lastMsg, lastAt: d.lastAt, failSeen: d.failSeen, lastHash: d.lastHash || '' }); } catch (e) { return false; }
+    try { await Store.put('meta', { id: 'drive-pref', auto, folderId: d.folderId, lastTs: d.lastTs, lastFileId: d.lastFileId || '', freq: d.freq, custom: d.custom, notify: d.notify, lastStatus: d.lastStatus, lastMsg: d.lastMsg, lastAt: d.lastAt, failSeen: d.failSeen, lastHash: d.lastHash || '' }); } catch (e) { return false; }
     d.auto = auto; return true;
   };
   const p = drvPrefQ.then(run, run); drvPrefQ = p.catch(() => { }); return p;
@@ -1548,11 +1558,13 @@ async function drvFingerprint(txt) { try { const o = JSON.parse(txt); delete o.e
 async function drvBackup(manual) {
   const d = S.drv;
   const txt = backupText(); if (!txt) { d.lastCode = 'nodata'; if (manual) toast('Ainda não há dados reais para salvar.'); return false; }
+  if (typeof markBackupGenerated === 'function') await markBackupGenerated(); else if (typeof markBackup === 'function') await markBackup();
   const id = drvBegin('backup'); if (!id) { d.lastCode = 'busy'; if (manual) toast('Já há uma operação com o Drive em andamento. Aguarde.'); return false; }
+  if (typeof markDriveAttempt === 'function') await markDriveAttempt('sending');
   d.msg = ''; d.lastCode = ''; if (manual || S.route === 'backup') render();
   try {
     const fp = await drvFingerprint(txt);
-    if (!manual && fp && fp === d.lastHash && d.lastTs) { d.checkedAt = Date.now(); return true; } /* nada mudou desde a última cópia enviada */
+    if (!manual && fp && fp === d.lastHash && d.lastTs) { d.checkedAt = Date.now(); if (typeof markDriveAttempt === 'function') await markDriveAttempt('unchanged'); return true; } /* nada mudou desde a última cópia enviada */
     await drvDeadline((async () => {
       const ek = await secDriveKey(), body = ek ? await secSeal(txt, ek.key, b64d(ek.salt), ek.iter) : txt;
       let pid = await drvFolder(), now = new Date(), name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
@@ -1560,9 +1572,9 @@ async function drvBackup(manual) {
       let up;
       try { up = await mk(pid); }
       catch (e) { if (e && e.code === 'tool_error') { S.drv.folderId = null; pid = await drvFolder(); up = await mk(pid); } else throw e; }
-      if (!up || !up.id) throw { code: 'upstream_error', aiMsg: 'O Drive não confirmou o envio da cópia. Tente de novo.' }; /* só vale como concluído com o arquivo confirmado pelo Drive */
+      if (!up || !up.id) throw { code: 'upstream_error', aiMsg: 'O Drive não confirmou o envio da cópia. Tente de novo.' }; d.lastFileId = up.id; /* só vale como concluído com o arquivo confirmado pelo Drive */
     })());
-    d.lastTs = Date.now(); d.lastAt = d.lastTs; d.lastStatus = 'ok'; d.lastMsg = ''; d.failAt = 0; d.lastHash = fp; d.checkedAt = d.lastTs; d.list = null; d.listState = ''; await drvSavePref(); await markBackup();
+    d.lastTs = Date.now(); d.lastAt = d.lastTs; d.lastStatus = 'ok'; d.lastMsg = ''; d.failAt = 0; d.lastHash = fp; d.checkedAt = d.lastTs; d.list = null; d.listState = ''; await drvSavePref(); if (typeof markDriveBackup === 'function') await markDriveBackup(d.lastFileId);
     try { if (typeof drvNativeAck === 'function') drvNativeAck(); } catch (x) { } /* a notificação de falha do Android ficou obsoleta */
     d.msg = 'ok'; if (manual) toast('Cópia salva no Google Drive.');
     return true;
@@ -1571,7 +1583,7 @@ async function drvBackup(manual) {
     d.lastCode = (e && e.code) || 'error'; d.failAt = Date.now(); d.msg = drvErrTxt(e); d.lastAt = d.failAt; d.lastStatus = 'fail'; d.lastMsg = d.msg;
     /* Mesma falha de antes (nova tentativa automática do mesmo problema) é o MESMO aviso: não reabre a faixa já dispensada, não notifica de novo e não gera outro item no histórico. Falha diferente, ou depois de uma cópia que deu certo, é aviso novo. */
     const again = prevFail && prevMsg === d.msg; if (again && prevSeen) d.failSeen = d.lastAt;
-    await drvSavePref(); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
+    await drvSavePref(); if (typeof markDriveAttempt === 'function') await markDriveAttempt('fail'); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
   }
   finally { drvEnd(id); if (S.route === 'backup') render(); }
 }
@@ -1731,7 +1743,7 @@ function viewPerfil() {
     <p class="hint" style="margin:10px 0 0">Tudo o que você registra neste aparelho (medições, exames, tratamento, alimentos, bolus, IA, notificações e preferências) pertence a este perfil, fica no banco local e vai na cópia de segurança. Atualizar o app não apaga nada.</p></div>
   ${window.TB_DRV && TB_DRV.accountCard ? TB_DRV.accountCard() : ''}
   <h2 class="sec">Privacidade e segurança</h2><div class="card"><p class="hint" style="margin:0 0 10px">Bloqueio por PIN, biometria, armazenamento persistente e apagar o perfil estão em Segurança e privacidade.</p><div class="stack"><button class="btn full" data-act="go" data-r="seguranca">Bloqueio e proteção</button><button class="btn full" data-act="go" data-r="privacidade">Privacidade e armazenamento</button></div></div>
-  <h2 class="sec">Dados e cópias</h2><div class="card">${pfKv('Última cópia (arquivo)', S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('pt-BR') : 'nenhum ainda')}${pfKv('Última cópia no Drive', drvTx)}${pfKv('Cópia programada', S.drv.auto ? 'ligado' : 'desligado')}
+  <h2 class="sec">Dados e cópias</h2><div class="card">${pfKv('Último arquivo salvo no dispositivo', S.backupHistory.deviceAt ? new Date(S.backupHistory.deviceAt).toLocaleDateString('pt-BR') : 'nenhum ainda')}${pfKv('Última cópia no Drive', drvTx)}${pfKv('Cópia programada', S.drv.auto ? 'ligado' : 'desligado')}
     <div class="stack" style="margin-top:12px"><button class="btn pri full" data-act="go" data-r="backup">Cópia, restauração e Google Drive</button></div></div>`;
 }
 /* foto: recorta o centro em quadrado, reduz para 256 px e guarda como JPEG */

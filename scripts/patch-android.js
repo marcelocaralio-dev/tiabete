@@ -54,12 +54,18 @@ if (fs.existsSync(g)) {
     if (e.isDirectory()) { findMain(f); continue; }
     if (e.name !== 'MainActivity.java') continue;
     let j = fs.readFileSync(f, 'utf8');
-    if (j.includes('setTextZoom')) return;
-    if (!/extends\s+BridgeActivity\s*\{\s*\}/.test(j)) { console.warn('MainActivity.java com formato inesperado; textZoom não aplicado.'); return; }
     const pk = (/package\s+([\w.]+)\s*;/.exec(j) || [])[1];
-    if (pk) { writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); } else console.warn('Pacote do MainActivity não encontrado; expiração de notificações não instalada.');
-    j = j.replace(/extends\s+BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(TbExpirePlugin.class);\n        registerPlugin(TbBiometricPlugin.class);\n        registerPlugin(TbSettingsPlugin.class);\n        registerPlugin(TbDevicePlugin.class);\n        super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setTextZoom(100);\n        getBridge().getWebView().getSettings().setUseWideViewPort(true);\n        getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);\n    }\n}');
-    fs.writeFileSync(f, j); console.log('textZoom 100% aplicado em', e.name);
+    if (!pk) { console.warn('Pacote do MainActivity não encontrado; plugins nativos não registrados.'); return; }
+    writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); writeBackupExport(path.dirname(f), pk);
+    if (!j.includes('setTextZoom') && /extends\s+BridgeActivity\s*\{\s*\}/.test(j)) {
+      j = j.replace(/extends\s+BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setTextZoom(100);\n        getBridge().getWebView().getSettings().setUseWideViewPort(true);\n        getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);\n    }');
+    }
+    const regs = ['TbExpirePlugin', 'TbBiometricPlugin', 'TbSettingsPlugin', 'TbDevicePlugin', 'BackupExportPlugin'];
+    for (const cls of regs) if (!j.includes('registerPlugin(' + cls + '.class)')) {
+      if (/super\.onCreate\(savedInstanceState\);/.test(j)) j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(' + cls + '.class);\n        super.onCreate(savedInstanceState);');
+      else console.warn('Não foi possível registrar ' + cls + ': onCreate não encontrado.');
+    }
+    fs.writeFileSync(f, j); console.log('Plugins nativos e exportação SAF configurados em', e.name);
   }
 })(path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'java'));
 
@@ -405,4 +411,60 @@ public class TbDevicePlugin extends Plugin {
 }
 `);
   console.log('Plugin TbDevice gravado em', dir);
+}
+
+
+/* Exportação confirmada pelo Storage Access Framework (ACTION_CREATE_DOCUMENT).
+   Só resolve depois que o usuário escolhe o destino e todos os bytes são gravados/fechados. */
+function writeBackupExport(dir, pk) {
+  fs.writeFileSync(path.join(dir, 'BackupExportPlugin.java'), `package ${pk};
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Base64;
+import java.io.OutputStream;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "BackupExport")
+public class BackupExportPlugin extends Plugin {
+    @PluginMethod
+    public void saveDocument(PluginCall call) {
+        String filename = call.getString("filename");
+        String mime = call.getString("mimeType", "application/octet-stream");
+        String data = call.getString("data");
+        if (filename == null || data == null) { call.reject("Arquivo inválido."); return; }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mime);
+        intent.putExtra(Intent.EXTRA_TITLE, filename);
+        startActivityForResult(call, intent, "documentResult");
+    }
+
+    @ActivityCallback
+    private void documentResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("Exportação cancelada.", "USER_CANCELLED"); return;
+        }
+        Uri uri = result.getData().getData();
+        try {
+            String encoded = call.getString("data");
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
+                if (out == null) throw new IllegalStateException("Destino indisponível.");
+                out.write(bytes); out.flush();
+            }
+            JSObject ret = new JSObject(); ret.put("uri", uri.toString());
+            call.resolve(ret);
+        } catch (Exception e) { call.reject("Não foi possível gravar o arquivo escolhido.", "SAVE_FAILED", e); }
+    }
+}
+`);
+  console.log('Plugin BackupExport gravado em', dir);
 }

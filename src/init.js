@@ -11,7 +11,7 @@
   try { mdBoot(); } catch (e) { }   /* modo de interface: escolha inicial e perda de Premium, antes de a primeira tela ser desenhada */
   await loadAll();
   let seeded = false;
-  try { const ms = await Store.all('meta'); const lb = ms.find(x => x.id === 'last-backup'), sn = ms.find(x => x.id === 'bk-snooze'); const si = ms.find(x => x.id === 'insulin'); if (si) { const { id, ...rest } = si; Object.assign(S.ins, rest); } if (lb) S.lastBackup = lb.ts; if (sn) S.bkSnooze = sn.ts; } catch (e) { }
+  try { const ms = await Store.all('meta'); const lb = ms.find(x => x.id === 'last-backup'), bh = ms.find(x => x.id === 'backup-history'), sn = ms.find(x => x.id === 'bk-snooze'); const si = ms.find(x => x.id === 'insulin'); if (si) { const { id, ...rest } = si; Object.assign(S.ins, rest); } if (lb) S.lastBackup = lb.ts; if (bh && S.backupHistory) Object.assign(S.backupHistory, { generatedAt: bh.generatedAt || 0, deviceAt: bh.deviceAt || 0, deviceName: bh.deviceName || '', deviceUri: bh.deviceUri || '', driveAt: bh.driveAt || 0, driveFileId: bh.driveFileId || '', driveStatus: bh.driveStatus || '', driveAttemptAt: bh.driveAttemptAt || 0, driveAttemptStatus: bh.driveAttemptStatus || '' }); if (sn) S.bkSnooze = sn.ts; } catch (e) { }
   insLoaded = true;
   try { const m = (await Store.all('meta')).find(x => x.id === 'a1c-target'); if (m && m.value >= 4 && m.value <= 12) S.a1cT = m.value; } catch (e) { }
   try { if (S.ins.dinnerMin === 150) S.ins.dinnerMin = 140; await insBackfill(); insSync(); await insSave(); } catch (e) { }

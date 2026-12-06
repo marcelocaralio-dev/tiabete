@@ -1084,7 +1084,7 @@ async function saveFile(name, data, textFallback) {
     if (textFallback) { openSheet(`<h2>Copie o conteúdo</h2><p class="hint" style="margin:0 0 10px">Este visualizador não permite baixar arquivos. Copie o texto abaixo e salve como <b>${esc(name)}</b>.</p><textarea class="in" id="fb-text" style="min-height:200px;font-family:var(--f-mono);font-size:13.5px" readonly>${esc(textFallback)}</textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="close">Fechar</button></div>`); setTimeout(() => { const t = $('#fb-text'); if (t) t.select(); }, 80); return false; }
     toast('Não é possível baixar neste visualizador.'); return false;
   }
-  try { await dl.save({ filename: name, data }); toast('Arquivo salvo: ' + name); return true; }
+  try { await dl.save({ filename: name, data }); if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, 'download-confirmed'); toast('Arquivo salvo: ' + name); return true; }
   catch (e) { toast(e && e.code === 'declined' ? 'Cancelado.' : 'Não foi possível salvar o arquivo.'); return false; }
 }
 const stamp = () => isoDate(new Date());
@@ -1095,7 +1095,9 @@ function backupText() {
 }
 async function exportBackup() {
   const txt = backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return; }
-  if (await saveFile(`gluxo-backup-${stamp()}.json`, txt, txt) === true) { await markBackup(); render(); }
+  await markBackupGenerated();
+  if (await saveFile(`gluxo-backup-${stamp()}.json`, txt, txt) === true) render();
+  else { toast('Backup preparado, mas não exportado.'); render(); }
 }
 function csvCell(v) { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 const csvNum = v => v == null ? '' : String(v).replace('.', ',');

@@ -28,7 +28,7 @@ async function secDriveKey() { const r = await secDriveRec(); if (!r) return nul
 async function secExportEnc(pass) {
   const txt = backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return false; }
   const salt = crypto.getRandomValues(new Uint8Array(16)), out = await secSeal(txt, await secKey(pass, salt, SEC_ITER), salt, SEC_ITER);
-  if (await saveFile(`gluxo-backup-${stamp()}-protegido.json`, out, out) === true) { await markBackup(); return true; } return false;
+  if (await saveFile(`gluxo-backup-${stamp()}-protegido.json`, out, out) === true) { return true; } return false;
 }
 async function secIngest(text) {
   let j; try { j = JSON.parse(String(text).replace(/^\ufeff/, '')); } catch (e) { throw new Error('O conteúdo desta cópia protegida está vazio ou danificado.'); }

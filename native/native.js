@@ -12,15 +12,30 @@ function b64(data) {
 }
 if (NATIVE) {
   saveFile = async function (name, data) {
-    const FS = capP('Filesystem'), SH = capP('Share');
-    if (!FS || !SH) { toast('Compartilhar arquivos não está disponível neste aparelho.'); return false; }
+    const SH = capP('Share');
     try {
-      const payload = typeof data === 'string' ? { data: btoa(unescape(encodeURIComponent(data))) } : { data: b64(data) };
-      const w = await FS.writeFile({ path: name, directory: 'CACHE', ...payload });
-      await SH.share({ title: name, files: [w.uri], dialogTitle: 'Salvar ou enviar ' + name });
-      return true;
+      const raw = typeof data === 'string' ? btoa(unescape(encodeURIComponent(data))) : b64(data);
+      const Exporter = capP('BackupExport');
+      if (Exporter && typeof Exporter.saveDocument === 'function') {
+        const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
+        const result = await Exporter.saveDocument({ filename: name, mimeType: mime, data: raw });
+        if (!result || !result.uri) throw new Error('O Android não confirmou o arquivo salvo.');
+        if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, result.uri);
+        toast('Arquivo salvo no dispositivo: ' + name);
+        return true;
+      }
+      /* Sem o plugin SAF, o menu de compartilhamento não comprova que o usuário salvou o arquivo. */
+      if (SH) {
+        const FS = capP('Filesystem');
+        if (!FS) throw new Error('Armazenamento indisponível.');
+        const w = await FS.writeFile({ path: name, directory: 'CACHE', data: raw });
+        await SH.share({ title: name, files: [w.uri], dialogTitle: 'Enviar ou salvar ' + name });
+        toast('Menu de compartilhamento fechado. O salvamento no dispositivo não foi confirmado.');
+        return false;
+      }
+      throw new Error('Salvamento de arquivos não está disponível neste aparelho.');
     } catch (e) {
-      if (e && /cancel/i.test(String(e.message || e))) { toast('Compartilhamento cancelado.'); return false; }
+      if (e && (e.code === 'USER_CANCELLED' || /cancel/i.test(String(e.message || e)))) { toast('Exportação cancelada.'); return false; }
       console.error(e); toast('Não foi possível salvar o arquivo.'); return false;
     }
   };

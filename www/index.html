@@ -2728,6 +2728,7 @@ html:has(.blf) { scroll-padding-top: calc(var(--top-h, 0px) + 8px); }
 .ca-more>summary::after{content:'▾';margin-left:auto;color:var(--mut);transition:transform .2s}
 .ca-more:not([open])>summary::after{transform:rotate(-90deg)}
 .ca-more>.field{padding:0 14px 12px}
+
 /* Cards de interruptor em coluna: altura só do conteúdo (o flex-basis 220px do .al-l valia como altura e deixava espaço sobrando) */
 .ap-body>.al-l,.ap-subb>.al-l,.ap-master,.stack>.al-l{flex:0 0 auto}
 
@@ -5296,6 +5297,7 @@ html.gxo-home-list .pn-grid > * { grid-column: 1 / -1 !important; }
 .le-v { margin-top: 2px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .le-v .dim { font-size: 15px; }
 .le-s { margin-top: 2px; font-size: 14px; color: var(--mut); overflow-wrap: anywhere; }
+
 /* Degradê pelo estado frente à referência do laudo: dentro = verde, abaixo/acima = vermelho, sem referência = neutro.
    Card grande (detalhe) com degradê forte; cards pequenos (lista) com degradê mais suave. */
 .card.red.eh-head.eh-s-dentro { background: linear-gradient(160deg, #0F4A2B 0%, #0A2418 55%, var(--s1) 100%); border-color: var(--good-bd); }
@@ -5867,7 +5869,7 @@ const GX_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAAETCAYAAABDS
 /* ================= GLUXO · lógica pura (sem DOM) ================= */
 const APP_VERSION = '0.2';
 const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, src/foodlib.js) */
-const BUILD_RAW = '03/12/2026 23:19', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
+const BUILD_RAW = '06/12/2026 09:51', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
@@ -8366,9 +8368,26 @@ const Store = {
           let t; try { t = mode === 'readwrite' ? db.transaction(store, mode, { durability: 'strict' }) : db.transaction(store, mode); } catch (e) { rej(e); return; }
           const out = f(t.objectStore(store)); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
         });
-      } catch (e) { if (k >= 1) throw e; this.db = null; await new Promise(r => setTimeout(r, 150)); }
+      } catch (e) { if (k >= 1) { if (mode === 'readwrite') this.wfail++; throw e; } this.db = null; await new Promise(r => setTimeout(r, 150)); }
     }
   },
+  /* Transação ÚNICA sobre vários stores (tudo grava ou nada grava). `f` recebe { store: objectStore } e só enfileira operações (put/delete/clear).
+     Usada pela restauração segura e pela recuperação; ignora o congelamento de gravações (`frozen`), que só bloqueia o resto do app. Idempotente: pode repetir uma vez. */
+  async atomic(names, f) {
+    if (!this.persistent) throw new Error('not-persistent');
+    for (let k = 0; ; k++) {
+      try {
+        const db = await this._db();
+        return await new Promise((res, rej) => {
+          let t; try { t = db.transaction(names, 'readwrite', { durability: 'strict' }); } catch (e) { rej(e); return; }
+          const o = {}; names.forEach(n => { o[n] = t.objectStore(n); });
+          try { f(o); } catch (e) { try { t.abort(); } catch (x) { } rej(e); return; }
+          t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
+        });
+      } catch (e) { if (k >= 1) { this.wfail++; throw e; } this.db = null; await new Promise(r => setTimeout(r, 150)); }
+    }
+  },
+  wfail: 0, frozen: false, /* wfail: gravações que falharam nesta sessão (a restauração confere se aumentou); frozen: recusa gravações comuns enquanto uma recuperação termina */
   all(store) {
     if (!this.persistent) return Promise.resolve([...this.mem[store]]);
     return this._run(store, 'readonly', s => s.getAll());
@@ -8376,14 +8395,17 @@ const Store = {
   putMany(store, arr) {
     if (!this.persistent) { arr.forEach(o => { const i = this.mem[store].findIndex(x => x.id === o.id); if (i >= 0) this.mem[store][i] = o; else this.mem[store].push(o); }); return Promise.resolve(); }
     /* Se as configurações salvas não puderam ser lidas na abertura, não grava por cima (evita trocar o que está salvo pelos valores padrão). */
-    if (store === 'meta' && !this.metaOk) return Promise.reject(new Error('meta-unreadable'));
+    if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
+    if (store === 'meta' && !this.metaOk) { this.wfail++; return Promise.reject(new Error('meta-unreadable')); }
     return this._run(store, 'readwrite', s => { arr.forEach(o => s.put(o)); return null; });
   },
+  get(store, id) { if (!this.persistent) return Promise.resolve(this.mem[store].find(x => x.id === id)); return this._run(store, 'readonly', s => s.get(id)); },
   put(store, o) { return this.putMany(store, [o]); },
   del(store, id) { return this.delMany(store, [id]); },
   delMany(store, ids) {
     if (!this.persistent) { this.mem[store] = this.mem[store].filter(x => !ids.includes(x.id)); return Promise.resolve(); }
-    if (store === 'meta' && !this.metaOk) return Promise.reject(new Error('meta-unreadable'));
+    if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
+    if (store === 'meta' && !this.metaOk) { this.wfail++; return Promise.reject(new Error('meta-unreadable')); }
     return this._run(store, 'readwrite', s => { ids.forEach(i => s.delete(i)); return null; });
   }
 };
@@ -9073,6 +9095,23 @@ function viewRelatorios() {
     ${st.n ? '' : '<p class="hint">Não há medições neste intervalo.</p>'}<p class="hint" id="rep-status" role="status"></p>`;
 }
 
+
+async function blMergeAsk() {
+  const x = S.rest, b = x && x.state && x.state.bolus;
+  if (!b || !Array.isArray(b.foods) || typeof blMergePreview !== 'function') { await restoreBackup(false); return; }
+  const p = blMergePreview(b);
+  const opts = (id, label, count, detail) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><label class="fl" for="blm-${id}">${label} (${count})</label>${detail ? `<p class="hint" style="margin:4px 0 8px">${detail}</p>` : ''}<select class="in" id="blm-${id}"><option value="local">Manter meus dados</option><option value="backup">Usar dados do backup</option></select></div>`;
+  const foodN = p.foods.conflict.length, ratioN = p.ratios.filter(r => r.name === 'Geral').length, mealRatioN = p.ratios.length - ratioN;
+  const modelN = p.models.length;
+  let html = `<h2>Antes de juntar os dados do Bolus</h2><p class="hint">Os dados que já estão neste aparelho serão preservados automaticamente. Escolha usar o backup apenas nas categorias em que deseja substituir informações existentes.</p>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Alimentos</b><p class="hint" style="margin:5px 0">${p.foods.added} novo(s) serão adicionados; ${p.foods.equal} já são equivalentes; ${foodN} têm informações diferentes.</p>${foodN ? opts('foods','Alimentos com diferenças',foodN,'A escolha vale para todos os alimentos conflitantes. Os novos serão adicionados sem substituir os existentes.') + p.foods.conflict.map(c => `<p class="hint" style="margin:5px 0"><b>${esc(c.name)}</b><br>Atual: ${['kcal','carb','prot','fat','fiber'].map(k => `${k}: ${c.local[k] ?? '—'}`).join(' · ')}<br>Backup: ${['kcal','carb','prot','fat','fiber'].map(k => `${k}: ${c.incoming[k] ?? '—'}`).join(' · ')}</p>`).join('') : ''}</div>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Razões I:C</b><p class="hint" style="margin:5px 0">${ratioN} conflito(s) na razão geral; ${mealRatioN} nas razões por refeição.</p>${ratioN ? opts('ratio','Razão geral',ratioN,'A confirmação original da razão será preservada. Um valor sem confirmação não será promovido a confirmado.') + p.ratios.filter(r => r.name === 'Geral').map(r => `<p class="hint">Atual: ${r.local.ratio == null ? 'Não configurada' : '1:' + r.local.ratio + (r.local.src === 'legacy' ? ' (sem confirmação)' : ' (confirmada)')} · Backup: ${r.incoming.ratio == null ? 'Não configurada' : '1:' + r.incoming.ratio + (r.incoming.src === 'legacy' ? ' (sem confirmação)' : ' (confirmada)')}</p>`).join('') : ''}${mealRatioN ? opts('mealRatios','Razões por refeição',mealRatioN) + p.ratios.filter(r => r.name !== 'Geral').map(r => `<p class="hint"><b>${esc(r.name)}</b>: atual ${r.local.ratio == null ? 'Não configurada' : '1:' + r.local.ratio} · backup ${r.incoming.ratio == null ? 'Não configurada' : '1:' + r.incoming.ratio}</p>`).join('') : ''}${!p.ratios.length ? '<p class="hint">Nenhuma diferença encontrada.</p>' : ''}</div>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Preferências do Bolus</b><p class="hint" style="margin:5px 0">${p.settingsDiff ? 'O backup também tem preferências diferentes para períodos ativos ou arredondamento.' : 'Nenhuma diferença encontrada.'}</p>${p.settingsDiff ? opts('settings','Preferências diferentes',1,'Inclui os períodos em que o Bolus fica ativo e a regra de arredondamento.') : ''}</div>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Modelos do Bolus</b><p class="hint" style="margin:5px 0">${modelN} modelo(s)/refeição(ões) com diferenças. Modelos novos serão adicionados.</p>${modelN ? opts('models','Modelos com diferenças',modelN) + p.models.map(m => { const describe = (items, foods) => (items || []).map(it => { const f = (foods || []).find(x => x.id === it.f); return (f ? f.name : 'Alimento não identificado') + (it.q != null ? ' × ' + it.q : ''); }).join(', ') || 'Vazio'; const incomingFoods = b.foods || []; return `<p class="hint"><b>${esc(m.name)}</b>: ${m.exists ? 'já existe neste aparelho' : 'novo modelo'}<br>Atual: ${esc(describe(m.local, S.bl.foods))}<br>Backup: ${esc(describe(m.incoming, incomingFoods))}</p>`; }).join('') : '<p class="hint">Nenhuma diferença encontrada.</p>'}</div>`;
+  html += `<p class="hint">A operação só começa depois da confirmação. Cancelar ou fechar esta janela não altera seus dados.</p><div class="row"><button class="btn pri grow" data-act="rest-merge-confirm">Ver resumo final</button><button class="btn" data-act="close">Cancelar</button></div>`;
+  openSheet(html);
+}
+
 /* ---------- Backup ---------- */
 function viewBackup() {
   const nReal = S.records.filter(r => !isEx(r)).length;
@@ -9090,7 +9129,7 @@ function viewBackup() {
       <div class="stack"><button class="btn pri full" data-act="rest-merge">Juntar aos meus dados</button>
       <button class="btn danger full" data-act="rest-replace-ask">Substituir tudo por esta cópia</button></div></div>`;
   }
-  h += lastBackupLine();
+  h += (typeof rsCard === 'function' ? rsCard() : '') + lastBackupLine();
   h += `</div><h2 class="sec">Apagar dados</h2><div class="card" style="border-color:var(--low-bd)"><p class="hint" style="margin:0 0 12px">Remove os dados <b>deste aparelho</b> de forma definitiva. Não dá para desfazer: faça uma cópia antes.</p><div class="stack"><button class="btn danger full" data-act="wipe-ask" data-w="records">Apagar todas as medições (${S.records.filter(r => !isEx(r)).length})</button><button class="btn danger full" data-act="wipe-ask" data-w="all">Apagar tudo</button></div></div>`;
   return h;
 }
@@ -9103,6 +9142,7 @@ async function wipeData(w) {
   try { if (typeof heWipe === 'function') await heWipe(); } catch (e) { }
   try { if (typeof dcWipe === 'function') dcWipe(); } catch (e) { }
   await Store.delMany('records', S.records.map(r => r.id));
+  if (w === 'all') { try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { } } /* a cópia de proteção da restauração também guarda dados de saúde: sai junto */
   if (w === 'all') { await Store.delMany('hba1c', S.hba.map(r => r.id)); await Store.delMany('schemes', S.schemes.map(r => r.id)); await Store.delMany('exams', S.exams.map(r => r.id)); await Store.delMany('events', S.events.map(r => r.id)); await Store.delMany('inslog', S.inslog.map(r => r.id)); S.inslog = []; S.ins = { basalTs: null, day: isoDate(new Date()), fast: null, lunch: null, dinner: null, dinnerMin: S.ins.dinnerMin }; await Store.put('meta', { id: 'insulin', ...S.ins }); }
   if (w === 'all') { try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { } } /* chave e configuração da IA saem junto: "apagar tudo" não pode deixar credencial no aparelho */
   S.imp = null; S.rest = null; S.day = null; if (S.ex) { S.ex.sel = null; S.ex.narr = {}; S.ex.queue = []; if (w === 'all') S.ex.id = null; }
@@ -9307,8 +9347,14 @@ document.addEventListener('click', async e => {
       case 'bk-json': await exportBackup(); break;
       case 'bk-csv': await exportCSV(); break;
       case 'pick-json': $('#rest-file').click(); break;
-      case 'rest-merge': await restoreBackup(false); break;
+      case 'rest-merge': await blMergeAsk(); break;
+      case 'rest-merge-confirm': { const choices = {}; ['foods','ratio','mealRatios','models','settings'].forEach(k => { const v = $('#blm-' + k); if (v) choices[k] = v.value; }); S._blMergeChoices = choices; const p = blMergePreview(S.rest && S.rest.state && S.rest.state.bolus || {}); const fKeep = p.foods.conflict.length - (choices.foods === 'backup' ? 0 : p.foods.conflict.length), fReplace = choices.foods === 'backup' ? p.foods.conflict.length : 0; const rKeep = p.ratios.filter(r => r.name === 'Geral').length - (choices.ratio === 'backup' ? p.ratios.filter(r => r.name === 'Geral').length : 0); const rReplace = choices.ratio === 'backup' ? p.ratios.filter(r => r.name === 'Geral').length : 0; const mrN = p.ratios.length - p.ratios.filter(r => r.name === 'Geral').length; const mrKeep = mrN - (choices.mealRatios === 'backup' ? mrN : 0); const mrReplace = choices.mealRatios === 'backup' ? mrN : 0; const mReplace = choices.models === 'backup' ? p.models.filter(m => m.exists).length : 0; const settingReplace = choices.settings === 'backup' && p.settingsDiff ? 1 : 0; const newGeneralRatio = S.rest.state.bolus.ratio != null && S.bl.ratio == null ? 1 : 0; const newMealRatios = Object.keys(S.rest.state.bolus.ratios || {}).filter(k => S.bl.ratios[k] == null).length; openSheet(`<h2>Resumo da junção</h2><ul style="padding-left:20px"><li>${p.foods.added} alimento(s) novo(s) serão adicionados</li><li>${p.foods.equal} equivalente(s) serão reaproveitado(s); ${fKeep} alimento(s) conflitante(s) serão preservados; ${fReplace} serão substituídos</li><li>Razão geral: ${newGeneralRatio} nova(s) adicionada(s), ${rKeep} mantida(s), ${rReplace} substituída(s)</li><li>Razões por refeição: ${newMealRatios} nova(s) adicionada(s), ${mrKeep} mantida(s), ${mrReplace} substituída(s)</li><li>${p.models.filter(m => !m.exists).length} modelo(s) novo(s) serão incorporados; ${mReplace} modelo(s) existente(s) serão substituídos</li><li>${settingReplace ? 'Preferências do Bolus serão substituídas' : 'Preferências locais do Bolus serão preservadas'}</li></ul><p class="hint">Os registros e dias que só existem em cada aparelho serão combinados. Confirme para gravar. Se cancelar, nada será alterado.</p><div class="row"><button class="btn pri grow" data-act="rest-merge-apply">Aplicar junção</button><button class="btn" data-act="close">Cancelar</button></div>`); break; }
+      case 'rest-merge-apply': el.disabled = true; closeSheet(); try { await restoreBackup(false); } finally { S._blMergeChoices = null; } break;
       case 'rest-replace-ask': restReplaceSheet(); break;
+      case 'rs-undo-ask': rsUndoSheet(); break;
+      case 'rs-undo': { const t = $('#rs-t'); if (!t || t.value.trim().toUpperCase() !== 'DESFAZER') break; el.disabled = true; try { await rsUndo(); } finally { closeSheet(); } break; }
+      case 'rs-drop-ask': el.dataset.act = 'rs-drop'; el.textContent = 'Toque de novo para descartar'; el.classList.add('pri'); setTimeout(() => { if (el.isConnected && el.dataset.act === 'rs-drop') { el.dataset.act = 'rs-drop-ask'; el.textContent = 'Descartar proteção'; el.classList.remove('pri'); } }, 4000); break;
+      case 'rs-drop': await rsDrop(); break;
       case 'rest-replace': { const t = $('#rest-t'); if (!t || t.value.trim() !== 'SUBSTITUIR') break; el.disabled = true; try { await restoreBackup(true); } finally { closeSheet(); } break; }
     }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
@@ -9336,6 +9382,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'rest-t') { const b = $('#rest-go'); if (b) b.disabled = e.target.value.trim() !== 'SUBSTITUIR'; return; }
+  if (e.target.id === 'rs-t') { const b = $('#rs-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'DESFAZER'; return; }
   if (e.target.id === 'wipe-t') { const b = $('#wipe-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'APAGAR'; return; }
   if (e.target.id === 'ex-q') { S.ex.q = e.target.value; const l = $('#ex-list'); if (l) l.innerHTML = exListHTML(); return; }
   if (e.target.id === 'h-q') { S.hist.q = e.target.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); }
@@ -9363,7 +9410,7 @@ async function saveFile(name, data, textFallback) {
     if (textFallback) { openSheet(`<h2>Copie o conteúdo</h2><p class="hint" style="margin:0 0 10px">Este visualizador não permite baixar arquivos. Copie o texto abaixo e salve como <b>${esc(name)}</b>.</p><textarea class="in" id="fb-text" style="min-height:200px;font-family:var(--f-mono);font-size:13.5px" readonly>${esc(textFallback)}</textarea><div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="close">Fechar</button></div>`); setTimeout(() => { const t = $('#fb-text'); if (t) t.select(); }, 80); return false; }
     toast('Não é possível baixar neste visualizador.'); return false;
   }
-  try { await dl.save({ filename: name, data }); toast('Arquivo salvo: ' + name); return true; }
+  try { await dl.save({ filename: name, data }); if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, 'download-confirmed'); toast('Arquivo salvo: ' + name); return true; }
   catch (e) { toast(e && e.code === 'declined' ? 'Cancelado.' : 'Não foi possível salvar o arquivo.'); return false; }
 }
 const stamp = () => isoDate(new Date());
@@ -9374,7 +9421,9 @@ function backupText() {
 }
 async function exportBackup() {
   const txt = backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return; }
-  if (await saveFile(`gluxo-backup-${stamp()}.json`, txt, txt) === true) { await markBackup(); render(); }
+  await markBackupGenerated();
+  if (await saveFile(`gluxo-backup-${stamp()}.json`, txt, txt) === true) render();
+  else { toast('Backup preparado, mas não exportado.'); render(); }
 }
 function csvCell(v) { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 const csvNum = v => v == null ? '' : String(v).replace('.', ',');
@@ -9432,9 +9481,11 @@ function bkValidate(j) {
   if (['hba1c', 'schemes', 'exams', 'events', 'inslog'].some(k => j[k] != null && !Array.isArray(j[k])) || (j.state != null && !bkObj(j.state)) || (j.settings != null && !bkObj(j.settings))) throw bkFail('Este arquivo está com a estrutura danificada e não pode ser restaurado.');
   const okRec = r => r && typeof r.date === 'string' && parseDate(r.date) && typeof r.glucose === 'number' && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
   const recs = j.records.filter(okRec).map(r => ({ ...r, id: r.id || uid(), time: r.time || '00:00', ts: mkTs(r.date, r.time || '00:00') }));
-  const rest = { state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
+  const rest = { present: { records: Array.isArray(j.records) && (!j.records.length || recs.length > 0), hba: Array.isArray(j.hba1c) && (!j.hba1c.length || (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').length > 0), schemes: Array.isArray(j.schemes) && (!j.schemes.length || (j.schemes || []).some(x => x && x.name && parseDate(x.start))), exams: Array.isArray(j.exams) && (!j.exams.length || (j.exams || []).some(x => x && Array.isArray(x.items))), events: Array.isArray(j.events) && (!j.events.length || (j.events || []).some(x => x && parseDate(x.date) && typeof x.text === 'string')), inslog: Array.isArray(j.inslog) && (!j.inslog.length || (j.inslog || []).some(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0)) }, invalidCategories: [], state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
   const rawN = j.records.length + bkN(j.hba1c) + bkN(j.schemes) + bkN(j.exams) + bkN(j.events) + bkN(j.inslog);
   rest.bad = rawN - (rest.records.length + rest.hba.length + rest.schemes.length + rest.exams.length + rest.events.length + rest.inslog.length);
+  const invalidMap = [['records', j.records, rest.records], ['hba', j.hba1c, rest.hba], ['schemes', j.schemes, rest.schemes], ['exams', j.exams, rest.exams], ['events', j.events, rest.events], ['inslog', j.inslog, rest.inslog]];
+  rest.invalidCategories = invalidMap.filter(([k, raw, clean]) => Array.isArray(raw) && raw.length > clean.length).map(([k]) => ({ records: 'Medições', hba: 'Resultados de HbA1c', schemes: 'Esquemas de tratamento', exams: 'Exames', events: 'Eventos', inslog: 'Registros de insulina' }[k]));
   if (!bkCats(rest).length) throw bkFail(rawN ? 'Esta cópia não tem nenhum dado utilizável para restaurar: os registros do arquivo estão inválidos ou incompletos.' : 'Esta cópia está vazia: não há nenhum dado para restaurar.');
   return rest;
 }
@@ -9461,27 +9512,78 @@ function restReplaceSheet() {
   const x = S.rest; if (!x) return;
   const cats = bkCats(x); if (!cats.length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; }
   const d = x.exportedAt ? new Date(x.exportedAt) : null, when = d && !isNaN(d) ? ' (gerada em ' + esc(d.toLocaleString('pt-BR')) + ')' : '';
-  openSheet(`<h2>Substituir todos os dados?</h2><p style="margin:0 0 10px">Os dados atuais deste aparelho serão <b>substituídos</b> pelo conteúdo da cópia escolhida${when}.</p><div class="eyebrow">O que existe nesta cópia</div><ul style="margin:6px 0 12px;padding-left:20px">${cats.map(c => `<li>${esc(bkLine(c))}</li>`).join('')}</ul><p style="margin:0 0 10px"><b>Atenção:</b> o que você tem hoje (${S.records.filter(r => !isEx(r)).length} medições, ${S.hba.length} HbA1c, ${S.schemes.length} esquemas, ${S.exams.length} exames) e que não estiver nesta cópia poderá ser perdido. Isso não pode ser desfeito.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rest-t">Digite SUBSTITUIR para confirmar</label><input class="in" id="rest-t" autocomplete="off" autocapitalize="characters" placeholder="SUBSTITUIR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rest-go" data-act="rest-replace" disabled>Substituir definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
+  openSheet(`<h2>Substituir todos os dados?</h2><p style="margin:0 0 10px">Os dados atuais deste aparelho serão <b>substituídos</b> pelo conteúdo da cópia escolhida${when}.</p><div class="eyebrow">O que existe nesta cópia</div><ul style="margin:6px 0 12px;padding-left:20px">${cats.map(c => `<li>${esc(bkLine(c))}</li>`).join('')}</ul><p style="margin:0 0 10px"><b>Atenção:</b> o que você tem hoje (${S.records.filter(r => !isEx(r)).length} medições, ${S.hba.length} HbA1c, ${S.schemes.length} esquemas, ${S.exams.length} exames) e que não estiver nesta cópia será substituído. Depois de concluir, você poderá desfazer por alguns dias.</p><p class="hint" style="margin:0 0 10px">O GLUXO guarda automaticamente, neste aparelho, uma cópia de proteção do que existe hoje e a usa para recuperar tudo se a substituição for interrompida. Ela não vale como cópia externa: a recomendação de fazer uma cópia continua.${typeof rsUndoNote === 'function' ? rsUndoNote() : ''}</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rest-t">Digite SUBSTITUIR para confirmar</label><input class="in" id="rest-t" autocomplete="off" autocapitalize="characters" placeholder="SUBSTITUIR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rest-go" data-act="rest-replace" disabled>Substituir definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
+/* O que entra no banco, calculado só a partir do arquivo e do que já existe (`cur`). Função pura: não lê nem grava nada.
+   Na junção `cur` é o estado atual; na substituição é vazio (tudo que existe será trocado). */
+function bkLists(x, cur) {
+  const haveK = new Set(cur.records.map(dedupKey)), haveId = new Set(cur.records.map(r => r.id)); let added = 0, dup = 0; const addR = [];
+  x.records.forEach(r => { const k = dedupKey(r); if (haveId.has(r.id) || haveK.has(k)) { dup++; return; } haveK.add(k); haveId.add(r.id); addR.push(r); added++; });
+  const hs = new Set(cur.hba.map(h => h.date + '|' + h.value)); const addH = x.hba.filter(h => !hs.has(h.date + '|' + h.value));
+  const sid = new Set(cur.schemes.map(s => s.id)); const addS = x.schemes.filter(s => !sid.has(s.id));
+  const eid = new Set(cur.exams.map(x => x.id)), eh = new Set(cur.exams.map(x => x.hash).filter(Boolean)); const addE = (x.exams || []).filter(e => !eid.has(e.id) && !(e.hash && eh.has(e.hash)));
+  const evk = new Set(cur.events.map(v => v.date + '|' + v.text)), evid = new Set(cur.events.map(v => v.id)); const addEv = (x.events || []).filter(v => !evid.has(v.id) && !evk.has(v.date + '|' + v.text));
+  const ik = new Set(cur.inslog.map(v => v.kind + '|' + v.ts)), iid = new Set(cur.inslog.map(v => v.id)); const addI = (x.inslog || []).filter(v => !iid.has(v.id) && !ik.has(v.kind + '|' + v.ts));
+  /* registro já existente sem UI/nome: completa com o que veio no backup (nunca troca um valor existente) */
+  const fix = []; for (const v of (x.inslog || [])) { const c = cur.inslog.find(c => c.id === v.id || (c.kind === v.kind && c.ts === v.ts)); if (!c) continue; const n = { ...c }; let ch = false; if (c.units == null && v.units != null) { n.units = v.units; ch = true; } if (!c.name && v.name) { n.name = v.name; ch = true; } if (!c.insId && v.insId) { n.insId = v.insId; ch = true; } if (ch) fix.push(n); }
+  return { addR, added, dup, addH, addS, addE, addEv, addI, fix };
+}
+const bkRestoreToast = (x, L, replace) => {
+  const present = x.present || { records: true };
+  const med = present.records ? `Restauradas ${L.added} medições${L.dup ? `; ${L.dup} já existiam` : ''}` : 'Medições não estavam nesta cópia e foram preservadas';
+  return med + (L.addE.length ? `; ${L.addE.length} exame(s)` : '') + (S._blRes ? `. Bolus: ${S._blRes.foods + S._blRes.upd} alimento(s), ${S._blRes.tpl} modelo(s), ${S._blRes.meals} refeição(ões)` : (x.state && x.state.bolus && replace ? '. Bolus restaurado' : '')) + '.';
+};
+const bkTopSummary = (x, replace) => {
+  const names = { hba: 'Resultados de HbA1c', schemes: 'Esquemas de tratamento', exams: 'Exames', events: 'Eventos', inslog: 'Registros de insulina' };
+  const p = x.present || {}, restored = [], empty = [], absent = [], invalid = x.invalidCategories || [];
+  for (const k of Object.keys(names)) {
+    if (p[k]) {
+      const n = (x[k] || []).length;
+      if (!n && replace) empty.push(names[k]); else if (n) restored.push(names[k]);
+    } else if (invalid.includes(names[k])) { /* conteúdo existia, mas foi rejeitado na validação */ }
+    else absent.push(names[k]);
+  }
+  const invalidUnique = [...new Set(invalid)];
+  const parts = [];
+  if (restored.length) parts.push('Também restaurados: ' + restored.join(', ') + '.');
+  if (empty.length) parts.push('Categorias vazias aplicadas: ' + empty.join(', ') + '.');
+  if (absent.length) parts.push((replace ? 'Não estavam na cópia e foram preservados: ' : 'Não estavam na cópia: ') + absent.join(', ') + '.');
+  if (invalidUnique.length) parts.push('Dados inválidos ignorados em: ' + invalidUnique.join(', ') + '.');
+  return parts.length ? ' ' + parts.join(' ') : '';
+};
+const bkStateSummary = (r, x) => {
+  if (!r) return '';
+  const parts = [];
+  if (r.restored.length) parts.push('Também recuperados: ' + r.restored.join(', ') + '.');
+  if (r.absent.length) parts.push('Não estavam nesta cópia: ' + r.absent.join(', ') + '.');
+  if (r.invalid.length) parts.push('Dados inválidos ignorados: ' + r.invalid.join(', ') + '.');
+  if (r.failed.length) parts.push('Falha ao restaurar: ' + r.failed.join(', ') + '.');
+  return parts.length ? ' ' + parts.join(' ') : '';
+};
+
 async function restoreBackup(replace) {
   const x = S.rest; if (!x) return;
   if (!bkCats(x).length) { toast('Esta cópia não tem dados que possam ser restaurados.'); return; } /* nada é apagado sem conteúdo restaurável */
-  if (replace) { await Store.delMany('records', S.records.map(r => r.id)); await Store.delMany('hba1c', S.hba.map(r => r.id)); await Store.delMany('schemes', S.schemes.map(r => r.id)); await Store.delMany('exams', S.exams.map(r => r.id)); await Store.delMany('events', S.events.map(r => r.id)); await Store.delMany('inslog', S.inslog.map(r => r.id)); await loadAll(); }
-  else if (hasExamples()) await removeExamples();
-  const haveK = new Set(S.records.map(dedupKey)), haveId = new Set(S.records.map(r => r.id)); let added = 0, dup = 0; const addR = [];
-  x.records.forEach(r => { const k = dedupKey(r); if (haveId.has(r.id) || haveK.has(k)) { dup++; return; } haveK.add(k); haveId.add(r.id); addR.push(r); added++; });
-  const hk = new Set(S.hba.map(h => h.id + '|' + h.date + '|' + h.value)), hs = new Set(S.hba.map(h => h.date + '|' + h.value)); const addH = x.hba.filter(h => !hs.has(h.date + '|' + h.value));
-  const sid = new Set(S.schemes.map(s => s.id)); const addS = x.schemes.filter(s => !sid.has(s.id));
-  await Store.putMany('records', addR); await Store.putMany('hba1c', addH); await Store.putMany('schemes', addS);
-  const eid = new Set(S.exams.map(x => x.id)), eh = new Set(S.exams.map(x => x.hash).filter(Boolean)); const addE = (x.exams || []).filter(e => !eid.has(e.id) && !(e.hash && eh.has(e.hash))); await Store.putMany('exams', addE);
-  const evk = new Set(S.events.map(v => v.date + '|' + v.text)), evid = new Set(S.events.map(v => v.id)); await Store.putMany('events', (x.events || []).filter(v => !evid.has(v.id) && !evk.has(v.date + '|' + v.text)));
-  { const ik = new Set(S.inslog.map(v => v.kind + '|' + v.ts)), iid = new Set(S.inslog.map(v => v.id)); await Store.putMany('inslog', (x.inslog || []).filter(v => !iid.has(v.id) && !ik.has(v.kind + '|' + v.ts)));
-    /* registro já existente sem UI/nome: completa com o que veio no backup (nunca troca um valor existente) */
-    const fix = []; for (const v of (x.inslog || [])) { const cur = S.inslog.find(c => c.id === v.id || (c.kind === v.kind && c.ts === v.ts)); if (!cur) continue; const n = { ...cur }; let ch = false; if (cur.units == null && v.units != null) { n.units = v.units; ch = true; } if (!cur.name && v.name) { n.name = v.name; ch = true; } if (!cur.insId && v.insId) { n.insId = v.insId; ch = true; } if (ch) fix.push(n); }
-    if (fix.length) await Store.putMany('inslog', fix); }
-  if (replace && x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12) { S.a1cT = x.settings.a1cTarget; await Store.put('meta', { id: 'a1c-target', value: S.a1cT }); }
-  await applyBackupState(x.state, replace);
-  S.rest = null; await loadAll(); render(); toast(`Restaurado: ${added} medições novas, ${dup} já existiam` + (addE.length ? `, ${addE.length} exame(s)` : '') + (S._blRes ? `. Bolus: ${S._blRes.foods + S._blRes.upd} alimento(s), ${S._blRes.tpl} modelo(s), ${S._blRes.meals} refeição(ões)` : (x.state && x.state.bolus && replace ? '. Bolus restaurado' : '')) + '.');
+  /* Substituição: nada é apagado antes de existir um snapshot persistente e verificado; ver "Restauração segura" em extras.js */
+  if (replace) { await rsReplace(x); return; }
+  try {
+    if (hasExamples()) await removeExamples();
+    const L = bkLists(x, S);
+    await Store.putMany('records', L.addR); await Store.putMany('hba1c', L.addH); await Store.putMany('schemes', L.addS);
+    await Store.putMany('exams', L.addE);
+    await Store.putMany('events', L.addEv);
+    await Store.putMany('inslog', L.addI);
+    if (L.fix.length) await Store.putMany('inslog', L.fix);
+    const stateResult = await applyBackupState(x.state, false);
+    const bolusFailed = stateResult.failed.includes('Bolus');
+    if (bolusFailed) S._blRes = null;
+    S.rest = null; await loadAll(); render();
+    toast((bolusFailed ? 'A junção dos dados do Bolus não foi concluída. Os dados locais foram recarregados sem aplicar as alterações do Bolus.' : bkRestoreToast(x, L, false)) + bkTopSummary(x, false) + bkStateSummary(stateResult, x));
+  } catch (e) {
+    console.error('backup-restore-merge', e && (e.name || 'Error'));
+    S.rest = null; await loadAll(); render();
+    toast('A junção não pôde ser concluída integralmente. Algumas informações podem ter sido adicionadas antes da falha. Confira seus dados antes de tentar novamente.');
+  }
 }
 
 /* ================= Relatórios (PDF e Excel) ================= */
@@ -10470,7 +10572,7 @@ document.addEventListener('submit', async e => {
 });
 
 /* ================= Extras: lembrete de backup, refeições, mapa de calor, eventos, último exame, resumo para consulta ================= */
-S.events = []; S.lastBackup = 0; S.bkSnooze = 0;
+S.events = []; S.lastBackup = 0; S.bkSnooze = 0; S.backupHistory = { generatedAt: 0, deviceAt: 0, deviceName: '', deviceUri: '', driveAt: 0, driveFileId: '', driveStatus: '', driveAttemptAt: 0, driveAttemptStatus: '' };
 
 /* ---------- 1. Lembrete de backup ---------- */
 const BK_DAYS = 7;
@@ -10485,14 +10587,19 @@ const alInapp = () => { const v = (S.alerts || {}).chInapp; return typeof v === 
 function alChFreeze() { if (typeof (S.alerts || {}).chInapp !== 'boolean') S.alerts = { ...alCfg(), chInapp: alInapp() }; }
 async function alSave() { try { await Store.put('meta', { id: 'alerts', value: S.alerts }); } catch (e) { } }
 const hasRealData = () => S.records.some(r => !isEx(r)) || S.exams.length > 0 || S.hba.some(x => !isEx(x) && x.source !== 'exame') || blDirty() || plHas();
+function backupExternalAt() { return Math.max(S.backupHistory.deviceAt || 0, S.backupHistory.driveAt || 0); }
 function backupBanner() {
   if (!alCfg().backup || !hasRealData() || Date.now() < S.bkSnooze) return '';
-  const days = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / DAY) : null;
+  const last = backupExternalAt(), days = last ? Math.floor((Date.now() - last) / DAY) : null;
   if (days !== null && days < alCfg().backupDays) return '';
-  return `<div class="banner warn"><span><b>Cópia.</b> ${days === null ? 'Você ainda não fez uma cópia deste aparelho.' : `Faz ${days} dia${days === 1 ? '' : 's'} desde a última cópia.`} Seus dados ficam só neste navegador.</span><span class="row"><button class="btn sm pri" data-act="bk-json">Fazer cópia</button><button class="btn sm" data-act="bk-snooze">Depois</button></span></div>`;
+  return `<div class="banner warn"><span><b>Cópia.</b> ${days === null ? 'Você ainda não confirmou uma cópia fora do app.' : `Faz ${days} dia${days === 1 ? '' : 's'} desde a última cópia externa confirmada.`}</span><span class="row"><button class="btn sm pri" data-act="bk-json">Fazer cópia</button><button class="btn sm" data-act="bk-snooze">Depois</button></span></div>`;
 }
-const lastBackupLine = () => `<p class="hint" style="margin:10px 0 0">Última cópia: <b>${S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('pt-BR') + ' (há ' + sinceTxt(isoDate(new Date(S.lastBackup))) + ')' : 'nenhum ainda'}</b>. O app lembra a cada ${alCfg().backupDays} dias (ajuste em Alertas e lembretes).</p><p class="hint" style="margin:6px 0 0">Proteção do navegador contra limpeza automática: <b>${S.persisted ? 'ativa' : 'não concedida'}</b>. Mesmo ativa, limpar os dados do site apaga tudo; a cópia é a garantia.</p>`;
-async function markBackup() { S.lastBackup = Date.now(); try { await Store.put('meta', { id: 'last-backup', ts: S.lastBackup }); } catch (e) { } }
+const lastBackupLine = () => { const h = S.backupHistory || {}, date = t => t ? new Date(t).toLocaleString('pt-BR') : 'nenhum ainda'; return `<div class="card" style="margin-top:10px"><b>Histórico de cópias</b><p class="hint" style="margin:8px 0 0">Backup preparado no app: <b>${date(h.generatedAt)}</b></p><p class="hint" style="margin:5px 0 0">Arquivo salvo no dispositivo: <b>${date(h.deviceAt)}</b>${h.deviceName ? ` · ${esc(h.deviceName)}` : ''}</p><p class="hint" style="margin:5px 0 0">Google Drive: <b>${date(h.driveAt)}</b>${h.driveFileId ? ` · arquivo confirmado` : ''}${h.driveAttemptStatus === 'fail' ? ` · última tentativa falhou (${date(h.driveAttemptAt)})` : h.driveAttemptStatus === 'sending' ? ' · envio em andamento' : ''}</p></div><p class="hint" style="margin:6px 0 0">Proteção do armazenamento local do app: <b>${S.persisted ? 'ativa' : 'não concedida'}</b>. Isso não substitui uma cópia externa.</p>`; };
+async function saveBackupHistory() { try { await Store.put('meta', { id: 'backup-history', ...S.backupHistory }); } catch (e) { } }
+async function markBackupGenerated() { S.backupHistory.generatedAt = Date.now(); await saveBackupHistory(); }
+async function markDeviceExport(name, uri) { S.backupHistory.deviceAt = Date.now(); S.backupHistory.deviceName = String(name || '').slice(0, 180); S.backupHistory.deviceUri = String(uri || '').slice(0, 500); S.lastBackup = S.backupHistory.deviceAt; await saveBackupHistory(); try { await Store.put('meta', { id: 'last-backup', ts: S.lastBackup }); } catch (e) { } }
+async function markDriveBackup(fileId) { S.backupHistory.driveAt = Date.now(); S.backupHistory.driveFileId = String(fileId || '').slice(0, 300); S.backupHistory.driveStatus = 'ok'; S.backupHistory.driveAttemptAt = S.backupHistory.driveAt; S.backupHistory.driveAttemptStatus = 'ok'; await saveBackupHistory(); }
+async function markDriveAttempt(status) { S.backupHistory.driveAttemptAt = Date.now(); S.backupHistory.driveAttemptStatus = status; await saveBackupHistory(); }
 
 /* ---------- 6. Tempo desde o último exame ---------- */
 function sinceTxt(iso) {
@@ -11306,35 +11413,343 @@ async function insLink() {
 }
 
 /* ---------- estado do app dentro do backup (insulinas, conquistas, refeições salvas) ---------- */
-async function applyBackupState(st, replace) {
-  if (!st) return;
-  try { if (st.profile && typeof st.profile === 'object' && (replace || !S.profile)) { S.profile = pfClean(st.profile); await pfSave(); } } catch (e) { }
-  try { if (st.metricsCfg && typeof st.metricsCfg === 'object' && typeof mtLoadCfg === 'function' && (replace || !mtCfgExport())) { mtLoadCfg(st.metricsCfg); await mtSaveCfg(); } } catch (e) { }
-  try { if (st.plan && typeof st.plan === 'object' && (replace || !plHas())) { plLoad(st.plan); await plSave(); } } catch (e) { }
-  try { if (st.thHist && typeof st.thHist === 'object' && typeof thImport === 'function') await thImport(st.thHist, replace); } catch (e) { }
-  try { if (st.insRem && typeof st.insRem === 'object' && (replace || !S.ir.items.length)) { const c = irClean(st.insRem, uid); c.state = {}; c.tz = ''; S.ir = c; irReconcile(S.ir, S.plan); await irSave(); irSync(300); } } catch (e) { }
-  try { if (st.alertCenter && typeof st.alertCenter === 'object' && (replace || !S.ac.items.length)) { const have = new Set(S.ac.items.map(x => x.id)); const inc = (Array.isArray(st.alertCenter.items) ? st.alertCenter.items : []).filter(x => x && x.id && x.key && !have.has(x.id)); S.ac.items = replace ? inc : S.ac.items.concat(inc); S.ac.items = S.ac.items.slice(0, AC_MAX); acSave(); } } catch (e) { }
-  try { if (st.customAlerts && typeof st.customAlerts === 'object' && (replace || !S.ca.rules.length)) { caLoad(st.customAlerts); S.ca.seeded = true; await caSave(); caSync(); } } catch (e) { }
-  try { if (st.alerts && (replace || JSON.stringify(alCfg()) === JSON.stringify(AL_DEF))) { S.alerts = { ...AL_DEF, ...st.alerts }; if (S.ac.mode === 'bubble') alChFreeze(); await alSave(); } } catch (e) { }
-  try { if (Array.isArray(st.reportTemplates)) { const have = new Set((S.rpSaved || []).map(x => x.id)); S.rpSaved = rpCleanSaved(replace ? st.reportTemplates : (S.rpSaved || []).concat(st.reportTemplates.filter(x => x && !have.has(x.id)))); await rpPersist(); } } catch (e) { }
-  try { if (st.gx && typeof st.gx === 'object') { const { sound, ...g } = st.gx; gxSave(g); } } catch (e) { }
-  try { if (typeof st.swipeNav === 'boolean' && replace) { S.swipeNav = st.swipeNav; await Store.put('meta', { id: 'swipe-nav', value: S.swipeNav }); } } catch (e) { }
-  try { if (st.bolus && typeof st.bolus === 'object') { S._blRes = null; if (replace) blLoad(st.bolus); else S._blRes = blMerge(st.bolus); await Store.put('meta', { id: 'bolus', value: S.bl }); try { if (typeof fsAfterRestore === 'function') fsAfterRestore(!!replace); } catch (e) { } } } catch (e) { console.error(e); }
-  try {
-    const i = st.insulin;
-    if (i && typeof i === 'object') {
-      const lu = {}; if (i.lastU && typeof i.lastU === 'object') ['basal', 'fast', 'lunch', 'dinner'].forEach(k => { const u = +i.lastU[k]; if (isFinite(u) && u > 0 && u <= 300) lu[k] = u; });
-      const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: i.skip && typeof i.skip === 'object' ? i.skip : {} };
-      { const cur = S.ins.lastU || {}; const mg = replace ? { ...clean.lastU } : { ...clean.lastU, ...cur }; S.ins.lastU = mg; insLoaded = true; await insSave(); }
-      if (replace || (clean.basalTs && clean.basalTs > (S.ins.basalTs || 0))) { S.ins = replace ? clean : { ...S.ins, basalTs: clean.basalTs }; if (replace || clean.day === isoDate(new Date())) { if (clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; } } insLoaded = true; insSync(); await insSave(); }
-    }
-    const r = st.rewards;
-    if (r && r.got && typeof r.got === 'object') { const cur = rwState(); try { cwRestore(r, replace); } catch (e) { console.error(e); } for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d; cur.init = true; await rwSave(); }
-    if (Array.isArray(st.saved)) { const have = new Set((S.saved || []).map(m => m.id)), map = (S._blRes && S._blRes.map) || {}; /* alimento reaproveitado na união: a refeição salva restaurada aponta para o local */ S.saved = (S.saved || []).concat(st.saved.filter(m => m && m.id && m.name && !have.has(m.id)).map(m => Array.isArray(m.items) ? { ...m, items: m.items.map(i => i && map[i.f] ? { ...i, f: map[i.f] } : i) } : m)); await savedSave(); }
-  } catch (e) { console.error(e); }
-  /* Etapa 4: cópias de versões antigas voltam com o formato antigo; a mesma migração segura (idempotente) deixa tudo no formato único */
-  try { if (typeof alMigRun === 'function') await alMigRun({ restore: true }); } catch (e) { console.error(e); }
+/* `errs` (opcional): a restauração segura passa uma lista para saber se alguma seção falhou; sem ela tudo continua como sempre (falha de uma seção não impede as outras). */
+async function applyBackupState(st, replace, errs) {
+  const result = { restored: [], absent: [], invalid: [], failed: [] };
+  const report = (status, name) => { result[status].push(name); if (status === 'failed' && Array.isArray(errs)) errs.push(name); };
+  const has = (k) => !!st && Object.prototype.hasOwnProperty.call(st, k);
+  const validObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const run = async (key, label, validate, apply) => {
+    if (!has(key)) { report('absent', label); return; }
+    const value = st[key];
+    if (!validate(value)) { report('invalid', label); return; }
+    try { await apply(value); report('restored', label); }
+    catch (e) { console.error('backup-restore-category', key, e && (e.name || 'Error')); report('failed', label); }
+  };
+  if (!validObj(st)) {
+    ['Perfil','Configurações de métricas','Plano de tratamento','Histórico terapêutico','Lembretes de insulina','Central de alertas','Alertas personalizados','Alertas','Modelos de relatórios','GLUXO Experience','Navegação','Bolus','Insulinas','Conquistas','Refeições salvas'].forEach(n => report('absent', n));
+    return result;
+  }
+  await run('profile', 'Perfil', validObj, async v => {
+    if (!replace && S.profile) return;
+    S.profile = pfClean(v); await Store.put('meta', { id: 'profile', value: S.profile });
+    const saved = await Store.get('meta', 'profile'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.profile)) throw new Error('readback');
+  });
+  await run('metricsCfg', 'Configurações de métricas', validObj, async v => {
+    if (!replace && mtCfgExport()) return;
+    if (typeof mtLoadCfg !== 'function') throw new Error('unsupported');
+    mtLoadCfg(v); await Store.put('meta', { id: 'metrics-cfg', value: mtCfgExport() });
+    const saved = await Store.get('meta', 'metrics-cfg'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(mtCfgExport())) throw new Error('readback');
+  });
+  await run('plan', 'Plano de tratamento', validObj, async v => {
+    if (!replace && plHas()) return;
+    plLoad(v); await plSave(); const saved = await Store.get('meta', 'plan');
+    if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.plan)) throw new Error('readback');
+  });
+  await run('thHist', 'Histórico terapêutico', validObj, async v => {
+    if (typeof thImport !== 'function' || typeof TH === 'undefined' || !TH.ready) throw new Error('unsupported');
+    await thImport(v, !!replace); const saved = await Store.get('meta', 'ther-hist');
+    if (!saved || !saved.value || JSON.stringify(saved.value.events || []) !== JSON.stringify(TH.events || [])) throw new Error('readback');
+  });
+  await run('insRem', 'Lembretes de insulina', validObj, async v => {
+    const c = irClean(v, uid); c.state = {}; c.tz = '';
+    if (replace || !S.ir.items.length) { S.ir = c; }
+    else { const have = new Set((S.ir.items || []).map(x => x.id)); S.ir.items = (S.ir.items || []).concat(c.items.filter(x => !have.has(x.id))); }
+    irReconcile(S.ir, S.plan); await Store.put('meta', { id: 'ins-rem', value: S.ir });
+    const saved = await Store.get('meta', 'ins-rem'); if (!saved) throw new Error('readback');
+    irSync(300);
+  });
+  await run('alertCenter', 'Central de alertas', v => validObj(v) && (v.items == null || (Array.isArray(v.items) && v.items.every(x => x && x.id && x.key))), async v => {
+    const incoming = Array.isArray(v.items) ? v.items.filter(x => x && x.id && x.key) : [];
+    if (replace) S.ac.items = incoming;
+    else { const have = new Set(S.ac.items.map(x => x.id)); S.ac.items = S.ac.items.concat(incoming.filter(x => !have.has(x.id))); }
+    S.ac.items = S.ac.items.slice(0, AC_MAX);
+    if (v.mode) S.ac.mode = v.mode;
+    const value = { mode: S.ac.mode, pos: S.ac.pos, hidden: S.ac.hidden, ts: S.ac.ts || Date.now(), items: S.ac.items.map(({ html, ...r }) => r) };
+    await Store.put('meta', { id: 'alert-center', value });
+    const saved = await Store.get('meta', 'alert-center'); if (!saved || !Array.isArray(saved.value.items) || JSON.stringify(saved.value.items) !== JSON.stringify(value.items)) throw new Error('readback');
+  });
+  await run('customAlerts', 'Alertas personalizados', validObj, async v => {
+    if (!replace && S.ca.rules.length) return;
+    caLoad(v); S.ca.seeded = true; await Store.put('meta', { id: 'custom-alerts', value: S.ca });
+    const saved = await Store.get('meta', 'custom-alerts'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.ca)) throw new Error('readback'); caSync();
+  });
+  await run('alerts', 'Preferências de alertas', validObj, async v => {
+    if (!replace && JSON.stringify(alCfg()) !== JSON.stringify(AL_DEF)) return;
+    S.alerts = replace ? { ...AL_DEF, ...v } : { ...alCfg(), ...v };
+    if (S.ac.mode === 'bubble') alChFreeze();
+    await Store.put('meta', { id: 'alerts', value: S.alerts });
+    const saved = await Store.get('meta', 'alerts'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.alerts)) throw new Error('readback');
+  });
+  await run('reportTemplates', 'Modelos de relatórios', Array.isArray, async v => {
+    S.rpSaved = replace ? rpCleanSaved(v) : rpCleanSaved((S.rpSaved || []).concat(v.filter(x => x && !S.rpSaved.some(y => y.id === x.id))));
+    await Store.put('meta', { id: 'report-templates', value: S.rpSaved });
+    const saved = await Store.get('meta', 'report-templates'); if (!saved || !Array.isArray(saved.value) || JSON.stringify(saved.value) !== JSON.stringify(S.rpSaved)) throw new Error('readback');
+  });
+  await run('gx', 'Configurações do GLUXO Experience', validObj, async v => {
+    const { sound, ...g } = v;
+    if (Object.keys(g).length) localStorage.setItem(GX_LS, JSON.stringify(g)); else localStorage.removeItem(GX_LS);
+    const back = localStorage.getItem(GX_LS);
+    if (Object.keys(g).length ? back !== JSON.stringify(g) : back != null) throw new Error('readback');
+  });
+  await run('swipeNav', 'Navegação', v => typeof v === 'boolean', async v => {
+    if (!replace) return;
+    S.swipeNav = v; await Store.put('meta', { id: 'swipe-nav', value: v });
+    const saved = await Store.get('meta', 'swipe-nav'); if (!saved || saved.value !== v) throw new Error('readback');
+  });
+  await run('bolus', 'Dados do Bolus', v => validObj(v) && Array.isArray(v.foods) && validObj(v.tpl), async v => {
+    S._blRes = null; if (replace) blLoad(v); else S._blRes = blMerge(v, S._blMergeChoices || {});
+    await Store.put('meta', { id: 'bolus', value: S.bl });
+    const saved = await Store.get('meta', 'bolus'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.bl)) throw new Error('readback');
+    if (typeof fsAfterRestore === 'function') await fsAfterRestore(!!replace);
+  });
+  await run('insulin', 'Registros de insulina', validObj, async i => {
+    const lu = {};
+    if (i.lastU && validObj(i.lastU)) ['basal', 'fast', 'lunch', 'dinner'].forEach(k => { const u = +i.lastU[k]; if (isFinite(u) && u > 0 && u <= 300) lu[k] = u; });
+    const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: validObj(i.skip) ? i.skip : {} };
+    S.ins = replace ? clean : { ...S.ins, lastU: { ...lu, ...(S.ins.lastU || {}) } };
+    if (!replace && clean.basalTs && clean.basalTs > (S.ins.basalTs || 0)) S.ins.basalTs = clean.basalTs;
+    if (replace || clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; }
+    insLoaded = true; insSync(); await insSave();
+    const saved = await Store.get('meta', 'insulin'); if (!saved || ['lastU','basalTs','day','fast','lunch','dinner','dinnerMin','skip'].some(k => JSON.stringify(saved[k]) !== JSON.stringify(S.ins[k]))) throw new Error('readback');
+  });
+  await run('rewards', 'Conquistas', validObj, async r => {
+    if (!validObj(r.got)) throw new Error('invalid');
+    const cur = rwState(); cwRestore(r, !!replace);
+    if (!replace) for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d;
+    cur.init = true; await rwSave();
+    const saved = await Store.get('meta', 'rewards'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.rw)) throw new Error('readback');
+  });
+  await run('saved', 'Refeições salvas', v => Array.isArray(v) && v.every(m => m && typeof m.id === 'string' && typeof m.name === 'string'), async arr => {
+    const map = (S._blRes && S._blRes.map) || {};
+    const incoming = arr.filter(m => m && m.id && m.name).map(m => Array.isArray(m.items) ? { ...m, items: m.items.map(i => i && map[i.f] ? { ...i, f: map[i.f] } : i) } : m);
+    if (replace) S.saved = incoming;
+    else { const have = new Set((S.saved || []).map(m => m.id)); S.saved = (S.saved || []).concat(incoming.filter(m => !have.has(m.id))); }
+    await Store.put('meta', { id: 'saved-meals', value: S.saved });
+    const saved = await Store.get('meta', 'saved-meals'); if (!saved || !Array.isArray(saved.value) || JSON.stringify(saved.value) !== JSON.stringify(S.saved)) throw new Error('readback');
+  });
+  if (typeof alMigRun === 'function') {
+    try { await alMigRun({ restore: true }); }
+    catch (e) { console.error('backup-restore-category', 'migração de alertas', e && (e.name || 'Error')); report('failed', 'Atualização de alertas'); }
+  }
+  return result;
 }
+/* ================= Restauração segura (substituir tudo) =================
+   Problema (C1): "Substituir" apagava os dados atuais e só depois gravava os do arquivo, em operações separadas. Uma interrupção no meio deixava
+   a pessoa sem os dados antigos e com uma restauração incompleta.
+   Arquitetura (nada aqui depende de internet, do Google Drive ou de cache):
+   1) SNAPSHOT: antes de qualquer exclusão, tudo o que a substituição pode apagar ou alterar (os 6 stores de dados + as chaves de "meta" que a restauração
+      grava + 3 espelhos do localStorage) é lido do banco, serializado e gravado num banco PRIVADO e SEPARADO do app ("gluxo-restore-snap", IndexedDB),
+      com hash SHA-256. A gravação é relida do disco e conferida (hash, contagens, ids). Se algo falhar, a substituição nem começa.
+      Chaves de IA, token do Google, PIN, licença e a chave de cifra do Drive NÃO entram (lista fechada RS_META).
+   2) DIÁRIO: só com o snapshot verificado grava-se em "meta" o registro "restore-op" com estado "applying". Só então algo é apagado.
+   3) SUBSTITUIÇÃO: os 6 stores de dados são trocados numa ÚNICA transação do IndexedDB (tudo ou nada). Depois vêm as configurações (não atômicas, módulo a módulo);
+      a conclusão é conferida (releitura dos stores, falhas de gravação contadas pelo Store, falhas de cada seção). Só então o diário passa a "committed".
+   4) RECUPERAÇÃO: falha em qualquer ponto depois do snapshot, ou diário "applying" encontrado na abertura (app fechado, aparelho reiniciado, sem espaço):
+      o snapshot é reaplicado por inteiro numa única transação (stores + meta + diário "rolledback"), conferido e só então descartado. Nunca mistura antigo e novo.
+      Se não der para recuperar com segurança, o snapshot e o diário ficam preservados, nada novo é substituído e a pessoa recebe orientação.
+   5) DESFAZER: com o diário "committed" o snapshot é mantido por RS_KEEP_MS; "Desfazer" (confirmação digitada) reaplica o snapshot por inteiro.
+      Cada operação tem um opId único: um snapshot só é aplicado se o opId do diário for o mesmo e o hash conferir.
+   Nada disto altera "last-backup" nem conta como cópia externa. Nada é escrito em log, enviado ou compartilhado. */
+const RS_STORES = ['records', 'hba1c', 'schemes', 'exams', 'events', 'inslog'];
+const RS_META = ['a1c-target', 'profile', 'metrics-cfg', 'plan', 'ther-hist', 'ins-rem', 'alert-center', 'custom-alerts', 'alerts', 'report-templates', 'swipe-nav', 'bolus', 'insulin', 'rewards', 'saved-meals', 'ics-pref', 'alerts-mig', 'alerts-mig-orig', 'foodsync', 'foodlib-queue', 'hypo-episodes'];
+const RS_LS = ['tb-gx', 'tb-acb', 'tb-he'];
+const RS_OP = 'restore-op', RS_DB = 'gluxo-restore-snap', RS_KEEP_MS = 7 * 864e5;
+const RS = { busy: false, op: null, notice: null, blocked: null };
+const rsFail = (code, msg) => { const e = new Error(msg || code); e.rs = code; return e; };
+const rsLog = (stage, e) => { try { console.error('restore-safe', stage, e && (e.rs || e.name || 'erro')); } catch (x) { } }; /* só etapa e tipo do erro: nunca conteúdo */
+async function rsHash(str) {
+  try { if (typeof crypto !== 'undefined' && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return 'sha256:' + [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch (e) { }
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 'c53:' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0') + ':' + str.length;
+}
+const rsStable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x);
+/* banco privado separado: abre, executa uma transação e fecha (não deixa conexão pendurada) */
+function rsDbRun(mode, f) {
+  return new Promise((res, rej) => {
+    let rq; try { rq = indexedDB.open(RS_DB, 1); } catch (e) { rej(e); return; }
+    rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('snap')) d.createObjectStore('snap', { keyPath: 'id' }); };
+    rq.onblocked = () => rej(new Error('blocked')); rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => {
+      const db = rq.result; let t, out;
+      try { t = mode === 'readwrite' ? db.transaction('snap', mode, { durability: 'strict' }) : db.transaction('snap', mode); out = f(t.objectStore('snap')); } catch (e) { try { db.close(); } catch (x) { } rej(e); return; }
+      t.oncomplete = () => { try { db.close(); } catch (x) { } res(out && out.result); }; t.onerror = () => { try { db.close(); } catch (x) { } rej(t.error); }; t.onabort = () => { try { db.close(); } catch (x) { } rej(t.error || new Error('abort')); };
+    };
+  });
+}
+const rsSnapGet = id => rsDbRun('readonly', s => s.get(id));
+const rsSnapPut = rec => rsDbRun('readwrite', s => s.put(rec));
+const rsSnapKeys = () => rsDbRun('readonly', s => s.getAllKeys());
+const rsSnapDelExcept = keep => rsDbRun('readwrite', s => { const rq = s.getAllKeys(); rq.onsuccess = () => rq.result.forEach(k => { if (k !== keep) s.delete(k); }); return rq; });
+/* lê do BANCO (não da memória) tudo o que a substituição pode apagar ou alterar */
+async function rsRead() {
+  const data = { v: 1, stores: {}, meta: {}, ls: {} };
+  for (const n of RS_STORES) data.stores[n] = await Store.all(n);
+  const metas = await Store.all('meta'); for (const id of RS_META) { const m = metas.find(x => x.id === id); if (m) data.meta[id] = m; }
+  for (const k of RS_LS) { try { const v = localStorage.getItem(k); if (v != null) data.ls[k] = v; } catch (e) { } }
+  return data;
+}
+const rsCounts = d => { const c = {}; RS_STORES.forEach(n => { c[n] = d.stores[n].length; }); c.meta = Object.keys(d.meta).length; c.ls = Object.keys(d.ls).length; return c; };
+function rsShape(d) { return !!d && d.v === 1 && d.stores && RS_STORES.every(n => Array.isArray(d.stores[n])) && d.meta && typeof d.meta === 'object' && d.ls && typeof d.ls === 'object'; }
+/* confere o banco contra um snapshot (ids de cada store e conteúdo exato das chaves de meta); devolve null se bate, ou o primeiro ponto divergente */
+async function rsDiff(d) {
+  for (const n of RS_STORES) { const now = await Store.all(n); if (now.length !== d.stores[n].length) return n; const ids = new Set(now.map(r => r.id)); if (!d.stores[n].every(r => ids.has(r.id))) return n; if (rsStable(now.slice().sort((a, b) => a.id < b.id ? -1 : 1)) !== rsStable(d.stores[n].slice().sort((a, b) => a.id < b.id ? -1 : 1))) return n; }
+  const metas = await Store.all('meta');
+  for (const id of RS_META) { const m = metas.find(x => x.id === id); if (!!m !== !!d.meta[id] || (m && rsStable(m) !== rsStable(d.meta[id]))) return 'meta:' + id; }
+  return null;
+}
+/* Passos 2 e 3: cria o snapshot, grava no banco privado e RELÊ do disco para conferir. Lança se qualquer coisa falhar (nada foi alterado). */
+async function rsCreate() {
+  const opId = 'op' + uid(), data = await rsRead(), payload = JSON.stringify(data), hash = await rsHash(payload), counts = rsCounts(data), at = Date.now();
+  await rsSnapPut({ id: opId, v: 1, at, hash, counts, payload });
+  const back = await rsSnapGet(opId);
+  if (!back || back.id !== opId || back.hash !== hash || typeof back.payload !== 'string' || back.payload.length !== payload.length) throw rsFail('snap-readback');
+  if (await rsHash(back.payload) !== hash) throw rsFail('snap-hash');
+  let d; try { d = JSON.parse(back.payload); } catch (e) { throw rsFail('snap-parse'); }
+  if (!rsShape(d) || rsStable(rsCounts(d)) !== rsStable(counts)) throw rsFail('snap-shape');
+  for (const n of RS_STORES) if (rsStable(d.stores[n]) !== rsStable(data.stores[n])) throw rsFail('snap-content');
+  return { opId, hash, counts, at };
+}
+async function rsOp() { try { return (await Store.get('meta', RS_OP)) || null; } catch (e) { return null; } }
+async function rsPutOp(op) { await Store.atomic(['meta'], o => { o.meta.put(op); }); const b = await Store.get('meta', RS_OP); if (!b || b.opId !== op.opId || b.status !== op.status) throw rsFail('op-readback'); RS.op = op.status === 'committed' ? b : null; }
+/* Snapshot lido do banco privado e validado: só serve se o opId e o hash batem com o diário. */
+async function rsLoadSnap(op) {
+  let sn; try { sn = await rsSnapGet(op.opId); } catch (e) { return { why: 'snap-read' }; }
+  if (!sn || sn.id !== op.opId) return { why: 'snap-missing' };
+  if (sn.hash !== op.hash || typeof sn.payload !== 'string') return { why: 'snap-mismatch' };
+  if (await rsHash(sn.payload) !== sn.hash) return { why: 'snap-corrupt' };
+  let d; try { d = JSON.parse(sn.payload); } catch (e) { return { why: 'snap-corrupt' }; }
+  if (!rsShape(d)) return { why: 'snap-corrupt' };
+  return { data: d };
+}
+/* Reaplica o snapshot por inteiro numa única transação (stores + meta + diário). Os espelhos do localStorage vêm antes (repetir é inofensivo). */
+async function rsApply(d, op, finalStatus) {
+  for (const k of RS_LS) { try { if (d.ls[k] != null) localStorage.setItem(k, d.ls[k]); else localStorage.removeItem(k); } catch (e) { } }
+  await Store.atomic([...RS_STORES, 'meta'], o => {
+    for (const n of RS_STORES) { o[n].clear(); d.stores[n].forEach(r => o[n].put(r)); }
+    for (const id of RS_META) { if (d.meta[id]) o.meta.put(d.meta[id]); else o.meta.delete(id); }
+    o.meta.put({ ...op, status: finalStatus, done: Date.now() });
+  });
+}
+async function rsClear() { try { await Store.atomic(['meta'], o => { o.meta.delete(RS_OP); }); } catch (e) { rsLog('clear-op', e); return false; } try { await rsSnapDelExcept(null); } catch (e) { rsLog('clear-snap', e); } RS.op = null; return true; }
+/* Recupera: usado na abertura (diário "applying") e quando a substituição falha. Devolve { ok } ou { ok:false, why }. */
+async function rsRecover() {
+  const op = await rsOp(); if (!op) return { ok: false, why: 'no-op' };
+  if (op.status !== 'applying') return { ok: false, why: 'not-applying' };
+  const r = await rsLoadSnap(op); if (!r.data) return { ok: false, why: r.why };
+  try { await rsApply(r.data, op, 'rolledback'); } catch (e) { rsLog('recover-apply', e); return { ok: false, why: 'apply' }; }
+  let bad; try { bad = await rsDiff(r.data); } catch (e) { bad = 'read'; }
+  if (bad) return { ok: false, why: 'verify' };
+  await rsClear(); /* só agora a proteção temporária pode sair; se isto falhar, o diário já diz "rolledback" e a abertura seguinte limpa */
+  return { ok: true };
+}
+/* Abertura: roda antes de qualquer leitura de dados. */
+async function rsBoot() {
+  if (!Store.persistent || !Store.metaOk) return;
+  const op = await rsOp();
+  if (!op) { try { if ((await rsSnapKeys()).length) await rsSnapDelExcept(null); } catch (e) { } return; } /* snapshot sem diário = preparo interrompido antes de apagar qualquer coisa: descarta */
+  if (op.status === 'applying') {
+    const r = await rsRecover();
+    if (r.ok) RS.notice = 'A última substituição de dados foi interrompida antes de terminar. Seus dados anteriores foram recuperados por inteiro. Se quiser, escolha a cópia e tente substituir de novo.';
+    else RS.blocked = { why: r.why };
+  } else if (op.status === 'committed') {
+    let has = true; try { has = (await rsSnapKeys()).includes(op.opId); } catch (e) { }
+    if (!has || Date.now() - (op.committedAt || 0) > RS_KEEP_MS) { await rsClear(); } else { RS.op = op; try { await rsSnapDelExcept(op.opId); } catch (e) { } } /* vencida ou sem snapshot: não há o que desfazer */
+  } else if (op.status === 'rolledback' || op.status === 'undone') await rsClear();
+  else RS.blocked = { why: 'status' };
+}
+function rsAfterBoot() {
+  if (RS.blocked) openSheet(`<h2>Substituição interrompida</h2><p style="margin:0 0 10px">Uma substituição de dados foi interrompida e <b>não consegui recuperar o estado anterior automaticamente</b>.</p><p style="margin:0 0 10px">Seus dados de proteção continuam guardados neste aparelho e o GLUXO tenta de novo a cada abertura. Enquanto isso, <b>não faça nova substituição</b> e não apague dados. Feche e abra o app; se a mensagem voltar, libere espaço no aparelho e tente de novo, ou restaure uma cópia externa (.json) com "Juntar aos meus dados".</p><button class="btn full" data-act="close">Entendi</button>`);
+  else if (RS.notice) { toast(RS.notice); RS.notice = null; }
+}
+/* ---- Passo 5 a 7: a substituição em si ---- */
+async function rsVerifyStores(L, superset) {
+  const want = { records: L.addR, hba1c: L.addH, schemes: L.addS, exams: L.addE, events: L.addEv, inslog: L.addI };
+  for (const n of RS_STORES) { const now = await Store.all(n), ids = new Set(now.map(r => r.id)); if (superset ? now.length < want[n].length : now.length !== want[n].length) throw rsFail('verify-' + n); if (!want[n].every(r => ids.has(r.id))) throw rsFail('verify-' + n); }
+}
+async function rsReplace(x) {
+  if (RS.busy) return; RS.busy = true; let opId = null, applying = false, failedCategories = [];
+  try {
+    if (RS.blocked) { toast('Há uma recuperação pendente de uma substituição anterior. Feche e abra o app antes de substituir de novo. Nada foi alterado.'); return; }
+    if (!Store.persistent || !Store.metaOk) { toast('Não consigo proteger seus dados atuais neste momento (armazenamento indisponível). A substituição foi cancelada e nada foi alterado.'); return; }
+    let snap; try { snap = await rsCreate(); } catch (e) { rsLog('snapshot', e); try { await rsSnapDelExcept((await rsOp() || {}).opId || null); } catch (x2) { } toast('Não consegui criar e conferir a cópia de proteção dos seus dados atuais. A substituição foi cancelada e nada foi alterado.'); return; }
+    opId = snap.opId;
+    try { await rsPutOp({ id: RS_OP, v: 1, opId, status: 'applying', at: snap.at, hash: snap.hash, counts: snap.counts }); } catch (e) { rsLog('journal', e); try { await rsSnapDelExcept((await rsOp() || {}).opId || null); } catch (x2) { } toast('Não consegui registrar a operação de substituição. A substituição foi cancelada e nada foi alterado.'); return; }
+    try { await rsSnapDelExcept(opId); } catch (e) { } /* o desfazer da restauração anterior termina aqui: o diário agora é desta operação */
+    applying = true;
+    const snapData = (await rsLoadSnap(await rsOp())).data;
+    if (!snapData) throw rsFail('snapshot-unavailable');
+    const L = bkLists(x, { records: [], hba: [], schemes: [], exams: [], events: [], inslog: [] }), wf0 = Store.wfail, errs = [];
+    const present = x.present || { records: true, hba: true, schemes: true, exams: true, events: true, inslog: true };
+    const wanted = {
+      records: present.records ? L.addR : snapData.stores.records,
+      hba1c: present.hba ? L.addH : snapData.stores.hba1c,
+      schemes: present.schemes ? L.addS : snapData.stores.schemes,
+      exams: present.exams ? L.addE : snapData.stores.exams,
+      events: present.events ? L.addEv : snapData.stores.events,
+      inslog: present.inslog ? L.addI : snapData.stores.inslog
+    };
+    await Store.atomic(RS_STORES, o => { RS_STORES.forEach(n => { o[n].clear(); wanted[n].forEach(r => o[n].put(r)); }); });
+    await rsVerifyStores({ addR: wanted.records, addH: wanted.hba1c, addS: wanted.schemes, addE: wanted.exams, addEv: wanted.events, addI: wanted.inslog }, false);
+    await loadAll();
+    if (x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12) { S.a1cT = x.settings.a1cTarget; await Store.put('meta', { id: 'a1c-target', value: S.a1cT }); }
+    const stateResult = await applyBackupState(x.state, true, errs);
+    if (Store.wfail !== wf0) throw rsFail('write-failed');
+    if (errs.length) { failedCategories = errs.slice(); throw rsFail('section-failed'); }
+    await rsVerifyStores({ addR: wanted.records, addH: wanted.hba1c, addS: wanted.schemes, addE: wanted.exams, addEv: wanted.events, addI: wanted.inslog }, false);
+    { const m = await Store.get('meta', 'a1c-target'); if (x.settings && x.settings.a1cTarget >= 4 && x.settings.a1cTarget <= 12 && (!m || m.value !== x.settings.a1cTarget)) throw rsFail('verify-a1c'); }
+    await rsPutOp({ id: RS_OP, v: 1, opId, status: 'committed', at: snap.at, hash: snap.hash, counts: snap.counts, committedAt: Date.now() });
+    applying = false;
+    S.rest = null; await loadAll(); render();
+    const detail = typeof bkStateSummary === 'function' ? bkStateSummary(stateResult, x) : '';
+    toast(bkRestoreToast(x, L, true) + (typeof bkTopSummary === 'function' ? bkTopSummary(x, true) : '') + detail + ' Você pode desfazer em Backup.');
+  } catch (e) {
+    rsLog('replace', e);
+    if (applying) await rsRollback(failedCategories); else toast('A substituição foi cancelada e nada foi alterado.');
+  } finally { RS.busy = false; }
+}
+/* Falha depois de existir snapshot: congela as gravações comuns (nada em memória pode regravar por cima), recupera por inteiro e reabre o app. */
+async function rsRollback(failedCategories) {
+  Store.frozen = true;
+  let r; try { r = await rsRecover(); } catch (e) { rsLog('rollback', e); r = { ok: false, why: 'exception' }; }
+  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
+  else { RS.blocked = { why: r.why }; try { rsAfterBoot(); } catch (e) { } }
+}
+/* ---- Desfazer ---- */
+const rsWhen = op => new Date(op.committedAt || op.at).toLocaleString('pt-BR');
+function rsCard() {
+  if (RS.blocked) return `<div class="card" style="margin-top:14px;border-color:var(--low-bd)"><div class="eyebrow">Substituição interrompida</div><p class="hint" style="margin:6px 0 0">Não consegui recuperar automaticamente o estado anterior. Seus dados de proteção estão preservados e o app tenta de novo a cada abertura. Não faça nova substituição; feche e abra o app.</p></div>`;
+  const op = RS.op; if (!op || op.status !== 'committed') return '';
+  const left = Math.max(1, Math.ceil((RS_KEEP_MS - (Date.now() - op.committedAt)) / 864e5));
+  return `<div class="card" style="margin-top:14px"><div class="eyebrow">Desfazer a última substituição</div><p class="hint" style="margin:6px 0 10px">A substituição de ${esc(rsWhen(op))} guardou, só neste aparelho, tudo o que existia antes. Dá para voltar por inteiro ao estado anterior por mais ${left} dia${left === 1 ? '' : 's'}. O que for registrado depois da restauração será descartado ao desfazer.</p><div class="row"><button class="btn grow" data-act="rs-undo-ask">Desfazer substituição</button><button class="btn" data-act="rs-drop-ask">Descartar proteção</button></div></div>`;
+}
+const rsUndoNote = () => RS.op && RS.op.status === 'committed' ? ' A possibilidade de desfazer a substituição anterior termina quando esta começar.' : '';
+function rsUndoSheet() {
+  const op = RS.op; if (!op || op.status !== 'committed') { toast('Não há substituição para desfazer.'); return; }
+  openSheet(`<h2>Desfazer a substituição?</h2><p style="margin:0 0 10px">Tudo volta ao estado de <b>antes</b> da substituição de ${esc(rsWhen(op))}: medições, HbA1c, esquemas, exames, bolus, plano e demais configurações. <b>Nada é misturado.</b></p><p style="margin:0 0 10px"><b>Atenção:</b> o que foi registrado ou alterado depois dessa substituição será descartado.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="rs-t">Digite DESFAZER para confirmar</label><input class="in" id="rs-t" autocomplete="off" autocapitalize="characters" placeholder="DESFAZER"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="rs-go" data-act="rs-undo" disabled>Voltar ao estado anterior</button><button class="btn" data-act="close">Cancelar</button></div>`);
+}
+async function rsUndo() {
+  if (RS.busy) return; RS.busy = true;
+  try {
+    const op = await rsOp(); if (!op || op.status !== 'committed' || !RS.op || RS.op.opId !== op.opId) { toast('Não há substituição para desfazer.'); return; }
+    const r = await rsLoadSnap(op); if (!r.data) { toast('A cópia de proteção não está íntegra. Nada foi alterado.'); return; }
+    Store.frozen = true; /* nada em memória regrava por cima; o app reabre ao final */
+    try { await rsApply(r.data, op, 'undone'); } catch (e) { rsLog('undo-apply', e); Store.frozen = false; toast('Não consegui desfazer. Nada foi alterado.'); return; }
+    let bad; try { bad = await rsDiff(r.data); } catch (e) { bad = 'read'; }
+    if (bad) { RS.blocked = { why: 'verify' }; rsLog('undo-verify', bad); toast('Desfazer não pôde ser conferido. A proteção foi preservada.'); return; }
+    await rsClear();
+    toast('Substituição desfeita: o estado anterior foi recuperado por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1500);
+  } finally { RS.busy = false; }
+}
+/* descartar a proteção: só com diário "committed" (substituição concluída e conferida) */
+async function rsDrop() {
+  const op = await rsOp(); if (!op || op.status !== 'committed') { RS.op = null; render(); return; }
+  if (await rsClear()) { toast('Proteção descartada. A substituição não pode mais ser desfeita.'); render(); } else toast('Não consegui descartar agora. Nada foi alterado.');
+}
+/* "Apagar tudo" também apaga a proteção (ela guarda dados de saúde) */
+async function rsDiscard() { try { await rsSnapDelExcept(null); } catch (e) { } try { await Store.atomic(['meta'], o => { o.meta.delete(RS_OP); }); } catch (e) { } RS.op = null; }
+
 async function askPersist() { try { if (navigator.storage && navigator.storage.persist) { S.persisted = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } } catch (e) { } }
 
 /* ---------- Refeições salvas (atalho de registro; sem cálculo de dose) ---------- */
@@ -11640,7 +12055,7 @@ new MutationObserver(ms => { if (ms.every(m => m.target.nodeType === 1 && m.targ
 
 /* ================= Backup no Google Drive (conector da IA) ================= */
 const DRV = 'Google Drive', DRV_FOLDER = 'GLUXO Backups', DRV_FOLDER_OLD = 'TiaBete Backups'; /* nome antigo: só para achar a pasta das cópias já feitas */
-S.drv = { auto: false, folderId: null, lastTs: 0, busy: false, msg: '', list: null, failAt: 0, freq: '1', custom: 3, notify: true, lastStatus: '', lastMsg: '', lastAt: 0, failSeen: 0 };
+S.drv = { auto: false, folderId: null, lastTs: 0, lastFileId: '', busy: false, msg: '', list: null, failAt: 0, freq: '1', custom: 3, notify: true, lastStatus: '', lastMsg: '', lastAt: 0, failSeen: 0 };
 /* intervalo escolhido, em ms (menos 2 h de folga, para o diário valer mesmo abrindo o app um pouco mais cedo) */
 const drvGap = () => { const d = S.drv, n = d.freq === 'custom' ? Math.min(90, Math.max(1, Math.round(+d.custom) || 1)) : (+d.freq || 1); return n * 86400000 - 2 * 3600000; };
 async function drvMcp() { try { return window.claude && window.claude.use ? await window.claude.use('mcp') : null; } catch (e) { return null; } }
@@ -11673,7 +12088,12 @@ async function drvLoadPref() {
   if (drvPrefReady) return true;
   try {
     const dp = (await Store.all('meta')).find(x => x.id === 'drive-pref');
-    if (dp) Object.assign(S.drv, { auto: !!dp.auto, folderId: dp.folderId || null, lastTs: dp.lastTs || 0, freq: ['1', '7', '15', '30', 'custom'].includes(String(dp.freq)) ? String(dp.freq) : '1', custom: dp.custom >= 1 && dp.custom <= 90 ? dp.custom : 3, notify: dp.notify !== false, lastStatus: dp.lastStatus || '', lastMsg: dp.lastMsg || '', lastAt: dp.lastAt || 0, failSeen: dp.failSeen || 0, lastHash: dp.lastHash || '' });
+    if (dp) Object.assign(S.drv, { auto: !!dp.auto, folderId: dp.folderId || null, lastTs: dp.lastTs || 0, lastFileId: dp.lastFileId || '', freq: ['1', '7', '15', '30', 'custom'].includes(String(dp.freq)) ? String(dp.freq) : '1', custom: dp.custom >= 1 && dp.custom <= 90 ? dp.custom : 3, notify: dp.notify !== false, lastStatus: dp.lastStatus || '', lastMsg: dp.lastMsg || '', lastAt: dp.lastAt || 0, failSeen: dp.failSeen || 0, lastHash: dp.lastHash || '' });
+    /* Migração do histórico antigo: lastTs era atualizado apenas após confirmação do Drive. */
+    if (dp && S.backupHistory && S.drv.lastStatus === 'ok' && S.drv.lastTs > (S.backupHistory.driveAt || 0)) {
+      S.backupHistory.driveAt = S.drv.lastTs; S.backupHistory.driveFileId = S.drv.lastFileId || ''; S.backupHistory.driveStatus = 'ok';
+      if (typeof saveBackupHistory === 'function') await saveBackupHistory();
+    }
     drvPrefReady = true; return true;
   } catch (e) { return false; }
 }
@@ -11683,7 +12103,7 @@ function drvSavePref(setAuto) {
     if (!(await drvLoadPref())) return false;
     let cur = null; try { cur = (await Store.all('meta')).find(x => x.id === 'drive-pref') || null; } catch (e) { return false; }
     const auto = typeof setAuto === 'boolean' ? setAuto : (cur ? !!cur.auto : !!d.auto);
-    try { await Store.put('meta', { id: 'drive-pref', auto, folderId: d.folderId, lastTs: d.lastTs, freq: d.freq, custom: d.custom, notify: d.notify, lastStatus: d.lastStatus, lastMsg: d.lastMsg, lastAt: d.lastAt, failSeen: d.failSeen, lastHash: d.lastHash || '' }); } catch (e) { return false; }
+    try { await Store.put('meta', { id: 'drive-pref', auto, folderId: d.folderId, lastTs: d.lastTs, lastFileId: d.lastFileId || '', freq: d.freq, custom: d.custom, notify: d.notify, lastStatus: d.lastStatus, lastMsg: d.lastMsg, lastAt: d.lastAt, failSeen: d.failSeen, lastHash: d.lastHash || '' }); } catch (e) { return false; }
     d.auto = auto; return true;
   };
   const p = drvPrefQ.then(run, run); drvPrefQ = p.catch(() => { }); return p;
@@ -11711,11 +12131,13 @@ async function drvFingerprint(txt) { try { const o = JSON.parse(txt); delete o.e
 async function drvBackup(manual) {
   const d = S.drv;
   const txt = backupText(); if (!txt) { d.lastCode = 'nodata'; if (manual) toast('Ainda não há dados reais para salvar.'); return false; }
+  if (typeof markBackupGenerated === 'function') await markBackupGenerated(); else if (typeof markBackup === 'function') await markBackup();
   const id = drvBegin('backup'); if (!id) { d.lastCode = 'busy'; if (manual) toast('Já há uma operação com o Drive em andamento. Aguarde.'); return false; }
+  if (typeof markDriveAttempt === 'function') await markDriveAttempt('sending');
   d.msg = ''; d.lastCode = ''; if (manual || S.route === 'backup') render();
   try {
     const fp = await drvFingerprint(txt);
-    if (!manual && fp && fp === d.lastHash && d.lastTs) { d.checkedAt = Date.now(); return true; } /* nada mudou desde a última cópia enviada */
+    if (!manual && fp && fp === d.lastHash && d.lastTs) { d.checkedAt = Date.now(); if (typeof markDriveAttempt === 'function') await markDriveAttempt('unchanged'); return true; } /* nada mudou desde a última cópia enviada */
     await drvDeadline((async () => {
       const ek = await secDriveKey(), body = ek ? await secSeal(txt, ek.key, b64d(ek.salt), ek.iter) : txt;
       let pid = await drvFolder(), now = new Date(), name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
@@ -11723,9 +12145,9 @@ async function drvBackup(manual) {
       let up;
       try { up = await mk(pid); }
       catch (e) { if (e && e.code === 'tool_error') { S.drv.folderId = null; pid = await drvFolder(); up = await mk(pid); } else throw e; }
-      if (!up || !up.id) throw { code: 'upstream_error', aiMsg: 'O Drive não confirmou o envio da cópia. Tente de novo.' }; /* só vale como concluído com o arquivo confirmado pelo Drive */
+      if (!up || !up.id) throw { code: 'upstream_error', aiMsg: 'O Drive não confirmou o envio da cópia. Tente de novo.' }; d.lastFileId = up.id; /* só vale como concluído com o arquivo confirmado pelo Drive */
     })());
-    d.lastTs = Date.now(); d.lastAt = d.lastTs; d.lastStatus = 'ok'; d.lastMsg = ''; d.failAt = 0; d.lastHash = fp; d.checkedAt = d.lastTs; d.list = null; d.listState = ''; await drvSavePref(); await markBackup();
+    d.lastTs = Date.now(); d.lastAt = d.lastTs; d.lastStatus = 'ok'; d.lastMsg = ''; d.failAt = 0; d.lastHash = fp; d.checkedAt = d.lastTs; d.list = null; d.listState = ''; await drvSavePref(); if (typeof markDriveBackup === 'function') await markDriveBackup(d.lastFileId);
     try { if (typeof drvNativeAck === 'function') drvNativeAck(); } catch (x) { } /* a notificação de falha do Android ficou obsoleta */
     d.msg = 'ok'; if (manual) toast('Cópia salva no Google Drive.');
     return true;
@@ -11734,7 +12156,7 @@ async function drvBackup(manual) {
     d.lastCode = (e && e.code) || 'error'; d.failAt = Date.now(); d.msg = drvErrTxt(e); d.lastAt = d.failAt; d.lastStatus = 'fail'; d.lastMsg = d.msg;
     /* Mesma falha de antes (nova tentativa automática do mesmo problema) é o MESMO aviso: não reabre a faixa já dispensada, não notifica de novo e não gera outro item no histórico. Falha diferente, ou depois de uma cópia que deu certo, é aviso novo. */
     const again = prevFail && prevMsg === d.msg; if (again && prevSeen) d.failSeen = d.lastAt;
-    await drvSavePref(); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
+    await drvSavePref(); if (typeof markDriveAttempt === 'function') await markDriveAttempt('fail'); if (manual) toast(d.msg); else if (d.notify && !again) { try { window.dispatchEvent(new CustomEvent('tb-drv-fail', { detail: d.msg })); } catch (x) { } } return false;
   }
   finally { drvEnd(id); if (S.route === 'backup') render(); }
 }
@@ -11894,7 +12316,7 @@ function viewPerfil() {
     <p class="hint" style="margin:10px 0 0">Tudo o que você registra neste aparelho (medições, exames, tratamento, alimentos, bolus, IA, notificações e preferências) pertence a este perfil, fica no banco local e vai na cópia de segurança. Atualizar o app não apaga nada.</p></div>
   ${window.TB_DRV && TB_DRV.accountCard ? TB_DRV.accountCard() : ''}
   <h2 class="sec">Privacidade e segurança</h2><div class="card"><p class="hint" style="margin:0 0 10px">Bloqueio por PIN, biometria, armazenamento persistente e apagar o perfil estão em Segurança e privacidade.</p><div class="stack"><button class="btn full" data-act="go" data-r="seguranca">Bloqueio e proteção</button><button class="btn full" data-act="go" data-r="privacidade">Privacidade e armazenamento</button></div></div>
-  <h2 class="sec">Dados e cópias</h2><div class="card">${pfKv('Última cópia (arquivo)', S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('pt-BR') : 'nenhum ainda')}${pfKv('Última cópia no Drive', drvTx)}${pfKv('Cópia programada', S.drv.auto ? 'ligado' : 'desligado')}
+  <h2 class="sec">Dados e cópias</h2><div class="card">${pfKv('Último arquivo salvo no dispositivo', S.backupHistory.deviceAt ? new Date(S.backupHistory.deviceAt).toLocaleDateString('pt-BR') : 'nenhum ainda')}${pfKv('Última cópia no Drive', drvTx)}${pfKv('Cópia programada', S.drv.auto ? 'ligado' : 'desligado')}
     <div class="stack" style="margin-top:12px"><button class="btn pri full" data-act="go" data-r="backup">Cópia, restauração e Google Drive</button></div></div>`;
 }
 /* foto: recorta o centro em quadrado, reduz para 256 px e guarda como JPEG */
@@ -14036,34 +14458,55 @@ const BL_TUT = [
 /* No app completo os alimentos e modelos de fábrica são dados do usuário; precisam ir no backup mesmo sem edição (a versão do APK começa vazia). */
 const blExport = () => !BL_PUBLIC || blDirty();
 const blDirty = () => { try { return JSON.stringify(S.bl) !== JSON.stringify(blDefault()); } catch (e) { return true; } };
-/* Une o bolus de um backup ao que já existe. Nas definições (valores dos alimentos, modelos de refeição, razão I:C e chaves) o backup
-   prevalece, porque quem restaura quer os dados do backup de volta; o que só existe aqui (alimentos, dias, refeições e registros) é mantido.
-   Alimentos iguais (mesmo nome) são reaproveitados e as referências (modelos e dias) são religadas ao alimento local. */
-function blMerge(b) {
+/* Prévia da junção: compara conteúdo relevante, não apenas nomes. A prévia é somente leitura. */
+function blMergePreview(b) {
+  const norm = x => String(x || '').trim().toLocaleLowerCase('pt-BR');
+  const fields = ['basis','unit','gpu','kcal','carb','prot','fat','fiber','est'];
+  const eq = (a,c,keys) => keys.every(k => (a && a[k] == null ? null : a && a[k]) === (c && c[k] == null ? null : c && c[k]));
+  const foods = { added: 0, equal: 0, conflict: [] };
+  (Array.isArray(b && b.foods) ? b.foods : []).filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
+    const local = S.bl.foods.find(x => x.id === f.id && norm(x.name) === norm(f.name)) || S.bl.foods.find(x => norm(x.name) === norm(f.name));
+    if (!local) foods.added++;
+    else if (eq(local, f, fields)) foods.equal++;
+    else foods.conflict.push({ name: f.name, local, incoming: f });
+  });
+  const ratios = [];
+  const bc = blRatioClass(b || {}), lc = blRatioClass(S.bl);
+  if (bc.ratio != null && lc.ratio != null && (bc.ratio !== lc.ratio || bc.src !== lc.src)) ratios.push({ name: 'Geral', local: lc, incoming: bc });
+  const br = blCleanRatios(b && b.ratios), lr = blCleanRatios(S.bl.ratios);
+  BL_MEALS.forEach(m => { if (br[m.id] != null && lr[m.id] != null && br[m.id] !== lr[m.id]) ratios.push({ name: m.name, local: { ratio: lr[m.id] ?? null }, incoming: { ratio: br[m.id] ?? null } }); });
+  const models = [];
+  ['sem','fds'].forEach(k => BL_MEALS.forEach(m => {
+    const a = S.bl.tpl && S.bl.tpl[k] && S.bl.tpl[k][m.id] || [], z = b && b.tpl && b.tpl[k] && b.tpl[k][m.id] || [];
+    if (z.length && JSON.stringify(a) !== JSON.stringify(z)) models.push({ name: (k === 'sem' ? 'Dias úteis' : 'Fim de semana') + ' · ' + m.name, local: a, incoming: z, exists: !!a.length });
+  }));
+  const settingsDiff = JSON.stringify(S.bl.bolusOn || {}) !== JSON.stringify(b && b.bolusOn || S.bl.bolusOn || {}) || JSON.stringify(S.bl.rnd ?? null) !== JSON.stringify(blCleanRnd(b && b.rnd) ?? null);
+  return { foods, ratios, models, settingsDiff };
+}
+/* Une somente após a prévia e as escolhas. Ausência de escolha significa preservar o conteúdo local. */
+function blMerge(b, choices) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.foods)) return { foods: 0, days: 0 };
-  const nm = x => String(x || '').trim().toLowerCase(), map = {}, st = { foods: 0, days: 0, upd: 0, tpl: 0, meals: 0 };
-  const D = blDefault(), same = (p, q) => { try { return JSON.stringify(p) === JSON.stringify(q); } catch (e) { return false; } }; /* valor local igual ao padrão do app = ainda não personalizado */
+  const nm = x => String(x || '').trim().toLowerCase(), map = {}, st = { foods: 0, days: 0, upd: 0, tpl: 0, meals: 0 }; choices = choices || {};
   b.foods.filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
     const same = S.bl.foods.find(x => x.id === f.id && nm(x.name) === nm(f.name)), byName = S.bl.foods.find(x => nm(x.name) === nm(f.name));
     const tgt = same || byName;
-    if (tgt) { map[f.id] = tgt.id; const nv = { ...f, id: tgt.id }; if (JSON.stringify(nv) !== JSON.stringify(tgt)) { Object.keys(tgt).forEach(k => delete tgt[k]); Object.assign(tgt, nv); st.upd++; } }
+    if (tgt) { map[f.id] = tgt.id; const nv = { ...f, id: tgt.id }; if (JSON.stringify(nv) !== JSON.stringify(tgt) && choices.foods === 'backup') { Object.keys(tgt).forEach(k => delete tgt[k]); Object.assign(tgt, nv); st.upd++; } }
     else { const id = S.bl.foods.some(x => x.id === f.id) ? 'f' + uid() : f.id; S.bl.foods.push({ ...f, id }); map[f.id] = id; st.foods++; }
   });
   const rl = m => { const o = {}; BL_MEALS.forEach(x => { if (Array.isArray(m && m[x.id])) o[x.id] = m[x.id].filter(it => it && map[it.f]).map(it => ({ ...it, f: map[it.f] })); }); return o; };
   const empty = m => !m || BL_MEALS.every(x => !(m[x.id] || []).length);
-  if (b.tpl && typeof b.tpl === 'object') ['sem', 'fds'].forEach(k => { if (b.tpl[k] && typeof b.tpl[k] === 'object') { const r = rl(b.tpl[k]), cur = { ...blEmptyM(), ...S.bl.tpl[k] }; BL_MEALS.forEach(x => { if (Array.isArray(b.tpl[k][x.id]) && (r[x.id] || []).length && JSON.stringify(cur[x.id]) !== JSON.stringify(r[x.id])) { cur[x.id] = r[x.id]; st.tpl++; } }); S.bl.tpl[k] = cur; } });
+  if (b.tpl && typeof b.tpl === 'object') ['sem', 'fds'].forEach(k => { if (b.tpl[k] && typeof b.tpl[k] === 'object') { const r = rl(b.tpl[k]), cur = { ...blEmptyM(), ...S.bl.tpl[k] }; BL_MEALS.forEach(x => { if (Array.isArray(b.tpl[k][x.id]) && (r[x.id] || []).length && JSON.stringify(cur[x.id]) !== JSON.stringify(r[x.id]) && (!(cur[x.id] || []).length || choices.models === 'backup')) { cur[x.id] = r[x.id]; st.tpl++; } }); S.bl.tpl[k] = cur; } });
   if (b.days && typeof b.days === 'object') Object.keys(b.days).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && !S.bl.days[d] && b.days[d] && typeof b.days[d] === 'object') { S.bl.days[d] = { ...blEmptyM(), ...rl(b.days[d]) }; st.days++; } });
   /* razão geral do backup: a confirmada pela pessoa prevalece; um 15 sem prova (padrão antigo) nunca sobrescreve uma razão confirmada daqui */
   const bc = blRatioClass(b);
-  if (bc.src === 'user') { S.bl.ratio = bc.ratio; S.bl.ratioSrc = 'user'; }
-  else if (bc.src === 'legacy' && blGen() == null) { S.bl.ratio = bc.ratio; S.bl.ratioSrc = 'legacy'; }
-  if (S.bl.rnd == null && blCleanRnd(b.rnd)) S.bl.rnd = blCleanRnd(b.rnd); /* regra individual de arredondamento: só restaura se aqui não houver nenhuma */
-  if (b.bolusOn && typeof b.bolusOn === 'object') S.bl.bolusOn = { ...S.bl.bolusOn, ...b.bolusOn };
-  const rr = blCleanRatios(b.ratios); S.bl.ratios = S.bl.ratios || {}; Object.keys(rr).forEach(k => { S.bl.ratios[k] = rr[k]; });
+  if (bc.ratio != null && (S.bl.ratio == null || choices.ratio === 'backup')) { S.bl.ratio = bc.ratio; S.bl.ratioSrc = bc.src; }
+  if (choices.settings === 'backup') S.bl.rnd = blCleanRnd(b.rnd); else if (S.bl.rnd == null && blCleanRnd(b.rnd)) S.bl.rnd = blCleanRnd(b.rnd); /* regra individual de arredondamento: só restaura se aqui não houver nenhuma */
+  if (b.bolusOn && typeof b.bolusOn === 'object') S.bl.bolusOn = choices.settings === 'backup' ? { ...S.bl.bolusOn, ...b.bolusOn } : { ...S.bl.bolusOn, ...Object.fromEntries(Object.entries(b.bolusOn).filter(([k]) => S.bl.bolusOn[k] == null)) };
+  const rr = blCleanRatios(b.ratios); S.bl.ratios = S.bl.ratios || {}; Object.keys(rr).forEach(k => { if (S.bl.ratios[k] == null || choices.mealRatios === 'backup') S.bl.ratios[k] = rr[k]; });
   const hk = new Set((S.bl.rhist || []).map(x => x.ts + '|' + x.p)); S.bl.rhist = (S.bl.rhist || []).concat(blCleanRhist(b.rhist).filter(x => !hk.has(x.ts + '|' + x.p))).sort((x, y) => x.ts - y.ts).slice(-60);
   const cbm = blCleanMeals(b.meals), hm = new Set(blMeals().map(m => m.id)), nmeals = cbm.filter(m => !hm.has(m.id)); st.meals = nmeals.length;
   cbm.forEach(m => { if (m.its) m.its = m.its.map(i => ({ ...i, f: map[i.f] || i.f })); }); st.map = map;
-  blMeals().forEach(m => { const o = cbm.find(x => x.id === m.id); if (o) { if (!m.app && o.app) m.app = o.app; if (m.calcTs == null && o.calcTs != null) m.calcTs = o.calcTs; if (!m.its && o.its) m.its = o.its; if (o.fed && o.its && (!m.fed || o.fed > m.fed)) { ['its', 'net', 'carb', 'fiber', 'prot', 'fat', 'kcal', 'fed'].forEach(k => { m[k] = o[k]; }); if (m.onet == null && o.onet != null) m.onet = o.onet; } } }); /* alimentos corrigidos: vale a correção mais recente; só os campos alimentares são trocados */ /* mesmo registro nos dois lados: completa só o que faltava aqui (aplicação informada e hora do cálculo); nada local é sobrescrito */
+  blMeals().forEach(m => { const o = cbm.find(x => x.id === m.id); if (o) { if (!m.app && o.app) m.app = o.app; if (m.calcTs == null && o.calcTs != null) m.calcTs = o.calcTs; if (!m.its && o.its) m.its = o.its; } }); /* mesmo registro: só completa campos ausentes; valores locais existentes não são substituídos */
   S.bl.meals = blMeals().concat(nmeals);
   const cbr = blCleanRlog(b.rlog), hr = new Set(blRlog().map(r => r.id));
   blRlog().forEach(r => { const o = cbr.find(x => x.id === r.id); if (o && !r.calc && o.calc) r.calc = o.calc; });
@@ -27102,7 +27545,7 @@ async function secDriveKey() { const r = await secDriveRec(); if (!r) return nul
 async function secExportEnc(pass) {
   const txt = backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return false; }
   const salt = crypto.getRandomValues(new Uint8Array(16)), out = await secSeal(txt, await secKey(pass, salt, SEC_ITER), salt, SEC_ITER);
-  if (await saveFile(`gluxo-backup-${stamp()}-protegido.json`, out, out) === true) { await markBackup(); return true; } return false;
+  if (await saveFile(`gluxo-backup-${stamp()}-protegido.json`, out, out) === true) { return true; } return false;
 }
 async function secIngest(text) {
   let j; try { j = JSON.parse(String(text).replace(/^\ufeff/, '')); } catch (e) { throw new Error('O conteúdo desta cópia protegida está vazio ou danificado.'); }
@@ -27802,9 +28245,18 @@ function fsStart() {
 /* restauração de backup: a nuvem nunca é apagada por ela. Alimentos que a cópia não tem voltam da nuvem (recarga completa); os que a cópia trouxe diferentes entram como edição comum e, se a nuvem também mudou, as duas versões ficam. */
 async function fsAfterRestore(replace) {
   try {
-    await fsLoad(); if (replace) { Object.keys(FS.base).forEach(id => { if (!FS.base[id].del && !blFood(id)) delete FS.base[id]; }); FS.seq = 0; }
-    fsScan(); await fsSave(); fsKick();
-  } catch (e) { }
+    await fsLoad();
+    if (replace) { Object.keys(FS.base).forEach(id => { if (!FS.base[id].del && !blFood(id)) delete FS.base[id]; }); FS.seq = 0; }
+    fsScan();
+    const value = { v: 1, base: FS.base, seq: FS.seq, conf: FS.conf, last: FS.last };
+    await Store.put('meta', { id: FS_META, value });
+    const metas = await Store.all('meta'); const saved = metas.find(x => x.id === FS_META);
+    if (!saved || JSON.stringify(saved.value) !== JSON.stringify(value)) throw new Error('food-sync-readback');
+    fsKick();
+  } catch (e) {
+    console.error('backup-restore-category', 'biblioteca de alimentos', e && (e.name || 'Error'));
+    throw e;
+  }
 }
 
 /* ---- indicador discreto (tela de alimentos) ---- */
@@ -28150,15 +28602,30 @@ function b64(data) {
 }
 if (NATIVE) {
   saveFile = async function (name, data) {
-    const FS = capP('Filesystem'), SH = capP('Share');
-    if (!FS || !SH) { toast('Compartilhar arquivos não está disponível neste aparelho.'); return false; }
+    const SH = capP('Share');
     try {
-      const payload = typeof data === 'string' ? { data: btoa(unescape(encodeURIComponent(data))) } : { data: b64(data) };
-      const w = await FS.writeFile({ path: name, directory: 'CACHE', ...payload });
-      await SH.share({ title: name, files: [w.uri], dialogTitle: 'Salvar ou enviar ' + name });
-      return true;
+      const raw = typeof data === 'string' ? btoa(unescape(encodeURIComponent(data))) : b64(data);
+      const Exporter = capP('BackupExport');
+      if (Exporter && typeof Exporter.saveDocument === 'function') {
+        const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
+        const result = await Exporter.saveDocument({ filename: name, mimeType: mime, data: raw });
+        if (!result || !result.uri) throw new Error('O Android não confirmou o arquivo salvo.');
+        if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, result.uri);
+        toast('Arquivo salvo no dispositivo: ' + name);
+        return true;
+      }
+      /* Sem o plugin SAF, o menu de compartilhamento não comprova que o usuário salvou o arquivo. */
+      if (SH) {
+        const FS = capP('Filesystem');
+        if (!FS) throw new Error('Armazenamento indisponível.');
+        const w = await FS.writeFile({ path: name, directory: 'CACHE', data: raw });
+        await SH.share({ title: name, files: [w.uri], dialogTitle: 'Enviar ou salvar ' + name });
+        toast('Menu de compartilhamento fechado. O salvamento no dispositivo não foi confirmado.');
+        return false;
+      }
+      throw new Error('Salvamento de arquivos não está disponível neste aparelho.');
     } catch (e) {
-      if (e && /cancel/i.test(String(e.message || e))) { toast('Compartilhamento cancelado.'); return false; }
+      if (e && (e.code === 'USER_CANCELLED' || /cancel/i.test(String(e.message || e)))) { toast('Exportação cancelada.'); return false; }
       console.error(e); toast('Não foi possível salvar o arquivo.'); return false;
     }
   };
@@ -30066,11 +30533,12 @@ window.addEventListener('pagehide', psFlush);
   await Store.init();
   /* As configurações salvas precisam ser LIDAS antes de qualquer gravação. Se a leitura falhar, nada em "meta" é gravado por cima (Store.metaOk). */
   if (Store.persistent) { let ok = false; for (let i = 0; i < 3 && !ok; i++) { try { await Store.all('meta'); ok = true; } catch (e) { await new Promise(r => setTimeout(r, 500 * (i + 1))); } } Store.metaOk = ok; if (!ok) { try { toast('Não consegui ler suas configurações salvas. Feche e abra o app de novo; nada foi apagado.'); } catch (e) { } } }
+  try { await rsBoot(); } catch (e) { console.error(e); } /* ANTES de ler qualquer dado: substituição interrompida na vez anterior é desfeita por inteiro (snapshot), nunca fica pela metade */
   try { await psRestore(); } catch (e) { }
   try { mdBoot(); } catch (e) { }   /* modo de interface: escolha inicial e perda de Premium, antes de a primeira tela ser desenhada */
   await loadAll();
   let seeded = false;
-  try { const ms = await Store.all('meta'); const lb = ms.find(x => x.id === 'last-backup'), sn = ms.find(x => x.id === 'bk-snooze'); const si = ms.find(x => x.id === 'insulin'); if (si) { const { id, ...rest } = si; Object.assign(S.ins, rest); } if (lb) S.lastBackup = lb.ts; if (sn) S.bkSnooze = sn.ts; } catch (e) { }
+  try { const ms = await Store.all('meta'); const lb = ms.find(x => x.id === 'last-backup'), bh = ms.find(x => x.id === 'backup-history'), sn = ms.find(x => x.id === 'bk-snooze'); const si = ms.find(x => x.id === 'insulin'); if (si) { const { id, ...rest } = si; Object.assign(S.ins, rest); } if (lb) S.lastBackup = lb.ts; if (bh && S.backupHistory) Object.assign(S.backupHistory, { generatedAt: bh.generatedAt || 0, deviceAt: bh.deviceAt || 0, deviceName: bh.deviceName || '', deviceUri: bh.deviceUri || '', driveAt: bh.driveAt || 0, driveFileId: bh.driveFileId || '', driveStatus: bh.driveStatus || '', driveAttemptAt: bh.driveAttemptAt || 0, driveAttemptStatus: bh.driveAttemptStatus || '' }); if (sn) S.bkSnooze = sn.ts; } catch (e) { }
   insLoaded = true;
   try { const m = (await Store.all('meta')).find(x => x.id === 'a1c-target'); if (m && m.value >= 4 && m.value <= 12) S.a1cT = m.value; } catch (e) { }
   try { if (S.ins.dinnerMin === 150) S.ins.dinnerMin = 140; await insBackfill(); insSync(); await insSave(); } catch (e) { }
@@ -30114,6 +30582,7 @@ window.addEventListener('pagehide', psFlush);
   try { await heBoot(); } catch (e) { console.error(e); }
   S.route = routeFromHash();
   render();
+  try { rsAfterBoot(); } catch (e) { }
   try { if (window.GxSplash) GxSplash.done('app'); } catch (e) { }
   S.irLive = true; try { irFlushQueue(); irSync(1500); } catch (e) { }
   try { flSchedule(); } catch (e) { } /* biblioteca nutricional: importação e índice só depois da abertura, em segundo plano */
