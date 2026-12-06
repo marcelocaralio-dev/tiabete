@@ -7,7 +7,7 @@ const RM_OPEN = new Set();
 const RM_KEEP = /^\s*(Atenção|Aviso|Importante|Privacidade|Cobrança|Limites|Em \d+ passos|Cuidado)\b|não use para decidir|nunca (mude|altere|ajuste)|só com orientação|emergência|hipoglicemia grave/i;
 (function () {
   const CAND = '.hint, p.dim';
-  const NO = '.field, label, .al-l, .banner, .err, [role=alert], [role=status], .sf-note, .acc-ctl, summary, button, .nav, .chips, .tag, .badge, .anaf, .seg, .rm-b, .tip, .gauge-box, .lg-box, .atag';
+  const NO = '.field, label, .al-l, .banner, .err, [role=alert], [role=status], .sf-note, .acc-ctl, summary, button, .nav, .chips, .tag, .badge, .anaf, .seg, .rm-b, .tip, .gauge-box, .lg-box, .atag, .gx-out-wrap';
   const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const lineH = el => { const cs = getComputedStyle(el), l = parseFloat(cs.lineHeight); return isFinite(l) ? l : (parseFloat(cs.fontSize) || 15) * 1.5; };
   const ok = el => !el.dataset.rm && !el.id && !el.closest(NO) && !el.querySelector('button, input, select, textarea, a, svg') && !/^\s*(✓|Verificando)/.test(el.textContent) && !RM_KEEP.test(el.textContent) && el.textContent.trim().length > 60;
