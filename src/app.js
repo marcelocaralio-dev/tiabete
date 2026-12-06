@@ -88,6 +88,7 @@ const Store = {
     return this._run(store, 'readonly', s => s.getAll());
   },
   putMany(store, arr) {
+    if (!Array.isArray(arr) || !arr.every(o => storeItemValid(store, o))) { this.wfail++; return Promise.reject(new Error('invalid-' + store + '-data')); }
     if (!this.persistent) { this.wfail++; return Promise.reject(new Error('persistent-storage-unavailable')); }
     /* Se as configurações salvas não puderam ser lidas na abertura, não grava por cima (evita trocar o que está salvo pelos valores padrão). */
     if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
@@ -117,18 +118,35 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const isEx = o => o && (o.source === 'exemplo' || o.example === true);
 const hasExamples = () => S.records.some(isEx) || S.hba.some(isEx) || S.schemes.some(isEx);
 
+function runtimeDate(value) { return typeof value === 'string' && !!parseDate(value); }
+function runtimeRows(rows) { return Array.isArray(rows) ? rows.filter(r => r && typeof r === 'object' && !Array.isArray(r)) : []; }
+function runtimeHbaRows(rows) { return runtimeRows(rows).filter(r => runtimeDate(r.date) && typeof r.value === 'number' && Number.isFinite(r.value) && r.value >= 0 && r.value <= 30).sort((a, b) => a.date.localeCompare(b.date)); }
+// Validação na entrada impede que novos dados incompletos contaminem o histórico local.
+function storeItemValid(store, r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r) || r.id == null || r.id === '') return false;
+  if (store === 'records') return runtimeDate(r.date) && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
+  if (store === 'hba1c') return runtimeDate(r.date) && typeof r.value === 'number' && Number.isFinite(r.value) && r.value >= 0 && r.value <= 30;
+  if (store === 'schemes') return typeof r.name === 'string' && !!r.name.trim() && runtimeDate(r.start);
+  if (store === 'exams') return Array.isArray(r.items);
+  if (store === 'events') return runtimeDate(r.date) && typeof r.text === 'string' && !!r.text.trim();
+  if (store === 'inslog') return ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(r.kind) && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0;
+  return true;
+}
 async function loadAll() {
-  // Registros nulos ou não-objetos podem existir após importações/restaurações antigas.
-  // Ignore-os em memória para impedir que uma tela interrompa toda a navegação; não apaga nada do banco.
-  S.records = (await Store.all('records')).filter(r => r && typeof r === 'object' && !Array.isArray(r)).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
-  S.hba = (await Store.all('hba1c')).sort((a, b) => a.date.localeCompare(b.date));
-  S.schemes = (await Store.all('schemes')).sort((a, b) => a.start.localeCompare(b.start));
-  S.exams = (await Store.all('exams')).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  S.events = await Store.all('events');
-  S.inslog = (await Store.all('inslog')).sort((a, b) => a.ts - b.ts);
+  // Dados antigos, importações interrompidas ou backups podem conter linhas incompletas.
+  // Filtramos apenas a cópia em memória: nenhum registro é apagado ou regravado automaticamente.
+  const rawRecords = await Store.all('records');
+  S.records = runtimeRows(rawRecords).filter(r => runtimeDate(r.date) && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX)
+    .map(r => Number.isFinite(r.ts) ? r : { ...r, ts: mkTs(r.date, parseTime(r.time) ? r.time : '00:00') })
+    .sort((a, b) => a.ts - b.ts);
+  S.hba = runtimeHbaRows(await Store.all('hba1c'));
+  S.schemes = runtimeRows(await Store.all('schemes')).filter(r => typeof r.name === 'string' && r.name.trim() && runtimeDate(r.start)).sort((a, b) => a.start.localeCompare(b.start));
+  S.exams = runtimeRows(await Store.all('exams')).filter(r => Array.isArray(r.items)).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  S.events = runtimeRows(await Store.all('events')).filter(r => runtimeDate(r.date) && typeof r.text === 'string');
+  S.inslog = runtimeRows(await Store.all('inslog')).filter(r => ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(r.kind) && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts);
   if (typeof insSync === 'function') insSync();
   try { if (typeof heAfterLoad === 'function') heAfterLoad(); } catch (e) { }
-  if (typeof syncExamA1c === 'function' && await syncExamA1c()) S.hba = (await Store.all('hba1c')).sort((a, b) => a.date.localeCompare(b.date));
+  if (typeof syncExamA1c === 'function' && await syncExamA1c()) S.hba = runtimeHbaRows(await Store.all('hba1c'));
 }
 async function removeExamples() {
   await Store.delMany('records', S.records.filter(isEx).map(r => r.id));
