@@ -1147,6 +1147,20 @@ const bkMsg = e => e && e.bk && e.message ? e.message : 'Não consegui ler este 
 const bkObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const bkN = a => Array.isArray(a) ? a.length : 0;
 const bkLine = c => c.n == null ? c.label + (c.extra ? ': ' + c.extra : '') : c.label + ': ' + c.n;
+/* IDs são a chave primária dos object stores. Duplicatas no mesmo arquivo poderiam fazer
+   put() sobrescrever silenciosamente um registro anterior durante a restauração. */
+function bkDuplicateIds(groups) {
+  return groups.filter(([label, rows]) => {
+    const seen = new Set();
+    for (const row of rows || []) {
+      if (!row || row.id == null || row.id === '') continue;
+      const key = typeof row.id + ':' + String(row.id);
+      if (seen.has(key)) return true;
+      seen.add(key);
+    }
+    return false;
+  }).map(([label]) => label);
+}
 /* Categorias com conteúdo realmente restaurável, contadas só sobre o que já passou pela limpeza.
    Preferências soltas (meta de HbA1c, métricas, gamificação, navegação) não contam como conteúdo: sozinhas não justificam apagar nada. */
 function bkCats(x) {
@@ -1193,6 +1207,8 @@ function bkValidate(j) {
   const okRec = r => r && typeof r.date === 'string' && parseDate(r.date) && typeof r.glucose === 'number' && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
   const recs = j.records.filter(okRec).map(r => ({ ...r, id: r.id || uid(), time: r.time || '00:00', ts: mkTs(r.date, r.time || '00:00') }));
   const rest = { present: { records: Array.isArray(j.records) && (!j.records.length || recs.length > 0), hba: Array.isArray(j.hba1c) && (!j.hba1c.length || (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').length > 0), schemes: Array.isArray(j.schemes) && (!j.schemes.length || (j.schemes || []).some(x => x && x.name && parseDate(x.start))), exams: Array.isArray(j.exams) && (!j.exams.length || (j.exams || []).some(x => x && Array.isArray(x.items))), events: Array.isArray(j.events) && (!j.events.length || (j.events || []).some(x => x && parseDate(x.date) && typeof x.text === 'string')), inslog: Array.isArray(j.inslog) && (!j.inslog.length || (j.inslog || []).some(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0)) }, invalidCategories: [], state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
+  const duplicateIds = bkDuplicateIds([['Medições', rest.records], ['HbA1c', rest.hba], ['Esquemas', rest.schemes], ['Exames', rest.exams], ['Registros de insulina', rest.inslog]]);
+  if (duplicateIds.length) throw bkFail('A cópia contém identificadores repetidos em ' + duplicateIds.join(', ') + '. Para evitar sobrescrever registros, nenhum dado foi alterado. Gere uma nova cópia no aparelho de origem.');
   const rawN = j.records.length + bkN(j.hba1c) + bkN(j.schemes) + bkN(j.exams) + bkN(j.events) + bkN(j.inslog);
   rest.bad = rawN - (rest.records.length + rest.hba.length + rest.schemes.length + rest.exams.length + rest.events.length + rest.inslog.length);
   const invalidMap = [['records', j.records, rest.records], ['hba', j.hba1c, rest.hba], ['schemes', j.schemes, rest.schemes], ['exams', j.exams, rest.exams], ['events', j.events, rest.events], ['inslog', j.inslog, rest.inslog]];
