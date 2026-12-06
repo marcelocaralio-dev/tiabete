@@ -769,6 +769,23 @@ function viewRelatorios() {
     ${st.n ? '' : '<p class="hint">Não há medições neste intervalo.</p>'}<p class="hint" id="rep-status" role="status"></p>`;
 }
 
+
+async function blMergeAsk() {
+  const x = S.rest, b = x && x.state && x.state.bolus;
+  if (!b || !Array.isArray(b.foods) || typeof blMergePreview !== 'function') { await restoreBackup(false); return; }
+  const p = blMergePreview(b);
+  const opts = (id, label, count, detail) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><label class="fl" for="blm-${id}">${label} (${count})</label>${detail ? `<p class="hint" style="margin:4px 0 8px">${detail}</p>` : ''}<select class="in" id="blm-${id}"><option value="local">Manter meus dados</option><option value="backup">Usar dados do backup</option></select></div>`;
+  const foodN = p.foods.conflict.length, ratioN = p.ratios.filter(r => r.name === 'Geral').length, mealRatioN = p.ratios.length - ratioN;
+  const modelN = p.models.length;
+  let html = `<h2>Antes de juntar os dados do Bolus</h2><p class="hint">Os dados que já estão neste aparelho serão preservados automaticamente. Escolha usar o backup apenas nas categorias em que deseja substituir informações existentes.</p>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Alimentos</b><p class="hint" style="margin:5px 0">${p.foods.added} novo(s) serão adicionados; ${p.foods.equal} já são equivalentes; ${foodN} têm informações diferentes.</p>${foodN ? opts('foods','Alimentos com diferenças',foodN,'A escolha vale para todos os alimentos conflitantes. Os novos serão adicionados sem substituir os existentes.') + p.foods.conflict.map(c => `<p class="hint" style="margin:5px 0"><b>${esc(c.name)}</b><br>Atual: ${['kcal','carb','prot','fat','fiber'].map(k => `${k}: ${c.local[k] ?? '—'}`).join(' · ')}<br>Backup: ${['kcal','carb','prot','fat','fiber'].map(k => `${k}: ${c.incoming[k] ?? '—'}`).join(' · ')}</p>`).join('') : ''}</div>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Razões I:C</b><p class="hint" style="margin:5px 0">${ratioN} conflito(s) na razão geral; ${mealRatioN} nas razões por refeição.</p>${ratioN ? opts('ratio','Razão geral',ratioN,'A confirmação original da razão será preservada. Um valor sem confirmação não será promovido a confirmado.') + p.ratios.filter(r => r.name === 'Geral').map(r => `<p class="hint">Atual: ${r.local.ratio == null ? 'Não configurada' : '1:' + r.local.ratio + (r.local.src === 'legacy' ? ' (sem confirmação)' : ' (confirmada)')} · Backup: ${r.incoming.ratio == null ? 'Não configurada' : '1:' + r.incoming.ratio + (r.incoming.src === 'legacy' ? ' (sem confirmação)' : ' (confirmada)')}</p>`).join('') : ''}${mealRatioN ? opts('mealRatios','Razões por refeição',mealRatioN) + p.ratios.filter(r => r.name !== 'Geral').map(r => `<p class="hint"><b>${esc(r.name)}</b>: atual ${r.local.ratio == null ? 'Não configurada' : '1:' + r.local.ratio} · backup ${r.incoming.ratio == null ? 'Não configurada' : '1:' + r.incoming.ratio}</p>`).join('') : ''}${!p.ratios.length ? '<p class="hint">Nenhuma diferença encontrada.</p>' : ''}</div>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Preferências do Bolus</b><p class="hint" style="margin:5px 0">${p.settingsDiff ? 'O backup também tem preferências diferentes para períodos ativos ou arredondamento.' : 'Nenhuma diferença encontrada.'}</p>${p.settingsDiff ? opts('settings','Preferências diferentes',1,'Inclui os períodos em que o Bolus fica ativo e a regra de arredondamento.') : ''}</div>`;
+  html += `<div class="card" style="padding:10px;margin:10px 0"><b>Modelos do Bolus</b><p class="hint" style="margin:5px 0">${modelN} modelo(s)/refeição(ões) com diferenças. Modelos novos serão adicionados.</p>${modelN ? opts('models','Modelos com diferenças',modelN) + p.models.map(m => { const describe = (items, foods) => (items || []).map(it => { const f = (foods || []).find(x => x.id === it.f); return (f ? f.name : 'Alimento não identificado') + (it.q != null ? ' × ' + it.q : ''); }).join(', ') || 'Vazio'; const incomingFoods = b.foods || []; return `<p class="hint"><b>${esc(m.name)}</b>: ${m.exists ? 'já existe neste aparelho' : 'novo modelo'}<br>Atual: ${esc(describe(m.local, S.bl.foods))}<br>Backup: ${esc(describe(m.incoming, incomingFoods))}</p>`; }).join('') : '<p class="hint">Nenhuma diferença encontrada.</p>'}</div>`;
+  html += `<p class="hint">A operação só começa depois da confirmação. Cancelar ou fechar esta janela não altera seus dados.</p><div class="row"><button class="btn pri grow" data-act="rest-merge-confirm">Ver resumo final</button><button class="btn" data-act="close">Cancelar</button></div>`;
+  openSheet(html);
+}
+
 /* ---------- Backup ---------- */
 function viewBackup() {
   const nReal = S.records.filter(r => !isEx(r)).length;
@@ -1004,7 +1021,9 @@ document.addEventListener('click', async e => {
       case 'bk-json': await exportBackup(); break;
       case 'bk-csv': await exportCSV(); break;
       case 'pick-json': $('#rest-file').click(); break;
-      case 'rest-merge': await restoreBackup(false); break;
+      case 'rest-merge': await blMergeAsk(); break;
+      case 'rest-merge-confirm': { const choices = {}; ['foods','ratio','mealRatios','models','settings'].forEach(k => { const v = $('#blm-' + k); if (v) choices[k] = v.value; }); S._blMergeChoices = choices; const p = blMergePreview(S.rest && S.rest.state && S.rest.state.bolus || {}); const fKeep = p.foods.conflict.length - (choices.foods === 'backup' ? 0 : p.foods.conflict.length), fReplace = choices.foods === 'backup' ? p.foods.conflict.length : 0; const rKeep = p.ratios.filter(r => r.name === 'Geral').length - (choices.ratio === 'backup' ? p.ratios.filter(r => r.name === 'Geral').length : 0); const rReplace = choices.ratio === 'backup' ? p.ratios.filter(r => r.name === 'Geral').length : 0; const mrN = p.ratios.length - p.ratios.filter(r => r.name === 'Geral').length; const mrKeep = mrN - (choices.mealRatios === 'backup' ? mrN : 0); const mrReplace = choices.mealRatios === 'backup' ? mrN : 0; const mReplace = choices.models === 'backup' ? p.models.filter(m => m.exists).length : 0; const settingReplace = choices.settings === 'backup' && p.settingsDiff ? 1 : 0; const newGeneralRatio = S.rest.state.bolus.ratio != null && S.bl.ratio == null ? 1 : 0; const newMealRatios = Object.keys(S.rest.state.bolus.ratios || {}).filter(k => S.bl.ratios[k] == null).length; openSheet(`<h2>Resumo da junção</h2><ul style="padding-left:20px"><li>${p.foods.added} alimento(s) novo(s) serão adicionados</li><li>${p.foods.equal} equivalente(s) serão reaproveitado(s); ${fKeep} alimento(s) conflitante(s) serão preservados; ${fReplace} serão substituídos</li><li>Razão geral: ${newGeneralRatio} nova(s) adicionada(s), ${rKeep} mantida(s), ${rReplace} substituída(s)</li><li>Razões por refeição: ${newMealRatios} nova(s) adicionada(s), ${mrKeep} mantida(s), ${mrReplace} substituída(s)</li><li>${p.models.filter(m => !m.exists).length} modelo(s) novo(s) serão incorporados; ${mReplace} modelo(s) existente(s) serão substituídos</li><li>${settingReplace ? 'Preferências do Bolus serão substituídas' : 'Preferências locais do Bolus serão preservadas'}</li></ul><p class="hint">Os registros e dias que só existem em cada aparelho serão combinados. Confirme para gravar. Se cancelar, nada será alterado.</p><div class="row"><button class="btn pri grow" data-act="rest-merge-apply">Aplicar junção</button><button class="btn" data-act="close">Cancelar</button></div>`); break; }
+      case 'rest-merge-apply': el.disabled = true; closeSheet(); try { await restoreBackup(false); } finally { S._blMergeChoices = null; } break;
       case 'rest-replace-ask': restReplaceSheet(); break;
       case 'rs-undo-ask': rsUndoSheet(); break;
       case 'rs-undo': { const t = $('#rs-t'); if (!t || t.value.trim().toUpperCase() !== 'DESFAZER') break; el.disabled = true; try { await rsUndo(); } finally { closeSheet(); } break; }
@@ -1228,8 +1247,10 @@ async function restoreBackup(replace) {
     await Store.putMany('inslog', L.addI);
     if (L.fix.length) await Store.putMany('inslog', L.fix);
     const stateResult = await applyBackupState(x.state, false);
+    const bolusFailed = stateResult.failed.includes('Bolus');
+    if (bolusFailed) S._blRes = null;
     S.rest = null; await loadAll(); render();
-    toast(bkRestoreToast(x, L, false) + bkTopSummary(x, false) + bkStateSummary(stateResult, x));
+    toast((bolusFailed ? 'A junção dos dados do Bolus não foi concluída. Os dados locais foram recarregados sem aplicar as alterações do Bolus.' : bkRestoreToast(x, L, false)) + bkTopSummary(x, false) + bkStateSummary(stateResult, x));
   } catch (e) {
     console.error('backup-restore-merge', e && (e.name || 'Error'));
     S.rest = null; await loadAll(); render();

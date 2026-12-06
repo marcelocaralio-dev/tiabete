@@ -598,34 +598,55 @@ const BL_TUT = [
 /* No app completo os alimentos e modelos de fábrica são dados do usuário; precisam ir no backup mesmo sem edição (a versão do APK começa vazia). */
 const blExport = () => !BL_PUBLIC || blDirty();
 const blDirty = () => { try { return JSON.stringify(S.bl) !== JSON.stringify(blDefault()); } catch (e) { return true; } };
-/* Une o bolus de um backup ao que já existe. Nas definições (valores dos alimentos, modelos de refeição, razão I:C e chaves) o backup
-   prevalece, porque quem restaura quer os dados do backup de volta; o que só existe aqui (alimentos, dias, refeições e registros) é mantido.
-   Alimentos iguais (mesmo nome) são reaproveitados e as referências (modelos e dias) são religadas ao alimento local. */
-function blMerge(b) {
+/* Prévia da junção: compara conteúdo relevante, não apenas nomes. A prévia é somente leitura. */
+function blMergePreview(b) {
+  const norm = x => String(x || '').trim().toLocaleLowerCase('pt-BR');
+  const fields = ['basis','unit','gpu','kcal','carb','prot','fat','fiber','est'];
+  const eq = (a,c,keys) => keys.every(k => (a && a[k] == null ? null : a && a[k]) === (c && c[k] == null ? null : c && c[k]));
+  const foods = { added: 0, equal: 0, conflict: [] };
+  (Array.isArray(b && b.foods) ? b.foods : []).filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
+    const local = S.bl.foods.find(x => x.id === f.id && norm(x.name) === norm(f.name)) || S.bl.foods.find(x => norm(x.name) === norm(f.name));
+    if (!local) foods.added++;
+    else if (eq(local, f, fields)) foods.equal++;
+    else foods.conflict.push({ name: f.name, local, incoming: f });
+  });
+  const ratios = [];
+  const bc = blRatioClass(b || {}), lc = blRatioClass(S.bl);
+  if (bc.ratio != null && lc.ratio != null && (bc.ratio !== lc.ratio || bc.src !== lc.src)) ratios.push({ name: 'Geral', local: lc, incoming: bc });
+  const br = blCleanRatios(b && b.ratios), lr = blCleanRatios(S.bl.ratios);
+  BL_MEALS.forEach(m => { if (br[m.id] != null && lr[m.id] != null && br[m.id] !== lr[m.id]) ratios.push({ name: m.name, local: { ratio: lr[m.id] ?? null }, incoming: { ratio: br[m.id] ?? null } }); });
+  const models = [];
+  ['sem','fds'].forEach(k => BL_MEALS.forEach(m => {
+    const a = S.bl.tpl && S.bl.tpl[k] && S.bl.tpl[k][m.id] || [], z = b && b.tpl && b.tpl[k] && b.tpl[k][m.id] || [];
+    if (z.length && JSON.stringify(a) !== JSON.stringify(z)) models.push({ name: (k === 'sem' ? 'Dias úteis' : 'Fim de semana') + ' · ' + m.name, local: a, incoming: z, exists: !!a.length });
+  }));
+  const settingsDiff = JSON.stringify(S.bl.bolusOn || {}) !== JSON.stringify(b && b.bolusOn || S.bl.bolusOn || {}) || JSON.stringify(S.bl.rnd ?? null) !== JSON.stringify(blCleanRnd(b && b.rnd) ?? null);
+  return { foods, ratios, models, settingsDiff };
+}
+/* Une somente após a prévia e as escolhas. Ausência de escolha significa preservar o conteúdo local. */
+function blMerge(b, choices) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.foods)) return { foods: 0, days: 0 };
-  const nm = x => String(x || '').trim().toLowerCase(), map = {}, st = { foods: 0, days: 0, upd: 0, tpl: 0, meals: 0 };
-  const D = blDefault(), same = (p, q) => { try { return JSON.stringify(p) === JSON.stringify(q); } catch (e) { return false; } }; /* valor local igual ao padrão do app = ainda não personalizado */
+  const nm = x => String(x || '').trim().toLowerCase(), map = {}, st = { foods: 0, days: 0, upd: 0, tpl: 0, meals: 0 }; choices = choices || {};
   b.foods.filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
     const same = S.bl.foods.find(x => x.id === f.id && nm(x.name) === nm(f.name)), byName = S.bl.foods.find(x => nm(x.name) === nm(f.name));
     const tgt = same || byName;
-    if (tgt) { map[f.id] = tgt.id; const nv = { ...f, id: tgt.id }; if (JSON.stringify(nv) !== JSON.stringify(tgt)) { Object.keys(tgt).forEach(k => delete tgt[k]); Object.assign(tgt, nv); st.upd++; } }
+    if (tgt) { map[f.id] = tgt.id; const nv = { ...f, id: tgt.id }; if (JSON.stringify(nv) !== JSON.stringify(tgt) && choices.foods === 'backup') { Object.keys(tgt).forEach(k => delete tgt[k]); Object.assign(tgt, nv); st.upd++; } }
     else { const id = S.bl.foods.some(x => x.id === f.id) ? 'f' + uid() : f.id; S.bl.foods.push({ ...f, id }); map[f.id] = id; st.foods++; }
   });
   const rl = m => { const o = {}; BL_MEALS.forEach(x => { if (Array.isArray(m && m[x.id])) o[x.id] = m[x.id].filter(it => it && map[it.f]).map(it => ({ ...it, f: map[it.f] })); }); return o; };
   const empty = m => !m || BL_MEALS.every(x => !(m[x.id] || []).length);
-  if (b.tpl && typeof b.tpl === 'object') ['sem', 'fds'].forEach(k => { if (b.tpl[k] && typeof b.tpl[k] === 'object') { const r = rl(b.tpl[k]), cur = { ...blEmptyM(), ...S.bl.tpl[k] }; BL_MEALS.forEach(x => { if (Array.isArray(b.tpl[k][x.id]) && (r[x.id] || []).length && JSON.stringify(cur[x.id]) !== JSON.stringify(r[x.id])) { cur[x.id] = r[x.id]; st.tpl++; } }); S.bl.tpl[k] = cur; } });
+  if (b.tpl && typeof b.tpl === 'object') ['sem', 'fds'].forEach(k => { if (b.tpl[k] && typeof b.tpl[k] === 'object') { const r = rl(b.tpl[k]), cur = { ...blEmptyM(), ...S.bl.tpl[k] }; BL_MEALS.forEach(x => { if (Array.isArray(b.tpl[k][x.id]) && (r[x.id] || []).length && JSON.stringify(cur[x.id]) !== JSON.stringify(r[x.id]) && (!(cur[x.id] || []).length || choices.models === 'backup')) { cur[x.id] = r[x.id]; st.tpl++; } }); S.bl.tpl[k] = cur; } });
   if (b.days && typeof b.days === 'object') Object.keys(b.days).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && !S.bl.days[d] && b.days[d] && typeof b.days[d] === 'object') { S.bl.days[d] = { ...blEmptyM(), ...rl(b.days[d]) }; st.days++; } });
   /* razão geral do backup: a confirmada pela pessoa prevalece; um 15 sem prova (padrão antigo) nunca sobrescreve uma razão confirmada daqui */
   const bc = blRatioClass(b);
-  if (bc.src === 'user') { S.bl.ratio = bc.ratio; S.bl.ratioSrc = 'user'; }
-  else if (bc.src === 'legacy' && blGen() == null) { S.bl.ratio = bc.ratio; S.bl.ratioSrc = 'legacy'; }
-  if (S.bl.rnd == null && blCleanRnd(b.rnd)) S.bl.rnd = blCleanRnd(b.rnd); /* regra individual de arredondamento: só restaura se aqui não houver nenhuma */
-  if (b.bolusOn && typeof b.bolusOn === 'object') S.bl.bolusOn = { ...S.bl.bolusOn, ...b.bolusOn };
-  const rr = blCleanRatios(b.ratios); S.bl.ratios = S.bl.ratios || {}; Object.keys(rr).forEach(k => { S.bl.ratios[k] = rr[k]; });
+  if (bc.ratio != null && (S.bl.ratio == null || choices.ratio === 'backup')) { S.bl.ratio = bc.ratio; S.bl.ratioSrc = bc.src; }
+  if (choices.settings === 'backup') S.bl.rnd = blCleanRnd(b.rnd); else if (S.bl.rnd == null && blCleanRnd(b.rnd)) S.bl.rnd = blCleanRnd(b.rnd); /* regra individual de arredondamento: só restaura se aqui não houver nenhuma */
+  if (b.bolusOn && typeof b.bolusOn === 'object') S.bl.bolusOn = choices.settings === 'backup' ? { ...S.bl.bolusOn, ...b.bolusOn } : { ...S.bl.bolusOn, ...Object.fromEntries(Object.entries(b.bolusOn).filter(([k]) => S.bl.bolusOn[k] == null)) };
+  const rr = blCleanRatios(b.ratios); S.bl.ratios = S.bl.ratios || {}; Object.keys(rr).forEach(k => { if (S.bl.ratios[k] == null || choices.mealRatios === 'backup') S.bl.ratios[k] = rr[k]; });
   const hk = new Set((S.bl.rhist || []).map(x => x.ts + '|' + x.p)); S.bl.rhist = (S.bl.rhist || []).concat(blCleanRhist(b.rhist).filter(x => !hk.has(x.ts + '|' + x.p))).sort((x, y) => x.ts - y.ts).slice(-60);
   const cbm = blCleanMeals(b.meals), hm = new Set(blMeals().map(m => m.id)), nmeals = cbm.filter(m => !hm.has(m.id)); st.meals = nmeals.length;
   cbm.forEach(m => { if (m.its) m.its = m.its.map(i => ({ ...i, f: map[i.f] || i.f })); }); st.map = map;
-  blMeals().forEach(m => { const o = cbm.find(x => x.id === m.id); if (o) { if (!m.app && o.app) m.app = o.app; if (m.calcTs == null && o.calcTs != null) m.calcTs = o.calcTs; if (!m.its && o.its) m.its = o.its; if (o.fed && o.its && (!m.fed || o.fed > m.fed)) { ['its', 'net', 'carb', 'fiber', 'prot', 'fat', 'kcal', 'fed'].forEach(k => { m[k] = o[k]; }); if (m.onet == null && o.onet != null) m.onet = o.onet; } } }); /* alimentos corrigidos: vale a correção mais recente; só os campos alimentares são trocados */ /* mesmo registro nos dois lados: completa só o que faltava aqui (aplicação informada e hora do cálculo); nada local é sobrescrito */
+  blMeals().forEach(m => { const o = cbm.find(x => x.id === m.id); if (o) { if (!m.app && o.app) m.app = o.app; if (m.calcTs == null && o.calcTs != null) m.calcTs = o.calcTs; if (!m.its && o.its) m.its = o.its; } }); /* mesmo registro: só completa campos ausentes; valores locais existentes não são substituídos */
   S.bl.meals = blMeals().concat(nmeals);
   const cbr = blCleanRlog(b.rlog), hr = new Set(blRlog().map(r => r.id));
   blRlog().forEach(r => { const o = cbr.find(x => x.id === r.id); if (o && !r.calc && o.calc) r.calc = o.calc; });

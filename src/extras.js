@@ -920,7 +920,7 @@ async function applyBackupState(st, replace, errs) {
     const saved = await Store.get('meta', 'swipe-nav'); if (!saved || saved.value !== v) throw new Error('readback');
   });
   await run('bolus', 'Dados do Bolus', v => validObj(v) && Array.isArray(v.foods) && validObj(v.tpl), async v => {
-    S._blRes = null; if (replace) blLoad(v); else S._blRes = blMerge(v);
+    S._blRes = null; if (replace) blLoad(v); else S._blRes = blMerge(v, S._blMergeChoices || {});
     await Store.put('meta', { id: 'bolus', value: S.bl });
     const saved = await Store.get('meta', 'bolus'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.bl)) throw new Error('readback');
     if (typeof fsAfterRestore === 'function') await fsAfterRestore(!!replace);
