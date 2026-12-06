@@ -26,7 +26,7 @@ const secPassOk = (a, b) => a.length < SEC_MIN ? `Use pelo menos ${SEC_MIN} cara
 async function secDriveRec() { try { return (await Store.all('meta')).find(x => x.id === 'enc-key') || null; } catch (e) { return null; } }
 async function secDriveKey() { const r = await secDriveRec(); if (!r) return null; if (!r.key) throw new Error('A chave de proteção do Drive não está disponível neste aparelho. Defina a senha de novo.'); return r; }
 async function secExportEnc(pass) {
-  const txt = backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return false; }
+  const txt = typeof backupTextReady === 'function' ? await backupTextReady() : backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return false; }
   const salt = crypto.getRandomValues(new Uint8Array(16)), out = await secSeal(txt, await secKey(pass, salt, SEC_ITER), salt, SEC_ITER);
   if (await saveFile(`gluxo-backup-${stamp()}-protegido.json`, out, out) === true) { return true; } return false;
 }

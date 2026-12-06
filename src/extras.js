@@ -1554,10 +1554,10 @@ function drvBegin(op) { const d = S.drv; if (d.busy && Date.now() - (d.busyAt ||
 function drvEnd(id) { const d = S.drv; if (d.opId !== id) return; d.busy = false; d.op = ''; }
 const drvIsBusy = () => !!(S.drv.busy && Date.now() - (S.drv.busyAt || 0) < DRV_STALE);
 /* impressão digital dos dados (sem a hora da exportação): evita enviar de novo, sem necessidade, uma cópia idêntica à última enviada */
-async function drvFingerprint(txt) { try { const o = JSON.parse(txt); delete o.exportedAt; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(o))); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } }
+async function drvFingerprint(txt) { try { const o = JSON.parse(txt); delete o.exportedAt; delete o.integrity; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(o))); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } }
 async function drvBackup(manual) {
   const d = S.drv;
-  const txt = backupText(); if (!txt) { d.lastCode = 'nodata'; if (manual) toast('Ainda não há dados reais para salvar.'); return false; }
+  const txt = typeof backupTextReady === 'function' ? await backupTextReady() : backupText(); if (!txt) { d.lastCode = 'nodata'; if (manual) toast('Ainda não há dados reais para salvar.'); return false; }
   if (typeof markBackupGenerated === 'function') await markBackupGenerated(); else if (typeof markBackup === 'function') await markBackup();
   const id = drvBegin('backup'); if (!id) { d.lastCode = 'busy'; if (manual) toast('Já há uma operação com o Drive em andamento. Aguarde.'); return false; }
   if (typeof markDriveAttempt === 'function') await markDriveAttempt('sending');

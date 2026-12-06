@@ -1089,12 +1089,24 @@ async function saveFile(name, data, textFallback) {
 }
 const stamp = () => isoDate(new Date());
 function backupText() {
-  const payload = { app: 'GLUXO', version: APP_VERSION, schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), records: S.records.filter(r => !isEx(r)), hba1c: S.hba.filter(x => !isEx(x) && x.source !== 'exame'), schemes: S.schemes.filter(x => !isEx(x)), exams: S.exams, events: S.events, inslog: S.inslog, settings: { a1cTarget: S.a1cT }, state: { gx: Object.keys(gxAll()).length ? gxAll() : undefined, metricsCfg: typeof mtCfgExport === 'function' ? mtCfgExport() : undefined, swipeNav: S.swipeNav === false ? false : undefined, insulin: S.ins, rewards: S.rw || null, saved: S.saved || [], reportTemplates: (S.rpSaved || []).length ? S.rpSaved : undefined, profile: S.profile || undefined, alerts: JSON.stringify(alCfg()) !== JSON.stringify(AL_DEF) ? alCfg() : undefined, bolus: blExport() ? S.bl : null, plan: plHas() ? S.plan : undefined, thHist: typeof thExport === 'function' ? thExport() : undefined, insRem: S.ir && S.ir.items.length ? { ...S.ir, state: {}, tz: '' } : undefined, customAlerts: S.ca && S.ca.rules.length ? S.ca : undefined, alertCenter: S.ac && S.ac.items.length ? { mode: S.ac.mode, items: S.ac.items.slice(0, AC_MAX).map(({ html, ...r }) => r) } : undefined } };
+  const payload = { app: 'GLUXO', format: 'gluxo-backup', formatVersion: 1, appVersion: APP_VERSION, version: APP_VERSION, schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), records: S.records.filter(r => !isEx(r)), hba1c: S.hba.filter(x => !isEx(x) && x.source !== 'exame'), schemes: S.schemes.filter(x => !isEx(x)), exams: S.exams, events: S.events, inslog: S.inslog, settings: { a1cTarget: S.a1cT }, categories: [], state: { gx: Object.keys(gxAll()).length ? gxAll() : undefined, metricsCfg: typeof mtCfgExport === 'function' ? mtCfgExport() : undefined, swipeNav: S.swipeNav === false ? false : undefined, insulin: S.ins, rewards: S.rw || null, saved: S.saved || [], reportTemplates: (S.rpSaved || []).length ? S.rpSaved : undefined, profile: S.profile || undefined, alerts: JSON.stringify(alCfg()) !== JSON.stringify(AL_DEF) ? alCfg() : undefined, bolus: blExport() ? S.bl : null, plan: plHas() ? S.plan : undefined, thHist: typeof thExport === 'function' ? thExport() : undefined, insRem: S.ir && S.ir.items.length ? { ...S.ir, state: {}, tz: '' } : undefined, customAlerts: S.ca && S.ca.rules.length ? S.ca : undefined, alertCenter: S.ac && S.ac.items.length ? { mode: S.ac.mode, items: S.ac.items.slice(0, AC_MAX).map(({ html, ...r }) => r) } : undefined } };
+  payload.categories = ['records','hba1c','schemes','exams','events','inslog','settings'].filter(k => payload[k] != null);
+  payload.categories.push(...Object.keys(payload.state || {}).filter(k => payload.state[k] != null));
   if (!payload.records.length && !payload.hba1c.length && !payload.schemes.length && !payload.exams.length && !blDirty() && !plHas() && !(S.rw && S.rw.cust && S.rw.cust.length) && !(S.saved || []).length && !(S.rpSaved || []).length && !(S.profile && (S.profile.name || S.profile.photo))) return null;
   return JSON.stringify(payload, null, 1);
 }
+/* SHA-256 detecta corrupção acidental; não autentica a origem do arquivo. */
+async function backupTextReady() {
+  const txt = backupText(); if (!txt) return null;
+  const payload = JSON.parse(txt);
+  if (typeof crypto === 'undefined' || !crypto.subtle || typeof TextEncoder === 'undefined') throw bkFail('Este aparelho não oferece verificação de integridade para criar a cópia com segurança.');
+  const canonical = JSON.stringify(payload);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  payload.integrity = { algorithm: 'SHA-256', checksum: [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join('') };
+  return JSON.stringify(payload, null, 1);
+}
 async function exportBackup() {
-  const txt = backupText(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return; }
+  const txt = await backupTextReady(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return; }
   await markBackupGenerated();
   if (await saveFile(`gluxo-backup-${stamp()}.json`, txt, txt) === true) render();
   else { toast('Backup preparado, mas não exportado.'); render(); }
@@ -1146,6 +1158,9 @@ function bkCats(x) {
 /* Valida o arquivo inteiro e devolve o que seria restaurado; lança bkFail (mensagem em linguagem simples) se algo não passar. */
 function bkValidate(j) {
   if (!bkObj(j) || !['GlicoTrack', 'TiaBete', 'GLUXO'].includes(j.app)) throw bkFail('Este arquivo não é uma cópia do GLUXO.');
+  if ((j.version != null && typeof j.version !== 'string') || (j.appVersion != null && typeof j.appVersion !== 'string')) throw bkFail('A identificação da versão do aplicativo está inválida.');
+  if (j.exportedAt != null && (typeof j.exportedAt !== 'string' || isNaN(Date.parse(j.exportedAt)))) throw bkFail('A data de criação desta cópia está inválida.');
+  if (j.categories != null && (!Array.isArray(j.categories) || !j.categories.every(x => typeof x === 'string'))) throw bkFail('A lista de conteúdos desta cópia está danificada.');
   if (j.schema != null) {
     const sc = typeof j.schema === 'number' || typeof j.schema === 'string' ? Number(j.schema) : NaN;
     if (!isFinite(sc) || sc < 0) throw bkFail('Não consegui identificar a versão desta cópia. O arquivo pode estar danificado.');
@@ -1160,6 +1175,7 @@ function bkValidate(j) {
   rest.bad = rawN - (rest.records.length + rest.hba.length + rest.schemes.length + rest.exams.length + rest.events.length + rest.inslog.length);
   const invalidMap = [['records', j.records, rest.records], ['hba', j.hba1c, rest.hba], ['schemes', j.schemes, rest.schemes], ['exams', j.exams, rest.exams], ['events', j.events, rest.events], ['inslog', j.inslog, rest.inslog]];
   rest.invalidCategories = invalidMap.filter(([k, raw, clean]) => Array.isArray(raw) && raw.length > clean.length).map(([k]) => ({ records: 'Medições', hba: 'Resultados de HbA1c', schemes: 'Esquemas de tratamento', exams: 'Exames', events: 'Eventos', inslog: 'Registros de insulina' }[k]));
+  if (rest.invalidCategories.length) throw bkFail('A cópia contém categorias com registros inválidos (' + rest.invalidCategories.join(', ') + '). Para evitar uma restauração incompleta, nenhum dado será alterado.');
   if (!bkCats(rest).length) throw bkFail(rawN ? 'Esta cópia não tem nenhum dado utilizável para restaurar: os registros do arquivo estão inválidos ou incompletos.' : 'Esta cópia está vazia: não há nenhum dado para restaurar.');
   return rest;
 }
@@ -1175,6 +1191,18 @@ async function readBackupFile(file) {
 }
 async function ingestBackup(j) {
   try {
+    if (!bkObj(j)) throw bkFail('Este arquivo não é uma cópia do GLUXO.');
+    if (j.format != null && j.format !== 'gluxo-backup') throw bkFail('Este arquivo usa um formato de cópia desconhecido.');
+    const fv = j.formatVersion == null ? 1 : Number(j.formatVersion);
+    if (!Number.isInteger(fv) || fv < 1) throw bkFail('Não foi possível identificar o formato desta cópia.');
+    if (fv > 1) throw bkFail('Esta cópia usa um formato mais novo do GLUXO e ainda não é compatível.');
+    if (j.integrity != null) {
+      if (!bkObj(j.integrity) || j.integrity.algorithm !== 'SHA-256' || !/^[a-f0-9]{64}$/i.test(j.integrity.checksum || '') || typeof crypto === 'undefined' || !crypto.subtle) throw bkFail('Não foi possível verificar a integridade desta cópia.');
+      const copy = { ...j }; delete copy.integrity;
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(copy)));
+      const actual = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join('');
+      if (actual !== j.integrity.checksum.toLowerCase()) throw bkFail('A cópia está corrompida ou foi modificada. Nenhum dado foi alterado.');
+    }
     if (j && j.enc === 1) { SEC.pend = j; SEC.msg = ''; S.rest = null; render(); return; }
     const rest = bkValidate(j); /* só aqui S.rest passa a existir: sem ele a tela não oferece Juntar nem Substituir */
     S.rest = rest;
