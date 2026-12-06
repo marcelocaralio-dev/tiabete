@@ -219,9 +219,23 @@ const H24 = 24 * 3600e3, HM = ts => { const d = new Date(ts); return pad(d.getHo
 S.ins = { basalTs: null, day: '', fast: null, lunch: null, dinner: null, dinnerMin: 140 };
 let insLoaded = false; // só grava o estado das insulinas depois de lido do banco (evita sobrescrever com valores vazios)
 const insSave = async () => { if (!insLoaded) return; try { await Store.put('meta', { id: 'insulin', ...S.ins }); } catch (e) { } };
-function insRoll() { const d = isoDate(new Date()); if (S.ins.day === d) return false; S.ins.day = d; S.ins.fast = S.ins.lunch = S.ins.dinner = null; S.ins.skip = {}; return true; }
-const skipped = k => !!(S.ins.skip && S.ins.skip[k]);
-const setSkip = (k, v) => { S.ins.skip = S.ins.skip || {}; if (v) S.ins.skip[k] = 1; else delete S.ins.skip[k]; };
+function insRoll() {
+  const d = isoDate(new Date());
+  if (S.ins.day === d) return false;
+  S.ins.day = d;
+  S.ins.fast = S.ins.lunch = S.ins.dinner = null;
+  S.ins.skip = {};
+  S.ins.skipDay = d;
+  return true;
+}
+// Um pulo pertence a uma data civil específica. Não confiar apenas em S.ins.day:
+// estados antigos/importados podem carregar o mapa skip mesmo após a virada do dia.
+const skipped = k => !!(S.ins.skip && S.ins.skip[k] && S.ins.skipDay === isoDate(new Date()));
+const setSkip = (k, v) => {
+  S.ins.skip = S.ins.skip || {};
+  if (v) { S.ins.skip[k] = 1; S.ins.skipDay = isoDate(new Date()); }
+  else delete S.ins.skip[k];
+};
 const INS_KIND = { basal: 'Basal', fast: 'Jejum', lunch: 'Almoço', dinner: 'Jantar', extra: 'Outra insulina' };
 const insName = r => (r.kind === 'extra' || r.insId) ? (r.name || r.insulin || (r.kind === 'extra' ? 'Outra insulina' : INS_KIND[r.kind])) : INS_KIND[r.kind];
 /* "occ" (opcional) é o id da ocorrência do aviso que originou o registro (ver alertstate-core.js). Com ele, registrar duas vezes a mesma ocorrência devolve o registro que já existe em vez de criar outro. */
@@ -942,12 +956,12 @@ async function applyBackupState(st, replace, errs) {
   await run('insulin', 'Registros de insulina', validObj, async i => {
     const lu = {};
     if (i.lastU && validObj(i.lastU)) ['basal', 'fast', 'lunch', 'dinner'].forEach(k => { const u = +i.lastU[k]; if (isFinite(u) && u > 0 && u <= 300) lu[k] = u; });
-    const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: validObj(i.skip) ? i.skip : {} };
+    const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: validObj(i.skip) ? i.skip : {}, skipDay: typeof i.skipDay === 'string' ? i.skipDay : '' };
     S.ins = replace ? clean : { ...S.ins, lastU: { ...lu, ...(S.ins.lastU || {}) } };
     if (!replace && clean.basalTs && clean.basalTs > (S.ins.basalTs || 0)) S.ins.basalTs = clean.basalTs;
-    if (replace || clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; }
+    if (replace || clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; S.ins.skipDay = clean.skipDay; }
     insLoaded = true; insSync(); await insSave();
-    const saved = await Store.get('meta', 'insulin'); if (!saved || ['lastU','basalTs','day','fast','lunch','dinner','dinnerMin','skip'].some(k => JSON.stringify(saved[k]) !== JSON.stringify(S.ins[k]))) throw new Error('readback');
+    const saved = await Store.get('meta', 'insulin'); if (!saved || ['lastU','basalTs','day','fast','lunch','dinner','dinnerMin','skip','skipDay'].some(k => JSON.stringify(saved[k]) !== JSON.stringify(S.ins[k]))) throw new Error('readback');
   });
   await run('rewards', 'Conquistas', validObj, async r => {
     if (!validObj(r.got)) throw new Error('invalid');
