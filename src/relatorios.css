@@ -1,5 +1,8 @@
 /* Relatórios personalizados */
 .rp-hero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,var(--red-d2),var(--s1));border:1px solid var(--red-d);position:relative;overflow:hidden}
+.rp-hero.rp-intro{flex-direction:column;align-items:flex-start;gap:6px}
+.rp-hero.rp-intro>b{font-size:18px;line-height:1.3}
+.rp-hero.rp-intro>p{width:100%;max-width:100%;margin:0;line-height:1.5}
 .rp-hero:before{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(rgba(var(--red-rgb),.35),transparent 70%)}
 .rp-hero>div,.rp-hero>b{position:relative}
 .rp-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--red-rgb),.14);color:var(--red-t)}

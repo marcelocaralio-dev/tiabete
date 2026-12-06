@@ -1,12 +1,11 @@
 /* ================= Textos informativos longos: "Ler mais" / "Mostrar menos" =================
-   Textos informativos longos são recolhidos em até 2 linhas, sem sair da posição
-   original no cartão ou na seção. A expansão acontece no próprio local.
-   Não vale para campos, avisos, alertas, indicadores nem textos com botões. */
+   Expansão de textos somente quando explicitamente solicitada pelo componente.
+   Textos comuns (.hint, p.dim e descrições de cartões) nunca são truncados automaticamente. */
 const RM_OPEN = new Set();
 /* avisos de segurança, privacidade, cobrança e passos indispensáveis ficam sempre visíveis */
 const RM_KEEP = /^\s*(Atenção|Aviso|Importante|Privacidade|Cobrança|Limites|Em \d+ passos|Cuidado)\b|não use para decidir|nunca (mude|altere|ajuste)|só com orientação|emergência|hipoglicemia grave/i;
 (function () {
-  const CAND = '.hint, p.dim';
+  const CAND = '[data-readmore], .rm-auto';
   const NO = '.field, label, .al-l, .banner, .err, [role=alert], [role=status], .sf-note, .acc-ctl, summary, button, .nav, .chips, .tag, .badge, .anaf, .seg, .rm-b, .tip, .gauge-box, .lg-box, .atag, .gx-out-wrap';
   const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const lineH = el => { const cs = getComputedStyle(el), l = parseFloat(cs.lineHeight); return isFinite(l) ? l : (parseFloat(cs.fontSize) || 15) * 1.5; };
