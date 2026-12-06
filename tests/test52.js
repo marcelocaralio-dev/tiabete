@@ -21,12 +21,14 @@ function google(url, o) {
     const q = u.searchParams.get('q') || ''; let r = GF.files.filter(f => !f.trashed);
     const m = q.match(/name = '([^']+)'/); if (m) r = r.filter(f => f.name === m[1] && f.mimeType === 'application/vnd.google-apps.folder');
     const pm = q.match(/'([^']+)' in parents/); if (pm) r = r.filter(f => (f.parents || []).includes(pm[1]));
+    const ap = q.match(/appProperties has \{\s*key='([^']+)'\s+and\s+value='([^']+)'\s*\}/);
+    if (ap) r = r.filter(f => f.appProperties && f.appProperties[ap[1]] === ap[2]);
     return J(200, { files: r.map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.created, createdTime: f.created, size: f.content ? String(f.content.length) : undefined })) });
   }
   if (u.pathname === '/drive/v3/files' && o.method === 'POST') { const f = { id: 'F' + (++GF.seq), name: o.body.name, mimeType: o.body.mimeType, created: new Date(Date.now() + GF.seq).toISOString() }; GF.files.push(f); return J(200, { id: f.id }); }
   if (u.pathname === '/upload/drive/v3/files' && o.method === 'POST') {
     const parts = String(o.body).split(/--tb[\w-]+/); const meta = JSON.parse(parts[1].split('\r\n\r\n')[1].trim()), content = parts[2].split('\r\n\r\n')[1].replace(/\r\n$/, '');
-    const f = { id: 'F' + (++GF.seq), name: meta.name, parents: meta.parents, mimeType: 'application/json', content, created: new Date(Date.now() + GF.seq).toISOString() }; GF.files.push(f); GF.uploads++;
+    const f = { id: 'F' + (++GF.seq), name: meta.name, parents: meta.parents, appProperties: meta.appProperties, mimeType: 'application/json', content, created: new Date(Date.now() + GF.seq).toISOString() }; GF.files.push(f); GF.uploads++;
     return J(200, GF.noId ? {} : { id: f.id, name: f.name, size: String(content.length), createdTime: f.created });
   }
   if (u.pathname.startsWith('/drive/v3/files/') && o.method === 'GET') { const f = GF.files.find(x => x.id === decodeURIComponent(u.pathname.split('/').pop())); return f ? J(200, f.content) : J(404, {}); }
@@ -60,11 +62,11 @@ function boot(rt, extra) {
   ok(c.run('S.drv.lastStatus') === 'ok' && c.run('S.drv.lastTs') > 0 && !c.run('S.drv.busy') && c.run('S.lastBackup') > 0, 'A5 último backup atualizado e carregamento encerrado');
   ok(c.meta.get('drive-pref').lastTs === c.run('S.drv.lastTs') && c.meta.get('drive-pref').lastHash, 'A6 estado gravado no aparelho');
   /* B) consulta ao Drive: arquivos reais, mais recente primeiro, nome/data/tamanho */
-  await sleep(5); await c.run('S.drv.lastHash=""; drvBackup(true)');
+  await sleep(5); await c.run('DATA = { records: 4 }; S.drv.lastHash=""; drvBackup(true)');
   await c.run('drvList()'); let li = c.run('S.drv.list');
   ok(li.length === 2 && li[0].createdTime >= li[1].createdTime && li.every(f => f.title && f.createdTime && f.size > 0), 'B1 lista real com nome, criação e tamanho, ordenada pela mais recente');
   ok(c.run('S.drv.listState') === 'ok' && !c.run('S.drv.busy') && /mais recente/.test(c.run('driveCardBody("x")')) && /Criada em/.test(c.run('driveCardBody("x")')), 'B2 tela mostra a lista, o selo "mais recente" e as informações');
-  await c.run('drvLoad(S.drv.list[0].id)'); ok(c.restored && JSON.parse(c.restored).data.records === 3, 'B3 restaurar baixa o conteúdo real');
+  await c.run('drvLoad(S.drv.list[0].id)'); ok(c.restored && JSON.parse(c.restored).data.records === 4, 'B3 restaurar baixa o conteúdo real');
   GF.files = []; c = boot(true); await c.run('TB_DRV.ready()'); await c.run('drvList()');
   ok(c.run('S.drv.listState') === 'empty' && /Nenhuma cópia/.test(c.run('S.drv.msg')) && !GF.files.length && /Nenhuma cópia/.test(c.run('driveCardBody("x")')), 'B4 estado vazio claro e sem criar pasta só por consultar');
   /* C) backup automático */
@@ -106,7 +108,7 @@ function boot(rt, extra) {
   GF.files = []; GF.uploads = 0; c = boot(true); await c.run('TB_DRV.ready()');
   await c.run('Promise.all([drvBackup(true), drvBackup(true), drvBackup(true)])'); ok(GF.uploads === 1, 'F1 três cliques seguidos geram um único envio');
   /* G) upload sem confirmação do Drive não conta como sucesso */
-  GF.noId = true; c = boot(true); await c.run('TB_DRV.ready()'); ok(await c.run('drvBackup(true)') === false && c.run('S.drv.lastStatus') === 'fail', 'G1 Drive não confirmou o arquivo: falha (não finge sucesso)'); GF.noId = false;
+  GF.noId = true; GF.files = []; c = boot(true); await c.run('TB_DRV.ready()'); c.run('DATA = { records: 100 };'); ok(await c.run('drvBackup(true)') === false && c.run('S.drv.lastStatus') === 'fail', 'G1 Drive não confirmou o arquivo: falha (não finge sucesso)'); GF.noId = false;
   /* H) a preferência NUNCA é desligada por erro (conta, permissão, rede, Drive); só pela própria pessoa */
   const tog = async (cx, v) => { for (const f of cx.L.change) await f({ target: { id: 'drv-auto', checked: v } }); };
   const saved = cx => cx.meta.get('drive-pref') && cx.meta.get('drive-pref').auto;

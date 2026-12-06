@@ -8,7 +8,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
   const G = { conn: false, profile: null, loaded: false, access: null, exp: 0, pending: null, cid: (window.TB_GOOGLE_CLIENT_ID || '').trim(), baked: !!(window.TB_GOOGLE_CLIENT_ID || '').trim(), busy: false, msg: '' };
   const P = n => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins[n]) || null;
   const E = (code, aiMsg) => ({ code, aiMsg });
-  const reauth = () => E('needs_reauth', 'A autorização do Google precisa ser renovada. Toque em “Conectar conta Google” e permita novamente o acesso ao Drive.');
+  const reauth = () => E('needs_reauth', 'A autorização do Google expirou ou precisa ser renovada. Toque em “Conectar conta Google” e permita novamente o acesso ao Drive.');
   const b64u = u8 => btoa(String.fromCharCode.apply(null, u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
   const form = o => ({ headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: o });
@@ -60,7 +60,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     const r = await tokenCall({ grant_type: 'refresh_token', refresh_token: rt });
     /* só apaga o login guardado quando o Google diz que ele não vale mais (invalid_grant); outro erro 400/401 (ex.: ID do cliente errado) não destrói a conexão */
     if ((r.status === 400 || r.status === 401) && r.data && r.data.error === 'invalid_grant') { await SEC.del('g-refresh'); G.conn = false; G.access = null; throw reauth(); }
-    if (r.status === 400 || r.status === 401) throw E('drv_auth', 'O Google não aceitou a autorização. Confira a conexão e entre novamente com a conta Google.');
+    if (r.status === 400 || r.status === 401) throw E('drv_auth', 'O Google recusou a autorização. Confira a conexão e entre novamente com a conta Google.');
     if (r.status >= 300 || !r.data || !r.data.access_token) throw E('upstream_error', 'O Google não respondeu. Tente de novo em instantes.');
     G.access = r.data.access_token; G.exp = Date.now() + (r.data.expires_in || 3600) * 1000; return G.access;
   }
@@ -76,11 +76,13 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
       const rate = /ratelimit|quotaexceeded|dailylimitexceeded$|resource_exhausted|sharingratelimit/i.test(why) || r.status === 429 || (!why && /rate limit|quota/i.test(all));
       if (rate && !o._rl) { await new Promise(ok => setTimeout(ok, 2500)); return api(url, Object.assign({}, o, { _rl: 1 }), retry); } /* uma nova tentativa com pausa */
       if (rate) throw E('drv_rate', 'O Google limitou o uso do Drive. Tente novamente em alguns minutos.');
-      if (/accessnotconfigured|service_disabled|has not been used|is disabled/i.test(why + ' ' + all)) throw E('drv_forbidden', 'O serviço Google Drive não está habilitado para esta integração. Consulte o responsável pela configuração do aplicativo.');
+      if (/accessnotconfigured|service_disabled|has not been used|is disabled/i.test(why + ' ' + all)) throw E('drv_forbidden', 'A API do Google Drive não está ativada para esta integração. Consulte o responsável pela configuração do aplicativo.');
       if (/insufficientpermissions/i.test(why + ' ' + all)) {
-        try { await SEC.del('g-refresh'); } catch (e) { }
+        /* Não destrói o refresh token por uma resposta 403 isolada: pode ser uma permissão
+           temporariamente indisponível ou uma configuração do projeto. A conexão não é
+           apresentada como pronta para esta operação; uma nova tentativa revalida o acesso. */
         G.conn = false; G.access = null; G.exp = 0;
-        throw reauth();
+        throw E('drv_forbidden', 'O Google negou o acesso necessário ao Drive. Confira as permissões concedidas ao GLUXO e tente novamente.');
       }
       if (/unreg|unauthenticated|appnotauthorized/i.test(why + ' ' + all)) throw reauth();
       throw E('drv_forbidden', 'O Google não autorizou esta operação. Reconecte a conta e confira as permissões do GLUXO.');
