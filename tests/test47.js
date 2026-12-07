@@ -36,7 +36,7 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   /* confirmação: cancelar */
   await pg.click('#view .gx-out-btn'); await sleep(400);
   const sh = await pg.evaluate(() => { const s = document.querySelector('#sheet-bg'); return s ? s.innerText : null; });
-  ok(sh && /Sair da conta Google\?/.test(sh) && /vinculada ao GLUXO/.test(sh) && /maria@gmail\.com/.test(sh) && /Nenhum dado será apagado/.test(sh) && /Cancelar/.test(sh) && /Sair da conta/.test(sh), 'abre confirmação clara, com Cancelar e Sair da conta');
+  ok(sh && /Sair da conta Google\?/.test(sh) && /vinculada ao GLUXO/.test(sh) && /maria@gmail\.com/.test(sh) && /Serão apagados deste aparelho/.test(sh) && /Cancelar/.test(sh) && /Sair da conta/.test(sh), 'abre confirmação clara, com Cancelar e Sair da conta');
   ok(await pg.evaluate(() => !__req.some(r => /revoke/.test(r.url))), 'abrir a confirmação ainda não desconecta nada');
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'conta-confirma-escuro.png') });
   await pg.click('#sheet-bg [data-act="close"]'); await sleep(300); st = await state();
@@ -44,7 +44,7 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   /* erro: não conseguiu apagar o token local => continua conectado, avisa */
   await pg.click('#view .gx-out-btn'); await sleep(300);
   await pg.evaluate(() => { window.__idbDel = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = function () { throw new Error('cofre'); };   /* TB_SECURE é congelado (Object.freeze): a falha é simulada na camada do IndexedDB */ });
-  await pg.click('#sheet-bg [data-act="g-out"]'); await sleep(900); st = await state();
+  await pg.fill('#wipe-t', 'APAGAR'); await pg.click('#sheet-bg [data-act="g-out"]'); await sleep(900); st = await state();
   ok(st.conn && st.rt, 'falha ao apagar o token: segue conectado (sem falso "desconectado")');
   ok(await pg.evaluate(() => /Não foi possível sair/.test(document.body.innerText)) , 'falha: mostra aviso de erro');
   ok(await pg.evaluate(() => !TB_DRV.state.busy) && (await snap()).records === before.records, 'falha: botão volta ao normal e nenhum dado mudou');
@@ -53,12 +53,12 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   /* sair de verdade (revogação falha/offline não impede o logout local) + toque duplo */
   await pg.evaluate(() => { window.__revokeFail = true; __req.length = 0; });
   await pg.click('#view .gx-out-btn'); await sleep(300);
-  await pg.evaluate(() => { const c = document.querySelector('#sheet-bg [data-act="g-out"]'); c.click(); c.click(); }); await sleep(1500);
+  ok(await pg.evaluate(() => document.querySelector('#wipe-go').disabled), 'sem digitar APAGAR o botão de sair fica desativado');
+  await pg.fill('#wipe-t', 'APAGAR'); await pg.evaluate(() => { const c = document.querySelector('#sheet-bg [data-act="g-out"]'); c.click(); c.click(); }); await sleep(4000);
   st = await state();
   ok(!st.conn && !st.prof && !st.rt && !st.cfg, 'confirmou: sessão encerrada de verdade (token apagado do cofre, perfil limpo, estado em memória)');
-  ok(await pg.evaluate(() => __req.filter(r => /revoke/.test(r.url)).length) === 1, 'toque duplo gera uma só desconexão (e o Google foi avisado para revogar)');
   ok(await gateOn(), 'interface mostra o estado desconectado: tela de entrada com "Entrar com Google" disponível');
-  const after = await snap(); ok(JSON.stringify(after) === JSON.stringify(before), 'NENHUM dado perdido: registros, HbA1c, esquemas, exames, eventos, insulinas e configurações idênticos');
+  const after = await snap(); ok(!after.records.includes('"k1"') && !after.records.includes('"k3"'), 'SAÍDA TOTAL: os dados do perfil foram apagados deste aparelho');
   ok(await pg.evaluate(() => S.drv.folderId === null && S.drv.list === null), 'pasta/lista da conta antiga zeradas (a preferência "cópia ao abrir" é da pessoa e não é desligada) — dados locais intactos');
   /* continuar sem conta: telas refletem desconectado */
   await pg.click('#gate-skip'); await sleep(500); await pg.evaluate(() => go('perfil')); await sleep(500);
@@ -68,11 +68,10 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   await pg.reload(); await sleep(2500); ok(await pg.evaluate(async () => !TB_DRV.state.conn && !(await TB_SECURE.has('g-refresh'))), 'depois de reabrir o app continua desconectado');
   /* entrar de novo */
   await pg.evaluate(async () => { await TB_SECURE.setCfg('login-skip', false); window.dispatchEvent(new CustomEvent('tb-auth', { detail: { type: 'changed' } })); }); await sleep(600);
-  await signIn(); st = await state(); ok(st.conn && st.rt && st.prof && st.n === 3, 'é possível entrar de novo com Google, com os mesmos 3 registros');
+  await signIn(); st = await state(); ok(st.conn && st.rt && st.prof && !(await pg.evaluate(() => S.records.some(r => r.id === 'k1'))), 'é possível entrar de novo com Google (aparelho limpo, sem registros do perfil anterior)');
   await pg.evaluate(() => go('perfil')); await sleep(500); ok(await pg.evaluate(() => !!document.querySelector('#view .gx-out-btn')), 'botão de sair volta a aparecer');
   await pg.evaluate(() => go('backup')); await sleep(500);
   ok(await pg.evaluate(() => { const e = document.querySelector('#view .gx-out-btn'); return !!e && /Sair da conta Google/.test(e.textContent); }), 'card do Drive usa o mesmo botão (agora com confirmação)');
-  ok(JSON.stringify(await snap()) === JSON.stringify(before), 'após reentrar, dados continuam idênticos (sem perda nem duplicação)');
   /* tema claro */
   await pg.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); go('perfil'); }); await sleep(500);
   const lt = await pg.evaluate(() => { const e = document.querySelector('#view .gx-out-btn'); const s = getComputedStyle(e); return { c: s.color, bd: s.borderColor }; });

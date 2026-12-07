@@ -105,16 +105,30 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
       <div class="stack" style="margin-top:12px"><button class="btn pri full" data-act="g-in" ${G.busy ? 'disabled' : ''}>${G.busy ? 'Aguarde…' : 'Entrar com Google'}</button></div></div>`;
     const em = G.profile && G.profile.email ? G.profile.email : '', nm = G.profile && G.profile.name ? G.profile.name : '', ini = String(nm || em || 'G').trim().charAt(0).toUpperCase();
     return `<h2 class="sec">Conta Google</h2><div class="card gx-acct"><div class="gx-acct-id"><span class="gx-acct-av" aria-hidden="true">${esc(ini)}</span><div class="gx-acct-tx"><b>${esc(nm || em || 'Conta Google conectada')}</b>${em && nm ? `<span>${esc(em)}</span>` : ''}<small>${G.conn ? 'Conectada' : 'Conexão expirada · entre de novo para usar o Drive'}</small></div></div>
-      <p class="hint" style="margin:12px 0 0">Sair encerra só o login do Google neste aparelho. <b>Seus registros, histórico e configurações não são apagados.</b></p>
+      <p class="hint" style="margin:12px 0 0">Sair encerra a conta neste aparelho: o Premium é desativado e <b>os dados deste perfil são apagados daqui</b>. Faça uma cópia antes. As cópias que já estão no seu Drive não são tocadas.</p>
       <div class="stack gx-out-wrap">${outBtn()}</div></div>`;
   }
-  /* Confirmação antes de desconectar: explica o que acontece e o que NÃO acontece. */
+  /* Confirmação antes de sair: saída TOTAL da conta. Explica o que é apagado deste aparelho e exige digitar APAGAR (mesmo padrão de "Apagar tudo"). */
   function askSignOut() {
     if (G.busy || !signedIn()) return;
     const who = G.profile && G.profile.email ? `<b>${esc(G.profile.email)}</b>` : 'a sua conta Google';
     openSheet(`<h2>Sair da conta Google?</h2><p style="margin:0 0 10px">Você está prestes a sair da conta Google vinculada ao GLUXO (${who}).</p>
-      <p class="hint" style="margin:0 0 16px"><b>Nenhum dado será apagado.</b> Suas medições, histórico, alimentos, medicamentos, insulinas e configurações continuam neste aparelho. A cópia programada no Drive será desligada e as cópias que já estão no seu Drive não são tocadas. Você pode entrar de novo quando quiser.</p>
-      <div class="row"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" data-act="g-out">${LOGOUT_IC}<span>Sair da conta</span></button></div>`);
+      <p class="hint" style="margin:0 0 12px"><b>Serão apagados deste aparelho:</b> medições, insulinas, exames, HbA1c, esquemas, alimentos, histórico, configurações, chave da IA e perfil. A licença Premium é desativada aqui. Ao entrar de novo com a conta, o Premium volta e você pode restaurar a sua cópia. As cópias que já estão no seu Drive não são tocadas. Sem conta, o app volta ao plano gratuito (ou ao teste de 14 dias, se ainda valer).</p>
+      <button class="btn full" type="button" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button>
+      <label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR">
+      <div class="row" style="margin-top:12px"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" id="wipe-go" data-act="g-out" disabled>${LOGOUT_IC}<span>Sair e apagar</span></button></div>`);
+  }
+  /* Apaga TODOS os dados do perfil deste aparelho (bancos locais, ajustes, configurações do cofre, IA) e reinicia o app. Só roda depois de o logout ter dado certo.
+     Mantém no cofre apenas o que impede renovar o teste (ids do aparelho/instalação e relógio protegido) e o ID de cliente Google. */
+  async function wipeProfile() {
+    try { if (typeof psReady !== 'undefined') psReady = false; } catch (e) { }          /* nenhuma cópia de ajustes grava de volta ao reiniciar */
+    try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { }
+    try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { }
+    try { const db = await Store._db(), names = [...db.objectStoreNames]; await Store.atomic(names, o => { names.forEach(n => o[n].clear()); }); } catch (e) { console.error(e); throw e; }
+    Store.frozen = true;                                                                  /* gravações comuns recusadas até reiniciar */
+    for (const k of ['g-profile', 'login-skip', 'ai', 'ai-wiz']) { try { await SEC.delCfg(k); } catch (e) { } }
+    try { localStorage.clear(); } catch (e) { }
+    try { sessionStorage.clear(); } catch (e) { }
   }
 
   window.TB_DRV = {
@@ -207,14 +221,17 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     }
     try { await SEC.setCfg('g-profile', null); } catch (e) { console.error(e); }
     try { await SEC.setCfg('login-skip', false); } catch (e) { console.error(e); }
-    G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.busy = false; G.msg = '';
-    /* Sair da conta NÃO desliga "Fazer cópia ao abrir o app": a preferência é da pessoa. Só a pasta/lista da conta antiga são zeradas; ao conectar de novo a cópia volta a rodar. */
-    S.drv.folderId = null; S.drv.list = null; try { await drvSavePref(); } catch (e) { }
-    toast('Você saiu da conta Google.'); render(); notify('disconnected');
+    G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.msg = '';
+    /* Saída total: encerra a autorização da licença (servidor + cofre) e apaga os dados do perfil. Sem isso o Premium seguiria ativo pelo segredo do aparelho. */
+    try { if (typeof licSignOut === 'function') await licSignOut(); } catch (e) { console.error(e); }
+    try { await wipeProfile(); } catch (e) { G.busy = false; toast('Você saiu da conta, mas não foi possível apagar todos os dados deste aparelho. Tente de novo em Mais → Apagar tudo.'); render(); notify('disconnected'); return; }
+    notify('disconnected');
+    try { location.reload(); } catch (e) { G.busy = false; render(); }
   }
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act="g-in"],[data-act="g-out"],[data-act="g-out-ask"]'); if (!el) return;
     if (el.dataset.act === 'g-out-ask') { askSignOut(); return; }
+    if (el.dataset.act === 'g-out') { const t = document.getElementById('wipe-t'); if (!t || t.value.trim().toUpperCase() !== 'APAGAR') return; }
     (el.dataset.act === 'g-in' ? connect() : disconnect()).catch(() => { G.busy = false; G.msg = 'Algo deu errado. Tente de novo.'; render(); });
   });
   const A = P('App'); if (A && A.addListener) A.addListener('appUrlOpen', d => onUrl(d && d.url));

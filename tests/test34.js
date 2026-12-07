@@ -207,8 +207,11 @@ function d1() {
   ok(premAll(mg), 'entrar não interrompe o Premium do teste');
   /* logout: gate volta; escolhe visitante de novo */
   mg.run('TB_DRV_STATE.conn = false'); mg.store.delete('g-refresh'); mg.cfg.set('login-skip', true); const sentBefore = mg.sent.length; const nIns = before();
-  await mg.run('licRefresh(true)'); await settle();
-  ok(mg.sent.slice(sentBefore).every(s => s[0] === '/v1/refresh') && before() === nIns, 'LOGOUT e voltar como visitante: usa o aparelho já conhecido e NÃO cria teste novo');
+  await mg.run('licSignOut()'); await settle();
+  ok(mg.run('LK.payload') === null && !mg.store.has('lic-secret') && !mg.store.has('lic-token') && mg.sent.slice(sentBefore).some(s => s[0] === '/v1/logout'), 'LOGOUT: servidor revoga o aparelho, token e segredo são apagados e o Premium sai');
+  ok(!mg.run("licAllowed('bolus')"), 'LOGOUT: sem conta, o recurso premium fica bloqueado');
+  const rfBefore = mg.sent.length; await mg.run('licRefresh(true)'); await settle();
+  ok(!mg.sent.slice(rfBefore).some(s => s[0] === '/v1/refresh') && before() === nIns, 'LOGOUT e voltar como visitante: NÃO reaproveita o aparelho da conta e NÃO cria teste novo');
   T.now = mte + H; await mg.run('licRefresh(true)'); await settle(); ok(mg.run('licStatus()') === 'trial_expired', 'alternar visitante/Google não reinicia: vence na data original');
   const mg2 = makeClient({ cfg: guestCfg(), dev: 'dev-migr000000002b', sub: 'mig1' }); mg2.run('TB_DRV_STATE.conn = true'); mg2.store.set('g-refresh', 'x'); await boot(mg2);
   ok(mg2.run('licStatus()') === 'trial_expired', 'mesma conta em outro aparelho: segue vencida (nada renova)');

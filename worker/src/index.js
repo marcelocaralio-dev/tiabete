@@ -186,8 +186,12 @@ async function session(req, deps) {
   await run(db, 'UPDATE accounts SET email=COALESCE(?,email), name=COALESCE(?,name) WHERE sub=?', pay.email || null, pay.name || null, sub);
   try { await bindInstall(db, sub, b, now); } catch (e) { console.error('bindInstall', String(e && e.message || e).slice(0, 120)); }
   await bindAccountDevice(deps, sub, b.device_hint, b.install_id);
-  const existing = await one(db, 'SELECT * FROM devices WHERE id=?', devId);
-  if (existing && existing.sub !== sub) return err(409, 'device_belongs_to_other_account');
+  let existing = await one(db, 'SELECT * FROM devices WHERE id=?', devId);
+  if (existing && existing.sub !== sub) {
+    /* Aparelho que a conta anterior encerrou (logout) fica livre para outra conta; aparelho ainda ativo de outra conta continua protegido. */
+    if (existing.revoked_at) { await run(db, 'DELETE FROM devices WHERE id=? AND revoked_at IS NOT NULL', devId); existing = null; }
+    else return err(409, 'device_belongs_to_other_account');
+  }
   if (b.replace_device_id) await run(db, 'UPDATE devices SET revoked_at=? WHERE id=? AND sub=? AND revoked_at IS NULL', now, String(b.replace_device_id).slice(0, 64), sub);
   const secret = rid(24), hash = await sha256(secret);
   if (existing && !existing.revoked_at) await run(db, 'UPDATE devices SET secret_hash=?, last_seen=?, name=COALESCE(?,name) WHERE id=?', hash, now, b.device_name ? String(b.device_name).slice(0, 60) : null, devId);
@@ -206,6 +210,15 @@ async function refresh(req, deps) {
   const rb = await readJson(req).catch(() => null) || {}; await bindAccountDevice(deps, d.sub, rb.device_hint, null);
   await reconcile(deps, d.sub);
   return json(Object.assign(await snapshot(deps, d.sub, d.id), { devices: await listDevices(deps.env.DB, d.sub) }));
+}
+/* Logout: encerra a autorização DESTE aparelho. A licença (tabela licenses) e a conta não mudam; o segredo do aparelho deixa de valer e a vaga é liberada.
+   Voltar a usar o Premium exige novo /v1/session com um ID token do Google válido. */
+async function logout(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
+  const now = deps.now();
+  await run(deps.env.DB, "UPDATE devices SET revoked_at=?, secret_hash='revoked' WHERE id=? AND revoked_at IS NULL", now, d.id);
+  await logEv(deps.env.DB, d.sub, 'device_logout', now, { id: d.id });
+  return json({ ok: true });
 }
 async function removeDevice(req, deps) {
   const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
@@ -474,6 +487,7 @@ export function createApp(base) {
         if (p === '/v1/refresh') return await refresh(req, deps);
         if (p === '/v1/guest/start') return await guestStart(req, deps);
         if (p === '/v1/guest/refresh') return await guestRefresh(req, deps);
+        if (p === '/v1/logout') return await logout(req, deps);
         if (p === '/v1/devices/remove') return await removeDevice(req, deps);
         if (p === '/v1/order') return await createOrder(req, deps);
         if (p === '/v1/foods/sync') return await foodSync(req, deps);

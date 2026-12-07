@@ -189,6 +189,18 @@ async function licBuy() {
   } catch (e) { LK.msg = 'Sem conexão no momento. Tente de novo mais tarde.'; }
   LK.busy = false; try { render(); } catch (e) { }
 }
+/* Logout da conta: encerra a autorização deste aparelho. Servidor (melhor esforço, 6 s): revoga o segredo e libera a vaga. Local (sempre): apaga token, segredo e
+   dados da conta e zera o estado em memória. Mantém só o que impede renovar o teste: id do aparelho (lic-dev), segredo da instalação (lic-isec), relógio protegido (lic-seen)
+   e o aviso já visto (lic-ack). Depois disso o app volta ao gratuito (ou ao teste de visitante, se ainda valer); o Premium só volta com novo login. */
+async function licSignOut() {
+  if (!LK.cfg) return;
+  try { const a = await licAuth(); if (a) await Promise.race([licCall('/v1/logout', {}, a).catch(() => null), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) { }
+  const S_ = licSec();
+  for (const k of ['lic-token', 'lic-secret']) { try { await S_.del(k); } catch (e) { } }
+  try { await S_.delCfg('lic-info'); } catch (e) { }
+  LK.payload = null; LK.info = null; LK.devices = []; LK.conflict = null; LK.awaiting = false; LK.msg = ''; LK.okAt = 0; LK.last = 0; LK.tried = 0;
+  try { render(); } catch (e) { }
+}
 async function licRemoveDevice(id) {
   try { const a = await licAuth(); if (a) { const r = await licCall('/v1/devices/remove', { id }, a); if (r.status === 200) { LK.devices = r.data.devices; } } else if (LK.conflict) { await licSession(id); return; } } catch (e) { LK.msg = 'Sem conexão no momento.'; }
   try { render(); } catch (e) { }
