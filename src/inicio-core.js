@@ -68,7 +68,12 @@ const IN_DEFAULT_ORDER = [
   'hba', 'evo', 'trat', 'var', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'dist',
   'atalhos', 'eventos'
 ];
-const IN_DEF = () => ({ v: IN_VER, order: IN_DEFAULT_ORDER.slice(), hidden: IN_HIDDEN_DEF.slice() });
+const IN_BALANCED_SIZES = { 'ind-media':'n', 'ind-tend':'n', 'ind-var':'c', 'ind-faixa':'n', hoje:'c', hba:'c', evo:'c', trat:'c', var:'c', med:'c', cmp:'c', min:'c', max:'c', n:'c', hipo:'c', hiper:'c', dist:'c', atalhos:'c', eventos:'c' };
+/* Padrão equilibrado: leitura essencial aberta; análises complementares recolhidas. */
+const IN_DEF = () => ({ v: IN_VER, preset: 'balanced', order: IN_DEFAULT_ORDER.slice(), hidden: IN_HIDDEN_DEF.slice() });
+/* Reversão explícita para a disposição anterior, sem tocar nos dados do usuário. */
+const IN_CLASSIC_ORDER = IN_CARDS.map(c => c.k);
+const IN_CLASSIC_DEF = () => ({ v: IN_VER, preset: 'classic', order: IN_CLASSIC_ORDER.slice(), hidden: IN_HIDDEN_DEF.slice() });
 
 /* Formato antigo (v1, até 0.46): 14 cards em order/hidden e os indicadores escolhidos em `pri` (1 a 4, na ordem escolhida).
    Migração sem perder nada: a escolha de ordem e de ocultos é mantida; os cards que antes eram fixos (período, indicadores, atalhos e
@@ -95,16 +100,16 @@ function inCleanPrefs(v) {
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
   IN_DEFAULT_ORDER.forEach(k => { if (!seen.has(k)) order.push(k); });
   const hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
-  const out = { v: IN_VER, order, hidden }, sz = {};
+  const out = { v: IN_VER, order, hidden }; if (v.preset === 'balanced' || v.preset === 'classic') out.preset = v.preset; const sz = {};
   if (v.sz && typeof v.sz === 'object') keys.forEach(k => { if (v.sz[k] === 'c' || v.sz[k] === 'x') sz[k] = v.sz[k]; });
   if (Object.keys(sz).length) out.sz = sz;
   return out;
 }
-const inSize = (p, k) => { const q = inCleanPrefs(p); return (q.sz && q.sz[k]) || IN_SIZE_DEF; };
+const inSize = (p, k) => { const q = inCleanPrefs(p); return (q.sz && q.sz[k]) || (q.preset === 'balanced' ? (IN_BALANCED_SIZES[k] || IN_SIZE_DEF) : IN_SIZE_DEF); };
 /* Define o tamanho de UM card; os demais (e ordem/ocultos) não mudam. */
 function inSetSize(p, k, s) {
   const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k) || !IN_SIZES.includes(s)) return q;
-  const sz = Object.assign({}, q.sz); if (s === IN_SIZE_DEF) delete sz[k]; else sz[k] = s;
+  const sz = Object.assign({}, q.sz), def = q.preset === 'balanced' ? (IN_BALANCED_SIZES[k] || IN_SIZE_DEF) : IN_SIZE_DEF; if (s === def) delete sz[k]; else sz[k] = s;
   if (Object.keys(sz).length) q.sz = sz; else delete q.sz;
   return q;
 }
@@ -318,4 +323,4 @@ function inScale(vals, lo, hi) {
   return { min: mn, max: mx, pos: v => Math.max(0, Math.min(100, (v - mn) / span * 100)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, IN_DEFAULT_ORDER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
+if (typeof module !== 'undefined') module.exports = { IN_SIZES, IN_SIZE_DEF, IN_BALANCED_SIZES, IN_CLASSIC_ORDER, IN_CLASSIC_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, IN_DEFAULT_ORDER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
