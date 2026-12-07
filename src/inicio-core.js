@@ -317,4 +317,4 @@ function inScale(vals, lo, hi) {
   return { min: mn, max: mx, pos: v => Math.max(0, Math.min(100, (v - mn) / span * 100)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
+if (typeof module !== 'undefined') module.exports = { IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, IN_DEFAULT_ORDER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
