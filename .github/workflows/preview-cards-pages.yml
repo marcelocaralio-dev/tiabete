@@ -1,0 +1,46 @@
+name: Preview experimental cards
+
+on:
+  push:
+    branches:
+      - "experimento/cards-home-2026-12"
+    paths:
+      - "experimentos/cards-home/**"
+      - ".github/workflows/preview-cards-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "gluxo-cards-preview"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v4
+
+      - name: Verify preview entry point
+        run: |
+          test -s experimentos/cards-home/preview.html
+          echo "Preview HTML found."
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload isolated preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: experimentos/cards-home
+
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
