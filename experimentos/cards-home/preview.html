@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLUXO · Laboratório visual dos cards</title>
+<style>
+:root{color-scheme:dark;--bg:#08070a;--s1:#120f12;--s2:#1a1519;--line:#2a2227;--red:#e50308;--red2:#f71220;--fg:#f5f3f4;--mut:#bdb6ba;--good:#36c978;--r:18px;font-family:Manrope,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);padding:20px;max-width:980px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.brand{font-size:24px;font-weight:900;letter-spacing:-1px}.brand b{color:var(--red)}
+h1{font-size:23px;margin:6px 0}.sub{color:var(--mut);font-size:13px}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+button{font:inherit;color:inherit;cursor:pointer}.switch button{border:1px solid var(--line);background:#141114;border-radius:999px;padding:10px 14px;font-size:13px}
+.switch button[aria-pressed=true]{border-color:var(--red);background:#30090c}
+.phone{max-width:460px;margin:auto;border:1px solid #393238;border-radius:30px;padding:18px;background:#050405;box-shadow:0 18px 70px #000}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.greet{font-size:21px;font-weight:800}.date{font-size:12px;color:var(--mut);margin-top:4px}
+.grid{display:grid;gap:12px}.card{background:linear-gradient(145deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card h2{font-size:14px;margin:0 0 12px;font-weight:700}.muted{color:var(--mut);font-size:12px}.glucose{display:flex;align-items:flex-end;gap:8px}.value{font-size:54px;line-height:1;font-weight:850;letter-spacing:-2px}.unit{font-size:14px;color:var(--mut);padding-bottom:6px}
+.pill{font-size:11px;border:1px solid #236c45;color:#70e6a0;background:#10281b;border-radius:999px;padding:6px 9px;margin-left:auto;align-self:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{padding:13px;border-radius:14px;background:#0d0b0d;border:1px solid var(--line)}.stat strong{display:block;font-size:22px;margin-top:5px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.trend{color:var(--red);font-size:20px}
+.treatment-line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}.treatment-line:first-of-type{border-top:0}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.action{border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center;background:#100d10;font-size:12px}.action b{display:block;color:var(--red);font-size:18px;margin-bottom:4px}
+.nav{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding-top:14px;margin-top:18px;color:var(--mut);font-size:11px}.nav span:first-child{color:var(--red)}
+.details{margin-top:16px;border:1px dashed #51434a;border-radius:14px;padding:13px;color:var(--mut);font-size:12px;line-height:1.55}
+/* A: minimalista */
+[data-design="a"] .hero{border-left:4px solid var(--red);padding-left:15px}
+[data-design="a"] .stats{grid-template-columns:1fr 1fr}
+[data-design="a"] .card{box-shadow:none}
+/* B: modular */
+[data-design="b"] .hero{display:grid;grid-template-columns:1fr auto;align-items:center}
+[data-design="b"] .hero h2{grid-column:1/-1}
+[data-design="b"] .stats{grid-template-columns:1fr 1fr}
+[data-design="b"] .stat{background:#151115}
+[data-design="b"] .card{border-radius:13px}
+[data-design="b"] .treatment{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[data-design="b"] .treatment h2{grid-column:1/-1}
+[data-design="b"] .treatment-line{display:block;border:1px solid var(--line);border-radius:12px;padding:10px}
+/* C: premium */
+[data-design="c"] .hero{border-color:#a50b16;box-shadow:0 0 0 1px #4a0b12,0 0 28px #8b071b33,inset 0 0 28px #9d071322;background:radial-gradient(ellipse at 80% 0%,#4a0b162e,transparent 55%),linear-gradient(145deg,#1b1115,#0d090b)}
+[data-design="c"] .card{border-color:#51202a;box-shadow:0 8px 24px #0008}
+[data-design="c"] .value{ text-shadow:0 0 24px #f7122033}
+[data-design="c"] .trend{background:#330b12;border-radius:50%;padding:8px}
+@media(max-width:520px){body{padding:12px}.phone{padding:14px}.value{font-size:48px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">GLUX<span style="color:#fff">X</span><b>◉</b></div><div class="sub">Laboratório visual · cards da tela inicial</div></div><div class="sub">PROTÓTIPO ISOLADO · SEM DADOS REAIS</div></header>
+<h1>Compare os três tratamentos visuais</h1><div class="sub">O conteúdo é demonstrativo. A ideia é comparar hierarquia, densidade, agrupamento e destaque sem alterar o aplicativo.</div>
+<div class="switch" role="group" aria-label="Escolher design">
+<button data-set="a" aria-pressed="true">A · Minimalista</button><button data-set="b" aria-pressed="false">B · Modular</button><button data-set="c" aria-pressed="false">C · Experience</button>
+</div>
+<main class="phone" id="preview" data-design="a">
+<div class="top"><div class="brand">GLUX<span style="color:#fff">X</span><b>◉</b></div><span>♧</span></div>
+<div style="margin-bottom:16px"><div class="greet">Bom dia</div><div class="date">SEG, 07 DEZ · VISÃO DE HOJE</div></div>
+<div class="grid">
+<section class="card hero"><h2>Resumo glicêmico · última medição</h2><div class="glucose"><span class="value">128</span><span class="unit">mg/dL</span></div><span class="pill">● Dentro da faixa</span><div class="muted" style="margin-top:10px">Exemplo visual · não representa uma leitura real</div></section>
+<section class="card"><div class="row"><h2>Indicadores do período</h2><span class="muted">7 dias⌄</span></div><div class="stats"><div class="stat"><span class="muted">Média glicêmica</span><strong>142 <small class="muted">mg/dL</small></strong></div><div class="stat"><span class="muted">Registros</span><strong>24</strong></div><div class="stat"><span class="muted">Maior leitura</span><strong>198 <small class="muted">mg/dL</small></strong></div><div class="stat"><span class="muted">Menor leitura</span><strong>86 <small class="muted">mg/dL</small></strong></div></div></section>
+<section class="card treatment"><h2>Meu tratamento <span class="trend">↗</span></h2><div class="treatment-line"><span>Insulina basal</span><b>Registrada</b></div><div class="treatment-line"><span>Próxima dose</span><b>12:30</b></div><div class="treatment-line"><span>Insulina rápida</span><b>Conforme plano</b></div><div class="treatment-line"><span>Ver tratamento completo</span><b>›</b></div></section>
+<section class="card"><h2>Atalhos</h2><div class="actions"><button class="action"><b>＋</b>Glicemia</button><button class="action"><b>◉</b>Refeição</button><button class="action"><b>↗</b>Análise</button></div></section>
+<section class="card"><div class="row"><h2>Acontecimentos importantes</h2><span class="muted">Ver todos ›</span></div><div class="treatment-line"><span>Último registro</span><b>Hoje · 08:15</b></div><div class="treatment-line"><span>Última refeição</span><b>Café da manhã</b></div></section>
+</div>
+<div class="nav"><span>⌂ Início</span><span>◉ Registros</span><span>▥ Análise</span><span>☻ Perfil</span></div>
+</main>
+<div class="details" id="explain"><b>O que muda nesta opção:</b> foco no dado principal, menos elementos concorrendo pela atenção e cartões secundários compactos. A navegação e os destinos dos módulos permanecem conceitualmente iguais.</div>
+<script>
+const p=document.getElementById('preview'),ex=document.getElementById('explain');
+const notes={a:'<b>O que muda nesta opção:</b> foco no dado principal, menos elementos concorrendo pela atenção e cartões secundários compactos. A navegação e os destinos dos módulos permanecem conceitualmente iguais.',b:'<b>O que muda nesta opção:</b> indicadores separados em blocos menores; tratamento dividido em itens escaneáveis. Facilita localizar cada informação, mas usa mais contornos e agrupamentos.',c:'<b>O que muda nesta opção:</b> o resumo glicêmico recebe maior destaque por luz e profundidade; bordas vermelhas ficam reservadas ao foco principal. Mais impacto visual, com risco de maior estímulo visual.'};
+document.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',()=>{p.dataset.design=b.dataset.set;document.querySelectorAll('[data-set]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));ex.innerHTML=notes[b.dataset.set]}));
+</script>
+</body></html>
