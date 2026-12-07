@@ -19,3 +19,4 @@ jobs:
           echo "GLUXO_ACTIONS_SMOKE_OK"
           echo "Runner: $RUNNER_OS"
           echo "Ref: $GITHUB_REF"
+          echo "Commit: $GITHUB_SHA"
