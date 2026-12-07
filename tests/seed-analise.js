@@ -11,4 +11,4 @@
   if (i%9===0) recs.push(mk('03:20',52+rnd()*14,{context:'madrugada'}));
   if (i%5===0) recs.push(mk('22:50',120+rnd()*30,{context:'deitar'}));
  }
- await Store.putMany('records',recs); await Store.put('events',{id:'e1',date:isoDate(new Date(today.getTime()-10*86400000)),text:'Gripe'}); await loadAll(); S.route='analise'; render(); })()
+ await Store.putMany('records',recs); await Store.put('events',{id:'e1',date:isoDate(new Date(today.getTime()-10*86400000)),text:'Gripe'}); await loadAll(); S.route='analise'; render(); window.__gluxoSeedDone = true; })()
