@@ -1,0 +1,10 @@
+/* Alvos de toque: área clicável de pelo menos 44 px, sem mudar o tamanho visual dos controles.
+   A área extra vem de um pseudo-elemento invisível (::after) que pertence ao próprio botão. */
+.btn.sm, .pf-x, .thm, .an-nv, .dc-chip, .in-chip, .epi-m, .acc-all, button.pf-av,
+.ana-range button, [data-act="period"], [data-act="ana-range"], [data-act="dc-view"] { position: relative; }
+.btn.sm::after, .pf-x::after, .thm::after, .an-nv::after, .dc-chip::after, button.pf-av::after,
+[data-act="period"]::after, [data-act="ana-range"]::after, [data-act="dc-view"]::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+/* campos e cabeçalhos de acordeão: altura mínima real */
+input.in, select.in, h2.sec.acc-h, button.btn.full, .in-chip, .epi-m { min-height: 44px; }

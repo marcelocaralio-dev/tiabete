@@ -45,7 +45,7 @@
   --ds-glow: .28;
   --ds-pos: #17814A;  --ds-pos-rgb: 23, 129, 74;
   --ds-neg: #C4132A;  --ds-neg-rgb: 196, 19, 42;
-  --ds-warn: #A8660F; --ds-warn-rgb: 168, 102, 15;
+  --ds-warn: #93590D; --ds-warn-rgb: 168, 102, 15;
   --ds-neu: #5C5358;  --ds-neu-rgb: 92, 83, 88;
   --ds-brand: var(--brand-t);
   --ds-skel-a: rgba(28, 23, 25, .05); --ds-skel-b: rgba(28, 23, 25, .11);

@@ -14,17 +14,17 @@ ok(/const K = 1\.29;/.test(bw) && fs.readFileSync(ROOT + '/scripts/patch-android
 ok(/prefers-reduced-motion/.test(css), 'movimento reduzido respeitado');
 (async () => {
   let chromium, devices; try { ({ chromium, devices } = require('playwright')); } catch (e) { console.log('parte do navegador ignorada'); return end(); }
-  const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms)); execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore' });
+  const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms)); execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore' });
   const seed = fs.readFileSync(ROOT + '/tests/test29.js', 'utf8').split('const seed = `')[1].split('`;')[0];
   for (const w of [320, 360, 412, 600, 800, 1024]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c30-')), ctx = await chromium.launchPersistentContext(dir, { viewport: { width: w, height: 800 }, hasTouch: true, isMobile: w < 700 }), pg = ctx.pages()[0] || await ctx.newPage(), errs = [];
     pg.on('pageerror', e => errs.push(e.message)); await pg.goto('file://' + ROOT + '/www/index.html'); await sleep(1000);
     await pg.addStyleTag({ content: '#rw-bg,#tb-gate,#tb-splash{display:none!important;pointer-events:none!important}' }); await pg.evaluate(seed); await pg.evaluate(() => { window.licAllowed = () => true; });
     for (const r of ['painel', 'historico', 'analise', 'metricas', 'exames', 'esquemas', 'hba1c', 'config', 'mais', 'b:alimentos', 'b:cafe', 'b:dia', 'b:razao']) {
-      await pg.evaluate(r => { if (r.startsWith('b:')) { S.blUi.tab = r.slice(2); S.route = 'bolus'; } else S.route = r; render(); }, r); await sleep(150);
+      await pg.evaluate(r => { if (r.startsWith('b:')) { S.blUi.area = r.slice(2) === 'cafe' ? null : r.slice(2); S.route = 'bolus'; } else S.route = r; render(); }, r); await sleep(150);
       ok(await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1, w + ' px ' + r + ': sem rolagem horizontal');
     }
-    await pg.evaluate(() => { S.blUi.tab = 'alimentos'; S.route = 'bolus'; render(); document.querySelectorAll('.acc-h').forEach(h => { if (h.getAttribute('aria-expanded') !== 'true') h.click(); }); }); await sleep(200);
+    await pg.evaluate(() => { S.blUi.area = 'alimentos'; S.route = 'bolus'; render(); document.querySelectorAll('.acc-h').forEach(h => { if (h.getAttribute('aria-expanded') !== 'true') h.click(); }); }); await sleep(200);
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s);
     ok(await q('.bl-food') === await pg.evaluate(() => S.bl.foods.length), w + ' px: todos os alimentos continuam na lista');
     ok(await q('.bl-grp[open]') === 0, w + ' px: grupos começam recolhidos');

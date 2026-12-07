@@ -22,7 +22,7 @@ ok(/prefers-reduced-motion/.test(css), 'movimento reduzido respeitado');
 ok(/const K = 1\.29;/.test(bw) && fs.readFileSync(ROOT + '/scripts/patch-android.js', 'utf8').includes('setTextZoom(100)'), 'ajustes aprovados do APK intactos');
 (async () => {
   let chromium, devices; try { ({ chromium, devices } = require('playwright')); } catch (e) { console.log('parte do navegador ignorada'); return end(); }
-  const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms)); execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore' });
+  const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms)); execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore' });
   const seed = `(async () => { await Store.put('meta', { id: 'seeded', at: 1 }); await Store.put('meta',{id:'rewards',value:{got:{},act:{},init:true}}); await removeExamples(); const d0 = new Date(), recs = [];
     for (let i = 0; i < 40; i++) { const d = new Date(d0.getTime() - i * 86400000), date = isoDate(d); recs.push({ id: 'r' + i, date, time: '07:00', ts: mkTs(date, '07:00'), glucose: 100 + (i % 7) * 20, context: 'jejum', source: 'manual' }); }
     await Store.putMany('records', recs);

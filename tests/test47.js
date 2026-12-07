@@ -18,7 +18,7 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   await pg.addInitScript(MOCK); await pg.goto('file://' + HTML); await pg.waitForSelector('#view'); await sleep(2500);
   const gateOn = () => pg.evaluate(() => !!document.getElementById('gate-in'));
   const signIn = async () => { await pg.click('#gate-in'); await sleep(300); const st = await pg.evaluate(() => new URL(__open[__open.length - 1]).searchParams.get('state')); await pg.evaluate(s => __lst.appUrlOpen({ url: 'app.tiabete.glicose:/oauth2redirect?code=C&state=' + s }), st); await sleep(1200); };
-  const snap = () => pg.evaluate(async () => { const o = {}; for (const s of ['records', 'hba1c', 'schemes', 'exams', 'events', 'inslog']) o[s] = JSON.stringify(await Store.all(s)); o.meta = JSON.stringify((await Store.all('meta')).filter(x => !['drive-pref', 'guest-link'].includes(x.id)).map(x => x.id).sort()); return o; });
+  const snap = () => pg.evaluate(async () => { const o = {}; for (const s of ['records', 'hba1c', 'schemes', 'exams', 'events', 'inslog']) o[s] = JSON.stringify(await Store.all(s)); o.meta = JSON.stringify((await Store.all('meta')).filter(x => !['drive-pref', 'guest-link', 'backup-history'].includes(x.id)).map(x => x.id).sort()); return o; });
   const state = () => pg.evaluate(async () => ({ conn: TB_DRV.state.conn, prof: !!TB_DRV.state.profile, rt: await TB_SECURE.has('g-refresh'), cfg: !!(await TB_SECURE.getCfg('g-profile')), n: S.records.length }));
   ok(await gateOn(), 'abre na tela de entrada (sem conta)');
   await signIn(); let st = await state(); ok(!(await gateOn()) && st.conn && st.rt && st.prof, 'entrou com Google (simulado)');
@@ -43,12 +43,12 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   ok(st.conn && st.rt && st.prof && !(await gateOn()), 'Cancelar mantém a conta conectada');
   /* erro: não conseguiu apagar o token local => continua conectado, avisa */
   await pg.click('#view .gx-out-btn'); await sleep(300);
-  await pg.evaluate(() => { window.__del = TB_SECURE.del; TB_SECURE.del = async () => { throw new Error('cofre'); }; });
+  await pg.evaluate(() => { window.__idbDel = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = function () { throw new Error('cofre'); };   /* TB_SECURE é congelado (Object.freeze): a falha é simulada na camada do IndexedDB */ });
   await pg.click('#sheet-bg [data-act="g-out"]'); await sleep(900); st = await state();
   ok(st.conn && st.rt, 'falha ao apagar o token: segue conectado (sem falso "desconectado")');
   ok(await pg.evaluate(() => /Não foi possível sair/.test(document.body.innerText)) , 'falha: mostra aviso de erro');
   ok(await pg.evaluate(() => !TB_DRV.state.busy) && (await snap()).records === before.records, 'falha: botão volta ao normal e nenhum dado mudou');
-  await pg.evaluate(() => { TB_SECURE.del = window.__del; });
+  await pg.evaluate(() => { IDBObjectStore.prototype.delete = window.__idbDel; });
   await sleep(3400);
   /* sair de verdade (revogação falha/offline não impede o logout local) + toque duplo */
   await pg.evaluate(() => { window.__revokeFail = true; __req.length = 0; });
@@ -59,7 +59,7 @@ window.Capacitor={isNativePlatform:()=>true,Plugins:{Browser:{open:async o=>{__o
   ok(await pg.evaluate(() => __req.filter(r => /revoke/.test(r.url)).length) === 1, 'toque duplo gera uma só desconexão (e o Google foi avisado para revogar)');
   ok(await gateOn(), 'interface mostra o estado desconectado: tela de entrada com "Entrar com Google" disponível');
   const after = await snap(); ok(JSON.stringify(after) === JSON.stringify(before), 'NENHUM dado perdido: registros, HbA1c, esquemas, exames, eventos, insulinas e configurações idênticos');
-  ok(await pg.evaluate(() => S.drv.auto === false), 'cópia programada no Drive desligada (sem token) — dados locais intactos');
+  ok(await pg.evaluate(() => S.drv.folderId === null && S.drv.list === null), 'pasta/lista da conta antiga zeradas (a preferência "cópia ao abrir" é da pessoa e não é desligada) — dados locais intactos');
   /* continuar sem conta: telas refletem desconectado */
   await pg.click('#gate-skip'); await sleep(500); await pg.evaluate(() => go('perfil')); await sleep(500);
   ok(await pg.evaluate(() => !document.querySelector('#view .gx-out-btn') && /Você não está conectado/.test(document.getElementById('view').innerText) && !!document.querySelector('#view [data-act="g-in"]')), 'Perfil mostra desconectado e oferece "Entrar com Google"');

@@ -35,7 +35,7 @@ jobs:
           java-version: 21
 
       - name: Instalar dependências
-        run: npm install
+        run: npm ci
 
       - name: Executar testes
         run: npm test

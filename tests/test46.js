@@ -8,11 +8,14 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext(Object.assign({}, devices['Pixel 7'])), pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('file://' + HTML); await pg.waitForSelector('#view'); await sleep(1500);
+  /* depois de uma hipo, a medição ≥ 70 abre a pergunta de recuperação (#he-ask) por cima da tela: antes de abrir qualquer formulário o teste a fecha */
+  await pg.evaluate(() => { const o = window.openSheet; window.openSheet = function () { const a = document.getElementById('he-ask'); if (a) a.remove(); return o.apply(this, arguments); }; });
   await pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } try { S.alerts = Object.assign({}, S.alerts, { rewards: false }); } catch (e) { } });
   const greet = () => pg.evaluate(() => { const e = document.getElementById('gx-greet'); return e ? { cls: e.className, text: e.querySelector('.gx-t').textContent, lbl: e.querySelector('.gx-lbl').textContent + ' · ' + e.querySelector('.gx-val').textContent, n: document.querySelectorAll('#gx-greet').length } : null; });
   const save = async (v, opt = {}) => { /* caminho real: botão Nova medição → digitar → Salvar */
     await pg.evaluate(() => { closeSheet(); document.getElementById('gx-greet') && document.getElementById('gx-greet').remove(); });
-    await pg.evaluate(() => openSheet(recordForm(null))); await pg.fill('#f-glu', String(v)); await pg.click('#rec-form button[type=submit]');
+    await pg.evaluate(() => { const y = document.querySelector('#he-ask [data-he="recover-yes"]'); if (y) y.click(); try { closeSheet(); } catch (e) { } }); await sleep(300);   /* depois de uma hipo, a medição ≥ 70 abre a pergunta de recuperação: confirma e fecha antes do próximo registro */
+    await pg.evaluate(() => openSheet(recordForm(null))); await pg.fill('#f-glu', String(v)); await sleep(450); await pg.click('#rec-form button[type=submit]', { timeout: 8000 });
   };
   await pg.evaluate(async () => { if (hasExamples()) await removeExamples(); S.route = 'painel'; render(); }); await sleep(400);
 
@@ -57,9 +60,10 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
     const cnt = await pg.evaluate(() => S.records.length);
     await save(v); await sleep(450); const g = await greet();
     ok(await pg.evaluate(() => S.records.length) === cnt + 1, nm + ': medição de ' + v + ' foi salva');
-    ok(g && g.cls.includes('gx-g-' + k), nm + ': saudação da classificação correta (' + (g && g.cls) + ')');
-    ok(g && (await pg.evaluate(([k, t]) => TB_GREET.POOLS[k].includes(t), [k, g.text])), nm + ': frase pertence ao grupo "' + k + '": ' + (g && g.text));
-    ok(g && g.lbl.startsWith(await pg.evaluate(k => TB_GREET.LBL[k], k)) && g.lbl.includes(String(v)), nm + ': rótulo e valor visíveis: ' + (g && g.lbl));
+    const kk = k === 'ok' ? 'rec' : k;   /* 118 logo depois da hipo (62) = recuperação: saudação própria */
+    ok(g && g.cls.includes('gx-g-' + kk), nm + ': saudação da classificação correta (' + (g && g.cls) + ')');
+    ok(g && (kk === 'rec' ? g.text === 'Recuperação em andamento!' : await pg.evaluate(([k, t]) => TB_GREET.POOLS[k].includes(t), [k, g.text])), nm + ': frase pertence ao grupo "' + kk + '": ' + (g && g.text));
+    ok(g && g.lbl.startsWith(kk === 'rec' ? 'Depois da hipo' : await pg.evaluate(k => TB_GREET.LBL[k], k)) && g.lbl.includes(String(v)), nm + ': rótulo e valor visíveis: ' + (g && g.lbl));
     const cs = await pg.evaluate(() => { const e = document.getElementById('gx-greet'), s = getComputedStyle(e), r = e.getBoundingClientRect(), ch = e.querySelector('.gx-chip').getBoundingClientRect(); const x = Math.round(innerWidth / 2), y = Math.round(innerHeight * 0.12); const top = document.elementFromPoint(x, y);
       return { bg: s.backgroundColor, bf: s.backdropFilter || 'none', fl: s.filter, op: s.opacity, pe: s.pointerEvents, pos: s.position, full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, centerX: Math.abs((ch.x + ch.width / 2) - innerWidth / 2) < 3, topInGreet: !!(top && top.closest('#gx-greet')), z: s.zIndex, kids: [...e.querySelectorAll('*')].every(c => getComputedStyle(c).pointerEvents === 'none') }; });
     ok(cs.bg === 'rgba(0, 0, 0, 0)' && cs.bf === 'none' && cs.fl === 'none', nm + ': camada geral transparente, sem desfoque nem filtro (o vidro fica só no cartão .gx-glass) (' + cs.bg + ')');
@@ -79,7 +83,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
 
   /* 5) registros rápidos: só uma saudação por vez, vale a última */
   await pg.evaluate(() => { closeSheet(); S.route = 'painel'; render(); }); await sleep(500);
-  for (const v of [60, 110, 250]) { await pg.evaluate(() => openSheet(recordForm(null))); await pg.fill('#f-glu', String(v)); await pg.click('#rec-form button[type=submit]'); await sleep(250); const n = (await greet()).n; ok(n === 1, 'sequência rápida (' + v + '): exatamente 1 saudação na tela'); }
+  for (const v of [60, 110, 250]) { await pg.evaluate(() => { const a = document.getElementById('he-ask'); if (a) a.remove(); openSheet(recordForm(null)); }); await pg.fill('#f-glu', String(v)); await pg.click('#rec-form button[type=submit]'); await sleep(250); const n = (await greet()).n; ok(n === 1, 'sequência rápida (' + v + '): exatamente 1 saudação na tela'); }
   const last = await greet(); ok(last.cls.includes('gx-g-high'), 'sequência rápida: ficou a saudação do último registro (acima)');
   await sleep(3300); ok(!(await greet()) && await pg.evaluate(() => document.querySelectorAll('.gx-gr').length) === 0, 'sequência rápida: tudo some no fim, sem sobras no DOM');
 

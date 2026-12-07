@@ -26,7 +26,7 @@ ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 
 (async () => {
   let chromium, devices; try { ({ chromium, devices } = require('playwright')); } catch (e) { console.log('parte do navegador ignorada: playwright ausente'); return end(); }
   const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms));
-  execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore' });
+  execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore' });
   const HTML = 'file://' + ROOT + '/www/index.html';
   const run = async (name, seedFn, fn, opt = {}) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'in50-')), ctx = await chromium.launchPersistentContext(dir, Object.assign({}, devices['Pixel 7'], opt)), pg = ctx.pages()[0] || await ctx.newPage(), errs = [];

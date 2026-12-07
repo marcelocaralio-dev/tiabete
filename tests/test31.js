@@ -16,7 +16,7 @@ ok(/theme-color/.test(rd('src/extras.js')), 'cor da barra do sistema acompanha o
 ok(/const K = 1\.29;/.test(bw) && rd('scripts/patch-android.js').includes('setTextZoom(100)'), 'ajustes aprovados do APK intactos');
 (async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.log('parte do navegador ignorada'); return end(); }
-  const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms)); execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore' });
+  const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms)); execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore' });
   const seed = rd('tests/test29.js').split('const seed = `')[1].split('`;')[0];
   const probe = () => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).map(Number); return [p[0], p[1], p[2], p[3] == null ? 1 : p[3]]; };
@@ -48,8 +48,8 @@ ok(/const K = 1\.29;/.test(bw) && rd('scripts/patch-android.js').includes('setTe
       ok(await pg.evaluate(() => document.documentElement.getAttribute('data-amb')) === st, th + ' amb ' + st + ': atributo');
       amb[st] = await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--amb-ok') && (getComputedStyle(document.querySelector('.top')).backgroundImage + '|' + getComputedStyle(document.documentElement, '::before').backgroundImage));
     }
-    ok(amb.none !== amb.ok && amb.ok !== amb.warn && amb.warn !== amb.bad && amb.ok !== amb.bad, th + ': fundo muda conforme o estado (verde, âmbar, vermelho)');
-    ok(/rgba\(/.test(amb.ok) && /rgba\(/.test(amb.bad), th + ': fundo ambiente com cor');
+    ok(amb.none !== amb.normal && amb.normal !== amb.attention && amb.attention !== amb.critical && amb.normal !== amb.critical, th + ': fundo muda conforme o estado (verde, âmbar, vermelho)');
+    ok(/rgba\(/.test(amb.normal) && /rgba\(/.test(amb.critical), th + ': fundo ambiente com cor');
     /* halo dos cards e selos */
     await pg.evaluate(() => { S.route = 'painel'; render(); document.querySelectorAll('.pn-c').forEach((e, i) => { e.classList.remove('st-ok', 'st-bad', 'st-warn'); e.classList.add(['st-ok', 'st-bad', 'st-warn'][i % 3]); }); });
     const halo = await pg.evaluate(() => [...document.querySelectorAll('.pn-c')].slice(0, 3).map(e => getComputedStyle(e).boxShadow));

@@ -113,7 +113,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
 (async () => {
   let chromium, devices; try { ({ chromium, devices } = require('playwright')); } catch (e) { console.log('parte do navegador ignorada: playwright ausente'); return end(); }
   const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms));
-  execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore' });
+  execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore' });
   const HTML = 'file://' + ROOT + '/www/index.html';
   const noGate = pg => pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } });
   const run = async (name, seedFn, fn, opt = {}) => {
@@ -121,7 +121,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     pg.on('pageerror', e => errs.push(e.message)); await pg.goto(HTML); await sleep(1000); try { await pg.getByText('Continuar sem conta').click({ timeout: 1500 }); } catch (e) { } await noGate(pg);
     await pg.evaluate(seedFn); await sleep(350); await fn(pg); ok(!errs.length, name + ': sem erros de JavaScript' + (errs.length ? ' (' + errs[0] + ')' : '')); await ctx.close();
   };
-  const seedBase = `(async () => { await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const recs = [], today = new Date(); today.setHours(0, 0, 0, 0);
+  const seedBase = `(async () => { mdSave(mdSelect(mdStored(), 'experience', true).stored); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const recs = [], today = new Date(); today.setHours(0, 0, 0, 0);
     for (let i = 59; i >= 1; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const date = isoDate(d); [['07:00', 118 + (i % 4) * 6], ['12:30', 150], ['19:00', 190]].forEach(([t, g], j) => recs.push({ id: 'b' + i + '_' + j, date, time: t, ts: mkTs(date, t), glucose: g, context: 'antes', source: 'manual' })); }
     recs.push({ id: 'low1', date: isoDate(new Date(today.getTime() - 86400000)), time: '03:10', ts: mkTs(isoDate(new Date(today.getTime() - 86400000)), '03:10'), glucose: 58, context: 'antes', source: 'manual' });
     await Store.putMany('records', recs); await loadAll(); S.route = 'painel'; render(); })()`;

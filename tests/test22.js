@@ -106,7 +106,7 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   fs.mkdirSync(tmpHtml, { recursive: true });
   const bld = fs.readFileSync(ROOT + '/scripts/build-web.js', 'utf8'); /* compila com licenciamento configurado de mentira, para testar o portão real */
   const www = path.join(ROOT, 'www'); const had = fs.existsSync(www);
-  execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore', env: { ...process.env } });
+  execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore', env: { ...process.env } });
   const HTML = path.join(ROOT, 'www/index.html'); const html = fs.readFileSync(HTML, 'utf8');
   const forced = html.replace(/window\.TB_LICENSE_API = .*;/, 'window.TB_LICENSE_API = "https://w.test";').replace(/window\.TB_LICENSE_PUBKEY = .*;/, 'window.TB_LICENSE_PUBKEY = ' + JSON.stringify(JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'a', y: 'b' })) + ';');
   const FH = path.join(tmpHtml, 'index.html'); fs.writeFileSync(FH, forced);

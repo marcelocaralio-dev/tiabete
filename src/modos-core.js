@@ -63,7 +63,7 @@ const mdParse = raw => { try { return mdClean(raw ? JSON.parse(raw) : null); } c
 function mdInitial(stored, hasSaved) { const o = mdClean(stored); if (!o.mode) o.mode = hasSaved ? 'experience' : 'standard'; return o; }
 
 /* ---------- decisão ---------- */
-const mdSelected = stored => mdClean(stored).mode || 'standard';
+const mdSelected = stored => mdClean(stored).mode || ((typeof window !== 'undefined' && window.TB_DEFAULT_MODE) || 'standard');   /* TB_DEFAULT_MODE só existe no build de teste (--test): os testes de navegador partem do Modo Experience; o app publicado sempre começa no Padrão */
 /* Experience só vale com escolha E autorização. auth precisa ser exatamente true (carregando, expirado, sem servidor: não vale). */
 const mdEffective = (stored, auth) => mdSelected(stored) === 'experience' && auth === true ? 'experience' : 'standard';
 const mdCanSelect = (mode, auth) => mode === 'standard' || (mode === 'experience' && auth === true);

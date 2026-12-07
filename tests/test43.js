@@ -43,10 +43,11 @@ const st = pg => pg.evaluate(() => ({ route: S.route, list: acList().map(x => x.
     const id = await pg.evaluate(t => S.ac.items.find(x => x.title === t).id, title), d = await pg.evaluate(t => S.ac.items.find(x => x.title === t).dest, title);
     ok(d && t.dest(d), `D(${how}/${t.k}): destino gravado correto ${JSON.stringify(d)}`);
     ok(!d || !CFG.includes(d.r), `D(${how}/${t.k}): não aponta para configuração de alertas`);
+    const prot = await pg.evaluate(t => { const x = S.ac.items.find(i => i.title === t); return !!(x.active && x.prio > 1); }, title);   /* aviso ativo e relevante: só é lido; sai da lista quando for resolvido */
     const before = await st(pg); ok(before.list.includes(title), `L(${how}/${t.k}): está na lista ativa antes do toque`);
     await pg.click(`#acp [data-ac="${how === 'content' ? 'open' : 'go'}"][data-id="${id}"]`); await sleep(500);
     const s = await st(pg), me = s.it.find(x => x.t === title);
-    ok(me && me.r && me.d && !s.list.includes(title), `A(${how}/${t.k}): marcada como lida e removida da lista ativa`);
+    ok(me && me.r && (prot ? (!me.d && s.list.includes(title)) : (me.d && !s.list.includes(title))), `A(${how}/${t.k}): marcada como lida; ${prot ? 'aviso ativo permanece na lista' : 'removida da lista ativa'}`);
     ok(t.eff(s), `N(${how}/${t.k}): chegou ao destino certo ${JSON.stringify({ route: s.route, sheet: s.sheet, rec: s.rec, hypo: s.hypo, ctx: s.ctx, meal: s.meal })}`);
     ok(!CFG.includes(s.route), `N(${how}/${t.k}): fora da configuração de alertas (${s.route})`);
     ok(!s.open, `N(${how}/${t.k}): painel recolhido`);
@@ -68,7 +69,7 @@ const st = pg => pg.evaluate(() => ({ route: S.route, list: acList().map(x => x.
   await pg.evaluate(() => { { AC.only = null; acOpen(60000); }; }); await sleep(300);
   await pg.evaluate(id => { const it = S.ac.items.find(x => x.id === id); it.dest = { v: 2, r: 'rota-inexistente', p: {} }; }, ids[2]);
   await pg.click(`#acp [data-ac="go"][data-id="${ids[2]}"]`); await sleep(400); s = await st(pg);
-  ok(s.route === 'mais' && !s.list.includes('Ind3') && s.it.find(x => x.t === 'Ind3').d && pg._errs.length === 0, 'F1: destino inválido: lê e remove, não navega para tela alternativa, não quebra');
+  ok(s.route === 'mais' && s.it.find(x => x.t === 'Ind3').r && pg._errs.length === 0, 'F1: destino inválido: só lê (aviso ativo fica na lista), não navega para tela alternativa, não quebra');
   const mig = await pg.evaluate(() => { const L = [
       { id: 'lg1', key: 'rem|x', src: 'rem', cat: 'lembrete', prio: 2, title: 'Medição', text: 'Ainda sem glicemia em jejum hoje (janela 04:00–08:00).', ts: Date.now(), read: false, dismissed: false, active: false, dest: { r: 'lembretes', p: {} } },
       { id: 'lg2', key: 'plano|y', src: 'plano', cat: 'plano', prio: 2, title: 'Medir', text: 'Glicemia · 07:00', ts: Date.now(), read: false, dismissed: false, active: false, dest: { r: 'esquemas', p: {} } },
@@ -102,7 +103,7 @@ const st = pg => pg.evaluate(() => ({ route: S.route, list: acList().map(x => x.
   await pg.evaluate(() => { AC.only = null; acOpen(60000); }); await sleep(300); await pg.click(`#acp [data-ac="go"][data-id="${await pg.evaluate(() => S.ac.items.find(x => x.title === 'Persist P').id)}"]`); await sleep(500);
   await ctx.close(); [ctx, pg] = await open(); await sleep(600);
   s = await st(pg); const pp = s.it.find(x => x.t === 'Persist P');
-  ok(pp && pp.r && pp.d && !s.list.includes('Persist P'), 'P1: depois de reiniciar, o item acessado continua lido e fora da lista (fonte ainda ativa)');
+  ok(pp && pp.r && !pp.d && s.list.includes('Persist P'), 'P1: depois de reiniciar, o item acessado continua lido e (aviso ativo) na lista');
   ok(pg._errs.length === 0, 'E2: sem erros de script: ' + pg._errs.slice(0, 2).join(' | '));
   await ctx.close();
   /* ---- fontes REAIS (sem injeção): faixas do próprio app geram o destino certo ---- */
@@ -110,10 +111,13 @@ const st = pg => pg.evaluate(() => ({ route: S.route, list: acList().map(x => x.
   [ctx, pg] = await open(SRC, { dir: DIR2, time: new Date(new Date().setHours(10, 30, 0, 0)) });
   await pg.evaluate(async () => { acSetMode('bubble'); S.ac.hidden = false; S.irReady = true; await Store.put('records', { id: 'rr1', date: isoDate(new Date()), time: '08:00', ts: mkTs(isoDate(new Date()), '08:00'), glucose: 52, context: 'jejum', meal: 'cafe' }); await loadAll(); acSync(); }); await sleep(600);
   const real = await pg.evaluate(() => S.ac.items.filter(x => x.active).map(x => ({ src: x.src, title: x.title, dest: x.dest })));
-  const rm = real.find(x => x.src === 'rem'), hp = real.find(x => x.src === 'hipo');
+  const rm = real.find(x => x.src === 'rem');
   ok(rm && rm.dest && rm.dest.a === 'new' && !rm.dest.r, 'Z1: faixa real "Medição" gera destino nova glicemia: ' + JSON.stringify(real.map(x => [x.src, x.dest && (x.dest.r || x.dest.a)])));
-  ok(hp && hp.dest && hp.dest.a === 'hypo', 'Z2: faixa real de hipoglicemia gera o protocolo de hipoglicemia');
   if (rm) { await pg.evaluate(() => { try { closeSheet(); } catch (e) { } AC.only = null; acOpen(60000); }); await sleep(300); await pg.click(`#acp [data-ac="go"][data-id="${await pg.evaluate(() => S.ac.items.find(x => x.src === 'rem').id)}"]`); await sleep(500); const z = await st(pg); ok(z.rec && !CFG.includes(z.route), 'Z3: "Acessar" na faixa real "Medição" abre o formulário de nova glicemia (' + z.route + ', ctx=' + z.ctx + ', meal=' + z.meal + ')'); }
+  /* o episódio das 08:00 já expirou às 10:30: para o Z2, uma glicemia baixa recente (10:20) */
+  await pg.evaluate(async () => { const rr2 = { id: 'rr2', date: isoDate(new Date()), time: '10:20', ts: mkTs(isoDate(new Date()), '10:20'), glucose: 52, context: 'deitar', meal: 'cafe' }; await Store.put('records', rr2); await loadAll(); await heOnSaved(rr2); acSync(); }); await sleep(600);
+  const hp = await pg.evaluate(() => S.ac.items.filter(x => x.active).map(x => ({ src: x.src, dest: x.dest })).find(x => x.src === 'hipo'));
+  ok(hp && hp.dest && hp.dest.a === 'hypo', 'Z2: faixa real de hipoglicemia gera o protocolo de hipoglicemia');
   ok(pg._errs.length === 0, 'E3: sem erros de script (fontes reais): ' + pg._errs.slice(0, 2).join(' | '));
   await ctx.close(); fs.rmSync(DIR, { recursive: true, force: true }); fs.rmSync(DIR2, { recursive: true, force: true });
   console.log(fail ? `${fail} falha(s) em ${n}` : `test43 ok (${n} verificações)`); process.exit(fail ? 1 : 0);

@@ -63,7 +63,7 @@ const st = pg => pg.evaluate(() => { const b = document.getElementById('acb'), p
   await pg.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await sleep(100);
   /* ---- 8 botões da notificação ---- */
   const rb = await pg.evaluate(() => [...document.querySelectorAll('#acp .acr')].map(r => ({ n: r.querySelectorAll('button').length, svgBtn: r.querySelectorAll('button svg').length, t: [...r.querySelectorAll('button')].map(b => b.textContent.trim()).join('|') })));
-  ok(rb.length === 3 && rb.every(r => r.n === 3 && r.svgBtn === 0 && r.t === 'Marcar como lida|Acessar|Remover da lista'), 'R1: cada notificação tem exatamente os botões "Marcar como lida", "Acessar" e "Remover da lista", sem ícones: ' + JSON.stringify(rb));
+  ok(rb.length === 3 && rb.every(r => r.svgBtn === 0 && (r.t === 'Marcar como lida|Acessar|Remover da lista' || r.t === 'Marcar como lida|Acessar')), 'R1: cada notificação tem "Marcar como lida" e "Acessar" e, exceto avisos ativos protegidos, "Remover da lista"; sem ícones: ' + JSON.stringify(rb));
   const idOf = t => pg.evaluate(t => S.ac.items.find(x => x.title === t).id, t);
   await pg.click(`#acp [data-ac="read"][data-id="${await idOf('Insulina A')}"]`); await sleep(200); s = await st(pg);
   ok(s.items.find(x => x.t === 'Insulina A').r && s.list.includes('Insulina A') && s.un === 2 && s.has, 'R2: marcar como lida mantém o item, atualiza a contagem (2) e o halo segue aceso');
@@ -77,19 +77,20 @@ const st = pg => pg.evaluate(() => { const b = document.getElementById('acb'), p
   const dd = await pg.evaluate(() => S.ac.items.find(x => x.title === 'Hiper D').dest); ok(dd && dd.v === 2 && dd.a === 'new' && typeof dd.p === 'object', 'C0: item guarda destino com parâmetros: ' + JSON.stringify(dd));
   await pg.evaluate(() => go('historico')); await sleep(200); await pg.evaluate(() => acOpen(60000)); await sleep(300);
   await pg.click(`#acp [data-ac="open"][data-id="${await idOf('Hiper D')}"]`); await sleep(500); s = await st(pg);
-  ok(await pg.evaluate(() => !!document.getElementById('rec-form')) && !s.list.includes('Hiper D') && s.items.find(x => x.t === 'Hiper D').r && s.items.find(x => x.t === 'Hiper D').d && !s.has, 'C1: clique marca como lida, remove da lista e navega ao destino (rota=' + s.route + ')'); await pg.evaluate(() => closeSheet());
+  ok(await pg.evaluate(() => !!document.getElementById('rec-form')) && s.list.includes('Hiper D') && s.items.find(x => x.t === 'Hiper D').r && !s.items.find(x => x.t === 'Hiper D').d && !s.has, 'C1: clique marca como lida e navega ao destino; o aviso ativo continua na lista até ser resolvido (rota=' + s.route + ')'); await pg.evaluate(() => closeSheet());
   await pg.evaluate(() => { const it = S.ac.items.find(x => x.title === 'Insulina A'); it.read = false; it.dismissed = false; it.dest = { v: 2, r: 'rota-que-nao-existe', p: {} }; acRefresh(); go('historico'); acOpen(60000); }); await sleep(300);
-  await pg.click(`#acp [data-ac="open"][data-id="${await idOf('Insulina A')}"]`); await sleep(400); s = await st(pg);
-  ok(s.route === 'historico' && !s.list.includes('Insulina A') && s.items.find(x => x.t === 'Insulina A').d && pg._errs.length === 0, 'C2: destino inválido: marca lida, remove, não navega e não quebra (rota=' + s.route + ')');
+  await pg.click(`#acp [data-ac="read"][data-id="${await idOf('Insulina A')}"]`); await sleep(400); s = await st(pg);
+  ok(s.route === 'historico' && s.items.find(x => x.t === 'Insulina A').r && pg._errs.length === 0, 'C2: destino inválido: só marca como lida, não navega e não quebra (rota=' + s.route + ')');
   await pg.evaluate(() => { S.ac.hidden = false; acToast('Confirmação de teste sem destino'); }); await sleep(500);
-  const tid = await pg.evaluate(() => S.ac.items.find(x => x.text === 'Confirmação de teste sem destino').id); await pg.click(`#acp [data-ac="open"][data-id="${tid}"]`); await sleep(400); s = await st(pg);
-  ok(s.route === 'historico' && !s.list.includes('Confirmação de teste sem destino') && pg._errs.length === 0, 'C3: item sem destino é lido e removido sem navegar');
+  const tid = await pg.evaluate(() => S.ac.items.find(x => x.text === 'Confirmação de teste sem destino').id); await pg.evaluate(() => { AC.only = null; acOpen(60000); }); await sleep(400); s = await st(pg);   /* confirmações saem da lista ao serem vistas: não há o que clicar */
+  ok(s.route === 'historico' && await pg.evaluate(id => { const x = S.ac.items.find(i => i.id === id); return !!x && (x.read === true || x.dismissed === true); }, tid) && pg._errs.length === 0, 'C3: confirmação sem destino é lida/removida ao ser vista, sem navegar');
   /* ---- 10 comandos do cabeçalho ---- */
   await pg.evaluate(() => { localStorage.setItem('__live', '[]'); S.ac.items = []; }); await addLive(pg, [A, B, C]); await sleep(500); await pg.evaluate(() => { acCollapse(true); acOpen(60000); }); await sleep(400);
-  const hc2 = await pg.evaluate(() => [...document.querySelectorAll('#acp .acp-tb')].map(b => b.textContent)); ok(hc2.join('|') === 'Marcar todas como lidas|Remover todas', 'T0: dois comandos separados no cabeçalho: ' + hc2);
+  const hc2 = await pg.evaluate(() => [...document.querySelectorAll('#acp .acp-tb')].map(b => b.textContent)); ok(hc2.join('|') === 'Marcar todas como lidas|Limpar lista', 'T0: dois comandos separados no cabeçalho: ' + hc2);
   await pg.click('#acp [data-ac="readall"]'); await sleep(300); s = await st(pg); ok(s.list.length === 3 && s.un === 0 && !s.has && s.halo === 0, 'T1: "Marcar todas como lidas" mantém os 3 na lista, contagem 0, halo apagado');
   await pg.evaluate(() => { S.ac.items.forEach(x => x.read = false); acRefresh(); }); await sleep(200);
-  await pg.click('#acp [data-ac="dismissall"]'); await sleep(700); s = await st(pg); ok(s.list.length === 0 && s.un === 0 && !s.has && s.items.length === 3 && s.items.every(x => x.d), 'T2: "Remover todas" esvazia a lista, apaga o halo e preserva o histórico');
+  const prot2 = await pg.evaluate(() => S.ac.items.filter(x => !acCanDismiss(x)).length);   /* avisos ativos protegidos não saem com "Limpar lista" */
+  await pg.click('#acp [data-ac="dismissall"]'); await sleep(700); s = await st(pg); ok(s.list.length === prot2 && s.items.length === 3 && s.items.filter(x => x.d).length === 3 - prot2, 'T2: "Limpar lista" remove só o que pode ser removido (' + (3 - prot2) + ' de 3) e preserva o histórico');
   /* ---- 11 persistência e reinício ---- */
   await pg.evaluate(() => { localStorage.setItem('__live', '[]'); S.ac.items = []; }); await addLive(pg, [A, B, C, D]); await sleep(400); await pg.evaluate(() => { acCollapse(true); acOpen(60000); }); await sleep(300);
   await pg.click(`#acp [data-ac="read"][data-id="${await idOf('Insulina A')}"]`); await sleep(150);

@@ -20,7 +20,7 @@ ok(old.order[old.order.length - 1] === 'dist' && old.order[0] === 'hiper' && sam
 (async () => {
   let chromium, devices; try { ({ chromium, devices } = require('playwright')); } catch (e) { console.log('parte do navegador ignorada: playwright ausente'); return end(); }
   const { execSync } = require('child_process'), sleep = ms => new Promise(r => setTimeout(r, ms));
-  execSync('node scripts/build-web.js', { cwd: ROOT, stdio: 'ignore' });
+  execSync('node scripts/build-web.js --test', { cwd: ROOT, stdio: 'ignore' });
   const HTML = 'file://' + ROOT + '/www/index.html';
   const SEED = `(async () => { await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const today = new Date(); today.setHours(0, 0, 0, 0); const recs = [];
     for (let i = 89; i >= 1; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const date = isoDate(d); const g = i <= 7 ? 100 : i <= 30 ? 160 : 220; [['07:00', g], ['12:30', g + 10]].forEach(([t, v], j) => recs.push({ id: 'o' + i + '_' + j, date, time: t, ts: mkTs(date, t), glucose: v, context: 'antes', source: 'manual' })); }
@@ -31,7 +31,7 @@ ok(old.order[old.order.length - 1] === 'dist' && old.order[0] === 'hiper' && sam
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'in51-')), ctx = await chromium.launchPersistentContext(dir, Object.assign({}, devices['Pixel 7'], opt)), pg = ctx.pages()[0] || await ctx.newPage(), errs = [];
     pg.on('pageerror', e => errs.push(e.message)); await pg.goto(HTML); await sleep(1000); try { await pg.getByText('Continuar sem conta').click({ timeout: 1500 }); } catch (e) { }
     await pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } });
-    await pg.evaluate(SEED); await sleep(500); await fn(pg, ctx); ok(!errs.length, name + ': sem erros de JavaScript' + (errs.length ? ' (' + errs[0] + ')' : '')); await ctx.close();
+    await pg.evaluate(() => { mdSave(mdSelect(mdStored(), 'experience', true).stored); }); await pg.evaluate(SEED); await sleep(500); await fn(pg, ctx); ok(!errs.length, name + ': sem erros de JavaScript' + (errs.length ? ' (' + errs[0] + ')' : '')); await ctx.close();
   };
   await run('edição', async (pg, ctx) => {
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s), txt = s => pg.evaluate(s => (document.querySelector(s) || {}).textContent || '', s);

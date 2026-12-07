@@ -52,6 +52,7 @@ function rpPreview() {
   return `<div class="rp-bar"><button class="btn sm" data-act="rp-edit">← Ajustar</button><button class="btn sm pri" data-act="rp-pdf">PDF</button><button class="btn sm" data-act="rp-share">Compartilhar</button>${IS_NATIVE ? '' : '<button class="btn sm" data-act="rp-print">Imprimir</button>'}<button class="btn sm" data-act="rp-save">Salvar modelo</button></div><p class="hint" id="rp-status" role="status" style="margin:0 0 8px"></p>${M.empty ? '<div class="banner warn" style="display:block">Não há dados para as categorias escolhidas neste período. Ajuste o período ou o modelo.</div>' : ''}${rpHtml(M)}`;
 }
 function viewRelPers() { const u = rpUi(); return banners() + (u.step === 'cfg' && u.cfg ? rpCfgView() : u.step === 'view' && u.M ? rpPreview() : rpPick()); }
+/* ícone próprio (documento com controles): antes caía no ícone padrão e o test19 (I4) falhava */ if (typeof MI !== 'undefined' && !MI.relpers) MI.relpers = '<path d="M6 3h9l4 4v14H6zM14 3v5h5"/><path d="M9 12h3M9 16h3M14.5 12h1.5M14.5 16h1.5"/>';
 VIEWS.relpers = viewRelPers; TITLES.relpers = 'Relatórios personalizados'; if (typeof SF_SHORT !== 'undefined') SF_SHORT.relpers = 'Documento descritivo dos seus registros. Não substitui o seu médico.';
 
 /* ---- PDF, compartilhar e imprimir ---- */
