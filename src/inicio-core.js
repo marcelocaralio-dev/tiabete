@@ -100,7 +100,7 @@ function inCleanPrefs(v) {
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
   IN_DEFAULT_ORDER.forEach(k => { if (!seen.has(k)) order.push(k); });
   const hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
-  const out = { v: IN_VER, order, hidden }; if (v.preset === 'balanced' || v.preset === 'classic') out.preset = v.preset; const sz = {};
+  const out = { v: IN_VER }; if (v.preset === 'balanced' || v.preset === 'classic') out.preset = v.preset; out.order = order; out.hidden = hidden; const sz = {};
   if (v.sz && typeof v.sz === 'object') keys.forEach(k => { if (v.sz[k] === 'c' || v.sz[k] === 'x') sz[k] = v.sz[k]; });
   if (Object.keys(sz).length) out.sz = sz;
   return out;
