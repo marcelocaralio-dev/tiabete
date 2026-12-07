@@ -290,7 +290,7 @@ function inEditBar(msg) {
   const pan = (id, open, act, title, cnt, inner) => `<section class="in-ed-p${open ? ' open' : ''}"><button type="button" class="in-ed-ph" data-act="${act}" aria-expanded="${open}" aria-controls="${id}"><span class="in-ed-pt">${title}</span>${cnt}<span class="ds-chev" aria-hidden="true"></span></button><div class="in-ed-pb" id="${id}"${open ? '' : ' inert'}><div class="in-ed-pin">${inner}</div></div></section>`;
   return `<div class="in-edit" role="region" aria-label="Personalização da tela inicial">
     <div class="in-ed-bar"><div class="in-ed-ti"><b>Personalizar</b><small>Arraste pela alça para mover · ✕ oculta · os ícones da base mudam o tamanho.</small></div>
-      <button type="button" class="btn sm in-ed-rs" data-act="in-reset"${inIsDefault(p) ? ' disabled' : ''}>Restaurar padrão</button><button type="button" class="btn sm pri in-ed-ok" data-act="in-done">Concluir</button></div>
+      <button type="button" class="btn sm in-ed-rs" data-act="in-classic">Visual anterior</button><button type="button" class="btn sm in-ed-rs" data-act="in-reset"${inIsDefault(p) ? ' disabled' : ''}>Restaurar equilibrado</button><button type="button" class="btn sm pri in-ed-ok" data-act="in-done">Concluir</button></div>
     ${pan('in-av-b', avOpen, 'in-avt', 'Cards disponíveis', `<span class="in-count num" aria-label="${av.length} ocultos">${av.length}</span>`, body)}
     <p class="in-sr" id="in-live" role="status" aria-live="polite"></p></div>`;
 }
@@ -446,8 +446,10 @@ document.addEventListener('click', e => {
     const b = document.querySelector(`.in-sz [data-k="${k}"][data-s="${sz}"]`); if (b) b.focus({ preventScroll: true });
   }
   else if (a === 'in-avt') { S.inAvOpen = !S.inAvOpen; inPanelToggle(el, S.inAvOpen); }
-  else if (a === 'in-reset') openSheet('<h2>Restaurar padrão?</h2><p style="margin:0 0 14px">A sua organização personalizada será substituída pela configuração original do GLUXO: ordem padrão, tamanho normal em todos os cards e todos os cards visíveis de novo. Nenhum registro, dado glicêmico ou histórico é apagado.</p><div class="row"><button type="button" class="btn pri grow" data-act="in-reset-ok" autofocus>Restaurar padrão</button><button type="button" class="btn" data-act="close">Cancelar</button></div>');
-  else if (a === 'in-reset-ok') { closeSheet(); inApply(IN_DEF(), 'Organização padrão restaurada.', 'Organização padrão restaurada.'); }
+  else if (a === 'in-reset') openSheet('<h2>Restaurar padrão?</h2><p style="margin:0 0 14px">A sua organização personalizada será substituída pelo padrão equilibrado: indicadores essenciais abertos e conteúdos complementares recolhidos. Os cartões ocultos voltam a ficar disponíveis.</p><div class="row"><button type="button" class="btn pri grow" data-act="in-reset-ok" autofocus>Restaurar padrão</button><button type="button" class="btn" data-act="close">Cancelar</button></div>');
+  else if (a === 'in-reset-ok') { closeSheet(); inApply(IN_DEF(), 'Padrão equilibrado restaurado.', 'Padrão equilibrado restaurado.'); }
+  else if (a === 'in-classic') openSheet('<h2>Voltar ao visual anterior?</h2><p style="margin:0 0 14px">A tela voltará à disposição anterior, com os cartões no tamanho normal. Essa opção não apaga medições, tratamentos ou históricos. Você poderá retornar ao padrão equilibrado quando quiser.</p><div class="row"><button type="button" class="btn pri grow" data-act="in-classic-ok" autofocus>Voltar ao visual anterior</button><button type="button" class="btn" data-act="close">Cancelar</button></div>');
+  else if (a === 'in-classic-ok') { closeSheet(); inApply(IN_CLASSIC_DEF(), 'Visual anterior restaurado.', 'Visual anterior restaurado.'); }
   else if (a === 'in-ev') {
     const t = el.dataset.t, id = el.dataset.id;
     if (t === 'open' && id) openRecord(id);
