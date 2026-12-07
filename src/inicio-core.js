@@ -68,7 +68,7 @@ const IN_DEFAULT_ORDER = [
   'hba', 'evo', 'trat', 'var', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'dist',
   'atalhos', 'eventos'
 ];
-const IN_BALANCED_SIZES = { 'ind-media':'n', 'ind-tend':'n', 'ind-var':'c', 'ind-faixa':'n', hoje:'c', hba:'c', evo:'c', trat:'c', var:'c', med:'c', cmp:'c', min:'c', max:'c', n:'c', hipo:'c', hiper:'c', dist:'c', atalhos:'c', eventos:'c' };
+const IN_BALANCED_SIZES = { 'ind-media':'n', 'ind-tend':'n', 'ind-var':'n', 'ind-faixa':'n', hoje:'c', hba:'c', evo:'c', trat:'c', var:'c', med:'c', cmp:'c', min:'c', max:'c', n:'c', hipo:'c', hiper:'c', dist:'c', atalhos:'c', eventos:'c' };
 /* Padrão equilibrado: leitura essencial aberta; análises complementares recolhidas. */
 const IN_DEF = () => ({ v: IN_VER, preset: 'balanced', order: IN_DEFAULT_ORDER.slice(), hidden: IN_HIDDEN_DEF.slice() });
 /* Reversão explícita para a disposição anterior, sem tocar nos dados do usuário. */
@@ -90,7 +90,7 @@ function inMigrateV1(v) {
   IN_V1.forEach(k => { if (!seen.has(k)) old.push(k); });
   const hid = (Array.isArray(v.hidden) ? v.hidden : []).filter(k => IN_V1.includes(k));
   const legacyDefault = JSON.stringify(v.order || []) === JSON.stringify(IN_V1) && !hid.length && JSON.stringify(pri) === JSON.stringify(IN_IND_DEF);
-  return { v: IN_VER, order: legacyDefault ? IN_DEFAULT_ORDER.slice() : top.concat(old), hidden: [...new Set(hid.concat(ik.filter(k => !pri.includes(k)).map(inIndId)))] };
+  return { v: IN_VER, preset: legacyDefault ? 'balanced' : undefined, order: legacyDefault ? IN_DEFAULT_ORDER.slice() : top.concat(old), hidden: [...new Set(hid.concat(ik.filter(k => !pri.includes(k)).map(inIndId)))] };
 }
 /* Limpa qualquer valor vindo do armazenamento: chaves desconhecidas somem, as que faltam voltam ao fim (cartões novos aparecem sozinhos). */
 function inCleanPrefs(v) {
