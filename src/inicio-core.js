@@ -59,7 +59,16 @@ const IN_VER = 2;
 /* Tamanhos (0.49.0): 'c' recolhido, 'n' normal (padrão), 'x' expandido. Guardados em `sz` ({ chave: 'c' | 'x' }); 'n' não é gravado.
    Campo opcional dentro do mesmo formato v2: preferências antigas (sem `sz`) continuam valendo e todos os cards ficam em 'n'. */
 const IN_SIZES = ['c', 'n', 'x'], IN_SIZE_DEF = 'n';
-const IN_DEF = () => ({ v: IN_VER, order: IN_CARDS.map(c => c.k), hidden: IN_HIDDEN_DEF.slice() });
+/* Ordem inicial da tela padrão: resumo do dia vem logo após o período; indicadores essenciais seguem agrupados;
+   cartões de análise detalhada permanecem completos; atalhos e acontecimentos ficam no fim.
+   IN_CARDS continua sendo o catálogo estável, sem remover ou alterar qualquer métrica. */
+const IN_DEFAULT_ORDER = [
+  'per', 'hoje',
+  'ind-media', 'ind-tend', 'ind-var', 'ind-faixa',
+  'hba', 'evo', 'trat', 'var', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'dist',
+  'atalhos', 'eventos'
+];
+const IN_DEF = () => ({ v: IN_VER, order: IN_DEFAULT_ORDER.slice(), hidden: IN_HIDDEN_DEF.slice() });
 
 /* Formato antigo (v1, até 0.46): 14 cards em order/hidden e os indicadores escolhidos em `pri` (1 a 4, na ordem escolhida).
    Migração sem perder nada: a escolha de ordem e de ocultos é mantida; os cards que antes eram fixos (período, indicadores, atalhos e
