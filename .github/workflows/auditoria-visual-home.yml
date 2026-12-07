@@ -5,6 +5,11 @@ on:
   push:
     paths:
       - 'tests/browser/capture-home.py'
+      - 'src/inicio-core.js'
+      - 'src/painel2.js'
+      - 'src/inicio.js'
+      - 'src/inicio.css'
+      - 'tests/test27.js'
       - '.github/workflows/auditoria-visual-home.yml'
 
 permissions:
@@ -32,6 +37,9 @@ jobs:
 
       - name: Instalar dependências do projeto
         run: npm ci
+
+      - name: Validar lógica e preferências da tela inicial
+        run: node tests/test27.js
 
       - name: Compilar versão web de teste
         run: npm run build:web -- --test
