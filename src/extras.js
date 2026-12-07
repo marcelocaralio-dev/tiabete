@@ -1157,14 +1157,16 @@ async function rsReplace(x) {
     toast(bkRestoreToast(x, L, true) + (typeof bkTopSummary === 'function' ? bkTopSummary(x, true) : '') + detail + ' Você pode desfazer em Backup.');
   } catch (e) {
     rsLog('replace', e);
-    if (applying) await rsRollback(failedCategories); else toast('A substituição foi cancelada e nada foi alterado.');
+    if (applying) await rsRollback(failedCategories, e); else toast('A substituição foi cancelada e nada foi alterado.');
   } finally { RS.busy = false; }
 }
 /* Falha depois de existir snapshot: congela as gravações comuns (nada em memória pode regravar por cima), recupera por inteiro e reabre o app. */
-async function rsRollback(failedCategories) {
+async function rsRollback(failedCategories, cause) {
   Store.frozen = true;
   let r; try { r = await rsRecover(); } catch (e) { rsLog('rollback', e); r = { ok: false, why: 'exception' }; }
-  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
+  /* código técnico do motivo (só etapa/tipo do erro, nunca conteúdo), para localizar a causa quando a restauração é revertida */
+  const why = cause ? String(cause.rs || cause.name || 'erro').slice(0, 40) + (!cause.rs && cause.message ? ':' + String(cause.message).replace(/[^\w .:-]/g, '').slice(0, 50) : '') : '';
+  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro.' + (why ? ' (código: ' + why + ')' : '') + ' O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
   else { RS.blocked = { why: r.why }; try { rsAfterBoot(); } catch (e) { } }
 }
 /* ---- Desfazer ---- */
