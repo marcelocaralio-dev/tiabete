@@ -28824,14 +28824,28 @@ if (NATIVE) {
       if (!bytes.length) throw Object.assign(new Error('O conteúdo do arquivo está vazio.'), { code: 'SAVE_EMPTY' });
       raw = b64(bytes);
       const Exporter = capP('BackupExport');
+      const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
+      const fmtSize = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+      /* 1º: grava direto em Downloads/GLUXO (Android 10 ou mais novo), sem depender do seletor de arquivos, e relê o arquivo para conferir o tamanho. */
+      if (Exporter && typeof Exporter.saveToDownloads === 'function') {
+        try {
+          const r = await Exporter.saveToDownloads({ filename: name, mimeType: mime, data: raw, size: bytes.length });
+          if (!r || !r.uri || Number(r.size) !== bytes.length) throw Object.assign(new Error('Tamanho gravado diferente do esperado.'), { code: 'SAVE_SIZE' });
+          if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(r.name || name, r.uri);
+          toast('Salvo em Downloads/GLUXO: ' + (r.name || name) + ' (' + fmtSize(bytes.length) + ', conferido)');
+          return true;
+        } catch (e0) {
+          if (!(e0 && /^SAVE_/.test(String(e0.code || '')))) throw e0;
+          console.error(e0); /* sem Downloads neste aparelho ou gravação recusada: tenta o seletor de arquivos */
+        }
+      }
       if (Exporter && typeof Exporter.saveDocument === 'function') {
-        const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
         const result = await Exporter.saveDocument({ filename: name, mimeType: mime, data: raw, size: bytes.length });
         if (!result || !result.uri) throw Object.assign(new Error('O Android não confirmou o arquivo salvo.'), { code: 'SAVE_UNCONFIRMED' });
         /* O plugin relê o arquivo gravado e devolve o tamanho real: arquivo vazio ou truncado nunca conta como salvo. */
         if (result.size != null && Number(result.size) !== bytes.length) throw Object.assign(new Error('Tamanho gravado diferente do esperado.'), { code: 'SAVE_SIZE' });
         if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, result.uri);
-        toast('Arquivo salvo no dispositivo: ' + name + ' (' + (bytes.length < 1048576 ? Math.max(1, Math.round(bytes.length / 1024)) + ' KB' : (bytes.length / 1048576).toFixed(1) + ' MB') + ')');
+        toast('Arquivo salvo no dispositivo: ' + name + ' (' + fmtSize(bytes.length) + ', conferido)');
         return true;
       }
       /* Sem o plugin SAF, o menu de compartilhamento não comprova que o usuário salvou o arquivo. */

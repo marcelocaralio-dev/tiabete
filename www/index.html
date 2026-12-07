@@ -3611,7 +3611,7 @@ i.b-vlow { background: #7D1020; } i.b-low1 { background: #E5586A; } i.b-ok { bac
   --ds-glow: .28;
   --ds-pos: #17814A;  --ds-pos-rgb: 23, 129, 74;
   --ds-neg: #C4132A;  --ds-neg-rgb: 196, 19, 42;
-  --ds-warn: #A8660F; --ds-warn-rgb: 168, 102, 15;
+  --ds-warn: #93590D; --ds-warn-rgb: 168, 102, 15;
   --ds-neu: #5C5358;  --ds-neu-rgb: 92, 83, 88;
   --ds-brand: var(--brand-t);
   --ds-skel-a: rgba(28, 23, 25, .05); --ds-skel-b: rgba(28, 23, 25, .11);
@@ -4111,7 +4111,7 @@ button.in-grip:not(:disabled):not(.acb):not(.sc-thumb) { touch-action: none; }
 :root { --an1: #6FA8FF; --an2: #E8B923; --an3: #36C978; --an4: #FF7A8A; --an5: #E8A33A; --an6: #B58CFF; --an7: #4CC9F0; --an8: #F29E4C; --an9: #5B8DEF; --an10: #3DDBC0; --an11: #F06EB0; --an12: #9AD14B; --an13: #8F9BFF;
   --an1-rgb: 111, 168, 255; --an2-rgb: 232, 185, 35; --an3-rgb: 54, 201, 120; --an4-rgb: 255, 122, 138; --an5-rgb: 232, 163, 58; --an6-rgb: 181, 140, 255; --an7-rgb: 76, 201, 240; --an8-rgb: 242, 158, 76; --an9-rgb: 91, 141, 239; --an10-rgb: 61, 219, 192; --an11-rgb: 240, 110, 176; --an12-rgb: 154, 209, 75; --an13-rgb: 143, 155, 255;
   --an-glow: .5; --an-vh: color-mix(in srgb, var(--ds-warn) 45%, var(--ds-neg)); --an-vl: color-mix(in srgb, var(--ds-neg) 70%, #000); }
-:root[data-theme="light"] { --an1: #1F6FD6; --an2: #8F6A00; --an3: #17814A; --an4: #B83A4C; --an5: #A8660F; --an6: #6D3FC0; --an7: #0B7EA0; --an8: #B35C0C; --an9: #2D5FC4; --an10: #0C8F7A; --an11: #B3317A; --an12: #547D14; --an13: #4C4FC4;
+:root[data-theme="light"] { --an1: #1C66C4; --an2: #846200; --an3: #157744; --an4: #B83A4C; --an5: #93590D; --an6: #6D3FC0; --an7: #096E8C; --an8: #A0520B; --an9: #2D5FC4; --an10: #0A7564; --an11: #B3317A; --an12: #4D7212; --an13: #4C4FC4;
   --an1-rgb: 31, 111, 214; --an2-rgb: 143, 106, 0; --an3-rgb: 23, 129, 74; --an4-rgb: 184, 58, 76; --an5-rgb: 168, 102, 15; --an6-rgb: 109, 63, 192; --an7-rgb: 11, 126, 160; --an8-rgb: 179, 92, 12; --an9-rgb: 45, 95, 196; --an10-rgb: 12, 143, 122; --an11-rgb: 179, 49, 122; --an12-rgb: 84, 125, 20; --an13-rgb: 76, 79, 196; --an-glow: .22; --an-vl: color-mix(in srgb, var(--ds-neg) 80%, #000); }
 .an-c1 { --c: var(--an1); --c-rgb: var(--an1-rgb); } .an-c2 { --c: var(--an2); --c-rgb: var(--an2-rgb); } .an-c3 { --c: var(--an3); --c-rgb: var(--an3-rgb); } .an-c4 { --c: var(--an4); --c-rgb: var(--an4-rgb); }
 .an-c5 { --c: var(--an5); --c-rgb: var(--an5-rgb); } .an-c6 { --c: var(--an6); --c-rgb: var(--an6-rgb); } .an-c7 { --c: var(--an7); --c-rgb: var(--an7-rgb); } .an-c8 { --c: var(--an8); --c-rgb: var(--an8-rgb); }
@@ -5222,6 +5222,9 @@ html.gxo-home-list .pn-grid > * { grid-column: 1 / -1 !important; }
 
 /* Relatórios personalizados */
 .rp-hero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,var(--red-d2),var(--s1));border:1px solid var(--red-d);position:relative;overflow:hidden}
+.rp-hero.rp-intro{flex-direction:column;align-items:flex-start;gap:6px}
+.rp-hero.rp-intro>b{font-size:18px;line-height:1.3}
+.rp-hero.rp-intro>p{width:100%;max-width:100%;margin:0;line-height:1.5}
 .rp-hero:before{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(rgba(var(--red-rgb),.35),transparent 70%)}
 .rp-hero>div,.rp-hero>b{position:relative}
 .rp-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--red-rgb),.14);color:var(--red-t)}
@@ -5342,6 +5345,43 @@ details.aic[open] > summary { border-bottom: 1px solid var(--line); }
 .aic-d { margin: 0; } .aic-d > summary { cursor: pointer; font-size: 14px; color: var(--mut); min-height: 32px; }
 .aic-disc { margin: 0; font-size: 13px; color: var(--mut); }
 .aic-ctxchip { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14.5px; color: var(--mut); flex-wrap: wrap; }
+
+/* ================= GLUXO · Consistência global de etiquetas =================
+   Última camada visual do build. Uniformiza alinhamento e impede que rótulos
+   longos estourem cards ou colunas estreitas. Preserva cores e estados locais. */
+:is(.badge, .tag, .chip, .gx-tag, .ds-badge) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.25;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.badge, .tag, .chip, .gx-tag, .ds-badge) > svg {
+  flex: none;
+}
+:is(.badge, .tag, .chip, .gx-tag, .ds-badge) > :not(svg) {
+  min-width: 0;
+  max-width: 100%;
+}
+.chip {
+  justify-content: center;
+  text-align: center;
+}
+
+/* Alvos de toque: área clicável de pelo menos 44 px, sem mudar o tamanho visual dos controles.
+   A área extra vem de um pseudo-elemento invisível (::after) que pertence ao próprio botão. */
+.btn.sm, .pf-x, .thm, .an-nv, .dc-chip, .in-chip, .epi-m, .acc-all, button.pf-av,
+.ana-range button, [data-act="period"], [data-act="ana-range"], [data-act="dc-view"] { position: relative; }
+.btn.sm::after, .pf-x::after, .thm::after, .an-nv::after, .dc-chip::after, button.pf-av::after,
+[data-act="period"]::after, [data-act="ana-range"]::after, [data-act="dc-view"]::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+/* campos e cabeçalhos de acordeão: altura mínima real */
+input.in, select.in, h2.sec.acc-h, button.btn.full, .in-chip, .epi-m { min-height: 44px; }
 
 </style>
 <div class="top"><div class="top-in"><button class="thm pf-av" id="pfb" type="button" aria-label="Abrir menu de navegação" aria-haspopup="dialog" aria-expanded="false" title="Menu"></button><div class="logo" id="logo-home" role="link" tabindex="0" aria-label="GLUXO. Ir para o Início" title="Ir para o Início"><span class="gx-plate"><img class="gx-logo" id="gx-hdr" alt="GLUXO · Controle da glicose" width="94" height="34" decoding="async"></span></div></div></div>
@@ -5869,7 +5909,7 @@ const GX_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAAETCAYAAABDS
 /* ================= GLUXO · lógica pura (sem DOM) ================= */
 const APP_VERSION = '0.2';
 const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, src/foodlib.js) */
-const BUILD_RAW = '06/12/2026 16:01', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
+const BUILD_RAW = '07/12/2026 20:26', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
@@ -8414,6 +8454,7 @@ const Store = {
     return this._run(store, 'readonly', s => s.getAll());
   },
   putMany(store, arr) {
+    if (!Array.isArray(arr) || !arr.every(o => storeItemValid(store, o))) { this.wfail++; return Promise.reject(new Error('invalid-' + store + '-data')); }
     if (!this.persistent) { this.wfail++; return Promise.reject(new Error('persistent-storage-unavailable')); }
     /* Se as configurações salvas não puderam ser lidas na abertura, não grava por cima (evita trocar o que está salvo pelos valores padrão). */
     if (this.frozen) { this.wfail++; return Promise.reject(new Error('frozen')); }
@@ -8443,16 +8484,35 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const isEx = o => o && (o.source === 'exemplo' || o.example === true);
 const hasExamples = () => S.records.some(isEx) || S.hba.some(isEx) || S.schemes.some(isEx);
 
+function runtimeDate(value) { return typeof value === 'string' && !!parseDate(value); }
+function runtimeRows(rows) { return Array.isArray(rows) ? rows.filter(r => r && typeof r === 'object' && !Array.isArray(r)) : []; }
+function runtimeHbaRows(rows) { return runtimeRows(rows).filter(r => runtimeDate(r.date) && typeof r.value === 'number' && Number.isFinite(r.value) && r.value >= 0 && r.value <= 30).sort((a, b) => a.date.localeCompare(b.date)); }
+// Validação na entrada impede que novos dados incompletos contaminem o histórico local.
+function storeItemValid(store, r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r) || r.id == null || r.id === '') return false;
+  if (store === 'records') return runtimeDate(r.date) && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
+  if (store === 'hba1c') return runtimeDate(r.date) && typeof r.value === 'number' && Number.isFinite(r.value) && r.value >= 0 && r.value <= 30;
+  if (store === 'schemes') return typeof r.name === 'string' && !!r.name.trim() && runtimeDate(r.start);
+  if (store === 'exams') return Array.isArray(r.items);
+  if (store === 'events') return runtimeDate(r.date) && typeof r.text === 'string' && !!r.text.trim();
+  if (store === 'inslog') return ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(r.kind) && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0;
+  return true;
+}
 async function loadAll() {
-  S.records = (await Store.all('records')).sort((a, b) => a.ts - b.ts);
-  S.hba = (await Store.all('hba1c')).sort((a, b) => a.date.localeCompare(b.date));
-  S.schemes = (await Store.all('schemes')).sort((a, b) => a.start.localeCompare(b.start));
-  S.exams = (await Store.all('exams')).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  S.events = await Store.all('events');
-  S.inslog = (await Store.all('inslog')).sort((a, b) => a.ts - b.ts);
+  // Dados antigos, importações interrompidas ou backups podem conter linhas incompletas.
+  // Filtramos apenas a cópia em memória: nenhum registro é apagado ou regravado automaticamente.
+  const rawRecords = await Store.all('records');
+  S.records = runtimeRows(rawRecords).filter(r => runtimeDate(r.date) && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX)
+    .map(r => Number.isFinite(r.ts) ? r : { ...r, ts: mkTs(r.date, parseTime(r.time) ? r.time : '00:00') })
+    .sort((a, b) => a.ts - b.ts);
+  S.hba = runtimeHbaRows(await Store.all('hba1c'));
+  S.schemes = runtimeRows(await Store.all('schemes')).filter(r => typeof r.name === 'string' && r.name.trim() && runtimeDate(r.start)).sort((a, b) => a.start.localeCompare(b.start));
+  S.exams = runtimeRows(await Store.all('exams')).filter(r => Array.isArray(r.items)).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  S.events = runtimeRows(await Store.all('events')).filter(r => runtimeDate(r.date) && typeof r.text === 'string');
+  S.inslog = runtimeRows(await Store.all('inslog')).filter(r => ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(r.kind) && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts);
   if (typeof insSync === 'function') insSync();
   try { if (typeof heAfterLoad === 'function') heAfterLoad(); } catch (e) { }
-  if (typeof syncExamA1c === 'function' && await syncExamA1c()) S.hba = (await Store.all('hba1c')).sort((a, b) => a.date.localeCompare(b.date));
+  if (typeof syncExamA1c === 'function' && await syncExamA1c()) S.hba = runtimeHbaRows(await Store.all('hba1c'));
 }
 async function removeExamples() {
   await Store.delMany('records', S.records.filter(isEx).map(r => r.id));
@@ -9481,6 +9541,20 @@ const bkMsg = e => e && e.bk && e.message ? e.message : 'Não consegui ler este 
 const bkObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const bkN = a => Array.isArray(a) ? a.length : 0;
 const bkLine = c => c.n == null ? c.label + (c.extra ? ': ' + c.extra : '') : c.label + ': ' + c.n;
+/* IDs são a chave primária dos object stores. Duplicatas no mesmo arquivo poderiam fazer
+   put() sobrescrever silenciosamente um registro anterior durante a restauração. */
+function bkDuplicateIds(groups) {
+  return groups.filter(([label, rows]) => {
+    const seen = new Set();
+    for (const row of rows || []) {
+      if (!row || row.id == null || row.id === '') continue;
+      const key = typeof row.id + ':' + String(row.id);
+      if (seen.has(key)) return true;
+      seen.add(key);
+    }
+    return false;
+  }).map(([label]) => label);
+}
 /* Categorias com conteúdo realmente restaurável, contadas só sobre o que já passou pela limpeza.
    Preferências soltas (meta de HbA1c, métricas, gamificação, navegação) não contam como conteúdo: sozinhas não justificam apagar nada. */
 function bkCats(x) {
@@ -9527,6 +9601,8 @@ function bkValidate(j) {
   const okRec = r => r && typeof r.date === 'string' && parseDate(r.date) && typeof r.glucose === 'number' && r.glucose >= GLU_MIN && r.glucose <= GLU_MAX;
   const recs = j.records.filter(okRec).map(r => ({ ...r, id: r.id || uid(), time: r.time || '00:00', ts: mkTs(r.date, r.time || '00:00') }));
   const rest = { present: { records: Array.isArray(j.records) && (!j.records.length || recs.length > 0), hba: Array.isArray(j.hba1c) && (!j.hba1c.length || (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').length > 0), schemes: Array.isArray(j.schemes) && (!j.schemes.length || (j.schemes || []).some(x => x && x.name && parseDate(x.start))), exams: Array.isArray(j.exams) && (!j.exams.length || (j.exams || []).some(x => x && Array.isArray(x.items))), events: Array.isArray(j.events) && (!j.events.length || (j.events || []).some(x => x && parseDate(x.date) && typeof x.text === 'string')), inslog: Array.isArray(j.inslog) && (!j.inslog.length || (j.inslog || []).some(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0)) }, invalidCategories: [], state: bkObj(j.state) ? j.state : null, records: recs, hba: (j.hba1c || []).filter(x => x && parseDate(x.date) && typeof x.value === 'number').map(x => ({ ...x, id: x.id || uid() })), schemes: (j.schemes || []).filter(x => x && x.name && parseDate(x.start)).map(x => ({ ...x, id: x.id || uid() })), settings: j.settings && typeof j.settings.a1cTarget === 'number' ? j.settings : null, events: (Array.isArray(j.events) ? j.events : []).filter(x => x && parseDate(x.date) && typeof x.text === 'string').map(x => ({ id: x.id || uid(), date: x.date, text: x.text.slice(0, 60) })), exams: (Array.isArray(j.exams) ? j.exams : []).filter(x => x && Array.isArray(x.items)).map(x => ({ ...x, id: x.id || uid() })), inslog: (Array.isArray(j.inslog) ? j.inslog : []).filter(x => x && ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(x.kind) && typeof x.ts === 'number' && x.ts > 0).map(x => { const r = { id: x.id || uid(), kind: x.kind, ts: x.ts, date: isoDate(new Date(x.ts)), at: x.at || x.ts }; const u = typeof x.units === 'string' ? parseFloat(x.units.replace(',', '.')) : x.units; if (typeof u === 'number' && isFinite(u) && u > 0) r.units = u; if (typeof x.name === 'string' && x.name.trim()) r.name = x.name.trim().slice(0, 80); ['insId', 'insulin', 'slot', 'sched', 'src', 'status'].forEach(k => { if (typeof x[k] === 'string' && x[k]) r[k] = x[k].slice(0, 80); }); return r; }), exportedAt: j.exportedAt, bad: 0 };
+  const duplicateIds = bkDuplicateIds([['Medições', rest.records], ['HbA1c', rest.hba], ['Esquemas', rest.schemes], ['Exames', rest.exams], ['Registros de insulina', rest.inslog]]);
+  if (duplicateIds.length) throw bkFail('A cópia contém identificadores repetidos em ' + duplicateIds.join(', ') + '. Para evitar sobrescrever registros, nenhum dado foi alterado. Gere uma nova cópia no aparelho de origem.');
   const rawN = j.records.length + bkN(j.hba1c) + bkN(j.schemes) + bkN(j.exams) + bkN(j.events) + bkN(j.inslog);
   rest.bad = rawN - (rest.records.length + rest.hba.length + rest.schemes.length + rest.exams.length + rest.events.length + rest.inslog.length);
   const invalidMap = [['records', j.records, rest.records], ['hba', j.hba1c, rest.hba], ['schemes', j.schemes, rest.schemes], ['exams', j.exams, rest.exams], ['events', j.events, rest.events], ['inslog', j.inslog, rest.inslog]];
@@ -11336,7 +11412,7 @@ document.addEventListener('submit', async e => {
 S.hyperOff = {};
 try { S.hyperOff = JSON.parse(localStorage.getItem('tb-hyper-off') || '{}') || {}; } catch (e) { }
 function hyperState() {
-  const real = S.records.filter(r => !r.noTime && r.source !== 'exemplo' && r.ts).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
+  const real = (Array.isArray(S.records) ? S.records : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && !r.noTime && r.source !== 'exemplo' && Number.isFinite(r.glucose) && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
   return last && last.glucose > LIM.vhigh && Date.now() - last.ts <= 4 * 3600e3 ? last : null;
 }
 function hyperBanner() {
@@ -11817,14 +11893,16 @@ async function rsReplace(x) {
     toast(bkRestoreToast(x, L, true) + (typeof bkTopSummary === 'function' ? bkTopSummary(x, true) : '') + detail + ' Você pode desfazer em Backup.');
   } catch (e) {
     rsLog('replace', e);
-    if (applying) await rsRollback(failedCategories); else toast('A substituição foi cancelada e nada foi alterado.');
+    if (applying) await rsRollback(failedCategories, e); else toast('A substituição foi cancelada e nada foi alterado.');
   } finally { RS.busy = false; }
 }
 /* Falha depois de existir snapshot: congela as gravações comuns (nada em memória pode regravar por cima), recupera por inteiro e reabre o app. */
-async function rsRollback(failedCategories) {
+async function rsRollback(failedCategories, cause) {
   Store.frozen = true;
   let r; try { r = await rsRecover(); } catch (e) { rsLog('rollback', e); r = { ok: false, why: 'exception' }; }
-  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
+  /* código técnico do motivo (só etapa/tipo do erro, nunca conteúdo), para localizar a causa quando a restauração é revertida */
+  const why = cause ? String(cause.rs || cause.name || 'erro').slice(0, 40) + (!cause.rs && cause.message ? ':' + String(cause.message).replace(/[^\w .:-]/g, '').slice(0, 50) : '') : '';
+  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro.' + (why ? ' (código: ' + why + ')' : '') + ' O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
   else { RS.blocked = { why: r.why }; try { rsAfterBoot(); } catch (e) { } }
 }
 /* ---- Desfazer ---- */
@@ -14654,10 +14732,10 @@ document.addEventListener('click', e => {
   else if (a === 'daydel') { if (U.pend === 'day-del') { delete S.bl.days[blDate()]; U.pend = null; blSave(); } else { U.pend = 'day-del'; render(); return; } }
   else if (a === 'daytpl') { if (U.pend === 'day-tpl') { S.bl.tpl[blWeekend(blDate()) ? 'fds' : 'sem'] = blClone(blM()); U.pend = null; blSave(); } else { U.pend = 'day-tpl'; render(); return; } }
   else if (a === 'fav') { const f = blFood(b.dataset.food); if (f) { f.fav = !f.fav; blSave(); if ($('#bl-flist')) blFoodsRefresh(); else { b.classList.toggle('on', f.fav); b.textContent = f.fav ? '★' : '☆'; b.setAttribute('aria-pressed', f.fav); b.setAttribute('aria-label', f.fav ? 'Remover dos favoritos' : 'Marcar como favorito'); } } return; }
-  else if (a === 'gall') { const v = b.dataset.v === '1', go = U.go = U.go || {}; document.querySelectorAll('#bl-flist .bl-grp').forEach(g => { go[g.dataset.gk] = v; }); if (blFltOn()) { U.ff = 'todos'; U.fq = ''; const q = $('#bl-fs'); if (q) q.value = ''; document.querySelectorAll('.bl-flt [data-bl="flt"]').forEach(x => { const on = x.dataset.flt === 'todos'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); } blFoodsRefresh(); return; }
+  else if (a === 'gall') { const v = b.dataset.v === '1', go = U.go = U.go || {}; document.querySelectorAll('#bl-flist .bl-grp, .bl-grp[data-gk="__sv"], .bl-grp[data-gk="__new"]').forEach(g => { go[g.dataset.gk] = v; g.open = v; });   /* inclui "Refeições salvas" e "Novo alimento", que não são redesenhados pelo blFoodsRefresh */ if (blFltOn()) { U.ff = 'todos'; U.fq = ''; const q = $('#bl-fs'); if (q) q.value = ''; document.querySelectorAll('.bl-flt [data-bl="flt"]').forEach(x => { const on = x.dataset.flt === 'todos'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); } blFoodsRefresh(); return; }
   else if (a === 'fmeal') { const f = blFood(b.dataset.food); if (f) { f.meals = f.meals || []; const i = f.meals.indexOf(m); if (i >= 0) f.meals.splice(i, 1); else { f.meals.push(m); f.pr = f.pr || {}; if (!f.pr[m]) f.pr[m] = 2; } blSave(); const on = f.meals.includes(m); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
   else if (a === 'flt') { U.ff = b.dataset.flt; document.querySelectorAll('.bl-flt [data-bl="flt"]').forEach(x => { const on = x.dataset.flt === U.ff; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); blFoodsRefresh(); return; }
-  else if (a === 'delfood') { const id = b.dataset.food; if (U.pend !== 'fd-' + id) { U.pend = 'fd-' + id; U.fopen = U.fopen || {}; U.fedit = U.fedit || {}; U.fopen[id] = U.fedit[id] = true; blFoodsRefresh(); return; } U.pend = null; if (U.fopen) delete U.fopen[id]; if (U.fedit) delete U.fedit[id]; S.bl.foods = S.bl.foods.filter(f => f.id !== id); blEach(mm => Object.keys(mm).forEach(k => { mm[k] = (mm[k] || []).filter(it => it.f !== id); })); try { if (typeof fsMarkDel === 'function') fsMarkDel(id); } catch (e) { } blSave(); }
+  else if (a === 'delfood') { const id = b.dataset.food; if (U.pend !== 'fd-' + id) { U.pend = 'fd-' + id; U.fopen = U.fopen || {}; U.fedit = U.fedit || {}; U.fopen[id] = U.fedit[id] = true; blFoodsRefresh(); return; } U.pend = null; if (U.fopen) delete U.fopen[id]; if (U.fedit) delete U.fedit[id]; S.bl.foods = S.bl.foods.filter(f => f.id !== id); blEach(mm => Object.keys(mm).forEach(k => { mm[k] = (mm[k] || []).filter(it => it.f !== id); })); try { if (typeof fsMarkDel === 'function') fsMarkDel(id).catch(() => { try { toast('Não foi possível confirmar a fila de exclusão. Mantenha o aplicativo aberto e tente novamente.'); } catch (e) { } }); } catch (e) { } blSave(); }
   U.pend = a.startsWith('day') ? null : U.pend; render();
 }, true);
 document.addEventListener('click', e => { const tr = e.target.closest && e.target.closest('#bl summary.bl-trs'); if (tr) { const g = tr.parentElement; setTimeout(() => { S.blUi.topen = g.open; }, 0); } });
@@ -19538,7 +19616,7 @@ const mdParse = raw => { try { return mdClean(raw ? JSON.parse(raw) : null); } c
 function mdInitial(stored, hasSaved) { const o = mdClean(stored); if (!o.mode) o.mode = hasSaved ? 'experience' : 'standard'; return o; }
 
 /* ---------- decisão ---------- */
-const mdSelected = stored => mdClean(stored).mode || 'standard';
+const mdSelected = stored => mdClean(stored).mode || ((typeof window !== 'undefined' && window.TB_DEFAULT_MODE) || 'standard');   /* TB_DEFAULT_MODE só existe no build de teste (--test): os testes de navegador partem do Modo Experience; o app publicado sempre começa no Padrão */
 /* Experience só vale com escolha E autorização. auth precisa ser exatamente true (carregando, expirado, sem servidor: não vale). */
 const mdEffective = (stored, auth) => mdSelected(stored) === 'experience' && auth === true ? 'experience' : 'standard';
 const mdCanSelect = (mode, auth) => mode === 'standard' || (mode === 'experience' && auth === true);
@@ -20455,8 +20533,8 @@ function inPrefsSave(p) {
 
 /* Modelo calculado uma vez por combinação de dados/período/minuto (as telas redesenham com frequência). */
 function inModel() {
-  const now = Date.now(), R = S.records, n = R.length, last = R[n - 1];
-  let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + Math.round(R[i].glucose * 10) + (R[i].ts % 100003)) % 1000000007;
+  const now = Date.now(), R = (S.records || []).filter(r => r && typeof r === 'object'), n = R.length, last = R[n - 1];
+  let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + (Number.isFinite(R[i].glucose) ? Math.round(R[i].glucose * 10) : 0) + ((Number(R[i].ts) || 0) % 100003)) % 1000000007;
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
   const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
   if (inMemo.key === key) return inMemo.m;
@@ -21609,7 +21687,7 @@ const cxInsOpts = () => ({ now: Date.now(), days: +cxo('ins', 'win'), kinds: cxK
 const cxPatOpts = () => ({ now: Date.now(), minOcc: +cxo('pat', 'minocc'), markLabels: typeof MARKS === 'object' ? MARKS : {}, kinds: cxKinds('pat', ['meal', 'timing', 'activity', 'marks', 'events']) });
 function cxCalm() { try { return typeof hypoEpisode === 'function' && !!hypoEpisode(S.records, Date.now()); } catch (e) { return false; } }   /* durante um episódio de hipoglicemia o foco é o protocolo: nada de sugestões */
 let cxMemo = { sig: '', route: '', items: [] };
-function cxSig() { let h = 0; for (const r of S.records) h = (h * 31 + (r.glucose | 0) + (r.ts % 997)) | 0; let lk = ''; try { lk = localStorage.getItem('tb-gx') || ''; } catch (e) { } return [S.records.length, h, (S.events || []).length, lk.length, lk.slice(0, 400), typeof licStatus === 'function' ? licStatus() : '', new Date().toDateString(), Math.floor(Date.now() / 600000)].join('|'); }
+function cxSig() { let h = 0; for (const r of (S.records || [])) { if (!r || typeof r !== 'object') continue; h = (h * 31 + ((Number(r.glucose) || 0) | 0) + ((Number(r.ts) || 0) % 997)) | 0; } let lk = ''; try { lk = localStorage.getItem('tb-gx') || ''; } catch (e) { } return [S.records.length, h, (S.events || []).length, lk.length, lk.slice(0, 400), typeof licStatus === 'function' ? licStatus() : '', new Date().toDateString(), Math.floor(Date.now() / 600000)].join('|'); }
 function cxItems(route) {
   if (!cxMaster() || !CX_ROUTES.includes(route)) return [];
   const sig = cxSig(); if (cxMemo.sig === sig && cxMemo.route === route) return cxMemo.items;
@@ -22372,6 +22450,8 @@ const rfNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0
 const rfMean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const rfSd = a => { if (a.length < 2) return null; const m = rfMean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
 const rfMed = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+/* Episódios de refeição podem existir sem nenhuma medição associada. Nunca presumir que post existe. */
+function rfEpisodeReadings(ep) { const value = r => r && typeof r === 'object' && Number.isFinite(r.glucose) ? r.glucose : null; const pre = value(ep && ep.pre), post = value(ep && ep.post); return { pre, post, label: pre == null ? (post == null ? '— → —' : `— → ${post}`) : (post == null ? `${pre} → —` : `${pre} → ${post}`) }; }
 function rfCorr(xs, ys) {
   const n = xs.length; if (n < 3) return null; const mx = rfMean(xs), my = rfMean(ys); let a = 0, b = 0, c = 0;
   for (let i = 0; i < n; i++) { a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) ** 2; c += (ys[i] - my) ** 2; }
@@ -22383,18 +22463,18 @@ const rfWeekend = d => { const [y, m, dd] = d.split('-').map(Number), g = new Da
 function rfReal(recs) { return (recs || []).filter(r => r && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && isFinite(r.glucose) && typeof r.ts === 'number'); }
 function rfDedupeRecs(recs) {
   const seen = new Set(), out = []; let dup = 0;
-  recs.slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, r.noTime ? '' : r.time, r.glucose, r.context || '', r.meal || ''].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(r); });
+  (Array.isArray(recs) ? recs : []).filter(r => r && typeof r === 'object' && Number.isFinite(r.ts) && Number.isFinite(r.glucose)).slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, r.noTime ? '' : r.time, r.glucose, r.context || '', r.meal || ''].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(r); });
   return { recs: out, dup };
 }
 function rfDedupeMeals(ms) {
   const seen = new Set(), out = []; let dup = 0;
-  (ms || []).filter(m => m && typeof m.ts === 'number' && typeof m.net === 'number').slice().sort((a, b) => a.ts - b.ts).forEach(m => { const k = [m.date, m.time, m.meal, Math.round(m.net * 10)].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(m); });
+  (Array.isArray(ms) ? ms : []).filter(m => m && typeof m === 'object' && Number.isFinite(m.ts) && m.ts > 0 && Number.isFinite(m.net) && m.net >= 0 && typeof m.date === 'string' && typeof m.meal === 'string').slice().sort((a, b) => a.ts - b.ts).forEach(m => { const k = [m.date, m.time, m.meal, Math.round(m.net * 10)].join('|'); if (seen.has(k)) { dup++; return; } seen.add(k); out.push(m); });
   return { meals: out, dup };
 }
 /* mesma conta do Bolus (blCalc), usada só para reconhecer a composição; o app pode injetar a própria (opt.calc) */
 function rfCalcDefault(foods) {
   const map = new Map((foods || []).map(f => [f.id, f]));
-  return it => { const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber) }; };
+  return it => { if (!it || typeof it !== 'object') return null; const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber) }; };
 }
 function rfFoodsOf(log, bl, calc) {
   const own = Array.isArray(log.its) && log.its.length ? log.its : null; /* alimentos guardados no próprio registro: nunca se completa pela lista do dia */
@@ -22404,7 +22484,7 @@ function rfFoodsOf(log, bl, calc) {
   else if (bl && bl.days && bl.days[log.date]) { if (plan && plan.length) { items = plan; src = 'dia'; } }
   else if (bl && bl.tpl) { const t = (rfWeekend(log.date) ? bl.tpl.fds : bl.tpl.sem) || {}; if (t[log.meal] && t[log.meal].length) { items = t[log.meal]; src = 'modelo'; } }
   if (!items) return null;
-  const rows = items.map(it => calc(it)).filter(Boolean); if (!rows.length || (own && rows.length !== own.length)) return null;
+  const rows = items.map(it => it && typeof it === 'object' ? calc(it) : null).filter(Boolean); if (!rows.length || (own && rows.length !== own.length)) return null;
   const net = rows.reduce((s, r) => s + r.net, 0); if (Math.abs(net - log.net) > 0.6) return null;   /* só aceita se o total bate com o registrado */
   return { src, rows: rows.map(r => ({ id: r.f.id, name: r.f.name, q: r.q, unit: r.f.basis === 'g' ? 'g' : (r.f.unit || 'un'), carb: r.carb, fiber: r.fiber, net: r.net, est: !!r.f.est })) };
 }
@@ -22589,7 +22669,7 @@ function rfModel(records, bl, filter, opt) {
   return { built, all: built.eps, list, filter: f, byMeal: rfByMeal(list), stats: rfStats(list), carbs: rfCarbs(list), foodsFreq: rfFoodsFreq(list), groups: rfGroups(list), repeated: rfRepeated(list), patterns: rfPatterns(list), quality: rfQuality(list, built), foodNames: [...foods].sort((a, b) => a.localeCompare(b, 'pt-BR')), hidden: built.eps.length - list.length };
 }
 
-if (typeof module !== 'undefined') module.exports = { RF_MIN, RF_MIN_OCC, RF_MIN_MEAN, RF_PRE, RF_POST, RF_GAP_SHORT, RF_GAP_LONG, RF_MEALS, RF_BINS, rfMealName, rfNorm, rfReal, rfDedupeRecs, rfDedupeMeals, rfCalcDefault, rfFoodsOf, rfBuild, rfFilterDefaults, rfFilterClean, rfApply, rfRepeatIds, rfStats, rfByMeal, rfCarbs, rfFoodsFreq, rfGroups, rfRepeated, rfCompare, rfPatterns, rfQuality, rfModel };
+if (typeof module !== 'undefined') module.exports = { rfEpisodeReadings, RF_MIN, RF_MIN_OCC, RF_MIN_MEAN, RF_PRE, RF_POST, RF_GAP_SHORT, RF_GAP_LONG, RF_MEALS, RF_BINS, rfMealName, rfNorm, rfReal, rfDedupeRecs, rfDedupeMeals, rfCalcDefault, rfFoodsOf, rfBuild, rfFilterDefaults, rfFilterClean, rfApply, rfRepeatIds, rfStats, rfByMeal, rfCarbs, rfFoodsFreq, rfGroups, rfRepeated, rfCompare, rfPatterns, rfQuality, rfModel };
 
 /* ================= Análise: lógica pura (sem DOM) =================
    Alimenta as seções novas da tela Análise (analise.js). Os cálculos básicos continuam sendo os de logic.js (stats, bandOf, bandCounts…),
@@ -22606,9 +22686,10 @@ const AN_MIN_FIND = 10;           /* mínimo de medições para uma descoberta/a
 const AN_RANGES = ['all', '7', '14', '30', '90', '180'];
 
 /* ---------- utilitários ---------- */
-const anReal = recs => (recs || []).filter(r => r && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && isFinite(r.glucose) && typeof r.ts === 'number');
-/* Base única da tela: registros reais; só sem nenhum real (pessoa nova olhando os exemplos) os exemplos servem de base. */
-const anBase = recs => { const r = anReal(recs); return r.length ? r : (recs || []).filter(x => x && typeof x.glucose === 'number' && typeof x.ts === 'number'); };
+const anValidRecords = recs => (Array.isArray(recs) ? recs : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.glucose >= 10 && r.glucose <= 1000 && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0 && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+const anReal = recs => anValidRecords(recs).filter(r => r.source !== 'exemplo' && r.example !== true);
+/* Base única da tela: somente medições completas; se não houver reais, exemplos válidos podem ser usados. */
+const anBase = recs => { const r = anReal(recs); return r.length ? r : anValidRecords(recs); };
 const anHi = r => (r && r.context === 'jejum') ? ANC.FAST.high : ANC.LIM.high;
 const anHour = r => (r.noTime || !r.time) ? null : parseInt(r.time.slice(0, 2), 10);
 const anBlockOf = r => { const h = anHour(r); return h == null ? -1 : ANC.TIME_BLOCKS.findIndex(b => h >= b.a && h < b.b); };
@@ -22984,7 +23065,7 @@ function anTModel(base, st, now, scr) {
   return { W, defs, all, groups, total, days, noTimeN, cross, heat, span, hl: anTHighlights(groups), quality: anTQuality(groups, total, days, W, noTimeN, st), evoK, evo: evoG ? { ...anTEvo(evoG.recs, span), k: evoG.k, t: evoG.t } : null };
 }
 
-if (typeof module !== 'undefined') module.exports = { AN_MIN, AN_MIN_FIND, AN_RANGES, AN_SLOTS, anReal, anBase, anWindows, anSummary, anDelta, anSlots, anSlotOf, anBlocks, anGroupStats, anHypo, anHyper, anVariability, anCompare, anRecurrence, anPairs, anAssociations, anDiscoveries, anHistory, anCorr, anBlockOf, AN_T_MIN_HL, AN_T_STEPS, AN_T_RANGES, AN_T_WD, AN_T_HIST, anTDefaults, anTParseCuts, anTBands, anTDefs, anTWindow, anTStats, anTTimes, anTHighlights, anTQuality, anTHeat, anTEvo, anTModel };
+if (typeof module !== 'undefined') module.exports = { AN_MIN, AN_MIN_FIND, AN_RANGES, AN_SLOTS, anValidRecords, anReal, anBase, anWindows, anSummary, anDelta, anSlots, anSlotOf, anBlocks, anGroupStats, anHypo, anHyper, anVariability, anCompare, anRecurrence, anPairs, anAssociations, anDiscoveries, anHistory, anCorr, anBlockOf, AN_T_MIN_HL, AN_T_STEPS, AN_T_RANGES, AN_T_WD, AN_T_HIST, anTDefaults, anTParseCuts, anTBands, anTDefs, anTWindow, anTStats, anTTimes, anTHighlights, anTQuality, anTHeat, anTEvo, anTModel };
 
 /* ================= Análise: interface =================
    A tela é organizada em seções temáticas recolhíveis, com índice de navegação rápida. Os cálculos de antes (resumo, evolução, faixas,
@@ -23002,14 +23083,17 @@ function anOpenSave() { try { localStorage.setItem(AN_LS, JSON.stringify([...anO
 
 /* ---------- modelo (calculado sob demanda e guardado) ---------- */
 function anModel() {
-  const R = S.records, n = R.length, a = S.ana, now = Date.now(); let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + Math.round(R[i].glucose * 10) + (R[i].ts % 100003) + dsRecSig(R[i])) % 1000000007;
-  const key = [n, cs, a.range, a.agg, a.A.from, a.A.to, a.B.from, a.B.to, S.events.length, isoDate(new Date(now)), LIM.low, LIM.high, JSON.stringify(anTmSet())].join('|');
+  const R = anValidRecords(S.records), n = R.length, a = S.ana && typeof S.ana === 'object' ? S.ana : (S.ana = { range: 'all', agg: 'week', A: { from: '', to: '' }, B: { from: '', to: '' } }), now = Date.now();
+  a.A = a.A && typeof a.A === 'object' ? a.A : { from: '', to: '' }; a.B = a.B && typeof a.B === 'object' ? a.B : { from: '', to: '' };
+  let cs = 0; for (let i = 0; i < n; i++) { const r = R[i]; cs = (cs * 31 + Math.round(r.glucose * 10) + (r.ts % 100003) + dsRecSig(r)) % 1000000007; }
+  const events = Array.isArray(S.events) ? S.events.filter(e => e && typeof e === 'object') : [];
+  const key = [n, cs, a.range, a.agg, a.A.from, a.A.to, a.B.from, a.B.to, events.length, isoDate(new Date(now)), LIM.low, LIM.high, JSON.stringify(anTmSet())].join('|');
   if (anMemo.key === key) return anMemo.M;
   const W = anWindows(R, a.range, now), cache = {}, lazy = (k, f) => () => (k in cache ? cache[k] : (cache[k] = f()));
   const rl = a.range === 'all' ? 'todo o histórico' : 'últimos ' + a.range + ' dias';
   const M = { now, range: a.range, rl, cur: W.cur, prev: W.prev, curR: W.curR, prevR: W.prevR, base: W.base, sum: anSummary(W.cur), psum: W.prev ? anSummary(W.prev) : null,
     slots: lazy('slots', () => anSlots(W.cur, W.prev)), blocks: lazy('blocks', () => anBlocks(W.cur, W.prev)), hypo: lazy('hypo', () => anHypo(W.cur)), hyper: lazy('hyper', () => anHyper(W.cur)),
-    vari: lazy('vari', () => anVariability(W.cur)), rec: lazy('rec', () => anRecurrence(W.cur, MARKS)), assoc: lazy('assoc', () => anAssociations(W.cur, S.events)),
+    vari: lazy('vari', () => anVariability(W.cur)), rec: lazy('rec', () => anRecurrence(W.cur, MARKS)), assoc: lazy('assoc', () => anAssociations(W.cur, events)),
     disc: lazy('disc', () => anDiscoveries(W.cur, W.prev, rl)), hist: lazy('hist', () => anHistory(R)), tm: lazy('tm', () => anTModel(W.base, anTmSet(), now, W)) };
   anMemo = { key, M }; return M;
 }
@@ -23059,7 +23143,7 @@ function anScatter(pts, xl, yl) {
 }
 const anNote = t => `<p class="an-note">${t}</p>`;
 const anEmpty = (t, d) => `<div class="an-empty"><b>${t}</b><span>${d}</span></div>`;
-const anRecs = ids => { const set = new Set(ids), a = S.records.filter(r => set.has(r.id)); return a; };
+const anRecs = ids => { const set = new Set(ids), a = anValidRecords(S.records).filter(r => set.has(r.id)); return a; };
 function anRelated(recs, hist, label) {
   if (!recs.length && !hist) return '';
   return `<details class="an-rel"><summary>${label || 'Registros relacionados'}${recs.length ? ` (${recs.length})` : ''}</summary>${recs.length ? pmRecList(recs) : ''}${hist ? `<button type="button" class="btn sm an-hbtn" data-act="an-hist" data-band="${hist.band || ''}" data-ctx="${hist.ctx || ''}">Ver no histórico</button>` : ''}</details>`;
@@ -23094,7 +23178,13 @@ const AN_SECS = [
 const anSecsOn = () => typeof gxanOn === 'function' ? AN_SECS.filter(s => gxanOn(s.id)) : AN_SECS;
 function anSecHTML(s, M) {
   const open = anOpen().has(s.id);
-  return `<section class="an-sec an-c${s.c}${open ? ' open' : ''}" id="an-${s.id}" data-an="${s.id}"><button type="button" class="an-h" data-act="an-toggle" data-k="${s.id}" aria-expanded="${open}" aria-controls="an-b-${s.id}"><span class="an-h-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${AN_ICONS[s.id]}</svg></span><span class="an-h-t"><b>${s.t}</b><span class="an-h-s">${s.sum(M)}</span></span><span class="an-h-chev" aria-hidden="true">›</span></button><div class="an-b" id="an-b-${s.id}" role="region" aria-label="${s.t}" ${open ? '' : 'hidden'}>${open ? s.body(M) : ''}</div></section>`;
+  // Uma seção defeituosa não pode impedir a montagem de toda a tela Análise.
+  let summary = '', body = '';
+  try { summary = s.sum(M) || ''; } catch (err) { console.error('[GLUXO Análise] Falha no resumo da seção ' + s.id, err); summary = '<span class="an-sc-i dim">Resumo temporariamente indisponível</span>'; }
+  if (open) {
+    try { body = s.body(M) || ''; } catch (err) { console.error('[GLUXO Análise] Falha no conteúdo da seção ' + s.id, err); body = '<div class="an-empty an-section-error"><b>Esta seção não pôde ser calculada</b><span>As demais áreas da Análise continuam disponíveis. Consulte o diagnóstico do aplicativo para identificar a origem.</span></div>'; }
+  }
+  return `<section class="an-sec an-c${s.c}${open ? ' open' : ''}" id="an-${s.id}" data-an="${s.id}"><button type="button" class="an-h" data-act="an-toggle" data-k="${s.id}" aria-expanded="${open}" aria-controls="an-b-${s.id}"><span class="an-h-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${AN_ICONS[s.id]}</svg></span><span class="an-h-t"><b>${s.t}</b><span class="an-h-s">${summary}</span></span><span class="an-h-chev" aria-hidden="true">›</span></button><div class="an-b" id="an-b-${s.id}" role="region" aria-label="${s.t}" ${open ? '' : 'hidden'}>${body}</div></section>`;
 }
 
 /* 1. Visão geral */
@@ -23367,7 +23457,10 @@ function viewAnalise() {
 /* ---------- eventos ---------- */
 function anFill(id) {
   const sec = document.getElementById('an-' + id), s = AN_SECS.find(x => x.id === id); if (!sec || !s) return;
-  const b = sec.querySelector('.an-b'); if (b && !b.firstElementChild && !b.textContent.trim()) { b.innerHTML = s.body(anModel()); try { attachCharts(b); } catch (e) { } }
+  const b = sec.querySelector('.an-b'); if (b && !b.firstElementChild && !b.textContent.trim()) {
+    try { b.innerHTML = s.body(anModel()) || ''; try { attachCharts(b); } catch (e) { } }
+    catch (err) { console.error('[GLUXO Análise] Falha ao expandir a seção ' + id, err); b.innerHTML = '<div class="an-empty an-section-error"><b>Esta seção não pôde ser calculada</b><span>As demais áreas continuam disponíveis. Feche e tente novamente após atualizar os dados.</span></div>'; }
+  }
 }
 function anSet(id, on) {
   const sec = document.getElementById('an-' + id); if (!sec) return;
@@ -23453,7 +23546,7 @@ function rcEvolution(units, hits, minOcc) {
 }
 function rcModel(records, o = {}) {
   const c = { ...RC_DEF, ...o.crit }, seen = new Set(), recs = []; let dup = 0;
-  (records || []).slice().sort((a, b) => a.ts - b.ts).forEach(r => { if (!r || !isFinite(r.glucose) || !r.date) return; const k = [r.date, rcHas(r) ? r.time : r.id, r.glucose].join('|'); if (seen.has(k)) dup++; else { seen.add(k); recs.push(r); } });
+  (Array.isArray(records) ? records : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && Number.isFinite(r.ts) && Number.isFinite(r.glucose) && r.date).slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, rcHas(r) ? r.time : r.id, r.glucose].join('|'); if (seen.has(k)) dup++; else { seen.add(k); recs.push(r); } });
   const out = [], U = (rs, hit) => rs.map(r => ({ ts: r.ts, date: r.date, rs: [r], hit: !!hit(r) }));
   const add = (id, cat, type, band, name, units, p = {}) => {
     const hits = units.filter(u => u.hit), rate = rcRate(hits, units), days = rcDays(hits);
@@ -24392,7 +24485,9 @@ const dsIsoD = ms => { const d = new Date(ms); return d.getFullYear() + '-' + St
 
 /* ---------- impressão digital (invalida o cache quando um registro é criado, editado ou excluído) ---------- */
 function dsRecSig(r) {
-  const s = [r.id, r.ts, r.time, r.noTime ? 1 : 0, r.glucose, r.context, r.meal, (r.marks || []).join(','), r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.mealDesc].join('|');
+  if (!r || typeof r !== 'object') return 0;
+  const marks = Array.isArray(r.marks) ? r.marks.join(',') : '';
+  const s = [r.id, r.ts, r.time, r.noTime ? 1 : 0, r.glucose, r.context, r.meal, marks, r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.mealDesc].join('|');
   let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h >>> 0;
 }
 function dsFp(records, extra) {
@@ -25097,9 +25192,9 @@ function rfeState() {
 }
 function rfeSave() { try { localStorage.setItem(RFE_LS, JSON.stringify(rfeSt)); } catch (e) { } }
 function rfeModel() {
-  const st = rfeState(), R = anBase(S.records), bl = S.bl || { meals: [] }; let cs = 0;
-  for (let i = 0; i < R.length; i++) cs = (cs * 31 + Math.round(R[i].glucose * 10) + (R[i].ts % 100003) + (R[i].context ? R[i].context.length : 0) + (R[i].meal ? R[i].meal.length * 7 : 0) + Math.round((R[i].carbs || 0) * 3)) % 1000000007;
-  const bm = (bl.meals || []).length, bs = (bl.meals || []).reduce((a, m) => (a * 31 + Math.round(m.net * 10) + (m.ts % 100003)) % 1000000007, 0), fd = (bl.foods || []).length;
+  const st = rfeState(), R = anBase(S.records || []), bl = S.bl || { meals: [] }; let cs = 0;
+  for (let i = 0; i < R.length; i++) { const r = R[i]; if (!r || typeof r !== 'object') continue; cs = (cs * 31 + (Number.isFinite(r.glucose) ? Math.round(r.glucose * 10) : 0) + ((Number(r.ts) || 0) % 100003) + (r.context ? r.context.length : 0) + (r.meal ? r.meal.length * 7 : 0) + Math.round((r.carbs || 0) * 3)) % 1000000007; }
+  const meals = Array.isArray(bl.meals) ? bl.meals : [], bm = meals.length, bs = meals.reduce((a, m) => { if (!m || typeof m !== 'object') return a; const net = Number.isFinite(m.net) ? Math.round(m.net * 10) : 0, ts = Number.isFinite(m.ts) ? (m.ts % 100003) : 0; return (a * 31 + net + ts) % 1000000007; }, 0), fd = Array.isArray(bl.foods) ? bl.foods.length : 0;
   const key = [R.length, cs, bm, bs, fd, Object.keys(bl.days || {}).length, JSON.stringify(st.f), LIM.low, LIM.high].join('|');
   if (rfeMemo.key === key) return rfeMemo.M;
   const M = rfModel(R, bl, st.f, { calc: typeof blCalc === 'function' ? blCalc : undefined }); rfeMemo = { key, M }; return M;
@@ -25129,14 +25224,14 @@ function rfeKpis(M) {
 }
 /* gráfico antes e depois: um par por episódio, em ordem de data */
 function rfePairs(eps) {
-  const a = eps.filter(e => e.complete).slice(-24); if (a.length < 2) return '';
+  const a = eps.filter(e => e && e.pre && e.post && Number.isFinite(e.pre.glucose) && Number.isFinite(e.post.glucose)).slice(-24); if (a.length < 2) return '';
   const W = 320, H = 150, L = 30, R = 6, T = 8, B = 20, ys = a.flatMap(e => [e.pre.glucose, e.post.glucose]), y0 = Math.min(40, ...ys), y1 = Math.max(260, ...ys), Y = v => H - B - (v - y0) / (y1 - y0) * (H - B - T), step = (W - L - R) / a.length, X = i => L + step * (i + .5);
   return `<svg class="an-sc rf-pairs" viewBox="0 0 ${W} ${H}" role="img" aria-label="Glicemia antes e depois em ${a.length} episódios, do mais antigo ao mais recente."><rect class="rf-ok" x="${L}" y="${Y(LIM.high).toFixed(1)}" width="${W - L - R}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}"/>${[LIM.low, LIM.high].map(v => `<text class="an-at" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
     ${a.map((e, i) => `<line class="rf-ln" x1="${X(i).toFixed(1)}" y1="${Y(e.pre.glucose).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(e.post.glucose).toFixed(1)}"/><circle class="rf-d1" cx="${X(i).toFixed(1)}" cy="${Y(e.pre.glucose).toFixed(1)}" r="3"/><circle class="rf-d2 an-b-${rfeBand(e.post.glucose)}" cx="${X(i).toFixed(1)}" cy="${Y(e.post.glucose).toFixed(1)}" r="3.6"/>`).join('')}
     <text class="an-at" x="${L}" y="${H - 6}">${fmtDM(a[0].ts)}</text><text class="an-at" x="${W - R}" y="${H - 6}" text-anchor="end">${fmtDM(a[a.length - 1].ts)}</text></svg><p class="an-sc-y"><i class="rf-sw d1"></i> antes &nbsp; <i class="rf-sw d2"></i> depois (cor pela faixa) · últimos ${a.length} episódios com par</p>`;
 }
 function rfeEpRow(e) {
-  const k = rfeKind(e.kind), g = e.pre && e.post ? `${f0(e.pre.glucose)} → ${f0(e.post.glucose)}` : e.pre ? `${f0(e.pre.glucose)} → —` : `— → ${f0(e.post.glucose)}`;
+  const k = rfeKind(e.kind), readings = rfEpisodeReadings(e), g = readings.pre != null && readings.post != null ? `${f0(readings.pre)} → ${f0(readings.post)}` : readings.pre != null ? `${f0(readings.pre)} → —` : readings.post != null ? `— → ${f0(readings.post)}` : '— → —';
   return `<button type="button" class="rf-ep ${RFE_COL[e.meal] || ''}" data-act="rfe-ep" data-id="${esc(e.id)}"><span class="rf-ep-d num">${fmtDM(e.ts)}<small>${e.time || '—:—'}</small></span><span class="rf-ep-m"><b>${esc(rfMealName(e.meal))}</b><small class="${k[1]}">${k[0]}${e.carbs ? ' · ' + fn(e.carbs.v, 0) + ' g ' + (e.carbs.k === 'total' ? 'tot.' : 'inf.') : ''}</small></span><span class="rf-ep-g num">${g}<small>${e.delta != null ? rfeSg(e.delta) + ' mg/dL' : 'sem par'}</small></span></button>`;
 }
 function rfeEpList(eps, key) {
@@ -26588,7 +26683,7 @@ function rpHtml(M) {
 function rpPick() {
   const u = rpUi(), today = rpToday(), av = RP_TPL.map(t => [t, RP_AVAIL_CACHE(t, today)]);
   const due = S.rpSaved.filter(it => rpDue(it, today));
-  let h = `<div class="card rp-hero"><div class="eyebrow">Relatórios personalizados</div><b>Transforme seus registros em documentos</b><p class="hint" style="margin:6px 0 0">Escolha um modelo, o período e o que entra. Pré-visualize, salve em PDF ou compartilhe. Nada é inventado: só entra o que você registrou.</p></div>`;
+  let h = `<div class="card rp-hero rp-intro"><div class="eyebrow">Relatórios personalizados</div><b>Transforme seus registros em documentos</b><p class="hint" style="margin:6px 0 0">Escolha um modelo, o período e o que entra. Pré-visualize, salve em PDF ou compartilhe. Nada é inventado: só entra o que você registrou.</p></div>`;
   if (due.length) h += `<h2 class="sec">Prontos para gerar</h2>${due.map(it => `<div class="card rp-due"><div><b>${esc(it.name)}</b><div class="hint" style="margin:2px 0 0">${esc(rpPerTxt(it))}. O app não gera sozinho: toque para criar agora.</div></div><button class="btn pri sm" data-act="rp-run" data-id="${esc(it.id)}">Gerar</button></div>`).join('')}`;
   if (S.rpSaved.length) h += `<h2 class="sec">Meus modelos salvos</h2>${S.rpSaved.map(it => `<div class="card rp-sv"><div class="rp-svt"><b>${esc(it.name)}</b><span class="hint">${esc(rpTpl(it.cfg.tpl).t)} · ${esc(rpPerTxt(it))}</span></div><div class="row"><button class="btn sm" data-act="rp-run" data-id="${esc(it.id)}">Usar</button><button class="btn sm" data-act="rp-del" data-id="${esc(it.id)}" aria-label="Excluir modelo">Excluir</button></div></div>`).join('')}`;
   h += `<h2 class="sec">Escolha o modelo</h2><div class="rp-grid">${av.map(([t, a]) => `<button type="button" class="rp-card" data-act="rp-tpl" data-k="${t.k}">${rpSvg(t.k)}<b>${esc(t.t)}</b><span>${esc(t.d)}</span><em class="${a ? 'on' : ''}">${a ? 'Com dados nos últimos 30 dias' : 'Sem registros nos últimos 30 dias'}</em></button>`).join('')}</div><p class="hint">Para exportar a planilha ou o resumo de consulta, use a <a href="#relatorios" data-act="go" data-r="relatorios">exportação rápida</a>.</p>`;
@@ -26619,6 +26714,7 @@ function rpPreview() {
   return `<div class="rp-bar"><button class="btn sm" data-act="rp-edit">← Ajustar</button><button class="btn sm pri" data-act="rp-pdf">PDF</button><button class="btn sm" data-act="rp-share">Compartilhar</button>${IS_NATIVE ? '' : '<button class="btn sm" data-act="rp-print">Imprimir</button>'}<button class="btn sm" data-act="rp-save">Salvar modelo</button></div><p class="hint" id="rp-status" role="status" style="margin:0 0 8px"></p>${M.empty ? '<div class="banner warn" style="display:block">Não há dados para as categorias escolhidas neste período. Ajuste o período ou o modelo.</div>' : ''}${rpHtml(M)}`;
 }
 function viewRelPers() { const u = rpUi(); return banners() + (u.step === 'cfg' && u.cfg ? rpCfgView() : u.step === 'view' && u.M ? rpPreview() : rpPick()); }
+/* ícone próprio (documento com controles): antes caía no ícone padrão e o test19 (I4) falhava */ if (typeof MI !== 'undefined' && !MI.relpers) MI.relpers = '<path d="M6 3h9l4 4v14H6zM14 3v5h5"/><path d="M9 12h3M9 16h3M14.5 12h1.5M14.5 16h1.5"/>';
 VIEWS.relpers = viewRelPers; TITLES.relpers = 'Relatórios personalizados'; if (typeof SF_SHORT !== 'undefined') SF_SHORT.relpers = 'Documento descritivo dos seus registros. Não substitui o seu médico.';
 
 /* ---- PDF, compartilhar e imprimir ---- */
@@ -28073,6 +28169,18 @@ async function licBuy() {
   } catch (e) { LK.msg = 'Sem conexão no momento. Tente de novo mais tarde.'; }
   LK.busy = false; try { render(); } catch (e) { }
 }
+/* Logout da conta: encerra a autorização deste aparelho. Servidor (melhor esforço, 6 s): revoga o segredo e libera a vaga. Local (sempre): apaga token, segredo e
+   dados da conta e zera o estado em memória. Mantém só o que impede renovar o teste: id do aparelho (lic-dev), segredo da instalação (lic-isec), relógio protegido (lic-seen)
+   e o aviso já visto (lic-ack). Depois disso o app volta ao gratuito (ou ao teste de visitante, se ainda valer); o Premium só volta com novo login. */
+async function licSignOut() {
+  if (!LK.cfg) return;
+  try { const a = await licAuth(); if (a) await Promise.race([licCall('/v1/logout', {}, a).catch(() => null), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) { }
+  const S_ = licSec();
+  for (const k of ['lic-token', 'lic-secret']) { try { await S_.del(k); } catch (e) { } }
+  try { await S_.delCfg('lic-info'); } catch (e) { }
+  LK.payload = null; LK.info = null; LK.devices = []; LK.conflict = null; LK.awaiting = false; LK.msg = ''; LK.okAt = 0; LK.last = 0; LK.tried = 0;
+  try { render(); } catch (e) { }
+}
 async function licRemoveDevice(id) {
   try { const a = await licAuth(); if (a) { const r = await licCall('/v1/devices/remove', { id }, a); if (r.status === 200) { LK.devices = r.data.devices; } } else if (LK.conflict) { await licSession(id); return; } } catch (e) { LK.msg = 'Sem conexão no momento.'; }
   try { render(); } catch (e) { }
@@ -28213,7 +28321,22 @@ function fsScan() {
   if (n) { FL.queue = q; fsQSave(); } return n;
 }
 /* exclusão explícita feita pela pessoa (tela de alimentos): entra na fila; nunca se deduz exclusão pela ausência do alimento (restauração de backup não apaga na nuvem) */
-function fsMarkDel(id) { try { FL.queue = flQueueAdd(FL.queue, 'delete', id, Date.now()); fsQSave(); fsKick(); } catch (e) { } }
+async function fsMarkDel(id) {
+  FL.queue = flQueueAdd(FL.queue, 'delete', id, Date.now());
+  /* A lápide da fila e a biblioteca já editada são persistidas na MESMA transação.
+     Assim, uma interrupção não pode gravar a exclusão local sem gravar também a operação pendente. */
+  await Store.atomic(['meta'], o => {
+    o.meta.put({ id: FL_QID, value: FL.queue });
+    if (S && S.bl) o.meta.put({ id: 'bolus', value: S.bl });
+  });
+  const saved = await Store.all('meta');
+  const q = saved.find(x => x.id === FL_QID), b = saved.find(x => x.id === 'bolus');
+  if (!q || JSON.stringify(flQueueClean(q.value)) !== JSON.stringify(flQueueClean(FL.queue)) || (S && S.bl && (!b || JSON.stringify(b.value) !== JSON.stringify(S.bl)))) {
+    throw new Error('food-sync-delete-readback');
+  }
+  fsKick();
+  return true;
+}
 const fsPending = () => (FL.queue || []).length;
 
 /* ---- aplicar na biblioteca local ---- */
@@ -28736,14 +28859,28 @@ if (NATIVE) {
       if (!bytes.length) throw Object.assign(new Error('O conteúdo do arquivo está vazio.'), { code: 'SAVE_EMPTY' });
       raw = b64(bytes);
       const Exporter = capP('BackupExport');
+      const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
+      const fmtSize = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+      /* 1º: grava direto em Downloads/GLUXO (Android 10 ou mais novo), sem depender do seletor de arquivos, e relê o arquivo para conferir o tamanho. */
+      if (Exporter && typeof Exporter.saveToDownloads === 'function') {
+        try {
+          const r = await Exporter.saveToDownloads({ filename: name, mimeType: mime, data: raw, size: bytes.length });
+          if (!r || !r.uri || Number(r.size) !== bytes.length) throw Object.assign(new Error('Tamanho gravado diferente do esperado.'), { code: 'SAVE_SIZE' });
+          if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(r.name || name, r.uri);
+          toast('Salvo em Downloads/GLUXO: ' + (r.name || name) + ' (' + fmtSize(bytes.length) + ', conferido)');
+          return true;
+        } catch (e0) {
+          if (!(e0 && /^SAVE_/.test(String(e0.code || '')))) throw e0;
+          console.error(e0); /* sem Downloads neste aparelho ou gravação recusada: tenta o seletor de arquivos */
+        }
+      }
       if (Exporter && typeof Exporter.saveDocument === 'function') {
-        const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
         const result = await Exporter.saveDocument({ filename: name, mimeType: mime, data: raw, size: bytes.length });
         if (!result || !result.uri) throw Object.assign(new Error('O Android não confirmou o arquivo salvo.'), { code: 'SAVE_UNCONFIRMED' });
         /* O plugin relê o arquivo gravado e devolve o tamanho real: arquivo vazio ou truncado nunca conta como salvo. */
         if (result.size != null && Number(result.size) !== bytes.length) throw Object.assign(new Error('Tamanho gravado diferente do esperado.'), { code: 'SAVE_SIZE' });
         if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, result.uri);
-        toast('Arquivo salvo no dispositivo: ' + name + ' (' + (bytes.length < 1048576 ? Math.max(1, Math.round(bytes.length / 1024)) + ' KB' : (bytes.length / 1048576).toFixed(1) + ' MB') + ')');
+        toast('Arquivo salvo no dispositivo: ' + name + ' (' + fmtSize(bytes.length) + ', conferido)');
         return true;
       }
       /* Sem o plugin SAF, o menu de compartilhamento não comprova que o usuário salvou o arquivo. */
@@ -29855,16 +29992,30 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
       <div class="stack" style="margin-top:12px"><button class="btn pri full" data-act="g-in" ${G.busy ? 'disabled' : ''}>${G.busy ? 'Aguarde…' : 'Entrar com Google'}</button></div></div>`;
     const em = G.profile && G.profile.email ? G.profile.email : '', nm = G.profile && G.profile.name ? G.profile.name : '', ini = String(nm || em || 'G').trim().charAt(0).toUpperCase();
     return `<h2 class="sec">Conta Google</h2><div class="card gx-acct"><div class="gx-acct-id"><span class="gx-acct-av" aria-hidden="true">${esc(ini)}</span><div class="gx-acct-tx"><b>${esc(nm || em || 'Conta Google conectada')}</b>${em && nm ? `<span>${esc(em)}</span>` : ''}<small>${G.conn ? 'Conectada' : 'Conexão expirada · entre de novo para usar o Drive'}</small></div></div>
-      <p class="hint" style="margin:12px 0 0">Sair encerra só o login do Google neste aparelho. <b>Seus registros, histórico e configurações não são apagados.</b></p>
+      <p class="hint" style="margin:12px 0 0">Sair encerra a conta neste aparelho: o Premium é desativado e <b>os dados deste perfil são apagados daqui</b>. Faça uma cópia antes. As cópias que já estão no seu Drive não são tocadas.</p>
       <div class="stack gx-out-wrap">${outBtn()}</div></div>`;
   }
-  /* Confirmação antes de desconectar: explica o que acontece e o que NÃO acontece. */
+  /* Confirmação antes de sair: saída TOTAL da conta. Explica o que é apagado deste aparelho e exige digitar APAGAR (mesmo padrão de "Apagar tudo"). */
   function askSignOut() {
     if (G.busy || !signedIn()) return;
     const who = G.profile && G.profile.email ? `<b>${esc(G.profile.email)}</b>` : 'a sua conta Google';
     openSheet(`<h2>Sair da conta Google?</h2><p style="margin:0 0 10px">Você está prestes a sair da conta Google vinculada ao GLUXO (${who}).</p>
-      <p class="hint" style="margin:0 0 16px"><b>Nenhum dado será apagado.</b> Suas medições, histórico, alimentos, medicamentos, insulinas e configurações continuam neste aparelho. A cópia programada no Drive será desligada e as cópias que já estão no seu Drive não são tocadas. Você pode entrar de novo quando quiser.</p>
-      <div class="row"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" data-act="g-out">${LOGOUT_IC}<span>Sair da conta</span></button></div>`);
+      <p class="hint" style="margin:0 0 12px"><b>Serão apagados deste aparelho:</b> medições, insulinas, exames, HbA1c, esquemas, alimentos, histórico, configurações, chave da IA e perfil. A licença Premium é desativada aqui. Ao entrar de novo com a conta, o Premium volta e você pode restaurar a sua cópia. As cópias que já estão no seu Drive não são tocadas. Sem conta, o app volta ao plano gratuito (ou ao teste de 14 dias, se ainda valer).</p>
+      <button class="btn full" type="button" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button>
+      <label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR">
+      <div class="row" style="margin-top:12px"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" id="wipe-go" data-act="g-out" disabled>${LOGOUT_IC}<span>Sair e apagar</span></button></div>`);
+  }
+  /* Apaga TODOS os dados do perfil deste aparelho (bancos locais, ajustes, configurações do cofre, IA) e reinicia o app. Só roda depois de o logout ter dado certo.
+     Mantém no cofre apenas o que impede renovar o teste (ids do aparelho/instalação e relógio protegido) e o ID de cliente Google. */
+  async function wipeProfile() {
+    try { if (typeof psReady !== 'undefined') psReady = false; } catch (e) { }          /* nenhuma cópia de ajustes grava de volta ao reiniciar */
+    try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { }
+    try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { }
+    try { const db = await Store._db(), names = [...db.objectStoreNames]; await Store.atomic(names, o => { names.forEach(n => o[n].clear()); }); } catch (e) { console.error(e); throw e; }
+    Store.frozen = true;                                                                  /* gravações comuns recusadas até reiniciar */
+    for (const k of ['g-profile', 'login-skip', 'ai', 'ai-wiz']) { try { await SEC.delCfg(k); } catch (e) { } }
+    try { localStorage.clear(); } catch (e) { }
+    try { sessionStorage.clear(); } catch (e) { }
   }
 
   window.TB_DRV = {
@@ -29957,14 +30108,17 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     }
     try { await SEC.setCfg('g-profile', null); } catch (e) { console.error(e); }
     try { await SEC.setCfg('login-skip', false); } catch (e) { console.error(e); }
-    G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.busy = false; G.msg = '';
-    /* Sair da conta NÃO desliga "Fazer cópia ao abrir o app": a preferência é da pessoa. Só a pasta/lista da conta antiga são zeradas; ao conectar de novo a cópia volta a rodar. */
-    S.drv.folderId = null; S.drv.list = null; try { await drvSavePref(); } catch (e) { }
-    toast('Você saiu da conta Google.'); render(); notify('disconnected');
+    G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.msg = '';
+    /* Saída total: encerra a autorização da licença (servidor + cofre) e apaga os dados do perfil. Sem isso o Premium seguiria ativo pelo segredo do aparelho. */
+    try { if (typeof licSignOut === 'function') await licSignOut(); } catch (e) { console.error(e); }
+    try { await wipeProfile(); } catch (e) { G.busy = false; toast('Você saiu da conta, mas não foi possível apagar todos os dados deste aparelho. Tente de novo em Mais → Apagar tudo.'); render(); notify('disconnected'); return; }
+    notify('disconnected');
+    try { location.reload(); } catch (e) { G.busy = false; render(); }
   }
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act="g-in"],[data-act="g-out"],[data-act="g-out-ask"]'); if (!el) return;
     if (el.dataset.act === 'g-out-ask') { askSignOut(); return; }
+    if (el.dataset.act === 'g-out') { const t = document.getElementById('wipe-t'); if (!t || t.value.trim().toUpperCase() !== 'APAGAR') return; }
     (el.dataset.act === 'g-in' ? connect() : disconnect()).catch(() => { G.busy = false; G.msg = 'Algo deu errado. Tente de novo.'; render(); });
   });
   const A = P('App'); if (A && A.addListener) A.addListener('appUrlOpen', d => onUrl(d && d.url));
@@ -30366,27 +30520,18 @@ const PTR_TRIGGER = 72, PTR_MAX = 96;
 })();
 
 /* ================= Textos informativos longos: "Ler mais" / "Mostrar menos" =================
-   Texto com mais de 2 linhas vira bloco recolhido e vai para o fim da sua seção (ou da página).
-   O conteúdo não é alterado: só fica escondido (cortado em 2 linhas) até a pessoa tocar em "Ler mais".
-   A página Análises não é tocada. Não vale para campos, avisos, alertas, indicadores nem textos com botões. */
+   Expansão de textos somente quando explicitamente solicitada pelo componente.
+   Textos comuns (.hint, p.dim e descrições de cartões) nunca são truncados automaticamente. */
 const RM_OPEN = new Set();
 /* avisos de segurança, privacidade, cobrança e passos indispensáveis ficam sempre visíveis */
 const RM_KEEP = /^\s*(Atenção|Aviso|Importante|Privacidade|Cobrança|Limites|Em \d+ passos|Cuidado)\b|não use para decidir|nunca (mude|altere|ajuste)|só com orientação|emergência|hipoglicemia grave/i;
 (function () {
-  const CAND = '.hint, p.dim';
-  const NO = '.field, label, .al-l, .banner, .err, [role=alert], [role=status], .sf-note, .acc-ctl, summary, button, .nav, .chips, .tag, .badge, .anaf, .seg, .rm-b, .tip, .gauge-box, .lg-box, .atag';
-  const MOVE_IN = '.card, .acc-b, .stack, .pl-card';
+  const CAND = '[data-readmore], .rm-auto';
+  const NO = '.field, label, .al-l, .banner, .err, [role=alert], [role=status], .sf-note, .acc-ctl, summary, button, .nav, .chips, .tag, .badge, .anaf, .seg, .rm-b, .tip, .gauge-box, .lg-box, .atag, .gx-out-wrap';
   const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const lineH = el => { const cs = getComputedStyle(el), l = parseFloat(cs.lineHeight); return isFinite(l) ? l : (parseFloat(cs.fontSize) || 15) * 1.5; };
   const ok = el => !el.dataset.rm && !el.id && !el.closest(NO) && !el.querySelector('button, input, select, textarea, a, svg') && !/^\s*(✓|Verificando)/.test(el.textContent) && !RM_KEEP.test(el.textContent) && el.textContent.trim().length > 60;
   const key = (el, route) => route + '|' + el.textContent.trim().slice(0, 60);
-  function place(el, view) {
-    const p = el.parentElement; if (!p) return;
-    const rest = [...el.parentElement.children].slice([...p.children].indexOf(el) + 1).filter(x => !x.matches('.rm-b') && !x.matches('.hint, p.dim') && !x.hidden);
-    if (!rest.length) return;
-    if (p === view) { const last = view.lastElementChild; if (last && last.matches('.sf-note.bottom, .sf-note')) view.insertBefore(el, last); else view.appendChild(el); }
-    else if (p.matches(MOVE_IN)) { const foot = p.querySelector(':scope > .gx-out-wrap'); if (foot) p.insertBefore(el, foot); else p.appendChild(el); } /* o botão de sair da conta fica sempre por último no cartão */
-  }
   function setup(el, route) {
     const lh = lineH(el), k = key(el, route); el.dataset.rm = '1'; el.classList.add('rm-t'); el.dataset.lh = String(lh);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rm-b'; b.textContent = 'Ler mais'; b.setAttribute('aria-expanded', 'false');
@@ -30401,15 +30546,15 @@ const RM_KEEP = /^\s*(Atenção|Aviso|Importante|Privacidade|Cobrança|Limites|E
     if (RM_OPEN.has(k)) open(false);
   }
   window.rmScan = function (root) {
-    const view = document.getElementById('view'); if (!view || S.route === 'analise') return; root = root || view;
-    const route = S.route; let moved = false;
+    const view = document.getElementById('view'); if (!view) return; root = root || view;
+    const route = S.route;
     [...root.querySelectorAll(CAND)].forEach(el => {
       if (!ok(el) || el.clientHeight === 0 || el.offsetParent === null) return;
       if (el.scrollHeight <= lineH(el) * 2 + 3) { el.dataset.rm = 'n'; return; }
       if (el.closest('.rm-t')) return;
-      place(el, view); setup(el, route); moved = true;
+      setup(el, route);
     });
-    return moved;
+    return true;
   };
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(() => { try { rmScan(); } catch (e) { } }, 140); };
   const start = () => { const v = document.getElementById('view'); if (!v) return; new MutationObserver(later).observe(v, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] }); };

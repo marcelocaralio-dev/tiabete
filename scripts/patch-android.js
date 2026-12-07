@@ -427,14 +427,19 @@ function writeBackupExport(dir, pk) {
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 import com.getcapacitor.JSObject;
@@ -468,6 +473,66 @@ public class BackupExportPlugin extends Plugin {
         intent.setType(mime);
         intent.putExtra(Intent.EXTRA_TITLE, filename);
         startActivityForResult(call, intent, "documentResult");
+    }
+
+    /* Grava direto em Downloads/GLUXO pelo MediaStore (Android 10 ou mais novo): sem seletor, sem permissão extra.
+       Relê o arquivo criado e só confirma se o tamanho bater; se não bater, apaga o arquivo e rejeita. */
+    @PluginMethod
+    public void saveToDownloads(PluginCall call) {
+        String filename = call.getString("filename");
+        String mime = call.getString("mimeType", "application/octet-stream");
+        String data = call.getString("data");
+        Integer expected = call.getInt("size");
+        if (filename == null || filename.isEmpty() || data == null || data.isEmpty()) { call.reject("Arquivo inválido ou vazio.", "SAVE_EMPTY"); return; }
+        if (Build.VERSION.SDK_INT < 29) { call.reject("Este Android grava só pelo seletor de arquivos.", "SAVE_UNSUPPORTED"); return; }
+        byte[] bytes;
+        try { bytes = Base64.decode(data, Base64.DEFAULT); }
+        catch (Exception e) { call.reject("Não foi possível ler o conteúdo do arquivo.", "SAVE_DECODE", e); return; }
+        if (bytes.length == 0) { call.reject("O conteúdo do arquivo está vazio.", "SAVE_EMPTY"); return; }
+        if (expected != null && expected.intValue() != bytes.length) { call.reject("O conteúdo chegou incompleto ao Android (" + bytes.length + " de " + expected + " bytes).", "SAVE_SIZE"); return; }
+        ContentResolver cr = getContext().getContentResolver();
+        Uri uri = null;
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/GLUXO");
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IllegalStateException("O Android não criou o arquivo.");
+            try (OutputStream out = cr.openOutputStream(uri, "wt")) {
+                if (out == null) throw new IllegalStateException("Destino indisponível.");
+                out.write(bytes);
+                out.flush();
+            }
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(uri, done, null, null);
+            long written = 0;
+            try (InputStream in = cr.openInputStream(uri)) {
+                if (in != null) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) written += n;
+                }
+            }
+            if (written != bytes.length) {
+                try { cr.delete(uri, null, null); } catch (Exception ignored) { }
+                call.reject("O arquivo gravado não tem o tamanho esperado (" + written + " de " + bytes.length + " bytes).", "SAVE_SIZE");
+                return;
+            }
+            String shown = filename;
+            try (Cursor c = cr.query(uri, new String[] { MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null)) {
+                if (c != null && c.moveToFirst() && !c.isNull(0)) shown = c.getString(0);
+            } catch (Exception ignored) { }
+            JSObject ret = new JSObject();
+            ret.put("uri", uri.toString());
+            ret.put("size", written);
+            ret.put("name", shown);
+            call.resolve(ret);
+        } catch (Exception e) {
+            if (uri != null) { try { cr.delete(uri, null, null); } catch (Exception ignored) { } }
+            call.reject("Não foi possível gravar em Downloads.", "SAVE_FAILED", e);
+        }
     }
 
     @ActivityCallback
