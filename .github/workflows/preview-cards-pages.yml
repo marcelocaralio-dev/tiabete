@@ -38,6 +38,9 @@ jobs:
         with:
           enablement: true
 
+      - name: Prepare root index
+        run: cp experimentos/cards-home/preview.html experimentos/cards-home/index.html
+
       - name: Upload isolated preview
         uses: actions/upload-pages-artifact@v3
         with:
