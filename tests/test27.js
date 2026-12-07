@@ -10,8 +10,8 @@ p = C.inCleanPrefs({ v: 2, order: ['dist', 'xx', 'dist', 'hoje'], hidden: ['hoje
 ok(p.order[0] === 'dist' && p.order[1] === 'hoje' && p.order.length === C.IN_CARDS.length && new Set(p.order).size === p.order.length, 'prefs: chaves inválidas somem, duplicadas colapsam, as que faltam voltam ao fim');
 ok(p.hidden.join() === 'hoje', 'prefs: ocultos higienizados');
 ok(C.inCleanPrefs({ v: 2 }).order.length === C.IN_CARDS.length && C.inParsePrefs('{quebrado').order.length === C.IN_CARDS.length && C.inIsDefault(C.inParsePrefs('{quebrado')), 'prefs: vazio/lixo volta ao padrão sem erro');
-let q = C.inMove(C.inCleanPrefs(null), 'hba', -1); ok(q.order.indexOf('hba') === C.IN_DEF().order.indexOf('hba') - 1 && q.order.indexOf('hoje') === C.IN_DEF().order.indexOf('hoje') + 1, 'prefs: subir');
-ok(C.inMove(C.inMove(C.inCleanPrefs(null), 'per', -1), 'per', -1).order[0] === 'per' && C.inMove(C.inCleanPrefs(null), 'dist', 1).order.at(-1) === 'dist', 'prefs: limites do mover não quebram');
+let q = C.inMove(C.inCleanPrefs(null), 'hba', -1); const hbaPrev = C.IN_DEF().order[C.IN_DEF().order.indexOf('hba') - 1]; ok(q.order.indexOf('hba') === C.IN_DEF().order.indexOf('hba') - 1 && q.order.indexOf(hbaPrev) === C.IN_DEF().order.indexOf('hba'), 'prefs: subir');
+ok(C.inMove(C.inMove(C.inCleanPrefs(null), 'per', -1), 'per', -1).order[0] === 'per' && C.inMove(C.inCleanPrefs(null), 'eventos', 1).order.at(-1) === 'eventos', 'prefs: limites do mover não quebram');
 q = C.inToggleHidden(C.inCleanPrefs(null), 'min'); ok(q.hidden.includes('min') && !C.inVisible(q).includes('min') && C.inVisible(q).length === C.IN_CARDS.length - C.IN_HIDDEN_DEF.length - 1, 'prefs: ocultar');
 ok(!C.inToggleHidden(q, 'min').hidden.includes('min') && C.inToggleHidden(q, 'ult').hidden.length === C.IN_HIDDEN_DEF.length + 1, 'prefs: reexibir; "ult"/essenciais não são ocultáveis');
 const allInd = C.IN_IND.map(i => C.inIndId(i.k));
