@@ -84,7 +84,8 @@ function inMigrateV1(v) {
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (IN_V1.includes(k) && !seen.has(k)) { seen.add(k); old.push(k); } });
   IN_V1.forEach(k => { if (!seen.has(k)) old.push(k); });
   const hid = (Array.isArray(v.hidden) ? v.hidden : []).filter(k => IN_V1.includes(k));
-  return { v: IN_VER, order: top.concat(old), hidden: [...new Set(hid.concat(ik.filter(k => !pri.includes(k)).map(inIndId)))] };
+  const legacyDefault = JSON.stringify(v.order || []) === JSON.stringify(IN_V1) && !hid.length && JSON.stringify(pri) === JSON.stringify(IN_IND_DEF);
+  return { v: IN_VER, order: legacyDefault ? IN_DEFAULT_ORDER.slice() : top.concat(old), hidden: [...new Set(hid.concat(ik.filter(k => !pri.includes(k)).map(inIndId)))] };
 }
 /* Limpa qualquer valor vindo do armazenamento: chaves desconhecidas somem, as que faltam voltam ao fim (cartões novos aparecem sozinhos). */
 function inCleanPrefs(v) {
@@ -92,7 +93,7 @@ function inCleanPrefs(v) {
   if (v.v !== IN_VER) v = inMigrateV1(v);
   const keys = IN_CARDS.map(c => c.k), seen = new Set(), order = [];
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
-  keys.forEach(k => { if (!seen.has(k)) order.push(k); });
+  IN_DEFAULT_ORDER.forEach(k => { if (!seen.has(k)) order.push(k); });
   const hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
   const out = { v: IN_VER, order, hidden }, sz = {};
   if (v.sz && typeof v.sz === 'object') keys.forEach(k => { if (v.sz[k] === 'c' || v.sz[k] === 'x') sz[k] = v.sz[k]; });
