@@ -60,11 +60,12 @@ with sync_playwright() as p:
                     gxhAuthReal = () => true;
                     mdSave({v: 1, mode, ok: Date.now()});
                     document.documentElement.setAttribute('data-theme', theme);
-                    S.route = 'painel';
                     S.pm = null;
                     S.inEdit = false;
                     if (typeof pnlSet === 'function') pnlSet('cards');
-                    render();
+                    // Usa a navegação oficial para sincronizar também o hash.
+                    // A seed de análise deixa estado de rota anterior no carregamento.
+                    go('painel');
                 }""", {"theme": theme, "mode": mode})
                 page.wait_for_timeout(900)
                 metrics = page.evaluate("""() => ({
