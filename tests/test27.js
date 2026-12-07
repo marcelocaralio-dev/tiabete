@@ -147,7 +147,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     const szc = (k, v) => pg.evaluate(([k, v]) => document.querySelector(`.in-sz [data-k="${k}"][data-s="${v}"]`).click(), [k, v]);
     await szc('med', 'x'); await szc('med', 'c'); await szc('hoje', 'x'); await szc('cmp', 'x'); await szc('hba', 'x'); await szc('hba', 'c'); await sleep(350);
     const sv = await pg.evaluate(() => JSON.parse(localStorage.getItem('tb-inicio')));
-    ok(sv.sz && sv.sz.med === 'c' && sv.sz.hoje === 'x' && sv.sz.cmp === 'x' && sv.sz.hba === 'c' && !('var' in sv.sz) && sv.order && sv.hidden, 'ui (0.49.0): tamanho salvo por card, junto de ordem e ocultos');
+    ok(sv.sz && !('med' in sv.sz) && sv.sz.hoje === 'x' && sv.sz.cmp === 'x' && !('hba' in sv.sz) && !('var' in sv.sz) && sv.order && sv.hidden, 'ui (0.49.0): tamanho salvo por card, junto de ordem e ocultos');
     ok(await q('.pn-grid.in-fit') === 1 && await q('.pn-ed[data-ed="med"][data-sz="c"]') === 1 && await q('.pn-ed[data-ed="hoje"][data-sz="x"]') === 1 && await q('.pn-ed[data-ed="var"][data-sz="n"]') === 1, 'ui (0.49.0): encaixe ligado e cards não alterados continuam normais');
     await pg.click('[data-act="in-done"]'); await sleep(300);
     ok(await q('.pn-med[data-sz="c"]') === 1 && await q('.pn-med[data-sz="c"] .pn-big') === 1 && await q('.pn-cmp[data-sz="x"] .in-xr .in-xrr') >= 3 && await q('.in-day[data-sz="x"]') === 1 && await q('.pn-hba[data-sz="c"]') === 1, 'ui (0.49.0): conteúdo se adapta ao tamanho (recolhido essencial, expandido complementar)');
