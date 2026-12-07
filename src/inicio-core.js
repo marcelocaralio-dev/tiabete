@@ -64,7 +64,7 @@ const IN_SIZES = ['c', 'n', 'x'], IN_SIZE_DEF = 'n';
    IN_CARDS continua sendo o catálogo estável, sem remover ou alterar qualquer métrica. */
 const IN_DEFAULT_ORDER = [
   'per', 'hoje',
-  'ind-media', 'ind-tend', 'ind-var', 'ind-faixa',
+  'ind-media', 'ind-tend', 'ind-var', 'ind-faixa', 'ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba',
   'hba', 'evo', 'trat', 'var', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'dist',
   'atalhos', 'eventos'
 ];
