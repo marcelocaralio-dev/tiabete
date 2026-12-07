@@ -5,7 +5,7 @@ const NOW = new Date(2026, 10, 20, 23, 30, 0).getTime(), DAYMS = 86400000, iso =
 let id = 0; const rec = (daysAgo, hm, g, o = {}) => { const d = iso(NOW - daysAgo * DAYMS), ts = L.mkTs(d, hm); return { id: 'r' + (++id), date: d, time: hm, ts, glucose: g, context: 'antes', source: 'manual', ...o }; };
 /* ---- preferências ---- */
 let p = C.inCleanPrefs(null);
-ok(C.inIsDefault(p) && p.order.length === C.IN_CARDS.length && p.hidden.join() === C.IN_HIDDEN_DEF.join() && C.IN_HIDDEN_DEF.length === 4 && p.v === 2, 'prefs: padrão (indicadores extras começam em Cards disponíveis)');
+ok(C.inIsDefault(p) && p.order.length === C.IN_CARDS.length && p.hidden.join() === C.IN_HIDDEN_DEF.join() && C.IN_HIDDEN_DEF.length === 4 && p.v === 2 && p.preset === 'balanced', 'prefs: padrão (indicadores extras começam em Cards disponíveis)');
 p = C.inCleanPrefs({ v: 2, order: ['dist', 'xx', 'dist', 'hoje'], hidden: ['hoje', 'lixo'] });
 ok(p.order[0] === 'dist' && p.order[1] === 'hoje' && p.order.length === C.IN_CARDS.length && new Set(p.order).size === p.order.length, 'prefs: chaves inválidas somem, duplicadas colapsam, as que faltam voltam ao fim');
 ok(p.hidden.join() === 'hoje', 'prefs: ocultos higienizados');
@@ -28,8 +28,8 @@ ok(C.inIsDefault({ v: 1, order: OLD14, hidden: [], pri: ['media', 'tend', 'var',
 ok(!C.inIsDefault(q) && C.inIsDefault(C.inCleanPrefs(JSON.parse(JSON.stringify(C.IN_DEF())))), 'prefs: restaurar = padrão');
 /* ---- tamanhos dos cards (0.49.0) ---- */
 let sz = C.inSetSize(C.inCleanPrefs(null), 'med', 'x'); sz = C.inSetSize(sz, 'hoje', 'c');
-ok(C.inSize(sz, 'med') === 'x' && C.inSize(sz, 'hoje') === 'c' && C.inSize(sz, 'cmp') === 'n' && C.inSize(null, 'med') === 'n', 'tamanho: padrão normal; cada card guarda o seu sem afetar os demais');
-ok(C.inIsDefault(C.inSetSize(sz, 'med', 'n') && C.inSetSize(C.inSetSize(sz, 'med', 'n'), 'hoje', 'n')) && !C.inIsDefault(sz), 'tamanho: voltar a normal remove o registro (volta ao padrão)');
+ok(C.inSize(sz, 'med') === 'x' && C.inSize(sz, 'hoje') === 'c' && C.inSize(sz, 'cmp') === 'c' && C.inSize(null, 'med') === 'c' && C.inSize(null, 'ind-media') === 'n', 'tamanho: padrão equilibrado; essenciais abertos e complementares recolhidos');
+ok(!C.inIsDefault(C.inSetSize(sz, 'med', 'n')) && C.inSize(C.inSetSize(sz, 'med', 'n'), 'med') === 'n' && C.inIsDefault(C.inSetSize(C.inSetSize(sz, 'med', 'n'), 'med', 'c')), 'tamanho: voltar a normal remove o registro (volta ao padrão)');
 let sz2 = C.inHide(C.inMove(sz, 'med', -1), 'min'); sz2 = C.inShow(sz2, 'min'); sz2 = C.inReorder(sz2, C.inVisible(sz2).reverse());
 ok(C.inSize(sz2, 'med') === 'x' && C.inSize(sz2, 'hoje') === 'c', 'tamanho: coexiste com mover, ocultar, readicionar e arrastar');
 ok(JSON.stringify(C.inCleanPrefs({ v: 2, order: ['med'], hidden: [], sz: { med: 'zzz', hoje: 'x', exa: 'x', cmp: 'n' } }).sz) === '{"hoje":"x"}' && C.inCleanPrefs({ v: 2, sz: 'lixo' }).sz === undefined, 'tamanho: valores inválidos, chaves removidas e "n" são descartados');
@@ -143,9 +143,9 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     const after = await keys(); ok(after !== before && !after.split(',').includes('min') && after.split(',').indexOf('dist') < before.split(',').indexOf('dist'), 'ui: reordenar e ocultar valem na hora');
     /* tamanhos (0.49.0): controle em cada card, persistência individual, encaixe sem sobreposição e sem rolagem horizontal */
     await pg.click('[data-act="in-cust"]'); await sleep(250);
-    ok(await q('.in-sz') === await q('.in-grip') && await q('.in-sz') >= 15 && await q('.pn-ed[data-ed="med"] .in-sz button') === 3 && await q('.in-hero .in-sz, .mt-blk .in-sz') === 0 && await q('.pn-ed[data-ed="med"][data-sz="n"]') === 1, 'ui (0.49.0): três tamanhos em todos os cards personalizáveis (normal por padrão); nenhum nos estruturais');
+    ok(await q('.in-sz') === await q('.in-grip') && await q('.in-sz') >= 15 && await q('.pn-ed[data-ed="med"] .in-sz button') === 3 && await q('.in-hero .in-sz, .mt-blk .in-sz') === 0 && await q('.pn-ed[data-ed="med"][data-sz="c"]') === 1, 'ui (0.49.0): três tamanhos em todos os cards personalizáveis (normal por padrão); nenhum nos estruturais');
     const szc = (k, v) => pg.evaluate(([k, v]) => document.querySelector(`.in-sz [data-k="${k}"][data-s="${v}"]`).click(), [k, v]);
-    await szc('med', 'c'); await szc('hoje', 'x'); await szc('cmp', 'x'); await szc('hba', 'c'); await sleep(350);
+    await szc('med', 'x'); await szc('med', 'c'); await szc('hoje', 'x'); await szc('cmp', 'x'); await szc('hba', 'x'); await szc('hba', 'c'); await sleep(350);
     const sv = await pg.evaluate(() => JSON.parse(localStorage.getItem('tb-inicio')));
     ok(sv.sz && sv.sz.med === 'c' && sv.sz.hoje === 'x' && sv.sz.cmp === 'x' && sv.sz.hba === 'c' && !('var' in sv.sz) && sv.order && sv.hidden, 'ui (0.49.0): tamanho salvo por card, junto de ordem e ocultos');
     ok(await q('.pn-grid.in-fit') === 1 && await q('.pn-ed[data-ed="med"][data-sz="c"]') === 1 && await q('.pn-ed[data-ed="hoje"][data-sz="x"]') === 1 && await q('.pn-ed[data-ed="var"][data-sz="n"]') === 1, 'ui (0.49.0): encaixe ligado e cards não alterados continuam normais');
