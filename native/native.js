@@ -13,15 +13,32 @@ function b64(data) {
 if (NATIVE) {
   saveFile = async function (name, data) {
     const SH = capP('Share');
+    /* Menu de compartilhar: só serve de alternativa quando o Android não conseguiu gravar no destino escolhido. Não comprova o salvamento. */
+    const viaShare = async (raw, msg) => {
+      const FS = capP('Filesystem');
+      if (!SH || !FS) return false;
+      try {
+        const w = await FS.writeFile({ path: name, directory: 'CACHE', data: raw });
+        toast(msg + ' Abri o menu de compartilhar; o salvamento no dispositivo não foi confirmado.');
+        await SH.share({ title: name, files: [w.uri], dialogTitle: 'Enviar ou salvar ' + name });
+      } catch (e2) { console.error(e2); }
+      return false;
+    };
+    let raw = '';
     try {
-      const raw = typeof data === 'string' ? btoa(unescape(encodeURIComponent(data))) : b64(data);
+      /* Sempre bytes UTF-8 (TextEncoder não falha com caracteres soltos, ao contrário de encodeURIComponent). */
+      const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof Uint8Array ? data : new Uint8Array(data.buffer ? data.buffer : data);
+      if (!bytes.length) throw Object.assign(new Error('O conteúdo do arquivo está vazio.'), { code: 'SAVE_EMPTY' });
+      raw = b64(bytes);
       const Exporter = capP('BackupExport');
       if (Exporter && typeof Exporter.saveDocument === 'function') {
         const mime = name.toLowerCase().endsWith('.json') ? 'application/json' : name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream';
-        const result = await Exporter.saveDocument({ filename: name, mimeType: mime, data: raw });
-        if (!result || !result.uri) throw new Error('O Android não confirmou o arquivo salvo.');
+        const result = await Exporter.saveDocument({ filename: name, mimeType: mime, data: raw, size: bytes.length });
+        if (!result || !result.uri) throw Object.assign(new Error('O Android não confirmou o arquivo salvo.'), { code: 'SAVE_UNCONFIRMED' });
+        /* O plugin relê o arquivo gravado e devolve o tamanho real: arquivo vazio ou truncado nunca conta como salvo. */
+        if (result.size != null && Number(result.size) !== bytes.length) throw Object.assign(new Error('Tamanho gravado diferente do esperado.'), { code: 'SAVE_SIZE' });
         if (/^gluxo-backup-.*\.json$/i.test(name) && typeof markDeviceExport === 'function') await markDeviceExport(name, result.uri);
-        toast('Arquivo salvo no dispositivo: ' + name);
+        toast('Arquivo salvo no dispositivo: ' + name + ' (' + (bytes.length < 1048576 ? Math.max(1, Math.round(bytes.length / 1024)) + ' KB' : (bytes.length / 1048576).toFixed(1) + ' MB') + ')');
         return true;
       }
       /* Sem o plugin SAF, o menu de compartilhamento não comprova que o usuário salvou o arquivo. */
@@ -36,7 +53,11 @@ if (NATIVE) {
       throw new Error('Salvamento de arquivos não está disponível neste aparelho.');
     } catch (e) {
       if (e && (e.code === 'USER_CANCELLED' || /cancel/i.test(String(e.message || e)))) { toast('Exportação cancelada.'); return false; }
-      console.error(e); toast('Não foi possível salvar o arquivo.'); return false;
+      console.error(e);
+      const code = e && e.code && /^SAVE_/.test(String(e.code)) ? String(e.code) : '';
+      const msg = 'Não foi possível salvar o arquivo' + (code ? ' (código: ' + code + ').' : '.');
+      if (code && code !== 'SAVE_EMPTY' && raw) return await viaShare(raw, msg);
+      toast(msg); return false;
     }
   };
 

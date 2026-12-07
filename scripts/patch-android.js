@@ -426,10 +426,17 @@ function writeBackupExport(dir, pk) {
   fs.writeFileSync(path.join(dir, 'BackupExportPlugin.java'), `package ${pk};
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
 import android.util.Base64;
-import java.io.OutputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -439,12 +446,23 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "BackupExport")
 public class BackupExportPlugin extends Plugin {
+    /* Os bytes são decodificados e guardados AQUI, antes de abrir o seletor de arquivos.
+       Assim a gravação não depende de reler os dados da chamada depois que o Android devolve o resultado. */
+    private final Map<String, byte[]> pending = new HashMap<>();
+
     @PluginMethod
     public void saveDocument(PluginCall call) {
         String filename = call.getString("filename");
         String mime = call.getString("mimeType", "application/octet-stream");
         String data = call.getString("data");
-        if (filename == null || data == null) { call.reject("Arquivo inválido."); return; }
+        Integer expected = call.getInt("size");
+        if (filename == null || filename.isEmpty() || data == null || data.isEmpty()) { call.reject("Arquivo inválido ou vazio.", "SAVE_EMPTY"); return; }
+        byte[] bytes;
+        try { bytes = Base64.decode(data, Base64.DEFAULT); }
+        catch (Exception e) { call.reject("Não foi possível ler o conteúdo do arquivo.", "SAVE_DECODE", e); return; }
+        if (bytes.length == 0) { call.reject("O conteúdo do arquivo está vazio.", "SAVE_EMPTY"); return; }
+        if (expected != null && expected.intValue() != bytes.length) { call.reject("O conteúdo chegou incompleto ao Android (" + bytes.length + " de " + expected + " bytes).", "SAVE_SIZE"); return; }
+        synchronized (pending) { pending.put(call.getCallbackId(), bytes); }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(mime);
@@ -455,18 +473,43 @@ public class BackupExportPlugin extends Plugin {
     @ActivityCallback
     private void documentResult(PluginCall call, androidx.activity.result.ActivityResult result) {
         if (call == null) return;
+        byte[] bytes;
+        synchronized (pending) { bytes = pending.remove(call.getCallbackId()); }
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
             call.reject("Exportação cancelada.", "USER_CANCELLED"); return;
         }
+        if (bytes == null || bytes.length == 0) { call.reject("Os dados da cópia não estavam mais disponíveis. Tente exportar de novo.", "SAVE_LOST"); return; }
         Uri uri = result.getData().getData();
         try {
-            String encoded = call.getString("data");
-            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
-            try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
-                if (out == null) throw new IllegalStateException("Destino indisponível.");
-                out.write(bytes); out.flush();
+            ContentResolver cr = getContext().getContentResolver();
+            /* "wt": abre para escrita e zera o conteúdo anterior (só "w" não garante isso no Android 10 ou mais novo) */
+            try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "wt")) {
+                if (pfd == null) throw new IllegalStateException("Destino indisponível.");
+                try (FileOutputStream out = new FileOutputStream(pfd.getFileDescriptor())) {
+                    out.write(bytes);
+                    out.flush();
+                    try { out.getFD().sync(); } catch (Exception ignored) { }
+                }
             }
-            JSObject ret = new JSObject(); ret.put("uri", uri.toString());
+            /* Confere o que ficou gravado: relê o arquivo e conta os bytes. Arquivo vazio ou truncado nunca é dado como salvo. */
+            long written = 0;
+            try (InputStream in = cr.openInputStream(uri)) {
+                if (in != null) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) written += n;
+                }
+            }
+            if (written != bytes.length) {
+                long reported = -1;
+                try (Cursor c = cr.query(uri, new String[] { OpenableColumns.SIZE }, null, null, null)) {
+                    if (c != null && c.moveToFirst() && !c.isNull(0)) reported = c.getLong(0);
+                } catch (Exception ignored) { }
+                call.reject("O arquivo gravado não tem o tamanho esperado (" + written + " de " + bytes.length + " bytes; o destino informou " + reported + ").", "SAVE_SIZE");
+                return;
+            }
+            JSObject ret = new JSObject();
+            ret.put("uri", uri.toString());
+            ret.put("size", written);
             call.resolve(ret);
         } catch (Exception e) { call.reject("Não foi possível gravar o arquivo escolhido.", "SAVE_FAILED", e); }
     }

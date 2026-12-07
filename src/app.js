@@ -1147,7 +1147,15 @@ async function backupTextReady() {
   return JSON.stringify(payload, null, 1);
 }
 async function exportBackup() {
+  /* toque duplo não pode abrir dois seletores de arquivo ao mesmo tempo */
+  if (S._bkExporting) return; S._bkExporting = true;
+  try { await exportBackupRun(); } finally { S._bkExporting = false; }
+}
+async function exportBackupRun() {
   const txt = await backupTextReady(); if (!txt) { toast('Ainda não há dados reais para exportar.'); return; }
+  /* a cópia só segue se o texto for um JSON completo e não vazio; assim nunca se grava arquivo de 0 B */
+  let okTxt = typeof txt === 'string' && txt.length > 100; if (okTxt) { try { const p = JSON.parse(txt); okTxt = !!p && p.app === 'GLUXO' && Array.isArray(p.records); } catch (e) { okTxt = false; } }
+  if (!okTxt) { toast('Não consegui montar a cópia completa. Nada foi salvo. Feche e abra o app e tente de novo.'); return; }
   await markBackupGenerated();
   if (await saveFile(`gluxo-backup-${stamp()}.json`, txt, txt) === true) render();
   else { toast('Backup preparado, mas não exportado.'); render(); }
