@@ -49,7 +49,7 @@ with sync_playwright() as p:
         """)
         page.add_script_tag(path=str(SEED))
         page.wait_for_function(
-            "typeof S !== 'undefined' && Array.isArray(S.records) && S.records.length >= 100",
+            "window.__gluxoSeedDone === true",
             timeout=30000,
         )
 
