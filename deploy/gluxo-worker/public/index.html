@@ -11826,7 +11826,14 @@ function rsAfterBoot() {
 /* ---- Passo 5 a 7: a substituição em si ---- */
 async function rsVerifyStores(L, superset) {
   const want = { records: L.addR, hba1c: L.addH, schemes: L.addS, exams: L.addE, events: L.addEv, inslog: L.addI };
-  for (const n of RS_STORES) { const now = await Store.all(n), ids = new Set(now.map(r => r.id)); if (superset ? now.length < want[n].length : now.length !== want[n].length) throw rsFail('verify-' + n); if (!want[n].every(r => ids.has(r.id))) throw rsFail('verify-' + n); }
+  /* HbA1c vindo de exame (source 'exame') é derivado: o backup nunca o inclui e syncExamA1c() o recria a partir dos exames em loadAll().
+     Por isso a conferência do HbA1c ignora essas linhas dos dois lados; os resultados lançados à mão continuam conferidos um a um. */
+  const derived = (n, r) => n === 'hba1c' && !!r && r.source === 'exame';
+  for (const n of RS_STORES) {
+    const now = (await Store.all(n)).filter(r => !derived(n, r)), w = want[n].filter(r => !derived(n, r)), ids = new Set(now.map(r => r.id));
+    if (superset ? now.length < w.length : now.length !== w.length) throw rsFail('verify-' + n);
+    if (!w.every(r => ids.has(r.id))) throw rsFail('verify-' + n);
+  }
 }
 async function rsReplace(x) {
   if (RS.busy) return; RS.busy = true; let opId = null, applying = false, failedCategories = [];
