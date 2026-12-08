@@ -560,10 +560,13 @@ h2.sec.acc-h { margin-top: 18px; margin-bottom: 4px; }
 .day-h { flex-wrap: wrap; gap: 2px 12px; }
 .day-h > span:last-child { margin-left: auto; text-align: right; }
 
-#hscrub { position: fixed; right: 0; top: 96px; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); width: 44px; z-index: 34; /* abaixo da bolha de alertas (.acb = 35), das folhas (40) e do menu (60): a faixa de rolagem rápida não pode interceptar os toques deles */ touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+#hscrub { position: fixed; right: 0; top: 96px; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); width: 44px; z-index: 34; /* abaixo da bolha de alertas (.acb = 35), das folhas (40) e do menu (60): a faixa de rolagem rápida não pode interceptar os toques deles */ touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; pointer-events: none; /* a faixa inteira NÃO recebe toque: só a alça (visível) recebe; assim os cartões atrás continuam tocáveis */ }
 #hscrub .sc-track { position: absolute; inset: 0; }
-#hscrub .sc-thumb { position: absolute; right: 0; top: 0; width: 34px; height: 56px; display: flex; align-items: center; justify-content: center; color: var(--fg); background: var(--s2); border: 1px solid var(--line); border-right: 0; border-radius: 28px 0 0 28px; box-shadow: 0 3px 12px rgba(0,0,0,.4); opacity: 0; transform: translateY(0); transition: opacity .25s, background .12s; will-change: transform; }
-#hscrub.act .sc-thumb, #hscrub.on .sc-thumb, #hscrub:focus-visible .sc-thumb { opacity: 1; }
+#hscrub .sc-thumb { position: absolute; right: 0; top: 0; width: 34px; height: 56px; display: flex; align-items: center; justify-content: center; color: var(--fg); background: var(--s2); border: 1px solid var(--line); border-right: 0; border-radius: 28px 0 0 28px; box-shadow: 0 3px 12px rgba(0,0,0,.4); opacity: 0; transform: translateY(0); transition: opacity .25s, background .12s; will-change: transform; pointer-events: none; }
+#hscrub .sc-thumb::before { content: ""; position: absolute; inset: -6px 0 -6px -10px; }
+#hscrub.act .sc-thumb, #hscrub.on .sc-thumb, #hscrub:focus-visible .sc-thumb { opacity: 1; pointer-events: auto; }
+/* uma só barra de rolagem: com a alça do histórico ativa, esconde a barra nativa do sistema */
+html:has(#hscrub) { scrollbar-width: none; } html:has(#hscrub)::-webkit-scrollbar { display: none; }
 #hscrub.on .sc-thumb { background: var(--red); color: #fff; border-color: var(--red); }
 #hscrub .sc-months { position: absolute; right: 42px; top: 0; bottom: 0; width: 70px; opacity: 0; transition: opacity .15s; pointer-events: none; }
 #hscrub.on .sc-months, #hscrub:focus-visible .sc-months { opacity: 1; }
@@ -3749,7 +3752,9 @@ h2.sec::before { content: ""; display: inline-block; width: 3px; height: 11px; m
 .btn:focus-visible { outline: 2px solid var(--brand-l); outline-offset: 2px; }
 /* carregando: o próprio botão mostra o giro (aria-busy="true"), sem mudar largura */
 .btn[aria-busy="true"] { position: relative; pointer-events: none; }
-.btn[aria-busy="true"]::after { content: ""; width: 14px; height: 14px; margin-left: 8px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dsSpin .7s linear infinite; }
+/* o giro só aparece no carregamento de verdade; a trava anti-toque-duplo (.is-lock, buttons.js) usa aria-busy só para acessibilidade.
+   position/left/top/transform zerados: sem isso o ::after de área de toque de .btn.sm (touch.css) vira um anel branco do tamanho do botão */
+.btn[aria-busy="true"]:not(.is-lock)::after { content: ""; position: static; left: auto; top: auto; transform: none; width: 14px; height: 14px; margin-left: 8px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dsSpin .7s linear infinite; }
 /* seletores segmentados */
 .seg { background: var(--bg); }
 .seg button, .seg-b { transition: background-color var(--ds-t) ease, color var(--ds-t) ease, box-shadow var(--ds-t) ease, border-color var(--ds-t) ease, transform var(--ds-t-fast) ease; }
@@ -3831,7 +3836,7 @@ details > summary { transition: color var(--ds-t) ease; }
 
 /* ---------- 13) Movimento reduzido ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .ds-in, .ds-note, .banner, .toast, .hbar .fil, .ds-prog > i, .ds-flash, .ds-pop, details[open] > :not(summary), .btn[aria-busy="true"]::after, .ds-spin { animation: none !important; }
+  .ds-in, .ds-note, .banner, .toast, .hbar .fil, .ds-prog > i, .ds-flash, .ds-pop, details[open] > :not(summary), .btn[aria-busy="true"]:not(.is-lock)::after, .ds-spin { animation: none !important; }
   .ds-skel { animation: none; }
   .ds-xb, .ds-xin, .ds-chev, .ds-card.is-interactive { transition: none; }
 }
@@ -12206,6 +12211,7 @@ function scrPlace(f) {
 }
 function scrSync() { if (SCR.drag || !$('#hscrub')) return; scrPlace(Math.min(1, window.scrollY / scrMax())); scrLabels(); }
 function scrDown(e) {
+  if (!e.target.closest || !e.target.closest('.sc-thumb')) return; /* só a alça inicia o arrasto */
   const el = $('#hscrub'); SCR.drag = true;
   if (S.hist.limit < SCR.n) { S.hist.limit = SCR.n + 5; $('#h-list').innerHTML = histListHTML(); } // carrega tudo para a rolagem acompanhar o conteúdo todo
   el.classList.add('on'); $('#hscrub-top').hidden = false; $('.sc-lab', el).hidden = false; scrMonths();
@@ -12223,7 +12229,7 @@ function scrKey(e) {
 }
 window.addEventListener('scroll', () => {
   const el = $('#hscrub'); if (!el || SCR.drag || SCR.sraf) return;
-  SCR.sraf = requestAnimationFrame(() => { SCR.sraf = 0; scrSync(); el.classList.add('act'); clearTimeout(SCR.at); SCR.at = setTimeout(() => el.classList.remove('act'), 1500); });
+  SCR.sraf = requestAnimationFrame(() => { SCR.sraf = 0; scrSync(); el.classList.add('act'); clearTimeout(SCR.at); SCR.at = setTimeout(() => el.classList.remove('act'), 2500); });
 }, { passive: true });
 window.addEventListener('resize', () => { if ($('#hscrub')) scrSync(); });
 new MutationObserver(ms => { if (ms.every(m => m.target.nodeType === 1 && m.target.closest && m.target.closest('#hscrub,#hscrub-top'))) return; if (S.route === 'historico' && !SCR.drag) { clearTimeout(SCR.mt); SCR.mt = setTimeout(scrSetup, 60); } }).observe(document.body, { childList: true, subtree: true });

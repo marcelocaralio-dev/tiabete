@@ -183,7 +183,9 @@ h2.sec::before { content: ""; display: inline-block; width: 3px; height: 11px; m
 .btn:focus-visible { outline: 2px solid var(--brand-l); outline-offset: 2px; }
 /* carregando: o próprio botão mostra o giro (aria-busy="true"), sem mudar largura */
 .btn[aria-busy="true"] { position: relative; pointer-events: none; }
-.btn[aria-busy="true"]::after { content: ""; width: 14px; height: 14px; margin-left: 8px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dsSpin .7s linear infinite; }
+/* o giro só aparece no carregamento de verdade; a trava anti-toque-duplo (.is-lock, buttons.js) usa aria-busy só para acessibilidade.
+   position/left/top/transform zerados: sem isso o ::after de área de toque de .btn.sm (touch.css) vira um anel branco do tamanho do botão */
+.btn[aria-busy="true"]:not(.is-lock)::after { content: ""; position: static; left: auto; top: auto; transform: none; width: 14px; height: 14px; margin-left: 8px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dsSpin .7s linear infinite; }
 /* seletores segmentados */
 .seg { background: var(--bg); }
 .seg button, .seg-b { transition: background-color var(--ds-t) ease, color var(--ds-t) ease, box-shadow var(--ds-t) ease, border-color var(--ds-t) ease, transform var(--ds-t-fast) ease; }
@@ -265,7 +267,7 @@ details > summary { transition: color var(--ds-t) ease; }
 
 /* ---------- 13) Movimento reduzido ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .ds-in, .ds-note, .banner, .toast, .hbar .fil, .ds-prog > i, .ds-flash, .ds-pop, details[open] > :not(summary), .btn[aria-busy="true"]::after, .ds-spin { animation: none !important; }
+  .ds-in, .ds-note, .banner, .toast, .hbar .fil, .ds-prog > i, .ds-flash, .ds-pop, details[open] > :not(summary), .btn[aria-busy="true"]:not(.is-lock)::after, .ds-spin { animation: none !important; }
   .ds-skel { animation: none; }
   .ds-xb, .ds-xin, .ds-chev, .ds-card.is-interactive { transition: none; }
 }

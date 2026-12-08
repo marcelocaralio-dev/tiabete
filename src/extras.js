@@ -1490,6 +1490,7 @@ function scrPlace(f) {
 }
 function scrSync() { if (SCR.drag || !$('#hscrub')) return; scrPlace(Math.min(1, window.scrollY / scrMax())); scrLabels(); }
 function scrDown(e) {
+  if (!e.target.closest || !e.target.closest('.sc-thumb')) return; /* só a alça inicia o arrasto */
   const el = $('#hscrub'); SCR.drag = true;
   if (S.hist.limit < SCR.n) { S.hist.limit = SCR.n + 5; $('#h-list').innerHTML = histListHTML(); } // carrega tudo para a rolagem acompanhar o conteúdo todo
   el.classList.add('on'); $('#hscrub-top').hidden = false; $('.sc-lab', el).hidden = false; scrMonths();
@@ -1507,7 +1508,7 @@ function scrKey(e) {
 }
 window.addEventListener('scroll', () => {
   const el = $('#hscrub'); if (!el || SCR.drag || SCR.sraf) return;
-  SCR.sraf = requestAnimationFrame(() => { SCR.sraf = 0; scrSync(); el.classList.add('act'); clearTimeout(SCR.at); SCR.at = setTimeout(() => el.classList.remove('act'), 1500); });
+  SCR.sraf = requestAnimationFrame(() => { SCR.sraf = 0; scrSync(); el.classList.add('act'); clearTimeout(SCR.at); SCR.at = setTimeout(() => el.classList.remove('act'), 2500); });
 }, { passive: true });
 window.addEventListener('resize', () => { if ($('#hscrub')) scrSync(); });
 new MutationObserver(ms => { if (ms.every(m => m.target.nodeType === 1 && m.target.closest && m.target.closest('#hscrub,#hscrub-top'))) return; if (S.route === 'historico' && !SCR.drag) { clearTimeout(SCR.mt); SCR.mt = setTimeout(scrSetup, 60); } }).observe(document.body, { childList: true, subtree: true });
