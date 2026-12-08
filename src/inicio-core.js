@@ -287,11 +287,12 @@ function inShortcuts(inp) {
 }
 
 /* ---------- Resumo glicêmico: só o dia atual ----------
-   Usa apenas medições reais da data local de `now`. Independe do período (7/30/90 dias) e do dia escolhido na Evolução do dia.
+   Usa as medições reais da data local de `now` (só quando não existe nenhuma medição real, em data alguma, usa os exemplos, como em inSituation). Independe do período (7/30/90 dias) e do dia escolhido na Evolução do dia.
    items: da medição mais recente para a mais antiga. Nada é estimado: sem medições, mean/min/max/last são null. */
 function inToday(records, now) {
   const iso = INC.isoDate(new Date(now));
-  const items = inReal(records).filter(r => r.date === iso).slice().sort((a, b) => (b.ts - a.ts) || String(b.id).localeCompare(String(a.id)));
+  const real = inReal(records), base = real.length ? real : (records || []).filter(r => r && typeof r.glucose === 'number' && isFinite(r.glucose) && typeof r.ts === 'number');
+  const items = base.filter(r => r.date === iso).slice().sort((a, b) => (b.ts - a.ts) || String(b.id).localeCompare(String(a.id)));
   const n = items.length, vals = items.map(r => r.glucose);
   const inN = items.filter(r => INC.bandOf(r.glucose, r.context).k === 'ok').length;
   return {

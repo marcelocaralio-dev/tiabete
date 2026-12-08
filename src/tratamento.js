@@ -23,7 +23,7 @@ function trProx(time) {
 /* Condição de registro definida pela pessoa para esta insulina (nenhuma regra fixa do app). Usa a glicemia de hoje da refeição correspondente; sem refeição definida, a mais recente. */
 function trGate(s) {
   if (!plGateOn(s.it)) return null;
-  const a = mkTs(isoDate(new Date()), '00:00'), rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime), meal = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' }[s.kind];
+  const a = mkTs(isoDate(new Date()), '00:00'), rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime && !isEx(r)) /* dado de exemplo nunca libera a trava */, meal = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' }[s.kind];
   const m = meal ? rs.filter(r => r.meal === meal && (r.context === 'antes' || r.context === 'jejum')) : [], g = (m.length ? m : rs).slice(-1)[0] || null;
   return { min: s.it.gate.min, g, open: !!(g && g.glucose >= s.it.gate.min) };
 }

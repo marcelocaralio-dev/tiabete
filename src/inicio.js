@@ -25,6 +25,8 @@ function inPrefsSave(p) {
 function inModel() {
   const now = Date.now(), R = (S.records || []).filter(r => r && typeof r === 'object'), n = R.length, last = R[n - 1];
   let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + (Number.isFinite(R[i].glucose) ? Math.round(R[i].glucose * 10) : 0) + ((Number(R[i].ts) || 0) % 100003)) % 1000000007;
+  /* contexto, data e origem também mudam os indicadores: editar só um deles precisa recalcular na hora */
+  for (let i = 0; i < n; i++) { const t = `${R[i].context}|${R[i].date}|${R[i].source}|${R[i].example}`; for (let j = 0; j < t.length; j++) cs = (cs * 31 + t.charCodeAt(j)) % 1000000007; }
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
   const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
   if (inMemo.key === key) return inMemo.m;
