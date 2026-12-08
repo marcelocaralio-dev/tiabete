@@ -3614,7 +3614,7 @@ i.b-vlow { background: #7D1020; } i.b-low1 { background: #E5586A; } i.b-ok { bac
   --ds-glow: .28;
   --ds-pos: #17814A;  --ds-pos-rgb: 23, 129, 74;
   --ds-neg: #C4132A;  --ds-neg-rgb: 196, 19, 42;
-  --ds-warn: #A8660F; --ds-warn-rgb: 168, 102, 15;
+  --ds-warn: #93590D; --ds-warn-rgb: 168, 102, 15;
   --ds-neu: #5C5358;  --ds-neu-rgb: 92, 83, 88;
   --ds-brand: var(--brand-t);
   --ds-skel-a: rgba(28, 23, 25, .05); --ds-skel-b: rgba(28, 23, 25, .11);
@@ -3969,6 +3969,7 @@ details > summary { transition: color var(--ds-t) ease; }
 .p-ok { background: var(--ds-pos); fill: var(--ds-pos); } .p-low { background: var(--ds-neg); fill: var(--ds-neg); } .p-high { background: var(--ds-warn); fill: var(--ds-warn); }
 .in-facts { margin: 0; }
 .in-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.in-fast { stroke: var(--fg); stroke-width: .8; stroke-dasharray: 1.5 2.5; opacity: .7; }
 .in-gb { fill: rgba(var(--ds-pos-rgb), .13); } .in-gx { stroke: var(--line); stroke-width: .6; } .in-gt { fill: var(--mut); font: 400 8.5px var(--f-mono, monospace); }
 .in-ln { fill: none; stroke: var(--mut); stroke-width: 1.6; opacity: .95; stroke-linecap: round; stroke-linejoin: round; } .in-ln.gap { stroke-dasharray: 4 3.5; stroke-linecap: butt; opacity: .8; } .in-now { stroke: var(--fg); stroke-width: .8; stroke-dasharray: 2 3; opacity: .55; }
 .in-pt { stroke: var(--s1); stroke-width: 1; } i.in-pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; stroke: none; }
@@ -4112,11 +4113,18 @@ button.in-grip:not(:disabled):not(.acb):not(.sc-thumb) { touch-action: none; }
 @keyframes in-szpop { from { opacity: .35; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pn-ed.sz-pop .pn-ed-in { animation: none; } .in-sz button { transition: none; } }
 
+/* Menu Personalizar: duas categorias (Cards e Indicadores) e selo Premium */
+.in-ed-pt .pn-ic { width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px; }
+.in-cat-c { border-left: 3px solid var(--brand); } .in-cat-i { border-left: 3px solid var(--mut); }
+.in-prem { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 2px 0; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--brand-l); color: var(--brand-l); font: 700 10.5px var(--f-mono); letter-spacing: .08em; }
+.in-prem .pn-ic { width: 11px; height: 11px; }
+.in-av-i.locked .in-av-t b { color: var(--mut); }
+
 /* ================= Análise: seções temáticas ================= */
 :root { --an1: #6FA8FF; --an2: #E8B923; --an3: #36C978; --an4: #FF7A8A; --an5: #E8A33A; --an6: #B58CFF; --an7: #4CC9F0; --an8: #F29E4C; --an9: #5B8DEF; --an10: #3DDBC0; --an11: #F06EB0; --an12: #9AD14B; --an13: #8F9BFF;
   --an1-rgb: 111, 168, 255; --an2-rgb: 232, 185, 35; --an3-rgb: 54, 201, 120; --an4-rgb: 255, 122, 138; --an5-rgb: 232, 163, 58; --an6-rgb: 181, 140, 255; --an7-rgb: 76, 201, 240; --an8-rgb: 242, 158, 76; --an9-rgb: 91, 141, 239; --an10-rgb: 61, 219, 192; --an11-rgb: 240, 110, 176; --an12-rgb: 154, 209, 75; --an13-rgb: 143, 155, 255;
   --an-glow: .5; --an-vh: color-mix(in srgb, var(--ds-warn) 45%, var(--ds-neg)); --an-vl: color-mix(in srgb, var(--ds-neg) 70%, #000); }
-:root[data-theme="light"] { --an1: #1F6FD6; --an2: #8F6A00; --an3: #17814A; --an4: #B83A4C; --an5: #A8660F; --an6: #6D3FC0; --an7: #0B7EA0; --an8: #B35C0C; --an9: #2D5FC4; --an10: #0C8F7A; --an11: #B3317A; --an12: #547D14; --an13: #4C4FC4;
+:root[data-theme="light"] { --an1: #1C66C4; --an2: #846200; --an3: #157744; --an4: #B83A4C; --an5: #93590D; --an6: #6D3FC0; --an7: #096E8C; --an8: #A0520B; --an9: #2D5FC4; --an10: #0A7564; --an11: #B3317A; --an12: #4D7212; --an13: #4C4FC4;
   --an1-rgb: 31, 111, 214; --an2-rgb: 143, 106, 0; --an3-rgb: 23, 129, 74; --an4-rgb: 184, 58, 76; --an5-rgb: 168, 102, 15; --an6-rgb: 109, 63, 192; --an7-rgb: 11, 126, 160; --an8-rgb: 179, 92, 12; --an9-rgb: 45, 95, 196; --an10-rgb: 12, 143, 122; --an11-rgb: 179, 49, 122; --an12-rgb: 84, 125, 20; --an13-rgb: 76, 79, 196; --an-glow: .22; --an-vl: color-mix(in srgb, var(--ds-neg) 80%, #000); }
 .an-c1 { --c: var(--an1); --c-rgb: var(--an1-rgb); } .an-c2 { --c: var(--an2); --c-rgb: var(--an2-rgb); } .an-c3 { --c: var(--an3); --c-rgb: var(--an3-rgb); } .an-c4 { --c: var(--an4); --c-rgb: var(--an4-rgb); }
 .an-c5 { --c: var(--an5); --c-rgb: var(--an5-rgb); } .an-c6 { --c: var(--an6); --c-rgb: var(--an6-rgb); } .an-c7 { --c: var(--an7); --c-rgb: var(--an7-rgb); } .an-c8 { --c: var(--an8); --c-rgb: var(--an8-rgb); }
@@ -5377,6 +5385,17 @@ details.aic[open] > summary { border-bottom: 1px solid var(--line); }
   text-align: center;
 }
 
+/* Alvos de toque: área clicável de pelo menos 44 px, sem mudar o tamanho visual dos controles.
+   A área extra vem de um pseudo-elemento invisível (::after) que pertence ao próprio botão. */
+.btn.sm, .pf-x, .thm, .an-nv, .dc-chip, .in-chip, .epi-m, .acc-all, button.pf-av,
+.ana-range button, [data-act="period"], [data-act="ana-range"], [data-act="dc-view"] { position: relative; }
+.btn.sm::after, .pf-x::after, .thm::after, .an-nv::after, .dc-chip::after, button.pf-av::after,
+[data-act="period"]::after, [data-act="ana-range"]::after, [data-act="dc-view"]::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+/* campos e cabeçalhos de acordeão: altura mínima real */
+input.in, select.in, h2.sec.acc-h, button.btn.full, .in-chip, .epi-m { min-height: 44px; }
+
 </style>
 <div class="top"><div class="top-in"><button class="thm pf-av" id="pfb" type="button" aria-label="Abrir menu de navegação" aria-haspopup="dialog" aria-expanded="false" title="Menu"></button><div class="logo" id="logo-home" role="link" tabindex="0" aria-label="GLUXO. Ir para o Início" title="Ir para o Início"><span class="gx-plate"><img class="gx-logo" id="gx-hdr" alt="GLUXO · Controle da glicose" width="94" height="34" decoding="async"></span></div></div></div>
 <main class="wrap" id="view" aria-live="polite"></main>
@@ -5903,7 +5922,7 @@ const GX_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAAETCAYAAABDS
 /* ================= GLUXO · lógica pura (sem DOM) ================= */
 const APP_VERSION = '0.2';
 const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, src/foodlib.js) */
-const BUILD_RAW = '07/12/2026 08:27', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
+const BUILD_RAW = '08/12/2026 17:26', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
@@ -8722,7 +8741,7 @@ function viewPainelClassic() {
     <div class="gauge-box">${gaugeSvg(last.glucose, gAnim, gLbl, 'ult')}</div>
     <div class="hr-state">${badge(last.glucose, last.context, true)}</div>
     <div class="hr-info"><div class="hr-d num">${WD[new Date(last.ts).getDay()]} · ${fmtDate(last.date)}${last.noTime ? '' : ' · ' + last.time}</div><div class="chips" style="justify-content:center">${recChips(last)}</div></div>${lastExtremes(all)}</div>`;
-  h += todayBlock() + treatmentCard() + hbaCard();
+  h += (gxhAuth() ? todayBlock() : '') + treatmentCard() + hbaCard();
   const { cur, prev } = curRange();
   const rc = inRange(all, cur[0], cur[1]), rp = inRange(all, prev[0], prev[1]);
   const sc = stats(rc), sp = stats(rp), cmp = compareStats(sc, sp);
@@ -8732,15 +8751,15 @@ function viewPainelClassic() {
   h += `</div>${eventLegend(cur[0], cur[1])}`;
   h += `<div class="stack" style="margin-top:14px">
     <div class="card tile big"><div class="lb">Média no período</div><div class="v num">${fm(sc.mean)}<small>mg/dL</small></div>
-      <div class="sub">${sc.n ? `${cmp.diff != null ? `${fsign(cmp.diff)} mg/dL em relação aos ${S.period} dias anteriores` : 'Sem média no período anterior para comparar'}` : 'Sem medições neste período'}</div></div>
+      <div class="sub">${inDiffText(sc, sp, cmp, S.period)}</div></div>
     <div class="grid3">
       <div class="card tile"><div class="lb">Menor</div><div class="v num">${f0(sc.min)}</div></div>
       <div class="card tile"><div class="lb">Maior</div><div class="v num">${f0(sc.max)}</div></div>
       <div class="card tile"><div class="lb">Medições</div><div class="v num">${sc.n}</div></div>
     </div>
     <div class="grid2">
-      <div class="card tile ${sc.hypo ? 'alert' : ''}"><div class="lb">Episódios &lt; 70</div><div class="v num">${sc.hypo}<small>medições</small></div><div class="sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
-      <div class="card tile ${sc.hyper ? 'alert' : ''}"><div class="lb">Acima da faixa</div><div class="v num">${sc.hyper}<small>medições</small></div><div class="sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
+      <div class="card tile ${sc.hypo ? 'alert' : ''}"><div class="lb">Medições &lt; 70</div><div class="v num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
+      <div class="card tile ${sc.hyper ? 'alert' : ''}"><div class="lb">Acima da faixa</div><div class="v num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
     </div></div>`;
   const row = (lb, a, b, d, cls = '') => `<tr><td>${lb}</td><td>${a}</td><td class="dim">${b}</td><td class="${cls}">${d}</td></tr>`;
   const few = (sc.n && sc.n < 5) || (sp.n && sp.n < 5);
@@ -8752,7 +8771,7 @@ function viewPainelClassic() {
     ${row('Hiperglicemia (acima da faixa)', `${sc.hyper}<small>${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hyper}<small>${sp.n ? (sp.hyper / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hyper - sp.hyper, 0))}
     </tbody></table></div>${few ? '<p class="hint"><b>Poucas medições</b> em um dos períodos. Compare com cautela.</p>' : ''}
     <p class="hint">As contagens dependem de quantas medições há em cada período; compare pelos percentuais.</p></div>`;
-  h += `<h2 class="sec">Distribuição por faixa</h2><div class="card">${distBars(rc)}</div>`;
+  if (gxhAuth()) h += `<h2 class="sec">Distribuição por faixa</h2><div class="card">${distBars(rc)}</div>`;
   return h;
 }
 
@@ -11406,7 +11425,7 @@ document.addEventListener('submit', async e => {
 S.hyperOff = {};
 try { S.hyperOff = JSON.parse(localStorage.getItem('tb-hyper-off') || '{}') || {}; } catch (e) { }
 function hyperState() {
-  const real = S.records.filter(r => !r.noTime && r.source !== 'exemplo' && r.ts).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
+  const real = (Array.isArray(S.records) ? S.records : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && !r.noTime && r.source !== 'exemplo' && Number.isFinite(r.glucose) && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
   return last && last.glucose > LIM.vhigh && Date.now() - last.ts <= 4 * 3600e3 ? last : null;
 }
 function hyperBanner() {
@@ -11887,14 +11906,16 @@ async function rsReplace(x) {
     toast(bkRestoreToast(x, L, true) + (typeof bkTopSummary === 'function' ? bkTopSummary(x, true) : '') + detail + ' Você pode desfazer em Backup.');
   } catch (e) {
     rsLog('replace', e);
-    if (applying) await rsRollback(failedCategories); else toast('A substituição foi cancelada e nada foi alterado.');
+    if (applying) await rsRollback(failedCategories, e); else toast('A substituição foi cancelada e nada foi alterado.');
   } finally { RS.busy = false; }
 }
 /* Falha depois de existir snapshot: congela as gravações comuns (nada em memória pode regravar por cima), recupera por inteiro e reabre o app. */
-async function rsRollback(failedCategories) {
+async function rsRollback(failedCategories, cause) {
   Store.frozen = true;
   let r; try { r = await rsRecover(); } catch (e) { rsLog('rollback', e); r = { ok: false, why: 'exception' }; }
-  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro. O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
+  /* código técnico do motivo (só etapa/tipo do erro, nunca conteúdo), para localizar a causa quando a restauração é revertida */
+  const why = cause ? String(cause.rs || cause.name || 'erro').slice(0, 40) + (!cause.rs && cause.message ? ':' + String(cause.message).replace(/[^\w .:-]/g, '').slice(0, 50) : '') : '';
+  if (r.ok) { toast('Não foi possível concluir a restauração' + (failedCategories && failedCategories.length ? ' em: ' + failedCategories.join(', ') : '') + '. Seus dados anteriores foram recuperados por inteiro.' + (why ? ' (código: ' + why + ')' : '') + ' O GLUXO vai reabrir.'); setTimeout(() => { try { location.reload(); } catch (e) { } }, 1800); }
   else { RS.blocked = { why: r.why }; try { rsAfterBoot(); } catch (e) { } }
 }
 /* ---- Desfazer ---- */
@@ -14725,7 +14746,7 @@ document.addEventListener('click', e => {
   else if (a === 'daydel') { if (U.pend === 'day-del') { delete S.bl.days[blDate()]; U.pend = null; blSave(); } else { U.pend = 'day-del'; render(); return; } }
   else if (a === 'daytpl') { if (U.pend === 'day-tpl') { S.bl.tpl[blWeekend(blDate()) ? 'fds' : 'sem'] = blClone(blM()); U.pend = null; blSave(); } else { U.pend = 'day-tpl'; render(); return; } }
   else if (a === 'fav') { const f = blFood(b.dataset.food); if (f) { f.fav = !f.fav; blSave(); if ($('#bl-flist')) blFoodsRefresh(); else { b.classList.toggle('on', f.fav); b.textContent = f.fav ? '★' : '☆'; b.setAttribute('aria-pressed', f.fav); b.setAttribute('aria-label', f.fav ? 'Remover dos favoritos' : 'Marcar como favorito'); } } return; }
-  else if (a === 'gall') { const v = b.dataset.v === '1', go = U.go = U.go || {}; document.querySelectorAll('#bl-flist .bl-grp').forEach(g => { go[g.dataset.gk] = v; }); if (blFltOn()) { U.ff = 'todos'; U.fq = ''; const q = $('#bl-fs'); if (q) q.value = ''; document.querySelectorAll('.bl-flt [data-bl="flt"]').forEach(x => { const on = x.dataset.flt === 'todos'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); } blFoodsRefresh(); return; }
+  else if (a === 'gall') { const v = b.dataset.v === '1', go = U.go = U.go || {}; document.querySelectorAll('#bl-flist .bl-grp, .bl-grp[data-gk="__sv"], .bl-grp[data-gk="__new"]').forEach(g => { go[g.dataset.gk] = v; g.open = v; });   /* inclui "Refeições salvas" e "Novo alimento", que não são redesenhados pelo blFoodsRefresh */ if (blFltOn()) { U.ff = 'todos'; U.fq = ''; const q = $('#bl-fs'); if (q) q.value = ''; document.querySelectorAll('.bl-flt [data-bl="flt"]').forEach(x => { const on = x.dataset.flt === 'todos'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); } blFoodsRefresh(); return; }
   else if (a === 'fmeal') { const f = blFood(b.dataset.food); if (f) { f.meals = f.meals || []; const i = f.meals.indexOf(m); if (i >= 0) f.meals.splice(i, 1); else { f.meals.push(m); f.pr = f.pr || {}; if (!f.pr[m]) f.pr[m] = 2; } blSave(); const on = f.meals.includes(m); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
   else if (a === 'flt') { U.ff = b.dataset.flt; document.querySelectorAll('.bl-flt [data-bl="flt"]').forEach(x => { const on = x.dataset.flt === U.ff; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); blFoodsRefresh(); return; }
   else if (a === 'delfood') { const id = b.dataset.food; if (U.pend !== 'fd-' + id) { U.pend = 'fd-' + id; U.fopen = U.fopen || {}; U.fedit = U.fedit || {}; U.fopen[id] = U.fedit[id] = true; blFoodsRefresh(); return; } U.pend = null; if (U.fopen) delete U.fopen[id]; if (U.fedit) delete U.fedit[id]; S.bl.foods = S.bl.foods.filter(f => f.id !== id); blEach(mm => Object.keys(mm).forEach(k => { mm[k] = (mm[k] || []).filter(it => it.f !== id); })); try { if (typeof fsMarkDel === 'function') fsMarkDel(id).catch(() => { try { toast('Não foi possível confirmar a fila de exclusão. Mantenha o aplicativo aberto e tente novamente.'); } catch (e) { } }); } catch (e) { } blSave(); }
@@ -16877,7 +16898,7 @@ function trProx(time) {
 /* Condição de registro definida pela pessoa para esta insulina (nenhuma regra fixa do app). Usa a glicemia de hoje da refeição correspondente; sem refeição definida, a mais recente. */
 function trGate(s) {
   if (!plGateOn(s.it)) return null;
-  const a = mkTs(isoDate(new Date()), '00:00'), rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime), meal = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' }[s.kind];
+  const a = mkTs(isoDate(new Date()), '00:00'), rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime && !isEx(r)) /* dado de exemplo nunca libera a trava */, meal = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' }[s.kind];
   const m = meal ? rs.filter(r => r.meal === meal && (r.context === 'antes' || r.context === 'jejum')) : [], g = (m.length ? m : rs).slice(-1)[0] || null;
   return { min: s.it.gate.min, g, open: !!(g && g.glucose >= s.it.gate.min) };
 }
@@ -19280,20 +19301,32 @@ const IN_CARDS = [
   { k: 'min', t: 'Menor', d: 'Menor glicemia do período.' },
   { k: 'max', t: 'Maior', d: 'Maior glicemia do período.' },
   { k: 'n', t: 'Medições', d: 'Quantidade de medições no período.' },
-  { k: 'hipo', t: 'Episódios abaixo de 70', d: 'Medições abaixo de 70 mg/dL.' },
+  { k: 'hipo', t: 'Medições abaixo de 70', d: 'Medições abaixo de 70 mg/dL.' },
   { k: 'hiper', t: 'Acima da faixa', d: 'Medições acima da faixa-alvo.' },
   { k: 'dist', t: 'Distribuição por faixa', d: 'Proporção das medições em cada faixa.' }
 ];
 /* Cards estruturais: NÃO fazem parte da lista personalizável (não entram em order/hidden, não têm alça nem ocultação).
    Resumo glicêmico fica sempre no topo; Central de Métricas, sempre no final. */
 const IN_FIXED = [{ k: 'resumo', t: 'Resumo glicêmico', pos: 'top' }, { k: 'metricas', t: 'Central de Métricas', pos: 'bottom' }];
-/* Padrão: todos visíveis, menos os indicadores extras (hipoglicemias, acima da faixa, comparação, HbA1c), que ficam em "Cards disponíveis". */
-const IN_HIDDEN_DEF = IN_IND.filter(i => !IN_IND_DEF.includes(i.k)).map(i => inIndId(i.k));
+/* Tela padrão, IGUAL para todos os planos, nesta ordem (entre o Resumo glicêmico e a Central de Métricas). Os demais ficam no menu Personalizar. */
+const IN_VIS_DEF = ['hba', 'per', 'evo', 'trat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper'];
+const IN_HIDDEN_DEF = IN_CARDS.map(c => c.k).filter(k => !IN_VIS_DEF.includes(k));
+/* Premium (apresentam métricas da Central de Métricas): visíveis no catálogo para todos, utilizáveis só com Premium. Os cards da tela padrão são gratuitos. */
+const IN_PREMIUM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-faixa'];
+const inIsPremium = k => IN_PREMIUM.includes(k);
+const inIsInd = k => IN_IND.some(i => inIndId(i.k) === k);
+/* Dependem do seletor 7/30/90 dias: o card "Período de análise" fica sempre acima deles. */
+const IN_PERDEP = ['evo', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'var', 'dist', 'ind-media', 'ind-var', 'ind-faixa', 'ind-hipo', 'ind-hiper', 'ind-comp'];
+function inPeriodFirst(keys) {
+  const i = keys.indexOf('per'); if (i < 0) return keys;
+  const before = keys.slice(0, i), early = before.filter(k => IN_PERDEP.includes(k));
+  return early.length ? before.filter(k => !early.includes(k)).concat('per', early, keys.slice(i + 1)) : keys;
+}
 const IN_VER = 2;
 /* Tamanhos (0.49.0): 'c' recolhido, 'n' normal (padrão), 'x' expandido. Guardados em `sz` ({ chave: 'c' | 'x' }); 'n' não é gravado.
    Campo opcional dentro do mesmo formato v2: preferências antigas (sem `sz`) continuam valendo e todos os cards ficam em 'n'. */
 const IN_SIZES = ['c', 'n', 'x'], IN_SIZE_DEF = 'n';
-const IN_DEF = () => ({ v: IN_VER, order: IN_CARDS.map(c => c.k), hidden: IN_HIDDEN_DEF.slice() });
+const IN_DEF = () => ({ v: IN_VER, order: IN_VIS_DEF.concat(IN_HIDDEN_DEF), hidden: IN_HIDDEN_DEF.slice() });
 
 /* Formato antigo (v1, até 0.46): 14 cards em order/hidden e os indicadores escolhidos em `pri` (1 a 4, na ordem escolhida).
    Migração sem perder nada: a escolha de ordem e de ocultos é mantida; os cards que antes eram fixos (período, indicadores, atalhos e
@@ -19318,8 +19351,9 @@ function inCleanPrefs(v) {
   const keys = IN_CARDS.map(c => c.k), seen = new Set(), order = [];
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
   keys.forEach(k => { if (!seen.has(k)) order.push(k); });
-  const hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
-  const out = { v: IN_VER, order, hidden }, sz = {};
+  let hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
+  if (IN_PERDEP.some(k => !hidden.includes(k))) hidden = hidden.filter(k => k !== 'per');   /* com card do período na tela, o seletor não some */
+  const out = { v: IN_VER, order: inPeriodFirst(order), hidden }, sz = {};
   if (v.sz && typeof v.sz === 'object') keys.forEach(k => { if (v.sz[k] === 'c' || v.sz[k] === 'x') sz[k] = v.sz[k]; });
   if (Object.keys(sz).length) out.sz = sz;
   return out;
@@ -19342,7 +19376,7 @@ function inMove(p, k, dir) {
 }
 function inToggleHidden(p, k) {
   const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k)) return q;
-  q.hidden = q.hidden.includes(k) ? q.hidden.filter(x => x !== k) : [...q.hidden, k]; return q;
+  q.hidden = q.hidden.includes(k) ? q.hidden.filter(x => x !== k) : [...q.hidden, k]; return inCleanPrefs(q);
 }
 /* Cartões ocultos, na ordem do catálogo (área "Cards disponíveis"). */
 const inHiddenCards = p => { const q = inCleanPrefs(p); return IN_CARDS.filter(c => q.hidden.includes(c.k)); };
@@ -19357,12 +19391,13 @@ function inReorder(p, visKeys) {
   const q = inCleanPrefs(p), vis = q.order.filter(x => !q.hidden.includes(x)), want = [], seen = new Set();
   (visKeys || []).forEach(k => { if (vis.includes(k) && !seen.has(k)) { seen.add(k); want.push(k); } });
   vis.forEach(k => { if (!seen.has(k)) want.push(k); });
-  let i = 0; q.order = q.order.map(k => q.hidden.includes(k) ? k : want[i++]); return q;
+  let i = 0; q.order = q.order.map(k => q.hidden.includes(k) ? k : want[i++]); return inCleanPrefs(q);
 }
 /* Oculta (reversível; nada é apagado). */
-function inHide(p, k) { const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k) || q.hidden.includes(k)) return q; q.hidden = [...q.hidden, k]; return q; }
+function inHide(p, k) { const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k) || q.hidden.includes(k)) return q; q.hidden = [...q.hidden, k]; return inCleanPrefs(q); }
+const inCanHide = (p, k) => k !== 'per' || !IN_PERDEP.some(x => !inCleanPrefs(p).hidden.includes(x));
 /* Readiciona um cartão oculto: vai para o fim da lista personalizável (sempre acima da Central de Métricas). */
-function inShow(p, k) { const q = inCleanPrefs(p); if (!q.hidden.includes(k)) return q; q.hidden = q.hidden.filter(x => x !== k); q.order = q.order.filter(x => x !== k).concat(k); return q; }
+function inShow(p, k) { const q = inCleanPrefs(p); if (!q.hidden.includes(k)) return q; q.hidden = q.hidden.filter(x => x !== k); q.order = q.order.filter(x => x !== k).concat(k); return inCleanPrefs(q); }
 let inVisible = p => { const q = inCleanPrefs(p); return q.order.filter(k => !q.hidden.includes(k)); };
 
 /* ---------- utilitários ---------- */
@@ -19398,6 +19433,17 @@ function inSituation(records, now, period, hbaEst) {
   m.summary = inSummary(m);
   return m;
 }
+/* Médias de glicemia aparecem sempre com uma casa decimal, como nos cartões (fm). */
+const inMean = x => x.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/* Regra única para comparar períodos (texto, indicador, cartões e detalhes): pelo menos 5 medições em cada um. */
+const inCmpOk = (a, b) => a.n >= 5 && b.n >= 5;
+/* Frase da diferença de médias: menos de 1 mg/dL conta como igual, como no texto do período. */
+function inDiffText(sc, sp, cmp, period) {
+  if (!sc.n) return 'Sem medições neste período';
+  if (!inCmpOk(sc, sp)) return 'Para comparar são precisas 5 medições em cada período';
+  if (Math.abs(cmp.diff) < 1) return `Igual à média dos ${period} dias anteriores`;
+  return `${cmp.diff > 0 ? '+' : '−'}${Math.abs(cmp.diff).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mg/dL em relação aos ${period} dias anteriores`;
+}
 /* Texto-resumo: só fatos que os registros sustentam. */
 function inSummary(m, opt) {
   if (!m.last) return 'Registre uma medição para o resumo aparecer aqui.';
@@ -19405,9 +19451,9 @@ function inSummary(m, opt) {
   const when = m.ageMs < 90 * 60e3 ? 'agora há pouco' : m.ageMs < 24 * 3600e3 ? `há ${Math.round(m.ageMs / 3600e3)} h` : `há ${Math.round(m.ageMs / 86400e3)} dia${Math.round(m.ageMs / 86400e3) === 1 ? '' : 's'}`;
   /* opt.noLast: o Resumo glicêmico (só do dia atual) já mostra a última medição; o texto do período não a repete */
   if (!(opt && opt.noLast)) parts.push(`Última medição ${when}: ${f0(m.last.glucose)} mg/dL (${m.lastBand.txt.toLowerCase()}).`);
-  if (m.stale) parts.push('Sem medições recentes; os números abaixo refletem o que foi registrado antes.');
+  if (m.stale) parts.push(m.sc.n ? 'Sem medições recentes; os números abaixo refletem o que foi registrado antes.' : 'Sem medições recentes.');
   if (m.sc.n) {
-    let s = `Média de ${m.period} dias: ${f0(m.sc.mean)} mg/dL em ${m.sc.n} medi${m.sc.n === 1 ? 'ção' : 'ções'}`;
+    let s = `Média de ${m.period} dias: ${inMean(m.sc.mean)} mg/dL em ${m.sc.n} medi${m.sc.n === 1 ? 'ção' : 'ções'}`;
     if (m.cmp.diff != null && m.sp.n >= 5 && m.sc.n >= 5) s += Math.abs(m.cmp.diff) < 1 ? ', igual ao período anterior' : `, ${m.cmp.diff > 0 ? 'acima' : 'abaixo'} em ${f1(Math.abs(m.cmp.diff))} mg/dL do período anterior`;
     parts.push(s + '.');
     if (m.few) parts.push('Poucas medições no período: interprete com cautela.');
@@ -19420,7 +19466,7 @@ function inIndicator(k, m, extra) {
   const f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), sg = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const none = (t, sub) => ({ k, t, v: '—', u: '', sub: sub || 'sem dados suficientes', tone: null, pm: 'med' });
   switch (k) {
-    case 'media': return m.sc.n ? { k, t: 'Média', v: f0(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.vsFromBand(INC.bandOf(m.sc.mean).k), pm: 'med' } : none('Média', `sem medições em ${m.period} dias`);
+    case 'media': return m.sc.n ? { k, t: 'Média', v: inMean(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.vsFromBand(INC.bandOf(m.sc.mean).k), pm: 'med' } : none('Média', `sem medições em ${m.period} dias`);
     case 'tend': return m.trend ? { k, t: 'Tendência', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '■', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'cmp', dir: m.trend.dir } : none('Tendência', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
     case 'faixa': return m.n ? { k, t: 'Na faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Na faixa', 'sem medições');
@@ -19472,7 +19518,7 @@ function inEvents(inp) {
   const { cur, prev } = INC.periodRanges(inp.period || 30, now), sc = INC.stats(INC.inRange(rs, cur[0], cur[1])), sp = INC.stats(INC.inRange(rs, prev[0], prev[1])), cmp = INC.compareStats(sc, sp);
   if (sc.n >= 10 && sp.n >= 10 && cmp.diff != null && Math.abs(cmp.diff) >= 10 && Math.abs(cmp.pct) >= 8) {
     const down = cmp.diff < 0;
-    ev.push({ id: 'media-' + (inp.period || 30), kind: 'media', tone: down && sc.mean >= INC.LIM.low ? 'normal' : 'attention', ts: now, title: down ? 'Média em queda' : 'Média em alta', text: `A média de ${inp.period || 30} dias foi ${f0(sc.mean)} mg/dL, ${down ? 'abaixo' : 'acima'} em ${f1(Math.abs(cmp.diff))} mg/dL (${Math.abs(Math.round(cmp.pct))}%) do período anterior (${f0(sp.mean)} mg/dL).`, act: { type: 'pm', id: 'cmp' } });
+    ev.push({ id: 'media-' + (inp.period || 30), kind: 'media', tone: down && sc.mean >= INC.LIM.low ? 'normal' : 'attention', ts: now, title: down ? 'Média em queda' : 'Média em alta', text: `A média de ${inp.period || 30} dias foi ${inMean(sc.mean)} mg/dL, ${down ? 'abaixo' : 'acima'} em ${f1(Math.abs(cmp.diff))} mg/dL (${Math.abs(Math.round(cmp.pct))}%) do período anterior (${inMean(sp.mean)} mg/dL).`, act: { type: 'pm', id: 'cmp' } });
   }
   if (sc.n >= 10 && sp.n >= 10 && sc.sd != null && sp.sd != null && Math.abs(sc.sd - sp.sd) >= 10 && Math.abs(sc.sd - sp.sd) / sp.sd >= 0.2) {
     const up = sc.sd > sp.sd;
@@ -19521,11 +19567,12 @@ function inShortcuts(inp) {
 }
 
 /* ---------- Resumo glicêmico: só o dia atual ----------
-   Usa apenas medições reais da data local de `now`. Independe do período (7/30/90 dias) e do dia escolhido na Evolução do dia.
+   Usa as medições reais da data local de `now` (só quando não existe nenhuma medição real, em data alguma, usa os exemplos, como em inSituation). Independe do período (7/30/90 dias) e do dia escolhido na Evolução do dia.
    items: da medição mais recente para a mais antiga. Nada é estimado: sem medições, mean/min/max/last são null. */
 function inToday(records, now) {
   const iso = INC.isoDate(new Date(now));
-  const items = inReal(records).filter(r => r.date === iso).slice().sort((a, b) => (b.ts - a.ts) || String(b.id).localeCompare(String(a.id)));
+  const real = inReal(records), base = real.length ? real : (records || []).filter(r => r && typeof r.glucose === 'number' && isFinite(r.glucose) && typeof r.ts === 'number');
+  const items = base.filter(r => r.date === iso).slice().sort((a, b) => (b.ts - a.ts) || String(b.id).localeCompare(String(a.id)));
   const n = items.length, vals = items.map(r => r.glucose);
   const inN = items.filter(r => INC.bandOf(r.glucose, r.context).k === 'ok').length;
   return {
@@ -19542,7 +19589,7 @@ function inScale(vals, lo, hi) {
   return { min: mn, max: mx, pos: v => Math.max(0, Math.min(100, (v - mn) / span * 100)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
+if (typeof module !== 'undefined') module.exports = { IN_VIS_DEF, IN_PREMIUM, IN_PERDEP, inIsPremium, inIsInd, inPeriodFirst, inCanHide, inCmpOk, inDiffText, IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
 
 /* ================= Modos de interface (Padrão × Experience): lógica pura, sem DOM, sem armazenamento, sem licença =================
    Três coisas ficam SEPARADAS e nunca viram uma configuração só:
@@ -19581,7 +19628,7 @@ const MD_HOME = [
   { k: 'resumo', t: 'Resumo glicêmico', class: 'shared', fixed: 'top' },
   { k: 'cards', t: 'Cards do catálogo gratuito', class: 'free' },
   { k: 'metricas', t: 'Central de Métricas', class: 'shared', fixed: 'bottom' },
-  { k: 'editar', t: 'Reorganizar, ocultar e redimensionar cards', class: 'experience', gate: 'org_home' },
+  { k: 'editar', t: 'Reorganizar, ocultar e redimensionar cards', class: 'free' },
   { k: 'fixados', t: 'Seção Fixados', class: 'experience', gate: 'org_pin' },
   { k: 'favoritos', t: 'Seção Favoritos', class: 'experience', gate: 'org_fav' },
   { k: 'atalhos', t: 'Atalhos circulares', class: 'experience', gate: 'nav_sc' },
@@ -19609,7 +19656,7 @@ const mdParse = raw => { try { return mdClean(raw ? JSON.parse(raw) : null); } c
 function mdInitial(stored, hasSaved) { const o = mdClean(stored); if (!o.mode) o.mode = hasSaved ? 'experience' : 'standard'; return o; }
 
 /* ---------- decisão ---------- */
-const mdSelected = stored => mdClean(stored).mode || 'standard';
+const mdSelected = stored => mdClean(stored).mode || ((typeof window !== 'undefined' && window.TB_DEFAULT_MODE) || 'standard');   /* TB_DEFAULT_MODE só existe no build de teste (--test): os testes de navegador partem do Modo Experience; o app publicado sempre começa no Padrão */
 /* Experience só vale com escolha E autorização. auth precisa ser exatamente true (carregando, expirado, sem servidor: não vale). */
 const mdEffective = (stored, auth) => mdSelected(stored) === 'experience' && auth === true ? 'experience' : 'standard';
 const mdCanSelect = (mode, auth) => mode === 'standard' || (mode === 'experience' && auth === true);
@@ -19658,18 +19705,29 @@ if (typeof module !== 'undefined') module.exports = { MD_VER, MD_MODES, MD_LABEL
    em avaliação, ativo ou expirado parte SEMPRE da mesma base. O que muda é só se as preferências são aplicadas.
    Preparação para os modos Padrão e Experience (etapa futura, SEM seletor): os dois partem desta mesma base; o modo "standard" nunca aplica
    preferências e o modo "experience" aplica quando autorizado. Nenhuma segunda página inicial é criada. */
-const HBC = (typeof module !== 'undefined' && typeof require === 'function') ? require('./inicio-core.js') : { IN_DEF, inCleanPrefs, inIsDefault, IN_FIXED, IN_CARDS };
+const HBC = (typeof module !== 'undefined' && typeof require === 'function') ? require('./inicio-core.js') : { IN_DEF, inCleanPrefs, inIsDefault, IN_FIXED, IN_CARDS, IN_PREMIUM };
 const HB_MODES = ['standard', 'experience'];
 /* Classificação comercial dos componentes da tela inicial. Resumo e Central de Métricas são estruturais (sempre presentes, em posição fixa);
-   os cards do catálogo são gratuitos e opcionais: o Premium só dá permissão para reorganizá-los e ocultá-los. */
+   os cards do catálogo são gratuitos ou Premium (IN_PREMIUM). Organizar, ocultar e redimensionar é de todos. */
 const HB_CLASS = { structural: 'estrutural', free: 'gratuito', premium: 'premium' };
-function hbClassOf(k) { if (HBC.IN_FIXED.some(f => f.k === k)) return 'structural'; return HBC.IN_CARDS.some(c => c.k === k) ? 'free' : null; }
+function hbClassOf(k) { if (HBC.IN_FIXED.some(f => f.k === k)) return 'structural'; return HBC.IN_CARDS.some(c => c.k === k) ? (HBC.IN_PREMIUM.includes(k) ? 'premium' : 'free') : null; }
 /* Base universal: cópia nova a cada chamada (ninguém altera a original). */
 const hbBase = () => HBC.IN_DEF();
-/* Layout efetivo. stored = preferências guardadas (qualquer formato; é limpo), allowed = autorização Premium, mode = 'experience' (padrão) ou 'standard'. */
-function hbLayout(stored, allowed, mode) {
-  const m = HB_MODES.includes(mode) ? mode : 'experience';
-  return allowed && m === 'experience' ? HBC.inCleanPrefs(stored) : hbBase();
+/* Layout efetivo. stored = preferências guardadas (qualquer formato; é limpo), allowed = autorização Premium. As preferências valem para todos
+   os planos e modos; sem Premium, os itens Premium só ficam fora da tela (o que foi guardado sobre eles não muda). */
+function hbLayout(stored, allowed) {
+  const q = HBC.inCleanPrefs(stored);
+  if (!allowed) q.hidden = [...new Set(q.hidden.concat(HBC.IN_PREMIUM))];
+  return q;
+}
+/* Ao salvar sem Premium: a situação (visível/oculto e tamanho) de cada item Premium continua a que estava guardada. */
+function hbKeepPremium(next, stored) {
+  const q = HBC.inCleanPrefs(next), old = HBC.inCleanPrefs(stored), prem = HBC.IN_PREMIUM;
+  q.hidden = q.hidden.filter(k => !prem.includes(k)).concat(old.hidden.filter(k => prem.includes(k)));
+  const sz = Object.assign({}, q.sz);
+  prem.forEach(k => { if (old.sz && old.sz[k]) sz[k] = old.sz[k]; else delete sz[k]; });
+  if (Object.keys(sz).length) q.sz = sz; else delete q.sz;
+  return q;
 }
 /* Há personalização guardada que está sendo ignorada por falta de autorização? (para explicar ao usuário; nunca para apagar) */
 const hbHasSaved = stored => !!stored && !HBC.inIsDefault(stored);
@@ -19678,7 +19736,7 @@ function hbValid(p) {
   const q = HBC.inCleanPrefs(p), keys = HBC.IN_CARDS.map(c => c.k);
   return q.order.length === keys.length && new Set(q.order).size === keys.length && keys.every(k => q.order.includes(k)) && !HBC.IN_FIXED.some(f => q.order.includes(f.k) || q.hidden.includes(f.k));
 }
-if (typeof module !== 'undefined') module.exports = { HB_MODES, HB_CLASS, hbClassOf, hbBase, hbLayout, hbHasSaved, hbValid };
+if (typeof module !== 'undefined') module.exports = { HB_MODES, HB_CLASS, hbClassOf, hbBase, hbKeepPremium, hbLayout, hbHasSaved, hbValid };
 
 /* ================= Base universal da página inicial · lado do app =================
    Só LÊ o licenciamento oficial (LK, licPremiumNow) e as preferências; não cria regra de assinatura, não grava licença e não apaga preferência.
@@ -19720,10 +19778,9 @@ function gxhLockWhy() {
 }
 /* Aviso único quando o Premium deixou de valer e o app voltou ao Modo Padrão (some em "Entendi"). */
 function gxhLockNote() { return typeof mdLostNote === 'function' ? mdLostNote() : ''; }
-/* Explicação curta, sem erro de permissão: leva ao Premium (sem autorização) ou ao seletor de modo (Premium no Modo Padrão). */
+/* Explicação curta para um card ou indicador Premium escolhido sem licença: leva ao Premium. */
 function gxhLockSheet() {
-  const auth = gxhAuth();
-  openSheet(`<h2>${auth ? 'Disponível no Modo Experience' : 'Personalização é Premium'}</h2><p>${esc(gxhLockWhy())} A tela inicial padrão do GLUXO continua completa e gratuita, com Resumo glicêmico no topo e Central de Métricas no final.</p>${gxhSavedHidden() ? '<p>Suas personalizações anteriores estão guardadas e voltam quando o Modo Experience estiver ativo.</p>' : ''}<div class="stack" style="gap:8px">${auth ? '<button type="button" class="btn pri full" data-act="go" data-r="aparencia">Abrir Modo de interface</button>' : (typeof VIEWS !== 'undefined' && VIEWS.licenca ? '<button type="button" class="btn pri full" data-act="go" data-r="licenca">Conhecer o Premium</button>' : '')}<button type="button" class="btn full" data-act="close">Agora não</button></div>`);
+  openSheet(`<h2>Recurso Premium</h2><p>Este item exige uma licença Premium. A tela inicial do GLUXO é a mesma para todos, e os cards gratuitos podem ser organizados em Personalizar.</p>${gxhSavedHidden() ? '<p>Suas personalizações anteriores continuam guardadas.</p>' : ''}<div class="stack" style="gap:8px">${typeof VIEWS !== 'undefined' && VIEWS.licenca ? '<button type="button" class="btn pri full" data-act="go" data-r="licenca">Conhecer o Premium</button>' : ''}<button type="button" class="btn full" data-act="close">Agora não</button></div>`);
 }
 
 /* GLUXO Experience: registro reutilizável de preferências. Novo recurso = nova entrada em GX_F.
@@ -20375,14 +20432,14 @@ function viewPainelCards() {
   const tr = pnTrat();
   C.trat = pnCard('trat', '', 'syringe', 'Meu tratamento', `<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub">${esc(tr.sub)}</span>`, 'Meu tratamento', tr.st);
   C.var = inVarCard(M);
-  C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${sc.n ? (cmp.diff != null ? `${fsign(cmp.diff)} mg/dL em relação aos ${S.period} dias anteriores` : 'Sem média anterior para comparar') : 'Sem medições neste período'}</span>`, 'Média no período', sc.n ? bandOf(sc.mean).k === 'ok' : null);
-  C.cmp = pnCard('cmp', '', 'cmp', 'Comparação', `<span class="pn-big num">${cmp.pct == null ? '—' : fsign(cmp.pct, 0)}<small>%</small></span>${inCmpBars(d.sc.mean, d.sp.mean)}<span class="pn-sub">em relação ao período anterior</span>`, 'Comparação com o período anterior');
+  C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${inDiffText(sc, d.sp, cmp, S.period)}</span>`, 'Média no período', sc.n ? bandOf(sc.mean).k === 'ok' : null);
+  C.cmp = pnCard('cmp', '', 'cmp', 'Comparação', `<span class="pn-big num">${inCmpOk(sc, d.sp) ? fsign(cmp.pct, 0) : '—'}<small>%</small></span>${inCmpOk(sc, d.sp) ? inCmpBars(d.sc.mean, d.sp.mean) : ''}<span class="pn-sub">${inCmpOk(sc, d.sp) ? 'em relação ao período anterior' : 'precisa de 5 medições em cada período'}</span>`, 'Comparação com o período anterior');
   C.min = pnCard('min', 'mini', 'down', 'Menor', `<span class="pn-big num">${f0(sc.min)}</span><span class="pn-unit">mg/dL</span>`, 'Menor glicemia do período', sc.n ? vsFromBand(bandOf(sc.min).k) : null);
   C.max = pnCard('max', 'mini', 'up', 'Maior', `<span class="pn-big num">${f0(sc.max)}</span><span class="pn-unit">mg/dL</span>`, 'Maior glicemia do período', sc.n ? vsFromBand(bandOf(sc.max).k) : null);
   C.n = pnCard('n', 'mini', 'bars', 'Medições', `<span class="pn-big num">${sc.n}</span><span class="pn-unit">no período</span>`, 'Quantidade de medições no período');
   const bc0 = bandCounts(rc), hipoVs = sc.n ? vsFromLows(sc.hypo, sc.n, bc0.vlow > 0) : null, hiperVs = sc.n ? vsFromHighs(sc.hyper, sc.n, bc0.vhigh > 0) : null;
-  C.hipo = pnCard('hipo', '', 'warn', 'Episódios &lt; 70', `<span class="pn-big num">${sc.hypo}<small>medições</small></span>${inMiniBar(sc.hypo, sc.n, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Episódios abaixo de 70', hipoVs);
-  C.hiper = pnCard('hiper', '', 'warn', 'Acima da faixa', `<span class="pn-big num">${sc.hyper}<small>medições</small></span>${inMiniBar(sc.hyper, sc.n, vsNorm(hiperVs) === 'critical' ? 'bad' : 'warn')}<span class="pn-sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições acima da faixa', hiperVs);
+  C.hipo = pnCard('hipo', '', 'warn', 'Medições &lt; 70', `<span class="pn-big num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hypo, sc.n, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições abaixo de 70', hipoVs);
+  C.hiper = pnCard('hiper', '', 'warn', 'Acima da faixa', `<span class="pn-big num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hyper, sc.n, vsNorm(hiperVs) === 'critical' ? 'bad' : 'warn')}<span class="pn-sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições acima da faixa', hiperVs);
   const bc = bandCounts(rc), n = rc.length;
   C.dist = pnCard('dist', 'wide pn-dist-c', 'pie', 'Distribuição por faixa',
     n ? `<span class="pn-bar" aria-hidden="true">${BAND_LIST.filter(b => bc[b.k]).map(b => `<i class="d-${b.k}" style="flex:${bc[b.k]}"></i>`).join('')}</span><span class="pn-leg">${BAND_LIST.filter(b => bc[b.k]).map(b => `<span><i class="d-${b.k}"></i><b class="num">${(bc[b.k] / n * 100).toFixed(0)}%</b> ${b.name.toLowerCase()}</span>`).join('')}</span>` : '<span class="pn-sub">Sem medições neste período.</span>',
@@ -20407,7 +20464,7 @@ function viewPainelCards() {
 }
 
 /* ---------- Janela flutuante (detalhes) ---------- */
-const PM_TITLES = { var: 'Variabilidade', ult: 'Glicemia mais recente', dia: 'Média do dia', hba: 'Hemoglobina glicada (HbA1c)', evo: 'Evolução da glicemia', trat: 'Meu tratamento', med: 'Média no período', cmp: 'Comparação com o período anterior', min: 'Menor glicemia', max: 'Maior glicemia', n: 'Medições', hipo: 'Episódios abaixo de 70', hiper: 'Acima da faixa', dist: 'Distribuição por faixa' };
+const PM_TITLES = { var: 'Variabilidade', ult: 'Glicemia mais recente', dia: 'Média do dia', hba: 'Hemoglobina glicada (HbA1c)', evo: 'Evolução da glicemia', trat: 'Meu tratamento', med: 'Média no período', cmp: 'Comparação com o período anterior', min: 'Menor glicemia', max: 'Maior glicemia', n: 'Medições', hipo: 'Medições abaixo de 70', hiper: 'Acima da faixa', dist: 'Distribuição por faixa' };
 const pmBig = (v, u, sub) => `<div class="pm-big"><span class="num">${v}</span>${u ? `<small>${u}</small>` : ''}</div>${sub ? `<p class="pm-sub">${sub}</p>` : ''}`;
 const pmRow = (a, b) => `<div class="row sp pm-r"><span class="dim">${a}</span><b class="num">${b}</b></div>`;
 const pmRecLine = r => r ? `${fn(r.glucose, 0)} mg/dL em ${fmtDate(r.date).slice(0, 5)}${r.noTime ? '' : ' às ' + r.time}` : 'nenhuma registrada';
@@ -20434,12 +20491,12 @@ function pmDetail(key) {
       const selBar = `<div class="row sp" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><div class="seg" role="group" aria-label="Período">${[7, 30, 90].map(p => `<button data-act="period" data-p="${p}" aria-pressed="${S.period === p}">${p} dias</button>`).join('')}</div><span class="eyebrow">${per}</span></div>`;
       return `<div class="card">${selBar}${rc.length ? glucoseChart(rc, cur[0], cur[1]) + `<div class="legend"><span><i class="lg-dot"></i>medição</span><span><i class="lg-line"></i>média diária</span><span><i class="lg-dash"></i>70 e 180 mg/dL</span></div><p class="hint">Pontilhado: limite de 130 mg/dL em jejum. Cada ponto é uma medição real. Toque para ver o valor.</p>` : emptyBlock('Sem medições', 'Nenhuma medição nos últimos ' + S.period + ' dias.')}</div>${eventLegend(cur[0], cur[1])}`;
     }
-    case 'med': return pmBig(fm(sc.mean), 'mg/dL', per) + pmRow('Média no período anterior', sp.n ? fm(sp.mean) + ' mg/dL' : '—') + pmRow('Diferença', cmp.diff != null ? fsign(cmp.diff) + ' mg/dL' : '—') + pmRow('Medições no período', sc.n);
+    case 'med': return pmBig(fm(sc.mean), 'mg/dL', per) + pmRow('Média no período anterior', sp.n ? fm(sp.mean) + ' mg/dL' : '—') + pmRow('Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—') + pmRow('Medições no período', sc.n);
     case 'cmp': {
       const row = (lb, a, b, dd, cls = '') => `<tr><td>${lb}</td><td>${a}</td><td class="dim">${b}</td><td class="${cls}">${dd}</td></tr>`, few = (sc.n && sc.n < 5) || (sp.n && sp.n < 5);
-      return pmBig(cmp.pct == null ? '—' : fsign(cmp.pct, 0), '%', 'em relação ao período anterior') + `<div class="tbl-wrap"><table class="t"><thead><tr><th></th><th>Atual<small>${fmtDM(cur[0])}–${fmtDM(cur[1])}</small></th><th>Anterior<small>${fmtDM(prev[0])}–${fmtDM(prev[1])}</small></th><th>Diferença<small>&nbsp;</small></th></tr></thead><tbody>
-        ${row('Média (mg/dL)', fm(sc.mean), fm(sp.mean), fsign(cmp.diff), cmp.diff > 0 ? 'delta-up' : '')}
-        ${row('Variação %', '', '', cmp.pct == null ? '—' : fsign(cmp.pct) + '%', cmp.pct > 0 ? 'delta-up' : '')}
+      return pmBig(inCmpOk(sc, sp) ? fsign(cmp.pct, 0) : '—', '%', 'em relação ao período anterior') + `<div class="tbl-wrap"><table class="t"><thead><tr><th></th><th>Atual<small>${fmtDM(cur[0])}–${fmtDM(cur[1])}</small></th><th>Anterior<small>${fmtDM(prev[0])}–${fmtDM(prev[1])}</small></th><th>Diferença<small>&nbsp;</small></th></tr></thead><tbody>
+        ${row('Média (mg/dL)', fm(sc.mean), fm(sp.mean), inCmpOk(sc, sp) ? fsign(cmp.diff) : '—', inCmpOk(sc, sp) && cmp.diff > 0 ? 'delta-up' : '')}
+        ${row('Variação %', '', '', inCmpOk(sc, sp) ? fsign(cmp.pct) + '%' : '—', inCmpOk(sc, sp) && cmp.pct > 0 ? 'delta-up' : '')}
         ${row('Medições', sc.n, sp.n, fsign(sc.n - sp.n, 0))}
         ${row('Hipoglicemia (&lt; 70)', `${sc.hypo}<small>${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hypo}<small>${sp.n ? (sp.hypo / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hypo - sp.hypo, 0))}
         ${row('Hiperglicemia (acima da faixa)', `${sc.hyper}<small>${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hyper}<small>${sp.n ? (sp.hyper / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hyper - sp.hyper, 0))}
@@ -20455,7 +20512,7 @@ function pmDetail(key) {
     }
     case 'hipo': case 'hiper': {
       const lo = key === 'hipo', arr = rc.filter(r => lo ? r.glucose < LIM.low : r.glucose > highOf(r)), v = lo ? sc.hypo : sc.hyper;
-      return pmBig(v, 'medições', per) + pmRow('Parte das medições', sc.n ? (v / sc.n * 100).toFixed(0) + '%' : '—') + pmRow('Período anterior', lo ? sp.hypo : sp.hyper) + pmRecList(arr);
+      return pmBig(v, v === 1 ? 'medição' : 'medições', per) + pmRow('Parte das medições', sc.n ? (v / sc.n * 100).toFixed(0) + '%' : '—') + pmRow('Período anterior', lo ? sp.hypo : sp.hyper) + pmRecList(arr);
     }
     case 'var': {
       const v = d.sc.n >= 5 ? inSituation(S.records, Date.now(), S.period, null).vari : null;
@@ -20511,15 +20568,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pm && !p
    4. Central de Métricas (estrutural, fixa no final; bloco existente, adicionado por viewPainel) */
 const IN_LS = 'tb-inicio';
 let inPrefsRaw, inPrefsCache = null, inMemo = { key: '', m: null };
-/* Preferências GUARDADAS (nunca apagadas por mudança de plano). inPrefs() é o layout EFETIVO: sem autorização Premium vale a base universal. */
+/* Preferências GUARDADAS (nunca apagadas por mudança de plano). inPrefs() é o layout EFETIVO: sem autorização Premium os itens Premium ficam de fora. */
 function inPrefsStored() {
   let raw = null; try { raw = localStorage.getItem(IN_LS); } catch (e) { }
   if (inPrefsCache === null || raw !== inPrefsRaw) { inPrefsRaw = raw; inPrefsCache = inParsePrefs(raw); }
   return inPrefsCache;
 }
-const inPrefs = () => hbLayout(inPrefsStored(), gxhAuth(), typeof mdActive === 'function' ? mdActive() : 'experience');
-function inPrefsSave(p) {
-  p = inCleanPrefs(p);
+const inPrefs = () => hbLayout(inPrefsStored(), gxhAuth());
+function inPrefsSave(p, reset) {
+  p = reset || gxhAuth() ? inCleanPrefs(p) : hbKeepPremium(p, inPrefsStored());
   try { if (inIsDefault(p)) localStorage.removeItem(IN_LS); else localStorage.setItem(IN_LS, JSON.stringify(p)); } catch (e) { }
   inPrefsCache = p; try { inPrefsRaw = localStorage.getItem(IN_LS); } catch (e) { inPrefsRaw = null; }
 }
@@ -20528,6 +20585,8 @@ function inPrefsSave(p) {
 function inModel() {
   const now = Date.now(), R = (S.records || []).filter(r => r && typeof r === 'object'), n = R.length, last = R[n - 1];
   let cs = 0; for (let i = 0; i < n; i++) cs = (cs * 31 + (Number.isFinite(R[i].glucose) ? Math.round(R[i].glucose * 10) : 0) + ((Number(R[i].ts) || 0) % 100003)) % 1000000007;
+  /* contexto, data e origem também mudam os indicadores: editar só um deles precisa recalcular na hora */
+  for (let i = 0; i < n; i++) { const t = `${R[i].context}|${R[i].date}|${R[i].source}|${R[i].example}`; for (let j = 0; j < t.length; j++) cs = (cs * 31 + t.charCodeAt(j)) % 1000000007; }
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
   const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
   if (inMemo.key === key) return inMemo.m;
@@ -20602,7 +20661,7 @@ function inHero() {
         <span class="in-last-top"><span class="in-last-v num"><span class="in-rs-num">—</span></span></span>
         <span class="in-when">Nenhuma medição hoje</span>${bar}</div>`;
   const dTone = has ? inTone(vsFromBand(bandOf(T.mean).k)) : '';
-  const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fn(T.mean, 1) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
+  const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fm(T.mean) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
   let more = '';
   if (has) {
     const st = (k, v, u, tone) => `<span class="in-rs-c${tone ? ' ' + tone : ''}"><span class="in-rs-k">${k}</span><span class="in-rs-mv num"><b>${v}</b>${u ? `<small>${u}</small>` : ''}</span></span>`;
@@ -20668,6 +20727,8 @@ function inDayChart(D, isToday) {
   let g = `<rect class="in-gb" x="${L}" y="${Y(LIM.high).toFixed(1)}" width="${pw}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}"/>`;
   [0, 6, 12, 18, 24].forEach(h => { const x = L + h / 24 * pw; g += `<line class="in-gx" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/><text class="in-gt" x="${x}" y="${H - 4}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${String(h).padStart(2, '0')}h</text>`; });
   [LIM.low, LIM.high].forEach(v => { g += `<text class="in-gt" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`; });
+  const fast = pts.some(i => i.r.context === 'jejum');   /* jejum tem limite próprio: sem esta linha, um 150 em jejum pareceria dentro da faixa */
+  if (fast) { const y = Y(FAST.high).toFixed(1); g += `<line class="in-fast" x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}"/><text class="in-gt" x="${L - 3}" y="${(Y(FAST.high) + 3).toFixed(1)}" text-anchor="end">${FAST.high}</text>`; }
   if (isToday) { const x = X(Date.now()).toFixed(1); g += `<line class="in-now" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/>`; }
   /* Linha: UM traçado contínuo por trecho (junções arredondadas), na ordem das medições. Trecho com intervalo > 6 h vira outro traçado, tracejado.
      Os traçados vêm ANTES dos pontos e são mais finos que eles, mas com os pontos menores a linha aparece também entre medições muito próximas. */
@@ -20695,7 +20756,7 @@ function inDayCard(d, sz) {
     const facts = [`${D.n} medi${D.n === 1 ? 'ção' : 'ções'}`, `${D.inRange} na faixa`, D.out ? `${D.out} fora` : '', D.maxGapMin != null ? `maior intervalo ${gapFmt(D.maxGapMin)}` : '', D.n > 1 ? `amplitude ${f0(D.max - D.min)} mg/dL` : ''].filter(Boolean).join(' · ');
     const first = D.items.slice(0, sz === 'x' ? D.items.length : 4), more = D.items.slice(sz === 'x' ? D.items.length : 4);
     const ev = D.events.length ? `<p class="in-dev">${D.events.map(e => `<span class="tag">${esc(e.text)}</span>`).join('')}</p>` : '';
-    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span><span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver todas as ${D.n} medições</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
+    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span>${D.timed.some(i => i.r.context === 'jejum') ? `<span>pontilhado: limite de ${FAST.high} em jejum</span>` : ''}<span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver todas as ${D.n} medições</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
   }
   return `<section class="in-card in-day wide" aria-label="Evolução do dia"><div class="row sp in-card-h"><span class="pn-h">${pnIc('clock')}<span class="pn-t">Evolução · ${esc(pnDayLab(iso, isToday))}${isToday ? '' : ' ' + esc(fmtDate(iso).slice(0, 5))}</span></span>${nav}</div>${body}</section>`;
 }
@@ -20734,7 +20795,7 @@ const inXr = rows => { rows = rows.filter(r => r && r[1] != null && r[1] !== '')
 function inXRows(pm, d, M) {
   const { sc, sp, cmp, rc } = d, mm = v => (v == null ? '—' : fm(v) + ' mg/dL');
   switch (pm) {
-    case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', cmp.diff != null ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
+    case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], ['Abaixo de 70 (atual · anterior)', sc.hypo + ' · ' + sp.hypo]];
     case 'min': case 'max': return [['Média no período', sc.n ? mm(sc.mean) : '—'], [pm === 'min' ? 'Maior' : 'Menor', sc.n ? f0(pm === 'min' ? sc.max : sc.min) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'n': { const days = new Set(rc.map(x => x.date)).size; return [['Dias com medição', days], ['Período anterior', sp.n], ['Média por dia com medição', days ? fm(sc.n / days) : '—']]; }
@@ -20760,8 +20821,19 @@ function inFitDo(grid) {
   kids.forEach(c => { if (c.classList.contains('dragging')) return; c.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((c.offsetHeight + gap) / IN_ROW)); });
   inFitSig = grid.offsetWidth + '|' + kids.map(c => c.offsetHeight + (c.dataset.sz || '')).join(',');
 }
+/* Sem lacunas: quando o próximo card não cabe na linha, os que estão nela são alargados até completar as 12 colunas (em qualquer largura). */
+function inFill(grid) {
+  const kids = [...grid.children].filter(c => !c.classList.contains('dragging'));
+  kids.forEach(c => { c.style.gridColumn = ''; });
+  const spans = kids.map(c => { const s = getComputedStyle(c); if (s.display === 'none') return 0; const m = /span (\d+)/.exec(s.gridColumnStart + ' ' + s.gridColumnEnd); return m ? Math.min(12, +m[1]) : 12; });
+  let row = [], used = 0;
+  const close = () => { let extra = 12 - used; if (extra > 0) row.forEach((i, j) => { const add = Math.ceil(extra / (row.length - j)); extra -= add; kids[i].style.gridColumn = 'span ' + (spans[i] + add); }); row = []; used = 0; };
+  spans.forEach((n, i) => { if (!n) return; if (used + n > 12) close(); row.push(i); used += n; if (used === 12) close(); });
+  if (row.length) close();
+}
 function inFit() {
   const grid = document.querySelector('.pn-grid'); if (!grid) return;
+  if (!inDrag.on) inFill(grid);
   const on = !!grid.querySelector('[data-sz="c"], [data-sz="x"]');
   grid.classList.toggle('in-fit', on);
   if (!on) { [...grid.children].forEach(c => { c.style.gridRowEnd = ''; }); inFitSig = ''; return; }
@@ -20772,29 +20844,35 @@ function inFit() {
     try { if (inFitRO) inFitRO.disconnect(); inFitRO = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null; if (inFitRO) { inFitRO.observe(grid); [...grid.children].forEach(c => inFitRO.observe(c)); } new MutationObserver(m => { if (inFitRO) [...grid.children].forEach(c => inFitRO.observe(c)); again(); }).observe(grid, { childList: true }); } catch (e) { }
   } else if (inFitRO) [...grid.children].forEach(c => inFitRO.observe(c));
 }
-window.addEventListener('resize', () => { try { const g = document.querySelector('.pn-grid.in-fit'); if (g) { inFitSig = ''; inFitDo(g); } } catch (e) { } });
+window.addEventListener('resize', () => { try { inFit(); } catch (e) { } });
 
 /* ---------- 6. Personalização direto no Início ----------
    Estado de edição só em memória (S.inEdit); ordem e ocultos vão para 'tb-inicio' (mesmo mecanismo de antes, com cópia durável em persist.js).
    Resumo glicêmico e Central de Métricas são estruturais (IN_FIXED): nunca entram na lista, nunca têm alça nem ocultação. */
-const inEditing = () => !!S.inEdit && gxhPers() && S.route === 'painel' && typeof pnlMode !== 'undefined' && pnlMode !== 'classic';
+const inEditing = () => !!S.inEdit && S.route === 'painel' && typeof pnlMode !== 'undefined' && pnlMode !== 'classic';
 const inSpan = html => /class="[^"]*\b(wide|in-card)\b/.test(html) ? 'wide' : /class="[^"]*\bmini\b/.test(html) ? 'mini' : /class="[^"]*\bin-ind\b/.test(html) ? 'ind' : '';
 const inCardT = k => (IN_CARDS.find(c => c.k === k) || {}).t || k;
-/* Botão discreto "Personalizar", na linha do título "Início". */
+/* Botão discreto "Personalizar", na linha do título "Início": disponível para todos os planos. */
 function inTopBtn() {
-  if (!gxhPers()) return gxhLockNote();   /* Modo Padrão: sem botão de personalizar (o Experience é escolhido em Aparência) */
   return `<div class="in-top"><button type="button" class="in-pbtn" data-act="in-cust" aria-label="Personalizar a tela inicial">${pnIc('sliders')}<span>Personalizar</span></button></div>${gxhLockNote()}`;
 }
-/* Barra do modo de edição (fixa ao rolar) + painel recolhível "Cards disponíveis" (inclui os indicadores do painel ocultos). */
+/* Barra do modo de edição (fixa ao rolar) + catálogo em duas categorias separadas: Cards e Indicadores. */
+function inCatItem(c, auth) {
+  const prem = inIsPremium(c.k), lock = prem && !auth;
+  const tag = prem ? `<span class="in-prem">${lock ? pnIc('lock') : ''}PREMIUM</span>` : '';
+  const btn = lock
+    ? `<button type="button" class="btn sm in-av-lk" data-act="in-prem" aria-label="${esc(c.t)}: exige licença Premium">${pnIc('lock')}<span>Exige Premium</span></button>`
+    : `<button type="button" class="btn sm in-av-add" data-act="in-add" data-k="${c.k}" aria-label="Adicionar ${esc(c.t)} à tela inicial">${pnIc('plus')}<span>Adicionar à tela inicial</span></button>`;
+  return `<li class="in-av-i${lock ? ' locked' : ''}"><span class="in-av-t"><b>${esc(c.t.replace('Indicador: ', ''))}</b>${tag}<small>${esc(c.d || '')}</small></span>${btn}</li>`;
+}
 function inEditBar(msg) {
-  const p = inPrefs(), av = inHiddenCards(p), avOpen = !!S.inAvOpen;
-  const items = av.length ? av.map(c => `<li class="in-av-i"><span class="in-av-t"><b>${esc(c.t)}</b><small>${esc(c.d || '')}</small></span><button type="button" class="btn sm in-av-add" data-act="in-add" data-k="${c.k}" aria-label="Adicionar ${esc(c.t)} à tela inicial">${pnIc('plus')}<span>Adicionar à tela inicial</span></button></li>`).join('') : '';
-  const body = av.length ? `<ul class="in-av-l">${items}</ul>` : '<p class="in-av-none">Nenhum card oculto. Todos os cards estão na tela inicial.</p>';
-  const pan = (id, open, act, title, cnt, inner) => `<section class="in-ed-p${open ? ' open' : ''}"><button type="button" class="in-ed-ph" data-act="${act}" aria-expanded="${open}" aria-controls="${id}"><span class="in-ed-pt">${title}</span>${cnt}<span class="ds-chev" aria-hidden="true"></span></button><div class="in-ed-pb" id="${id}"${open ? '' : ' inert'}><div class="in-ed-pin">${inner}</div></div></section>`;
+  const p = inPrefs(), av = inHiddenCards(p), auth = gxhAuth();
+  const cat = (id, open, act, cls, ic, title, list, none) => `<section class="in-ed-p ${cls}${open ? ' open' : ''}"><button type="button" class="in-ed-ph" data-act="${act}" aria-expanded="${open}" aria-controls="${id}"><span class="in-ed-pt">${pnIc(ic)}${title}</span><span class="in-count num" aria-label="${list.length} disponíveis">${list.length}</span><span class="ds-chev" aria-hidden="true"></span></button><div class="in-ed-pb" id="${id}" role="region" aria-label="${title} disponíveis"${open ? '' : ' inert'}><div class="in-ed-pin">${list.length ? `<ul class="in-av-l">${list.map(c => inCatItem(c, auth)).join('')}</ul>` : `<p class="in-av-none">${none}</p>`}</div></div></section>`;
   return `<div class="in-edit" role="region" aria-label="Personalização da tela inicial">
     <div class="in-ed-bar"><div class="in-ed-ti"><b>Personalizar</b><small>Arraste pela alça para mover · ✕ oculta · os ícones da base mudam o tamanho.</small></div>
       <button type="button" class="btn sm in-ed-rs" data-act="in-reset"${inIsDefault(p) ? ' disabled' : ''}>Restaurar padrão</button><button type="button" class="btn sm pri in-ed-ok" data-act="in-done">Concluir</button></div>
-    ${pan('in-av-b', avOpen, 'in-avt', 'Cards disponíveis', `<span class="in-count num" aria-label="${av.length} ocultos">${av.length}</span>`, body)}
+    ${cat('in-av-b', !!S.inAvOpen, 'in-avt', 'in-cat-c', 'pie', 'Cards', av.filter(c => !inIsInd(c.k)), 'Nenhum card oculto.')}
+    ${cat('in-ai-b', !!S.inIndOpen, 'in-indt', 'in-cat-i', 'trend', 'Indicadores', av.filter(c => inIsInd(c.k)), 'Nenhum indicador oculto.')}
     <p class="in-sr" id="in-live" role="status" aria-live="polite"></p></div>`;
 }
 const inFixRow = pos => `<div class="in-fixrow" aria-hidden="true">${pnIc('lock')}<span>${pos === 'top' ? 'Resumo glicêmico · fixo no topo' : 'Central de Métricas · fixa no final'}</span></div>`;
@@ -20811,7 +20889,7 @@ function inEditCard(k, html) {
   return `<div class="pn-ed ${inSpan(html)}${pc ? ' is-pc' : ''}" data-ed="${k}" data-sz="${sz}"><div class="pn-ed-in" inert aria-hidden="true">${html}</div>
     ${inSizeCtl(k, t, sz)}
     <button type="button" class="in-grip" data-grip="${k}" aria-label="Mover ${t}. Arraste, ou use as setas para cima e para baixo." title="Arrastar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h.01M12 7h.01M16 7h.01M8 12h.01M12 12h.01M16 12h.01"/></svg></button>
-    <button type="button" class="in-hide" data-act="in-hide" data-k="${k}" aria-label="Ocultar ${t}">${pnIc('x')}</button></div>`;
+    ${inCanHide(inPrefs(), k) ? `<button type="button" class="in-hide" data-act="in-hide" data-k="${k}" aria-label="Ocultar ${t}">${pnIc('x')}</button>` : ''}</div>`;
 }
 /* Redesenha mantendo a rolagem; FLIP suave nos cartões que mudaram de lugar. */
 function inFlipRects() { const m = {}; document.querySelectorAll('.pn-ed[data-ed]').forEach(e => { m[e.dataset.ed] = e.getBoundingClientRect(); }); return m; }
@@ -20835,7 +20913,6 @@ function inRedraw(msg, keepFlip) {
 }
 function inApply(p, msg, live) { inPrefsSave(p); inRedraw(live, true); }
 function inEditOn(on) {
-  if (on && !gxhPers()) { S.inEdit = false; gxhLockSheet(); return; }
   S.inEdit = !!on; inRedraw(null, false);
   if (on) { const t = document.querySelector('.top'); document.documentElement.style.setProperty('--in-top', (t ? t.offsetHeight : 56) + 'px'); const b = document.querySelector('.in-ed-ok'); if (b) b.focus({ preventScroll: true }); }
   else { const b = document.querySelector('.in-pbtn'); if (b) b.focus({ preventScroll: true }); window.scrollTo(0, 0); }
@@ -20917,7 +20994,8 @@ function inDragEnd(cancel) {
         inPrefsSave(p1); inMemo = { key: '', m: null };
         const pos = keys.indexOf(D.key) + 1, m = document.getElementById('in-live'); if (m) m.textContent = `${inCardT(D.key)} movido para a posição ${pos} de ${keys.length}.`;
       }
-      try { D.grip.focus({ preventScroll: true }); } catch (err) { }
+      if (JSON.stringify(p1.order) !== JSON.stringify(p0.order)) inRedraw(null, false);   /* reencaixa e aplica a regra do período */
+      try { (document.querySelector(`.in-grip[data-grip="${D.key}"]`) || D.grip).focus({ preventScroll: true }); } catch (err) { }
     }
   }
 }
@@ -20940,8 +21018,9 @@ document.addEventListener('click', e => {
   if (a === 'in-cust') inEditOn(true);
   else if (a === 'in-done') { inEditOn(false); }
   else if (a === 'in-rs') inRsToggle(el);
-  else if (a === 'in-hide') { const n = inCardT(k); inApply(inHide(inPrefs(), k), '', `${n} ocultado. Está em Cards disponíveis.`); }
-  else if (a === 'in-add') { const n = inCardT(k); inApply(inShow(inPrefs(), k), '', `${n} adicionado ao fim da tela inicial.`); }
+  else if (a === 'in-hide') { const n = inCardT(k); inApply(inHide(inPrefs(), k), '', `${n} ocultado. Está em ${inIsInd(k) ? 'Indicadores' : 'Cards'}, no menu Personalizar.`); }
+  else if (a === 'in-prem') gxhLockSheet();
+  else if (a === 'in-add') { if (inIsPremium(k) && !gxhAuth()) { gxhLockSheet(); return; } const n = inCardT(k); inApply(inShow(inPrefs(), k), '', `${n} adicionado ao fim da tela inicial.`); }
   else if (a === 'in-size') {
     const sz = el.dataset.s, n = inCardT(k); if (sz === inSzOf(k)) return;
     inApply(inSetSize(inPrefs(), k, sz), '', `${n}: tamanho ${IN_SZ_LAB[sz]}.`);
@@ -20949,8 +21028,9 @@ document.addEventListener('click', e => {
     const b = document.querySelector(`.in-sz [data-k="${k}"][data-s="${sz}"]`); if (b) b.focus({ preventScroll: true });
   }
   else if (a === 'in-avt') { S.inAvOpen = !S.inAvOpen; inPanelToggle(el, S.inAvOpen); }
+  else if (a === 'in-indt') { S.inIndOpen = !S.inIndOpen; inPanelToggle(el, S.inIndOpen); }
   else if (a === 'in-reset') openSheet('<h2>Restaurar padrão?</h2><p style="margin:0 0 14px">A sua organização personalizada será substituída pela configuração original do GLUXO: ordem padrão, tamanho normal em todos os cards e todos os cards visíveis de novo. Nenhum registro, dado glicêmico ou histórico é apagado.</p><div class="row"><button type="button" class="btn pri grow" data-act="in-reset-ok" autofocus>Restaurar padrão</button><button type="button" class="btn" data-act="close">Cancelar</button></div>');
-  else if (a === 'in-reset-ok') { closeSheet(); inApply(IN_DEF(), 'Organização padrão restaurada.', 'Organização padrão restaurada.'); }
+  else if (a === 'in-reset-ok') { closeSheet(); inPrefsSave(IN_DEF(), true); inRedraw('Organização padrão restaurada.', true); }
   else if (a === 'in-ev') {
     const t = el.dataset.t, id = el.dataset.id;
     if (t === 'open' && id) openRecord(id);
@@ -21211,7 +21291,7 @@ const gxoIV0 = inVisible;
 inVisible = function (p) {
   const v = gxoIV0(p); if (typeof inEditing === 'function' && inEditing()) return v;
   if (gxhLocked('org_pin') || !gxo('org_pin', 'on') || !gxo('org_pin', 'card')) return v;
-  const pc = orgPins(gxoP()).filter(i => i.t === 'card' && v.includes(i.k)).map(i => i.k); return pc.length ? pc.concat(v.filter(k => !pc.includes(k))) : v;
+  const pc = orgPins(gxoP()).filter(i => i.t === 'card' && v.includes(i.k)).map(i => i.k); return pc.length ? inPeriodFirst(pc.concat(v.filter(k => !pc.includes(k)))) : v;
 };
 
 /* ---------- Histórico: ordenação, visualização e marcação de favoritos/fixados ---------- */
@@ -21302,10 +21382,10 @@ function gxoClearGroup(p, groups) { groups.forEach(f => delete p[f]); return p; 
 const GXO_RESET = {
   resetFav: ['Restaurar favoritos?', 'A lista de favoritos e as preferências dela voltam ao padrão. Os registros e demais conteúdos não são alterados.', () => { const p = gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder']); gxoSet(p); }],
   resetPin: ['Restaurar conteúdos fixados?', 'Tudo é desafixado e as preferências voltam ao padrão. Nenhum conteúdo é apagado.', () => { gxoSet(gxoClearGroup(gxoP(), ['org_pin', 'opin'])); }],
-  resetHome: ['Restaurar a tela inicial?', 'A disposição, os tamanhos e os cards ocultos voltam ao padrão. Resumo glicêmico e Central de Métricas continuam fixos.', () => { inPrefsSave(IN_DEF()); gxoSet(gxoClearGroup(gxoP(), ['org_home'])); }],
+  resetHome: ['Restaurar a tela inicial?', 'A disposição, os tamanhos e os cards ocultos voltam ao padrão. Resumo glicêmico e Central de Métricas continuam fixos.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_home'])); }],
   resetView: ['Restaurar visualização?', 'Densidade e opções do histórico voltam ao padrão.', () => { gxoSet(gxoClearGroup(gxoP(), ['org_view'])); }],
   resetLay: ['Excluir os layouts salvos?', 'As predefinições salvas serão excluídas. O layout atual continua como está.', () => { gxoSet(gxoClearGroup(gxoP(), ['olay'])); }],
-  resetAll: ['Restaurar toda a organização?', 'Favoritos, fixados, tela inicial, visualização e layouts voltam ao padrão. Registros e dados clínicos não são alterados.', () => { inPrefsSave(IN_DEF()); gxoSet(gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder', 'org_pin', 'opin', 'org_home', 'org_view', 'olay'])); }]
+  resetAll: ['Restaurar toda a organização?', 'Favoritos, fixados, tela inicial, visualização e layouts voltam ao padrão. Registros e dados clínicos não são alterados.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder', 'org_pin', 'opin', 'org_home', 'org_view', 'olay'])); }]
 };
 function gxoPicker(mode) {
   const kind = mode === 'pin' ? 'pin' : 'fav', p = gxoP(), cats = kind === 'pin' ? ORG_PIN_CATS : ORG_CATS, on = (t, k) => kind === 'pin' ? orgIsPin(p, t, k) : orgIsFav(p, t, k, gxoFoodIds());
@@ -22379,7 +22459,7 @@ function mdAlertsPage() {
   const fs = GXH_CATS.C.fs.filter(f => mdFeatureClass(f) === 'shared');
   return `<p class="hint gxh-in">Bolha de alertas, categorias, badges e som e vibração da hipoglicemia. Funcionam igual nos dois modos de interface.</p>` + fs.map(f => gxhSec(f)).join('')
     + `<button type="button" class="btn full gxh-rc" data-gxh-resetcat="C">Restaurar os alertas ao padrão</button>`
-    + `<div class="card md-gate" style="margin-top:12px"><b>Mais personalização</b><p class="hint">Atalhos, pesquisa, organização da tela inicial, favoritos e inteligência contextual fazem parte do Modo Experience.</p><button type="button" class="btn full" data-act="go" data-r="aparencia">Ver Modo de interface</button></div>`;
+    + `<div class="card md-gate" style="margin-top:12px"><b>Mais personalização</b><p class="hint">Atalhos, pesquisa, formato da tela inicial, favoritos e inteligência contextual fazem parte do Modo Experience.</p><button type="button" class="btn full" data-act="go" data-r="aparencia">Ver Modo de interface</button></div>`;
 }
 
 /* ---------- seletor: Configurações → Aparência → Modo de interface ---------- */
@@ -23171,7 +23251,13 @@ const AN_SECS = [
 const anSecsOn = () => typeof gxanOn === 'function' ? AN_SECS.filter(s => gxanOn(s.id)) : AN_SECS;
 function anSecHTML(s, M) {
   const open = anOpen().has(s.id);
-  return `<section class="an-sec an-c${s.c}${open ? ' open' : ''}" id="an-${s.id}" data-an="${s.id}"><button type="button" class="an-h" data-act="an-toggle" data-k="${s.id}" aria-expanded="${open}" aria-controls="an-b-${s.id}"><span class="an-h-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${AN_ICONS[s.id]}</svg></span><span class="an-h-t"><b>${s.t}</b><span class="an-h-s">${s.sum(M)}</span></span><span class="an-h-chev" aria-hidden="true">›</span></button><div class="an-b" id="an-b-${s.id}" role="region" aria-label="${s.t}" ${open ? '' : 'hidden'}>${open ? s.body(M) : ''}</div></section>`;
+  // Uma seção defeituosa não pode impedir a montagem de toda a tela Análise.
+  let summary = '', body = '';
+  try { summary = s.sum(M) || ''; } catch (err) { console.error('[GLUXO Análise] Falha no resumo da seção ' + s.id, err); summary = '<span class="an-sc-i dim">Resumo temporariamente indisponível</span>'; }
+  if (open) {
+    try { body = s.body(M) || ''; } catch (err) { console.error('[GLUXO Análise] Falha no conteúdo da seção ' + s.id, err); body = '<div class="an-empty an-section-error"><b>Esta seção não pôde ser calculada</b><span>As demais áreas da Análise continuam disponíveis. Consulte o diagnóstico do aplicativo para identificar a origem.</span></div>'; }
+  }
+  return `<section class="an-sec an-c${s.c}${open ? ' open' : ''}" id="an-${s.id}" data-an="${s.id}"><button type="button" class="an-h" data-act="an-toggle" data-k="${s.id}" aria-expanded="${open}" aria-controls="an-b-${s.id}"><span class="an-h-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${AN_ICONS[s.id]}</svg></span><span class="an-h-t"><b>${s.t}</b><span class="an-h-s">${summary}</span></span><span class="an-h-chev" aria-hidden="true">›</span></button><div class="an-b" id="an-b-${s.id}" role="region" aria-label="${s.t}" ${open ? '' : 'hidden'}>${body}</div></section>`;
 }
 
 /* 1. Visão geral */
@@ -23444,7 +23530,10 @@ function viewAnalise() {
 /* ---------- eventos ---------- */
 function anFill(id) {
   const sec = document.getElementById('an-' + id), s = AN_SECS.find(x => x.id === id); if (!sec || !s) return;
-  const b = sec.querySelector('.an-b'); if (b && !b.firstElementChild && !b.textContent.trim()) { b.innerHTML = s.body(anModel()); try { attachCharts(b); } catch (e) { } }
+  const b = sec.querySelector('.an-b'); if (b && !b.firstElementChild && !b.textContent.trim()) {
+    try { b.innerHTML = s.body(anModel()) || ''; try { attachCharts(b); } catch (e) { } }
+    catch (err) { console.error('[GLUXO Análise] Falha ao expandir a seção ' + id, err); b.innerHTML = '<div class="an-empty an-section-error"><b>Esta seção não pôde ser calculada</b><span>As demais áreas continuam disponíveis. Feche e tente novamente após atualizar os dados.</span></div>'; }
+  }
 }
 function anSet(id, on) {
   const sec = document.getElementById('an-' + id); if (!sec) return;
@@ -23530,7 +23619,7 @@ function rcEvolution(units, hits, minOcc) {
 }
 function rcModel(records, o = {}) {
   const c = { ...RC_DEF, ...o.crit }, seen = new Set(), recs = []; let dup = 0;
-  (records || []).slice().sort((a, b) => a.ts - b.ts).forEach(r => { if (!r || !isFinite(r.glucose) || !r.date) return; const k = [r.date, rcHas(r) ? r.time : r.id, r.glucose].join('|'); if (seen.has(k)) dup++; else { seen.add(k); recs.push(r); } });
+  (Array.isArray(records) ? records : []).filter(r => r && typeof r === 'object' && !Array.isArray(r) && Number.isFinite(r.ts) && Number.isFinite(r.glucose) && r.date).slice().sort((a, b) => a.ts - b.ts).forEach(r => { const k = [r.date, rcHas(r) ? r.time : r.id, r.glucose].join('|'); if (seen.has(k)) dup++; else { seen.add(k); recs.push(r); } });
   const out = [], U = (rs, hit) => rs.map(r => ({ ts: r.ts, date: r.date, rs: [r], hit: !!hit(r) }));
   const add = (id, cat, type, band, name, units, p = {}) => {
     const hits = units.filter(u => u.hit), rate = rcRate(hits, units), days = rcDays(hits);
@@ -26698,6 +26787,7 @@ function rpPreview() {
   return `<div class="rp-bar"><button class="btn sm" data-act="rp-edit">← Ajustar</button><button class="btn sm pri" data-act="rp-pdf">PDF</button><button class="btn sm" data-act="rp-share">Compartilhar</button>${IS_NATIVE ? '' : '<button class="btn sm" data-act="rp-print">Imprimir</button>'}<button class="btn sm" data-act="rp-save">Salvar modelo</button></div><p class="hint" id="rp-status" role="status" style="margin:0 0 8px"></p>${M.empty ? '<div class="banner warn" style="display:block">Não há dados para as categorias escolhidas neste período. Ajuste o período ou o modelo.</div>' : ''}${rpHtml(M)}`;
 }
 function viewRelPers() { const u = rpUi(); return banners() + (u.step === 'cfg' && u.cfg ? rpCfgView() : u.step === 'view' && u.M ? rpPreview() : rpPick()); }
+/* ícone próprio (documento com controles): antes caía no ícone padrão e o test19 (I4) falhava */ if (typeof MI !== 'undefined' && !MI.relpers) MI.relpers = '<path d="M6 3h9l4 4v14H6zM14 3v5h5"/><path d="M9 12h3M9 16h3M14.5 12h1.5M14.5 16h1.5"/>';
 VIEWS.relpers = viewRelPers; TITLES.relpers = 'Relatórios personalizados'; if (typeof SF_SHORT !== 'undefined') SF_SHORT.relpers = 'Documento descritivo dos seus registros. Não substitui o seu médico.';
 
 /* ---- PDF, compartilhar e imprimir ---- */
@@ -28151,6 +28241,18 @@ async function licBuy() {
     else LK.msg = 'Não foi possível abrir o pagamento agora. Tente de novo em instantes.';
   } catch (e) { LK.msg = 'Sem conexão no momento. Tente de novo mais tarde.'; }
   LK.busy = false; try { render(); } catch (e) { }
+}
+/* Logout da conta: encerra a autorização deste aparelho. Servidor (melhor esforço, 6 s): revoga o segredo e libera a vaga. Local (sempre): apaga token, segredo e
+   dados da conta e zera o estado em memória. Mantém só o que impede renovar o teste: id do aparelho (lic-dev), segredo da instalação (lic-isec), relógio protegido (lic-seen)
+   e o aviso já visto (lic-ack). Depois disso o app volta ao gratuito (ou ao teste de visitante, se ainda valer); o Premium só volta com novo login. */
+async function licSignOut() {
+  if (!LK.cfg) return;
+  try { const a = await licAuth(); if (a) await Promise.race([licCall('/v1/logout', {}, a).catch(() => null), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) { }
+  const S_ = licSec();
+  for (const k of ['lic-token', 'lic-secret']) { try { await S_.del(k); } catch (e) { } }
+  try { await S_.delCfg('lic-info'); } catch (e) { }
+  LK.payload = null; LK.info = null; LK.devices = []; LK.conflict = null; LK.awaiting = false; LK.msg = ''; LK.okAt = 0; LK.last = 0; LK.tried = 0;
+  try { render(); } catch (e) { }
 }
 async function licRemoveDevice(id) {
   try { const a = await licAuth(); if (a) { const r = await licCall('/v1/devices/remove', { id }, a); if (r.status === 200) { LK.devices = r.data.devices; } } else if (LK.conflict) { await licSession(id); return; } } catch (e) { LK.msg = 'Sem conexão no momento.'; }
@@ -29963,16 +30065,30 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
       <div class="stack" style="margin-top:12px"><button class="btn pri full" data-act="g-in" ${G.busy ? 'disabled' : ''}>${G.busy ? 'Aguarde…' : 'Entrar com Google'}</button></div></div>`;
     const em = G.profile && G.profile.email ? G.profile.email : '', nm = G.profile && G.profile.name ? G.profile.name : '', ini = String(nm || em || 'G').trim().charAt(0).toUpperCase();
     return `<h2 class="sec">Conta Google</h2><div class="card gx-acct"><div class="gx-acct-id"><span class="gx-acct-av" aria-hidden="true">${esc(ini)}</span><div class="gx-acct-tx"><b>${esc(nm || em || 'Conta Google conectada')}</b>${em && nm ? `<span>${esc(em)}</span>` : ''}<small>${G.conn ? 'Conectada' : 'Conexão expirada · entre de novo para usar o Drive'}</small></div></div>
-      <p class="hint" style="margin:12px 0 0">Sair encerra só o login do Google neste aparelho. <b>Seus registros, histórico e configurações não são apagados.</b></p>
+      <p class="hint" style="margin:12px 0 0">Sair encerra a conta neste aparelho: o Premium é desativado e <b>os dados deste perfil são apagados daqui</b>. Faça uma cópia antes. As cópias que já estão no seu Drive não são tocadas.</p>
       <div class="stack gx-out-wrap">${outBtn()}</div></div>`;
   }
-  /* Confirmação antes de desconectar: explica o que acontece e o que NÃO acontece. */
+  /* Confirmação antes de sair: saída TOTAL da conta. Explica o que é apagado deste aparelho e exige digitar APAGAR (mesmo padrão de "Apagar tudo"). */
   function askSignOut() {
     if (G.busy || !signedIn()) return;
     const who = G.profile && G.profile.email ? `<b>${esc(G.profile.email)}</b>` : 'a sua conta Google';
     openSheet(`<h2>Sair da conta Google?</h2><p style="margin:0 0 10px">Você está prestes a sair da conta Google vinculada ao GLUXO (${who}).</p>
-      <p class="hint" style="margin:0 0 16px"><b>Nenhum dado será apagado.</b> Suas medições, histórico, alimentos, medicamentos, insulinas e configurações continuam neste aparelho. A cópia programada no Drive será desligada e as cópias que já estão no seu Drive não são tocadas. Você pode entrar de novo quando quiser.</p>
-      <div class="row"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" data-act="g-out">${LOGOUT_IC}<span>Sair da conta</span></button></div>`);
+      <p class="hint" style="margin:0 0 12px"><b>Serão apagados deste aparelho:</b> medições, insulinas, exames, HbA1c, esquemas, alimentos, histórico, configurações, chave da IA e perfil. A licença Premium é desativada aqui. Ao entrar de novo com a conta, o Premium volta e você pode restaurar a sua cópia. As cópias que já estão no seu Drive não são tocadas. Sem conta, o app volta ao plano gratuito (ou ao teste de 14 dias, se ainda valer).</p>
+      <button class="btn full" type="button" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button>
+      <label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR">
+      <div class="row" style="margin-top:12px"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" id="wipe-go" data-act="g-out" disabled>${LOGOUT_IC}<span>Sair e apagar</span></button></div>`);
+  }
+  /* Apaga TODOS os dados do perfil deste aparelho (bancos locais, ajustes, configurações do cofre, IA) e reinicia o app. Só roda depois de o logout ter dado certo.
+     Mantém no cofre apenas o que impede renovar o teste (ids do aparelho/instalação e relógio protegido) e o ID de cliente Google. */
+  async function wipeProfile() {
+    try { if (typeof psReady !== 'undefined') psReady = false; } catch (e) { }          /* nenhuma cópia de ajustes grava de volta ao reiniciar */
+    try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { }
+    try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { }
+    try { const db = await Store._db(), names = [...db.objectStoreNames]; await Store.atomic(names, o => { names.forEach(n => o[n].clear()); }); } catch (e) { console.error(e); throw e; }
+    Store.frozen = true;                                                                  /* gravações comuns recusadas até reiniciar */
+    for (const k of ['g-profile', 'login-skip', 'ai', 'ai-wiz']) { try { await SEC.delCfg(k); } catch (e) { } }
+    try { localStorage.clear(); } catch (e) { }
+    try { sessionStorage.clear(); } catch (e) { }
   }
 
   window.TB_DRV = {
@@ -30065,14 +30181,17 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     }
     try { await SEC.setCfg('g-profile', null); } catch (e) { console.error(e); }
     try { await SEC.setCfg('login-skip', false); } catch (e) { console.error(e); }
-    G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.busy = false; G.msg = '';
-    /* Sair da conta NÃO desliga "Fazer cópia ao abrir o app": a preferência é da pessoa. Só a pasta/lista da conta antiga são zeradas; ao conectar de novo a cópia volta a rodar. */
-    S.drv.folderId = null; S.drv.list = null; try { await drvSavePref(); } catch (e) { }
-    toast('Você saiu da conta Google.'); render(); notify('disconnected');
+    G.profile = null; G.conn = false; G.access = null; G.exp = 0; G.idToken = null; G.idAt = 0; G.idErr = null; G.pending = null; G.msg = '';
+    /* Saída total: encerra a autorização da licença (servidor + cofre) e apaga os dados do perfil. Sem isso o Premium seguiria ativo pelo segredo do aparelho. */
+    try { if (typeof licSignOut === 'function') await licSignOut(); } catch (e) { console.error(e); }
+    try { await wipeProfile(); } catch (e) { G.busy = false; toast('Você saiu da conta, mas não foi possível apagar todos os dados deste aparelho. Tente de novo em Mais → Apagar tudo.'); render(); notify('disconnected'); return; }
+    notify('disconnected');
+    try { location.reload(); } catch (e) { G.busy = false; render(); }
   }
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act="g-in"],[data-act="g-out"],[data-act="g-out-ask"]'); if (!el) return;
     if (el.dataset.act === 'g-out-ask') { askSignOut(); return; }
+    if (el.dataset.act === 'g-out') { const t = document.getElementById('wipe-t'); if (!t || t.value.trim().toUpperCase() !== 'APAGAR') return; }
     (el.dataset.act === 'g-in' ? connect() : disconnect()).catch(() => { G.busy = false; G.msg = 'Algo deu errado. Tente de novo.'; render(); });
   });
   const A = P('App'); if (A && A.addListener) A.addListener('appUrlOpen', d => onUrl(d && d.url));
