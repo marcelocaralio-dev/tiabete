@@ -20,14 +20,14 @@ if (window.TB_PUBLIC && window.TB_DRV && window.TB_SECURE) {
   const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.5v6c0 4.800-3.4 8.3-8 10-4.600-1.7-8-5.200-8-10v-6z"/><rect x="8.500" y="11" width="7" height="5.500" rx="1"/><path d="M10 11V9.500a2 2 0 0 1 4 0V11"/></svg>';
   const info = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 11v6M12 7.500v.01"/></svg>';
   /* Fotografia de fundo (assets/brand/login-fundo.jpg, 841x1870, embutida no build). Largura total e proporção original; rola junto com o conteúdo.
-     As medidas abaixo são frações da largura da foto: fim dos rostos (0,95), borda da mesa (1,33) e quanto ela pode subir sem cortar cabeças (0,27). */
+     As medidas abaixo são frações da largura da foto: base do celular da foto (1,27) e quanto ela pode subir sem cortar o topo do celular (0,42). */
   const BG = 'data:image/jpeg;base64,%%GX_LOGIN_BG%%';
   function fit() {
     if (!gate) return;
-    const w = Math.min(gate.clientWidth, gate.clientHeight / 1.5), up = 0.27 * w;
-    gate.style.paddingTop = 'max(env(safe-area-inset-top, 0px) + 24px, ' + Math.round(0.95 * w - up) + 'px)';
+    const w = Math.min(gate.clientWidth, gate.clientHeight / 1.5), up = 0.42 * w;
+    gate.style.paddingTop = 'max(env(safe-area-inset-top, 0px) + 24px, ' + Math.round(0.68 * w) + 'px)';
     const drop1 = gate.firstElementChild, title = gate.querySelector('.gt');
-    const y = drop1.offsetTop, t = title.offsetTop, off = Math.round(Math.min(up, Math.max(0, 0.95 * w - y, 1.33 * w - t)));
+    const y = drop1.offsetTop, t = title.offsetTop, off = Math.round(Math.min(up, Math.max(0, 1.27 * w - y)));
     gate.style.backgroundImage = `linear-gradient(180deg, rgba(3,1,1,.38), rgba(3,1,1,0) 72px), linear-gradient(180deg, rgba(3,1,1,0) ${t - 90}px, rgba(3,1,1,.58) ${t}px, rgba(3,1,1,.86) ${t + 70}px, #030101 ${t + 180}px), url("${BG}")`;
     gate.style.backgroundSize = `100% 100%, 100% 100%, ${Math.ceil(w)}px auto`;
     gate.style.backgroundPosition = `0 0, 0 0, center ${-off}px`;
