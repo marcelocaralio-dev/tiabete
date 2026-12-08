@@ -1416,7 +1416,8 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- Histórico: ir para dia/horário e rolagem por dias ---------- */
-const histDays = () => [...new Set(histItems().map(i => i.date))];
+/* a barra depende de TODOS os registros, não do filtro: senão ela some e não volta ao apagar a busca */
+const histDays = () => [...new Set(S.records.concat(S.inslog || [], S.bl.meals || []).map(x => x.date))];
 function histJumpBar() {
   const days = histDays(); if (days.length < 2) return '';
   const today = isoDate(new Date());
@@ -1425,17 +1426,18 @@ function histJumpBar() {
 </div>`;
 }
 function histScrollTo(date, time, quiet) {
-  const items = histItems(); if (!items.length) return;
-  let idx = items.findIndex(i => i.date <= date); if (idx < 0) idx = items.length - 1;
-  const day = items[idx].date, exact = day === date;
-  let target = items[idx];
+  const items = histItems(); if (!items.length) { if (!quiet) toast('Nada na lista com a busca ou os filtros atuais.'); return; }
+  /* dia mais próximo em qualquer ordenação da lista (empate: o anterior) */
+  const off = d => Math.abs(mkTs(d, '12:00') - mkTs(date, '12:00'));
+  const day = items.map(i => i.date).reduce((a, b) => off(b) < off(a) || (off(b) === off(a) && b < a) ? b : a), exact = day === date;
+  let target = items.find(i => i.date === day);
   if (time && exact) { const want = mkTs(date, time); target = items.filter(i => i.date === day).sort((a, b) => Math.abs(a.ts - want) - Math.abs(b.ts - want))[0]; }
   const need = items.findIndex(i => i === target) + 25; if (S.hist.limit < need) { S.hist.limit = need; $('#h-list').innerHTML = histListHTML(); }
   const el = time && exact ? $(`#h-list [data-key="${itKey(target)}"]`) : $(`#h-list .day-h[data-d="${day}"]`);
   if (!el) return;
   const y = el.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({ top: Math.max(0, y), behavior: quiet ? 'auto' : 'smooth' });
   $$('#h-list .flash').forEach(n => n.classList.remove('flash')); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2200);
-  if (!quiet && !exact) toast('Sem registros em ' + fmtDate(date) + '. Mostrando o dia mais próximo: ' + fmtDate(day) + '.');
+  if (!quiet && !exact) toast((histActive() || S.hist.q ? 'Nada em ' + fmtDate(date) + ' com a busca ou os filtros atuais' : 'Sem registros em ' + fmtDate(date)) + '. Mostrando o dia mais próximo: ' + fmtDate(day) + '.');
 }
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-act="hj-go"]')) return;

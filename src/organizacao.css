@@ -52,8 +52,8 @@ span.gxo-open { cursor: default; }
 /* histórico: cards e resumido */
 #h-list.gxo-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #h-list.gxo-cards > .rec { margin-bottom: 0; grid-template-columns: 1fr; }
-#h-list.gxo-cards > :not(.rec) { grid-column: 1 / -1; }
-#h-list.gxo-sum > .rec :is(.n, .meta, small, .tags) { display: none; }
+#h-list.gxo-cards > :not(.rec), #h-list.gxo-cards > .rec.epi { grid-column: 1 / -1; }
+#h-list.gxo-sum > .rec .chips { display: none; }
 @media (max-width: 340px) { #h-list.gxo-cards { grid-template-columns: 1fr; } }
 
 /* densidade (listas e cards; tipografia e cores não mudam) */

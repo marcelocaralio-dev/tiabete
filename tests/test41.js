@@ -16,7 +16,7 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dh41-'));
         const hs = [...document.querySelectorAll('#h-list .day-h.gx-dh')]; const items = histItems(); const groups = [...groupBy(items.slice(0, S.hist.limit), i => i.date)];
         const out = { n: hs.length, ng: groups.length, bad: [], over: 0, lay: new Set(), dsize: 0, csize: 0 };
         hs.forEach(h => {
-          const date = h.dataset.d, its = groups.find(g => g[0] === date)[1], rs = itRecs(its), ni = its.filter(i => i.t === 'i').length, chips = [...h.querySelectorAll('.dh-c')].map(c => c.querySelector('b').textContent);
+          const date = h.dataset.d, its = items.filter(i => i.date === date), rs = itRecs(its), ni = its.filter(i => i.t === 'i').length, chips = [...h.querySelectorAll('.dh-c')].map(c => c.querySelector('b').textContent);
           const d = h.querySelector('.dh-d'), avg = h.querySelector('.dh-c.avg');
           if (rs.length) { if (!avg || avg.querySelector('b').textContent !== f0(stats(rs).mean) || chips[1] !== String(rs.length)) out.bad.push(date + ' média/medições'); } else if (avg) out.bad.push(date + ' média inventada');
           const ins = [...h.querySelectorAll('.dh-c')].find(c => /aplica/.test(c.textContent)); if ((ni && (!ins || ins.querySelector('b').textContent !== String(ni))) || (!ni && ins)) out.bad.push(date + ' aplicações');

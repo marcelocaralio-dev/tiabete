@@ -263,14 +263,17 @@ function relTime(ms) {
 const a1cBadge = v => { const b = a1cEval(v, S.a1cT); return b ? `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>` : ''; };
 function badge(v, ctx, hiFlag) { const b = bandOf(v, ctx); if (hiFlag && v > 600) return `<span class="badge vhigh">${b.sym} HI · acima de 600</span>`; return `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>`; }
 function emptyBlock(t, d, extra = '') { return `<div class="empty"><b>${t}</b>${d}${extra}</div>`; }
-function recChips(r) {
+function recChipTexts(r) {
   const c = [];
   if (r.context) c.push(CONTEXTS[r.context]); if (r.meal) c.push(MEALS[r.meal]);
   if (r.carbs != null) c.push(fn(r.carbs) + ' g carb.');
   if (r.insMeal != null) c.push(fn(r.insMeal) + ' Ui rápida'); if (r.insCorr != null) c.push(fn(r.insCorr) + ' Ui correção');
   if (r.insBasal != null) c.push(fn(r.insBasal) + ' Ui basal'); if (r.insPen != null) c.push(fn(r.insPen) + ' Ui caneta'); if (r.insPump != null) c.push(fn(r.insPump) + ' Ui bomba');
   if (r.actMin != null || r.actDesc) c.push('Atividade' + (r.actMin != null ? ' ' + fn(r.actMin) + ' min' : ''));
-  return c.map(x => `<span class="tag">${esc(x)}</span>`).join('') + markTxt(r).map(x => `<span class="tag warn">${esc(x)}</span>`).join('');
+  return c;
+}
+function recChips(r) {
+  return recChipTexts(r).map(x => `<span class="tag">${esc(x)}</span>`).join('') + markTxt(r).map(x => `<span class="tag warn">${esc(x)}</span>`).join('');
 }
 const curRange = () => periodRanges(S.period, Date.now());
 
@@ -397,8 +400,11 @@ function viewPainelClassic() {
 }
 
 /* ---------- Histórico ---------- */
+/* busca do histórico: sem acento, e "4,5" e "4.5" valem a mesma coisa */
+const histNorm = s => norm(s).replace(/(\d),(?=\d)/g, '$1.');
+const histActive = () => ['from', 'to', 'band', 'ctx', 'meal', 'mark'].filter(k => S.hist[k]).length;
 function filteredRecs() {
-  const f = S.hist, q = norm(f.q);
+  const f = S.hist, q = histNorm(f.q);
   return S.records.filter(r => {
     if (f.from && r.date < f.from) return false; if (f.to && r.date > f.to) return false;
     if (f.band === 'baixa' && !(r.glucose < LIM.low)) return false;
@@ -406,44 +412,52 @@ function filteredRecs() {
     if (f.band === 'alta' && !(r.glucose > highOf(r))) return false;
     if (f.mark && !(r.marks || []).includes(f.mark)) return false;
     if (f.ctx && r.context !== f.ctx) return false; if (f.meal && r.meal !== f.meal) return false;
-    if (q) { const hay = norm([r.glucose, fmtDate(r.date), r.date, r.time, r.notes, r.tags, r.mealDesc, r.actDesc, CONTEXTS[r.context], MEALS[r.meal], r.medication, markTxt(r).join(' ')].join(' ')); if (!hay.includes(q)) return false; }
+    if (q) { const hay = histNorm([r.glucose, fmtDate(r.date), r.date, r.time, r.notes, r.tags, r.mealDesc, r.actDesc, r.medication, ...recChipTexts(r), ...markTxt(r)].join(' ')); if (!hay.includes(q)) return false; }
     return true;
   }).reverse();
 }
 /* itens do histórico: medições + registros do card de insulinas, do mais novo para o mais antigo */
 function histInsItems() {
   const f = S.hist; if (f.band || f.ctx || f.meal || f.mark) return [];
-  const q = norm(f.q);
+  const q = histNorm(f.q);
   return (S.inslog || []).filter(x => {
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false;
-    if (q) { const hay = norm(['insulina', insLabel(x), fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' u unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
+    if (q) { const hay = histNorm(['insulina', insLabel(x), x.name, x.insulin, fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' ui unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
     return true;
   });
 }
 function insLabel(x) { return x.kind === 'basal' ? 'Insulina basal aplicada' : x.kind === 'extra' ? 'Outra insulina aplicada · ' + (x.name || '') : 'Insulina de ação rápida aplicada · ' + { fast: 'jejum', lunch: 'pré-almoço', dinner: 'pré-jantar' }[x.kind]; }
 function histItems() {
-  const fr = filteredRecs(), eps = hypoEpisodes(fr), inEp = new Set(eps.flatMap(e => e.members.map(m => m.id)));
-  const recs = fr.filter(r => !inEp.has(r.id)).map(r => ({ t: 'r', ts: r.ts, date: r.date, r })).concat(eps.map(e => ({ t: 'e', ts: e.ts, date: e.date, e }))), ins = histInsItems().map(x => ({ t: 'i', ts: x.ts, date: x.date, x }));
+  /* os episódios são montados com TODAS as medições (o filtro não pode esconder a recuperação nem juntar episódios);
+     entra o episódio com alguma medição baixa dentro do filtro, e "match" guarda só o que passou no filtro (contagens e média) */
+  const fr = filteredRecs(), ok = new Set(fr.map(r => r.id));
+  const eps = hypoEpisodes(S.records).map(e => ({ e, match: e.members.filter(m => ok.has(m.id)) })).filter(x => x.match.some(m => m.glucose < LIM.low));
+  const inEp = new Set(eps.flatMap(x => x.match.map(m => m.id)));
+  const recs = fr.filter(r => !inEp.has(r.id)).map(r => ({ t: 'r', ts: r.ts, date: r.date, r })).concat(eps.map(x => ({ t: 'e', ts: x.e.ts, date: x.match[0].date, e: x.e, match: x.match }))), ins = histInsItems().map(x => ({ t: 'i', ts: x.ts, date: x.date, x }));
   return recs.concat(ins, histMealItems().map(m => ({ t: 'm', ts: m.ts, date: m.date, m }))).sort((a, b) => b.ts - a.ts || (a.t === 'i' ? -1 : 1));
 }
 const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : 'i' + i.x.id;
-const itRecs = its => its.flatMap(i => i.t === 'r' ? [i.r] : i.t === 'e' ? i.e.members : []);
+const itRecs = its => its.flatMap(i => i.t === 'r' ? [i.r] : i.t === 'e' ? i.match : []);
 function epiHTML(e) {
   const n = e.members.length, dur = n > 1 ? ` → ${HM(e.end)} · ${gapFmt((e.end - e.start) / 60000)}` : '';
+  /* sem recuperação dentro do episódio (mais de 1 h sem medir): mostra a próxima medição de 70+ que existir */
+  const nx = e.rec ? null : S.records.find(r => !r.noTime && r.ts > e.end && r.glucose >= LIM.low);
+  const nxDay = nx && nx.date !== isoDate(new Date(e.end)) ? ` de ${fmtDate(nx.date).slice(0, 5)}` : '';
+  const foot = e.rec ? `✓ Voltou a ${f0(e.rec.glucose)} mg/dL às ${HM(e.rec.ts)}` : nx ? `Sem medição de 70 mg/dL ou mais em até 1 h. A próxima foi ${f0(nx.glucose)} mg/dL às ${HM(nx.ts)}${nxDay}` : 'Sem medição de 70 mg/dL ou mais registrada depois';
   return `<div class="rec epi" data-key="e${e.id}" data-ts="${e.ts}"><div class="epi-h"><svg class="epi-x" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 6.5v11M6.5 12h11"/></svg><div><div class="epi-t">Episódio de hipoglicemia</div><div class="epi-s num">${HM(e.start)}${dur}</div></div><div class="epi-min num">${f0(e.min)}<small>menor</small></div></div>
     <div class="epi-ms">${e.members.map(r => `<button class="epi-m" data-act="open" data-id="${r.id}"><span class="num">${r.time}</span>${badge(r.glucose, r.context)}<span class="epi-g num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`).join('')}</div>
-    <div class="epi-f ${e.rec ? 'ok' : 'no'}">${e.rec ? `✓ Voltou a ${f0(e.rec.glucose)} mg/dL às ${HM(e.rec.ts)}` : 'Sem medição de 70 mg/dL ou mais registrada depois'}</div>${typeof heEpiLink === 'function' ? heEpiLink(e) : ''}</div>`;
+    <div class="epi-f ${e.rec ? 'ok' : 'no'}">${foot}</div>${typeof heEpiLink === 'function' ? heEpiLink(e) : ''}</div>`;
 }
 function histListHTML() {
   const items = histItems();
   if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
   if (!items.length) return emptyBlock('Nada encontrado', 'Ajuste a busca ou os filtros.');
   iconCutSet();
-  const shown = items.slice(0, S.hist.limit), groups = groupBy(shown, i => i.date), nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length;
-  let h = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${nm ? ` · <span class="num">${nm}</span> refeição${nm === 1 ? '' : 'ões'}` : ''}</p>`;
+  const shown = items.slice(0, S.hist.limit), groups = groupBy(shown, i => i.date), full = groupBy(items, i => i.date), nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length;
+  let h = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
   for (const [date, its] of groups) {
-    const rs = itRecs(its), st = stats(rs), d = new Date(its[0].ts), ni2 = its.filter(i => i.t === 'i').length, nm2 = its.filter(i => i.t === 'm').length;
-    const dbc = rs.length ? bandCounts(rs) : null, dseg = dbc ? TBCards.seg([{ v: dbc.low + (dbc.vlow || 0), tone: 'neg', label: 'baixas' }, { v: dbc.ok, tone: 'pos', label: 'na faixa' }, { v: dbc.high + (dbc.vhigh || 0), tone: 'warn', label: 'elevadas' }], { thin: true, label: `${rs.length} medições: ${dbc.ok} na faixa` }) : '';
+    const all = full.get(date), rs = itRecs(all), st = stats(rs), d = new Date(mkTs(date, '12:00')), ni2 = all.filter(i => i.t === 'i').length, nm2 = all.filter(i => i.t === 'm').length; /* o resumo é do dia inteiro, mesmo que a lista ainda não o mostre todo */
+    const dbc = rs.length ? bandCounts(rs) : null, dseg = dbc ? TBCards.seg([{ v: dbc.low + (dbc.vlow || 0), tone: 'neg', label: 'baixas' }, { v: dbc.ok, tone: 'pos', label: 'na faixa' }, { v: dbc.high + (dbc.vhigh || 0), tone: 'warn', label: 'elevadas' }], { thin: true, label: `${rs.length} ${rs.length === 1 ? 'medição' : 'medições'}: ${dbc.ok} na faixa` }) : '';
     const dhc = (cls, v, l) => `<span class="dh-c${cls ? ' ' + cls : ''}"><b class="num">${v}</b> <small>${l}</small></span>`; /* só apresentação: os números vêm dos mesmos cálculos de antes (stats, contagens do dia) */
     h += `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
     its.forEach(i => {
@@ -459,18 +473,18 @@ function histListHTML() {
 function viewHistorico() {
   const f = S.hist;
   const opt = (obj, cur, all) => `<option value="">${all}</option>` + Object.entries(obj).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('');
-  const active = [f.from, f.to, f.band, f.ctx, f.meal, f.mark].filter(Boolean).length;
+  const active = histActive();
   return banners() + labelBanner() + `<h2 class="sec">Buscar e filtrar</h2><input class="in" id="h-q" type="search" placeholder="Buscar valor, nota, etiqueta, refeição…" value="${esc(f.q)}" aria-label="Buscar registros">
   <details class="more" style="margin-top:10px" ${active ? 'open' : ''}><summary>Filtros${active ? ` · ${active} ativo${active > 1 ? 's' : ''}` : ''}</summary><div class="form-grid">
     <div class="field"><label class="fl" for="h-from">De</label><input class="in" type="date" id="h-from" value="${f.from}"></div>
     <div class="field"><label class="fl" for="h-to">Até</label><input class="in" type="date" id="h-to" value="${f.to}"></div>
-    <div class="field"><label class="fl" for="h-band">Faixa</label><select class="in" id="h-band"><option value="">Todas</option><option value="baixa" ${f.band === 'baixa' ? 'selected' : ''}>Baixas (&lt; 70)</option><option value="inter" ${f.band === 'inter' ? 'selected' : ''}>Dentro da faixa (70–180; jejum 70–130)</option><option value="alta" ${f.band === 'alta' ? 'selected' : ''}>Elevadas (&gt; 180)</option></select></div>
+    <div class="field"><label class="fl" for="h-band">Faixa</label><select class="in" id="h-band"><option value="">Todas</option><option value="baixa" ${f.band === 'baixa' ? 'selected' : ''}>Baixas (&lt; 70)</option><option value="inter" ${f.band === 'inter' ? 'selected' : ''}>Dentro da faixa (70–180; jejum 70–130)</option><option value="alta" ${f.band === 'alta' ? 'selected' : ''}>Elevadas (&gt; 180; jejum &gt; 130)</option></select></div>
     <div class="field"><label class="fl" for="h-ctx">Contexto</label><select class="in" id="h-ctx">${opt(CONTEXTS, f.ctx, 'Todos')}</select></div>
-    <div class="field"><label class="fl" for="h-meal">Refeição</label><select class="in" id="h-meal">${opt(MEALS, f.meal, 'Todas')}</select></div>
+    <div class="field"><label class="fl" for="h-meal">Refeição</label><select class="in" id="h-meal">${opt({ ...MEALS, ceia: 'Ceia' }, f.meal, 'Todas')}</select></div>
     <div class="field"><label class="fl" for="h-mark">Marcação</label><select class="in" id="h-mark">${opt(MARKS, f.mark, 'Todas')}</select></div>
     <div class="full"><button class="btn sm" data-act="clear-filters">Limpar filtros</button></div></div></details>
   ${histJumpBar()}
-  <h2 class="sec">Medições</h2><div id="h-list" style="margin-top:6px">${histListHTML()}</div>`;
+  <h2 class="sec">Registros</h2><div id="h-list" style="margin-top:6px">${histListHTML()}</div>`;
 }
 
 /* ---------- Registro (formulário) ---------- */
@@ -1032,9 +1046,9 @@ document.addEventListener('click', async e => {
       case 'open': openRecord(id); break;
       case 'edit': openSheet(recordForm(S.records.find(r => r.id === id))); break;
       case 'more': S.hist.limit += 60; $('#h-list').innerHTML = histListHTML(); break;
-      case 'clear-filters': { const had = ['from', 'to', 'band', 'ctx', 'meal', 'mark'].some(k => S.hist[k]); Object.assign(S.hist, { from: '', to: '', band: '', ctx: '', meal: '', mark: '' }); render(); toast(had ? 'Filtros limpos.' : 'Nenhum filtro ativo.'); break; }
+      case 'clear-filters': { const had = histActive() > 0 || !!S.hist.q; Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60 }); render(); toast(had ? 'Filtros limpos.' : 'Nenhum filtro ativo.'); break; }
       case 'rm-examples': await removeExamples(); render(); toast('Dados de exemplo removidos.'); break;
-      case 'del-ask': el.dataset.act = 'del-do'; el.textContent = 'Toque de novo para excluir'; el.classList.add('pri'); setTimeout(() => { if (el.isConnected && el.dataset.act === 'del-do') { el.dataset.act = 'del-ask'; el.textContent = 'Excluir registro'; el.classList.remove('pri'); } }, 4000); break;
+      case 'del-ask': { const lb = el.textContent; el.dataset.act = 'del-do'; el.textContent = 'Toque de novo para excluir'; el.classList.add('pri'); setTimeout(() => { if (el.isConnected && el.dataset.act === 'del-do') { el.dataset.act = 'del-ask'; el.textContent = lb; el.classList.remove('pri'); } }, 4000); break; }
       case 'del-do': await Store.del('records', id); await loadAll(); closeSheet(); render(); toast('Registro excluído.'); break;
       case 'ana-range': S.ana.range = el.dataset.v; render(); break;
       case 'ana-agg': S.ana.agg = el.dataset.v; render(); break;
@@ -1105,7 +1119,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target, id = t.id;
   const map = { 'h-from': 'from', 'h-to': 'to', 'h-band': 'band', 'h-ctx': 'ctx', 'h-meal': 'meal', 'h-mark': 'mark' };
-  if (map[id]) { S.hist[map[id]] = t.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); const sm = $('details.more summary'); const n = [S.hist.from, S.hist.to, S.hist.band, S.hist.ctx, S.hist.meal].filter(Boolean).length; if (sm) sm.textContent = 'Filtros' + (n ? ` · ${n} ativo${n > 1 ? 's' : ''}` : ''); }
+  if (map[id]) { S.hist[map[id]] = t.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); const sm = $('details.more summary'); const n = histActive(); if (sm) sm.textContent = 'Filtros' + (n ? ` · ${n} ativo${n > 1 ? 's' : ''}` : ''); }
   else if (['a-from', 'a-to', 'b-from', 'b-to'].includes(id)) { S.ana[id[0].toUpperCase()][id.slice(2)] = t.value; $('#cmp').innerHTML = compareCardHTML(); }
   else if (id === 'r-from' || id === 'r-to') { S.rep[id.slice(2)] = t.value; if (S.rep.from && S.rep.to && S.rep.from > S.rep.to) { S.rep.to = S.rep.from; } render(); }
   else if (id === 'imp-file') { await handleImportFile(t.files[0]); t.value = ''; }
