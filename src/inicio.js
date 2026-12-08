@@ -101,7 +101,7 @@ function inHero() {
         <span class="in-last-top"><span class="in-last-v num"><span class="in-rs-num">—</span></span></span>
         <span class="in-when">Nenhuma medição hoje</span>${bar}</div>`;
   const dTone = has ? inTone(vsFromBand(bandOf(T.mean).k)) : '';
-  const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fn(T.mean, 1) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
+  const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fm(T.mean) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
   let more = '';
   if (has) {
     const st = (k, v, u, tone) => `<span class="in-rs-c${tone ? ' ' + tone : ''}"><span class="in-rs-k">${k}</span><span class="in-rs-mv num"><b>${v}</b>${u ? `<small>${u}</small>` : ''}</span></span>`;
@@ -167,6 +167,8 @@ function inDayChart(D, isToday) {
   let g = `<rect class="in-gb" x="${L}" y="${Y(LIM.high).toFixed(1)}" width="${pw}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}"/>`;
   [0, 6, 12, 18, 24].forEach(h => { const x = L + h / 24 * pw; g += `<line class="in-gx" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/><text class="in-gt" x="${x}" y="${H - 4}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${String(h).padStart(2, '0')}h</text>`; });
   [LIM.low, LIM.high].forEach(v => { g += `<text class="in-gt" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`; });
+  const fast = pts.some(i => i.r.context === 'jejum');   /* jejum tem limite próprio: sem esta linha, um 150 em jejum pareceria dentro da faixa */
+  if (fast) { const y = Y(FAST.high).toFixed(1); g += `<line class="in-fast" x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}"/><text class="in-gt" x="${L - 3}" y="${(Y(FAST.high) + 3).toFixed(1)}" text-anchor="end">${FAST.high}</text>`; }
   if (isToday) { const x = X(Date.now()).toFixed(1); g += `<line class="in-now" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/>`; }
   /* Linha: UM traçado contínuo por trecho (junções arredondadas), na ordem das medições. Trecho com intervalo > 6 h vira outro traçado, tracejado.
      Os traçados vêm ANTES dos pontos e são mais finos que eles, mas com os pontos menores a linha aparece também entre medições muito próximas. */
@@ -194,7 +196,7 @@ function inDayCard(d, sz) {
     const facts = [`${D.n} medi${D.n === 1 ? 'ção' : 'ções'}`, `${D.inRange} na faixa`, D.out ? `${D.out} fora` : '', D.maxGapMin != null ? `maior intervalo ${gapFmt(D.maxGapMin)}` : '', D.n > 1 ? `amplitude ${f0(D.max - D.min)} mg/dL` : ''].filter(Boolean).join(' · ');
     const first = D.items.slice(0, sz === 'x' ? D.items.length : 4), more = D.items.slice(sz === 'x' ? D.items.length : 4);
     const ev = D.events.length ? `<p class="in-dev">${D.events.map(e => `<span class="tag">${esc(e.text)}</span>`).join('')}</p>` : '';
-    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span><span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver todas as ${D.n} medições</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
+    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span>${D.timed.some(i => i.r.context === 'jejum') ? `<span>pontilhado: limite de ${FAST.high} em jejum</span>` : ''}<span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver todas as ${D.n} medições</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
   }
   return `<section class="in-card in-day wide" aria-label="Evolução do dia"><div class="row sp in-card-h"><span class="pn-h">${pnIc('clock')}<span class="pn-t">Evolução · ${esc(pnDayLab(iso, isToday))}${isToday ? '' : ' ' + esc(fmtDate(iso).slice(0, 5))}</span></span>${nav}</div>${body}</section>`;
 }
@@ -233,7 +235,7 @@ const inXr = rows => { rows = rows.filter(r => r && r[1] != null && r[1] !== '')
 function inXRows(pm, d, M) {
   const { sc, sp, cmp, rc } = d, mm = v => (v == null ? '—' : fm(v) + ' mg/dL');
   switch (pm) {
-    case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', cmp.diff != null ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
+    case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], ['Abaixo de 70 (atual · anterior)', sc.hypo + ' · ' + sp.hypo]];
     case 'min': case 'max': return [['Média no período', sc.n ? mm(sc.mean) : '—'], [pm === 'min' ? 'Maior' : 'Menor', sc.n ? f0(pm === 'min' ? sc.max : sc.min) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'n': { const days = new Set(rc.map(x => x.date)).size; return [['Dias com medição', days], ['Período anterior', sp.n], ['Média por dia com medição', days ? fm(sc.n / days) : '—']]; }

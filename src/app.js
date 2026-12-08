@@ -372,15 +372,15 @@ function viewPainelClassic() {
   h += `</div>${eventLegend(cur[0], cur[1])}`;
   h += `<div class="stack" style="margin-top:14px">
     <div class="card tile big"><div class="lb">Média no período</div><div class="v num">${fm(sc.mean)}<small>mg/dL</small></div>
-      <div class="sub">${sc.n ? `${cmp.diff != null ? `${fsign(cmp.diff)} mg/dL em relação aos ${S.period} dias anteriores` : 'Sem média no período anterior para comparar'}` : 'Sem medições neste período'}</div></div>
+      <div class="sub">${inDiffText(sc, sp, cmp, S.period)}</div></div>
     <div class="grid3">
       <div class="card tile"><div class="lb">Menor</div><div class="v num">${f0(sc.min)}</div></div>
       <div class="card tile"><div class="lb">Maior</div><div class="v num">${f0(sc.max)}</div></div>
       <div class="card tile"><div class="lb">Medições</div><div class="v num">${sc.n}</div></div>
     </div>
     <div class="grid2">
-      <div class="card tile ${sc.hypo ? 'alert' : ''}"><div class="lb">Episódios &lt; 70</div><div class="v num">${sc.hypo}<small>medições</small></div><div class="sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
-      <div class="card tile ${sc.hyper ? 'alert' : ''}"><div class="lb">Acima da faixa</div><div class="v num">${sc.hyper}<small>medições</small></div><div class="sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
+      <div class="card tile ${sc.hypo ? 'alert' : ''}"><div class="lb">Medições &lt; 70</div><div class="v num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
+      <div class="card tile ${sc.hyper ? 'alert' : ''}"><div class="lb">Acima da faixa</div><div class="v num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
     </div></div>`;
   const row = (lb, a, b, d, cls = '') => `<tr><td>${lb}</td><td>${a}</td><td class="dim">${b}</td><td class="${cls}">${d}</td></tr>`;
   const few = (sc.n && sc.n < 5) || (sp.n && sp.n < 5);

@@ -46,7 +46,7 @@ const IN_CARDS = [
   { k: 'min', t: 'Menor', d: 'Menor glicemia do período.' },
   { k: 'max', t: 'Maior', d: 'Maior glicemia do período.' },
   { k: 'n', t: 'Medições', d: 'Quantidade de medições no período.' },
-  { k: 'hipo', t: 'Episódios abaixo de 70', d: 'Medições abaixo de 70 mg/dL.' },
+  { k: 'hipo', t: 'Medições abaixo de 70', d: 'Medições abaixo de 70 mg/dL.' },
   { k: 'hiper', t: 'Acima da faixa', d: 'Medições acima da faixa-alvo.' },
   { k: 'dist', t: 'Distribuição por faixa', d: 'Proporção das medições em cada faixa.' }
 ];
@@ -164,6 +164,17 @@ function inSituation(records, now, period, hbaEst) {
   m.summary = inSummary(m);
   return m;
 }
+/* Médias de glicemia aparecem sempre com uma casa decimal, como nos cartões (fm). */
+const inMean = x => x.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/* Regra única para comparar períodos (texto, indicador, cartões e detalhes): pelo menos 5 medições em cada um. */
+const inCmpOk = (a, b) => a.n >= 5 && b.n >= 5;
+/* Frase da diferença de médias: menos de 1 mg/dL conta como igual, como no texto do período. */
+function inDiffText(sc, sp, cmp, period) {
+  if (!sc.n) return 'Sem medições neste período';
+  if (!inCmpOk(sc, sp)) return 'Para comparar são precisas 5 medições em cada período';
+  if (Math.abs(cmp.diff) < 1) return `Igual à média dos ${period} dias anteriores`;
+  return `${cmp.diff > 0 ? '+' : '−'}${Math.abs(cmp.diff).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mg/dL em relação aos ${period} dias anteriores`;
+}
 /* Texto-resumo: só fatos que os registros sustentam. */
 function inSummary(m, opt) {
   if (!m.last) return 'Registre uma medição para o resumo aparecer aqui.';
@@ -171,9 +182,9 @@ function inSummary(m, opt) {
   const when = m.ageMs < 90 * 60e3 ? 'agora há pouco' : m.ageMs < 24 * 3600e3 ? `há ${Math.round(m.ageMs / 3600e3)} h` : `há ${Math.round(m.ageMs / 86400e3)} dia${Math.round(m.ageMs / 86400e3) === 1 ? '' : 's'}`;
   /* opt.noLast: o Resumo glicêmico (só do dia atual) já mostra a última medição; o texto do período não a repete */
   if (!(opt && opt.noLast)) parts.push(`Última medição ${when}: ${f0(m.last.glucose)} mg/dL (${m.lastBand.txt.toLowerCase()}).`);
-  if (m.stale) parts.push('Sem medições recentes; os números abaixo refletem o que foi registrado antes.');
+  if (m.stale) parts.push(m.sc.n ? 'Sem medições recentes; os números abaixo refletem o que foi registrado antes.' : 'Sem medições recentes.');
   if (m.sc.n) {
-    let s = `Média de ${m.period} dias: ${f0(m.sc.mean)} mg/dL em ${m.sc.n} medi${m.sc.n === 1 ? 'ção' : 'ções'}`;
+    let s = `Média de ${m.period} dias: ${inMean(m.sc.mean)} mg/dL em ${m.sc.n} medi${m.sc.n === 1 ? 'ção' : 'ções'}`;
     if (m.cmp.diff != null && m.sp.n >= 5 && m.sc.n >= 5) s += Math.abs(m.cmp.diff) < 1 ? ', igual ao período anterior' : `, ${m.cmp.diff > 0 ? 'acima' : 'abaixo'} em ${f1(Math.abs(m.cmp.diff))} mg/dL do período anterior`;
     parts.push(s + '.');
     if (m.few) parts.push('Poucas medições no período: interprete com cautela.');
@@ -186,7 +197,7 @@ function inIndicator(k, m, extra) {
   const f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), sg = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const none = (t, sub) => ({ k, t, v: '—', u: '', sub: sub || 'sem dados suficientes', tone: null, pm: 'med' });
   switch (k) {
-    case 'media': return m.sc.n ? { k, t: 'Média', v: f0(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.vsFromBand(INC.bandOf(m.sc.mean).k), pm: 'med' } : none('Média', `sem medições em ${m.period} dias`);
+    case 'media': return m.sc.n ? { k, t: 'Média', v: inMean(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.vsFromBand(INC.bandOf(m.sc.mean).k), pm: 'med' } : none('Média', `sem medições em ${m.period} dias`);
     case 'tend': return m.trend ? { k, t: 'Tendência', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '■', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'cmp', dir: m.trend.dir } : none('Tendência', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
     case 'faixa': return m.n ? { k, t: 'Na faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Na faixa', 'sem medições');
@@ -238,7 +249,7 @@ function inEvents(inp) {
   const { cur, prev } = INC.periodRanges(inp.period || 30, now), sc = INC.stats(INC.inRange(rs, cur[0], cur[1])), sp = INC.stats(INC.inRange(rs, prev[0], prev[1])), cmp = INC.compareStats(sc, sp);
   if (sc.n >= 10 && sp.n >= 10 && cmp.diff != null && Math.abs(cmp.diff) >= 10 && Math.abs(cmp.pct) >= 8) {
     const down = cmp.diff < 0;
-    ev.push({ id: 'media-' + (inp.period || 30), kind: 'media', tone: down && sc.mean >= INC.LIM.low ? 'normal' : 'attention', ts: now, title: down ? 'Média em queda' : 'Média em alta', text: `A média de ${inp.period || 30} dias foi ${f0(sc.mean)} mg/dL, ${down ? 'abaixo' : 'acima'} em ${f1(Math.abs(cmp.diff))} mg/dL (${Math.abs(Math.round(cmp.pct))}%) do período anterior (${f0(sp.mean)} mg/dL).`, act: { type: 'pm', id: 'cmp' } });
+    ev.push({ id: 'media-' + (inp.period || 30), kind: 'media', tone: down && sc.mean >= INC.LIM.low ? 'normal' : 'attention', ts: now, title: down ? 'Média em queda' : 'Média em alta', text: `A média de ${inp.period || 30} dias foi ${inMean(sc.mean)} mg/dL, ${down ? 'abaixo' : 'acima'} em ${f1(Math.abs(cmp.diff))} mg/dL (${Math.abs(Math.round(cmp.pct))}%) do período anterior (${inMean(sp.mean)} mg/dL).`, act: { type: 'pm', id: 'cmp' } });
   }
   if (sc.n >= 10 && sp.n >= 10 && sc.sd != null && sp.sd != null && Math.abs(sc.sd - sp.sd) >= 10 && Math.abs(sc.sd - sp.sd) / sp.sd >= 0.2) {
     const up = sc.sd > sp.sd;
@@ -309,4 +320,4 @@ function inScale(vals, lo, hi) {
   return { min: mn, max: mx, pos: v => Math.max(0, Math.min(100, (v - mn) / span * 100)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
+if (typeof module !== 'undefined') module.exports = { inCmpOk, inDiffText, IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
