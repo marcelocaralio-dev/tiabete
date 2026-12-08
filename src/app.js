@@ -362,7 +362,7 @@ function viewPainelClassic() {
     <div class="gauge-box">${gaugeSvg(last.glucose, gAnim, gLbl, 'ult')}</div>
     <div class="hr-state">${badge(last.glucose, last.context, true)}</div>
     <div class="hr-info"><div class="hr-d num">${WD[new Date(last.ts).getDay()]} · ${fmtDate(last.date)}${last.noTime ? '' : ' · ' + last.time}</div><div class="chips" style="justify-content:center">${recChips(last)}</div></div>${lastExtremes(all)}</div>`;
-  h += todayBlock() + treatmentCard() + hbaCard();
+  h += (gxhAuth() ? todayBlock() : '') + treatmentCard() + hbaCard();
   const { cur, prev } = curRange();
   const rc = inRange(all, cur[0], cur[1]), rp = inRange(all, prev[0], prev[1]);
   const sc = stats(rc), sp = stats(rp), cmp = compareStats(sc, sp);
@@ -392,7 +392,7 @@ function viewPainelClassic() {
     ${row('Hiperglicemia (acima da faixa)', `${sc.hyper}<small>${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hyper}<small>${sp.n ? (sp.hyper / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hyper - sp.hyper, 0))}
     </tbody></table></div>${few ? '<p class="hint"><b>Poucas medições</b> em um dos períodos. Compare com cautela.</p>' : ''}
     <p class="hint">As contagens dependem de quantas medições há em cada período; compare pelos percentuais.</p></div>`;
-  h += `<h2 class="sec">Distribuição por faixa</h2><div class="card">${distBars(rc)}</div>`;
+  if (gxhAuth()) h += `<h2 class="sec">Distribuição por faixa</h2><div class="card">${distBars(rc)}</div>`;
   return h;
 }
 

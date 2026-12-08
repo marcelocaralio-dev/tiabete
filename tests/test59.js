@@ -39,8 +39,8 @@ ok(M.MD_ADDON.every(f => !M.MD_SHARED.includes(f)), 'nada é compartilhado e adi
 const fx = M.MD_HOME.find(x => x.k === 'resumo'), mt = M.MD_HOME.find(x => x.k === 'metricas');
 ok(fx.class === 'shared' && fx.fixed === 'top' && mt.class === 'shared' && mt.fixed === 'bottom', 'Resumo glicêmico (topo) e Central de Métricas (final) são estruturais');
 ok(M.mdHomeShown('resumo', 'standard') && M.mdHomeShown('metricas', 'standard') && M.mdHomeShown('cards', 'standard') && !M.mdHomeShown('fixados', 'standard') && M.mdHomeShown('fixados', 'experience'), 'componentes por modo');
-ok(HB.hbClassOf('resumo') === 'structural' && HB.hbClassOf('metricas') === 'structural' && IC.IN_CARDS.every(c => HB.hbClassOf(c.k) === 'free'), 'cards do catálogo são gratuitos e coerentes com a base');
-ok(J(HB.hbLayout({ v: 2, order: ['n'] }, true, 'standard')) === J(HB.hbBase()), 'Modo Padrão usa a base mesmo com Premium e preferências guardadas');
+ok(HB.hbClassOf('resumo') === 'structural' && HB.hbClassOf('metricas') === 'structural' && IC.IN_CARDS.every(c => HB.hbClassOf(c.k) === (IC.IN_PREMIUM.includes(c.k) ? 'premium' : 'free')), 'cards do catálogo: gratuitos ou Premium, coerentes com a base');
+ok(J(HB.hbLayout(null, true, 'standard')) === J(HB.hbBase()), 'Modo Padrão sem preferências usa a mesma base');
 const src = ['experience', 'navx', 'experience3', 'organizacao', 'contexto', 'gxhub-data'].map(f => rd('src/' + f + '.js')).join('\n');
 const regd = f => new RegExp('GX_F\\.' + f + '\\s*=').test(src) || new RegExp("for \\(const [^)]*\\) GX_F\\['" + f.split('_')[0] + "_'").test(src) || f.startsWith('c_');
 ok(M.MD_ADDON.every(regd) && M.MD_HOME.filter(x => x.gate).every(x => regd(x.gate)), 'todo recurso classificado existe no catálogo');
@@ -158,7 +158,7 @@ ok(/'tb-modo'\]/.test(rd('src/persist.js')), 'escolha do modo entra na cópia du
 const ini = rd('src/init.js'); ok(ini.indexOf('psRestore()') < ini.indexOf('mdBoot()') && ini.indexOf('mdBoot()') < ini.indexOf('render();'), 'mdBoot roda depois da restauração e antes da primeira tela');
 ok(/typeof mdCard === 'function' \? mdCard\(\)/.test(rd('src/app.js')), 'Aparência mostra o seletor de modo');
 ok(!/data-r="gxexp">Personalização · GLUXO Experience/.test(rd('src/extras.js')) && !/mdEntryBtn\(\)/.test(rd('src/extras.js')) && (rd('src/central-alertas.js').match(/mdEntryBtn\(\)/g) || []).length === 1, 'entrada isolada saiu das Configurações (só a página Alertas e lembretes mantém o atalho)');
-ok(/if \(!gxhPers\(\)\) return gxhLockNote\(\)/.test(rd('src/inicio.js')), 'Modo Padrão não mostra o botão de personalizar a tela inicial');
+ok(!/function inTopBtn\(\) \{\s*if \(!gxhPers/.test(rd('src/inicio.js')) && /data-act="in-cust"/.test(rd('src/inicio.js')), 'o botão Personalizar aparece também no Modo Padrão');
 ok(/filter\(f => !gxhLocked\(f\)\)/.test(rd('src/gxhub.js')), 'restaurar categoria nunca apaga configuração de recurso travado');
 ok(rd('package.json').includes('node tests/test59.js'), 'teste na lista do npm test');
 console.log(fail ? `test59: ${fail} falha(s) em ${n} verificações` : `test59 OK (${n} verificações)`);

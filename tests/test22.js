@@ -121,7 +121,7 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   /* Início 0.45: o Resumo glicêmico (só do dia atual) abre/fecha no próprio cartão e não usa mais as janelas "ult"/"dia"; os demais cartões continuam, na mesma ordem relativa, com cartões novos intercalados. */
   const cards = await pg.evaluate(() => [...document.querySelectorAll('.pn-grid > .pn-c')].map(e => e.dataset.pm).join(','));
   const blocks = await pg.evaluate(() => document.querySelectorAll('.mt-blk').length);
-  const orig = ['hba', 'evo', 'trat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'dist'], got = cards.split(',').filter(k => orig.includes(k));
+  const orig = ['hba', 'evo', 'trat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper'], got = cards.split(',').filter(k => orig.includes(k));
   ok(blocks === 1 && got.join() === orig.join(), 'tela inicial: UM bloco de métricas e os cartões existentes intactos e na mesma ordem relativa (' + cards + ')');
   const lockedBlk = await pg.evaluate(() => document.querySelector('.mt-blk').classList.contains('locked'));
   ok(lockedBlk, 'sem licença: o bloco aparece bloqueado');

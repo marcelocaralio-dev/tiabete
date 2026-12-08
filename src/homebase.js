@@ -38,8 +38,7 @@ function gxhLockWhy() {
 }
 /* Aviso único quando o Premium deixou de valer e o app voltou ao Modo Padrão (some em "Entendi"). */
 function gxhLockNote() { return typeof mdLostNote === 'function' ? mdLostNote() : ''; }
-/* Explicação curta, sem erro de permissão: leva ao Premium (sem autorização) ou ao seletor de modo (Premium no Modo Padrão). */
+/* Explicação curta para um card ou indicador Premium escolhido sem licença: leva ao Premium. */
 function gxhLockSheet() {
-  const auth = gxhAuth();
-  openSheet(`<h2>${auth ? 'Disponível no Modo Experience' : 'Personalização é Premium'}</h2><p>${esc(gxhLockWhy())} A tela inicial padrão do GLUXO continua completa e gratuita, com Resumo glicêmico no topo e Central de Métricas no final.</p>${gxhSavedHidden() ? '<p>Suas personalizações anteriores estão guardadas e voltam quando o Modo Experience estiver ativo.</p>' : ''}<div class="stack" style="gap:8px">${auth ? '<button type="button" class="btn pri full" data-act="go" data-r="aparencia">Abrir Modo de interface</button>' : (typeof VIEWS !== 'undefined' && VIEWS.licenca ? '<button type="button" class="btn pri full" data-act="go" data-r="licenca">Conhecer o Premium</button>' : '')}<button type="button" class="btn full" data-act="close">Agora não</button></div>`);
+  openSheet(`<h2>Recurso Premium</h2><p>Este item exige uma licença Premium. A tela inicial do GLUXO é a mesma para todos, e os cards gratuitos podem ser organizados em Personalizar.</p>${gxhSavedHidden() ? '<p>Suas personalizações anteriores continuam guardadas.</p>' : ''}<div class="stack" style="gap:8px">${typeof VIEWS !== 'undefined' && VIEWS.licenca ? '<button type="button" class="btn pri full" data-act="go" data-r="licenca">Conhecer o Premium</button>' : ''}<button type="button" class="btn full" data-act="close">Agora não</button></div>`);
 }

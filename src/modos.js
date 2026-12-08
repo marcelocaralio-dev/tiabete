@@ -94,7 +94,7 @@ function mdAlertsPage() {
   const fs = GXH_CATS.C.fs.filter(f => mdFeatureClass(f) === 'shared');
   return `<p class="hint gxh-in">Bolha de alertas, categorias, badges e som e vibração da hipoglicemia. Funcionam igual nos dois modos de interface.</p>` + fs.map(f => gxhSec(f)).join('')
     + `<button type="button" class="btn full gxh-rc" data-gxh-resetcat="C">Restaurar os alertas ao padrão</button>`
-    + `<div class="card md-gate" style="margin-top:12px"><b>Mais personalização</b><p class="hint">Atalhos, pesquisa, organização da tela inicial, favoritos e inteligência contextual fazem parte do Modo Experience.</p><button type="button" class="btn full" data-act="go" data-r="aparencia">Ver Modo de interface</button></div>`;
+    + `<div class="card md-gate" style="margin-top:12px"><b>Mais personalização</b><p class="hint">Atalhos, pesquisa, formato da tela inicial, favoritos e inteligência contextual fazem parte do Modo Experience.</p><button type="button" class="btn full" data-act="go" data-r="aparencia">Ver Modo de interface</button></div>`;
 }
 
 /* ---------- seletor: Configurações → Aparência → Modo de interface ---------- */

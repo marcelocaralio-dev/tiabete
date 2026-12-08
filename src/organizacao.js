@@ -118,7 +118,7 @@ const gxoIV0 = inVisible;
 inVisible = function (p) {
   const v = gxoIV0(p); if (typeof inEditing === 'function' && inEditing()) return v;
   if (gxhLocked('org_pin') || !gxo('org_pin', 'on') || !gxo('org_pin', 'card')) return v;
-  const pc = orgPins(gxoP()).filter(i => i.t === 'card' && v.includes(i.k)).map(i => i.k); return pc.length ? pc.concat(v.filter(k => !pc.includes(k))) : v;
+  const pc = orgPins(gxoP()).filter(i => i.t === 'card' && v.includes(i.k)).map(i => i.k); return pc.length ? inPeriodFirst(pc.concat(v.filter(k => !pc.includes(k)))) : v;
 };
 
 /* ---------- Histórico: ordenação, visualização e marcação de favoritos/fixados ---------- */
@@ -209,10 +209,10 @@ function gxoClearGroup(p, groups) { groups.forEach(f => delete p[f]); return p; 
 const GXO_RESET = {
   resetFav: ['Restaurar favoritos?', 'A lista de favoritos e as preferências dela voltam ao padrão. Os registros e demais conteúdos não são alterados.', () => { const p = gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder']); gxoSet(p); }],
   resetPin: ['Restaurar conteúdos fixados?', 'Tudo é desafixado e as preferências voltam ao padrão. Nenhum conteúdo é apagado.', () => { gxoSet(gxoClearGroup(gxoP(), ['org_pin', 'opin'])); }],
-  resetHome: ['Restaurar a tela inicial?', 'A disposição, os tamanhos e os cards ocultos voltam ao padrão. Resumo glicêmico e Central de Métricas continuam fixos.', () => { inPrefsSave(IN_DEF()); gxoSet(gxoClearGroup(gxoP(), ['org_home'])); }],
+  resetHome: ['Restaurar a tela inicial?', 'A disposição, os tamanhos e os cards ocultos voltam ao padrão. Resumo glicêmico e Central de Métricas continuam fixos.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_home'])); }],
   resetView: ['Restaurar visualização?', 'Densidade e opções do histórico voltam ao padrão.', () => { gxoSet(gxoClearGroup(gxoP(), ['org_view'])); }],
   resetLay: ['Excluir os layouts salvos?', 'As predefinições salvas serão excluídas. O layout atual continua como está.', () => { gxoSet(gxoClearGroup(gxoP(), ['olay'])); }],
-  resetAll: ['Restaurar toda a organização?', 'Favoritos, fixados, tela inicial, visualização e layouts voltam ao padrão. Registros e dados clínicos não são alterados.', () => { inPrefsSave(IN_DEF()); gxoSet(gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder', 'org_pin', 'opin', 'org_home', 'org_view', 'olay'])); }]
+  resetAll: ['Restaurar toda a organização?', 'Favoritos, fixados, tela inicial, visualização e layouts voltam ao padrão. Registros e dados clínicos não são alterados.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder', 'org_pin', 'opin', 'org_home', 'org_view', 'olay'])); }]
 };
 function gxoPicker(mode) {
   const kind = mode === 'pin' ? 'pin' : 'fav', p = gxoP(), cats = kind === 'pin' ? ORG_PIN_CATS : ORG_CATS, on = (t, k) => kind === 'pin' ? orgIsPin(p, t, k) : orgIsFav(p, t, k, gxoFoodIds());

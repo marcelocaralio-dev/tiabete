@@ -17,7 +17,7 @@ ok(C.inToday(day, L.mkTs(iso(NOW + D), '00:01')).n === 1 && C.inToday(day, L.mkT
 const m0 = C.inSituation(day, NOW, 30, null);
 ok(/Última medição/.test(C.inSummary(m0)) && !/Última medição/.test(C.inSummary(m0, { noLast: true })) && /Média de 30 dias/.test(C.inSummary(m0, { noLast: true })), 'texto do período não repete a última medição, mas mantém a parte histórica');
 const si = fs.readFileSync(ROOT + '/src/inicio.js', 'utf8'), sc = fs.readFileSync(ROOT + '/src/inicio.css', 'utf8'), pn = fs.readFileSync(ROOT + '/src/painel2.js', 'utf8');
-ok(/inHero\(\) \+ inStale\(M\) \+ `<div class="pn-grid/.test(pn) && /C\.per = inPeriodo\(M\)/.test(pn) && require('../src/inicio-core.js').IN_DEF().order[0] === 'per', 'tela: filtro (card Período de análise) é o primeiro card, logo abaixo do Resumo glicêmico');
+ok(/inHero\(\) \+ inStale\(M\) \+ `<div class="pn-grid/.test(pn) && /C\.per = inPeriodo\(M\)/.test(pn) && require('../src/inicio-core.js').IN_DEF().order.slice(0, 2).join() === 'hba,per', 'tela: filtro (card Período de análise) vem depois da HbA1c, acima dos cards do período');
 const heroFn = si.slice(si.indexOf('function inHero()'), si.indexOf('function inStale'));
 ok(!/S\.period|data-act="period"|inSituation|inModel/.test(heroFn), 'Resumo glicêmico não lê o período (7/30/90)');
 ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 'barra reaproveita a lógica do mostrador existente (GZ, GZ_ZONES, gzFrac)');
@@ -34,7 +34,7 @@ ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 
     await pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } });
     await pg.evaluate(seedFn); await sleep(400); await fn(pg); ok(!errs.length, name + ': sem erros de JavaScript' + (errs.length ? ' (' + errs[0] + ')' : '')); await ctx.close();
   };
-  const SEED = `(async () => { await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const today = new Date(); today.setHours(0, 0, 0, 0); const recs = [];
+  const SEED = `(async () => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const today = new Date(); today.setHours(0, 0, 0, 0); const recs = [];
     for (let i = 89; i >= 1; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const date = isoDate(d); const g = i <= 7 ? 100 : i <= 30 ? 160 : 220; [['07:00', g], ['12:30', g + 10]].forEach(([t, v], j) => recs.push({ id: 'o' + i + '_' + j, date, time: t, ts: mkTs(date, t), glucose: v, context: 'antes', source: 'manual' })); }
     const date = isoDate(today), mk = (idn, t, g, o = {}) => ({ id: idn, date, time: t, ts: mkTs(date, t), glucose: g, source: 'manual', ...o });
     recs.push(mk('t1', '07:00', 95, { context: 'jejum' }), mk('t2', '09:30', 160, { context: 'depois', meal: 'cafe' }), mk('t3', '12:30', 210, { context: 'antes', meal: 'almoco' }), mk('t4', '15:00', 62, { context: 'antes' }), mk('t5', '16:45', 134, { context: 'antes', meal: 'lanche' }));
@@ -76,8 +76,8 @@ ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 
       const sub = await txt('.in-ind .in-ind-s'), med = await txt('.pn-med'); ok(new RegExp(p + ' dias').test(sub + (await txt('.in-sum'))) && new RegExp(p + ' dias').test(med + (await txt('.pn-evo'))), 'filtro ' + p + ' dias: indicadores e cartões históricos acompanham o período');
     }
     ok(periods.join() === '30,90,7' && new Set(ranges).size === 3 && ranges.every(r => /\d\d\/\d\d\s*–\s*\d\d\/\d\d/.test(r)), 'filtro: intervalo de datas muda com o período (' + ranges.join(' | ') + ')');
-    const mean7 = await pg.evaluate(() => document.querySelector('.in-ind .in-ind-v') && document.querySelector('.in-ind .in-ind-v').textContent);
-    await pg.click('.in-pc [data-act="period"][data-p="90"]'); await sleep(300); ok(await pg.evaluate(() => document.querySelector('.in-ind .in-ind-v').textContent) !== mean7, 'filtro: a média do período muda de 7 para 90 dias');
+    const mean7 = await pg.evaluate(() => document.querySelector('.pn-med .pn-big').textContent);
+    await pg.click('.in-pc [data-act="period"][data-p="90"]'); await sleep(300); ok(await pg.evaluate(() => document.querySelector('.pn-med .pn-big').textContent) !== mean7, 'filtro: a média do período muda de 7 para 90 dias');
     /* recolher */
     await tap('.in-rs-less'); await sleep(450); ok(await pg.getAttribute('.in-rs-tg', 'aria-expanded') === 'false' && !(await vis('.in-rs-list .rec')), 'controle: "Recolher" fecha o cartão');
     await tap('.in-rs-tg'); await sleep(400); ok(await pg.getAttribute('.in-rs-tg', 'aria-expanded') === 'true', 'controle: o título também expande'); await tap('.in-hero .in-last-v'); await sleep(400); ok(await pg.getAttribute('.in-rs-tg', 'aria-expanded') === 'false', 'controle: novo toque recolhe');
@@ -103,7 +103,7 @@ ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 
     for (const th of ['dark', 'light']) { await pg.evaluate(t => setTheme(t), th); await sleep(300); await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(process.env.SHOT_DIR || os.tmpdir(), `rs-${th}-recolhido.png`) }); }
     ok(hCol > 0, 'altura recolhida medida: ' + Math.round(hCol) + 'px');
   });
-  await run('sem medições hoje', `(async () => { await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const t = new Date(Date.now() - 3 * 86400000), d = isoDate(t); await Store.putMany('records', [{ id: 'a1', date: d, time: '08:00', ts: mkTs(d, '08:00'), glucose: 150, context: 'antes', source: 'manual' }, { id: 'a2', date: d, time: '12:00', ts: mkTs(d, '12:00'), glucose: 180, source: 'manual' }]); await loadAll(); S.route = 'painel'; render(); })()`, async pg => {
+  await run('sem medições hoje', `(async () => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const t = new Date(Date.now() - 3 * 86400000), d = isoDate(t); await Store.putMany('records', [{ id: 'a1', date: d, time: '08:00', ts: mkTs(d, '08:00'), glucose: 150, context: 'antes', source: 'manual' }, { id: 'a2', date: d, time: '12:00', ts: mkTs(d, '12:00'), glucose: 180, source: 'manual' }]); await loadAll(); S.route = 'painel'; render(); })()`, async pg => {
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s), txt = s => pg.evaluate(s => (document.querySelector(s) || {}).textContent || '', s);
     ok(/Nenhuma medição hoje/.test(await txt('.in-hero')) && /Última glicemia registrada/.test(await txt('.in-hero')), 'vazio: estado apropriado, sem inventar valor');
     ok(await q('.in-rb.none') === 1 && await q('.in-rb-mk') === 0 && await q('.in-rb-z.on') === 0 && await q('.in-rb-z') === 5, 'vazio: barra neutra e sem marcador');

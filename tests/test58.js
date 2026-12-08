@@ -11,12 +11,12 @@ const J = JSON.stringify;
 const base = J(HB.hbBase());
 const perfis = { gratuito: false, avaliacao: true, ativo: true, expirado: false, novoSemConta: false };
 for (const [nome, allowed] of Object.entries(perfis)) ok(J(HB.hbLayout(null, allowed)) === base, 'primeiro acesso idêntico: ' + nome);
-ok(J(HB.hbLayout(undefined, true, 'standard')) === base && J(HB.hbLayout({ v: 2, order: ['n'] }, true, 'standard')) === base, 'modo padrão (futuro) parte da mesma base e nunca aplica preferências');
+ok(J(HB.hbLayout(undefined, true, 'standard')) === base && J(HB.hbLayout({ v: 2, order: ['n'] }, false, 'standard')) !== base, 'sem nada guardado vale a base; preferências guardadas valem também no Modo Padrão');
 ok(J(HB.hbBase()) === J(IC.IN_DEF()) && HB.hbBase() !== HB.hbBase(), 'a base é a estrutura única do app (cópia nova a cada uso)');
 ok(HB.hbValid(HB.hbBase()), 'base válida: sem cards duplicados nem desconhecidos');
 ok(!IC.IN_CARDS.some(c => c.k === 'exa'), 'nenhum card Premium de exames na base');
 ok(IC.IN_FIXED[0].k === 'resumo' && IC.IN_FIXED[0].pos === 'top' && IC.IN_FIXED[1].k === 'metricas' && IC.IN_FIXED[1].pos === 'bottom', 'Resumo no topo e Central de Métricas no final');
-ok(HB.hbClassOf('resumo') === 'structural' && HB.hbClassOf('metricas') === 'structural' && HB.hbClassOf('hoje') === 'free' && HB.hbClassOf('xyz') === null, 'classificação dos componentes');
+ok(HB.hbClassOf('resumo') === 'structural' && HB.hbClassOf('metricas') === 'structural' && HB.hbClassOf('hoje') === 'premium' && HB.hbClassOf('trat') === 'free' && HB.hbClassOf('xyz') === null, 'classificação dos componentes');
 
 /* 2. personalização (Premium): reorganizar, ocultar, reexibir, persistir */
 let p = IC.IN_DEF();
@@ -37,10 +37,10 @@ for (const k of ['resumo', 'metricas']) {
 
 /* 4. expiração e reativação: base na tela, preferências intactas */
 const stored = J(volta);
-ok(J(HB.hbLayout(volta, false)) === base && J(volta) === stored, 'expirado: layout padrão e preferências guardadas não mudam');
+ok(IC.IN_PREMIUM.every(k => HB.hbLayout(volta, false).hidden.includes(k)) && J(volta) === stored, 'expirado: itens Premium fora da tela e preferências guardadas não mudam');
 ok(HB.hbHasSaved(volta) && !HB.hbHasSaved(IC.IN_DEF()) && !HB.hbHasSaved(null), 'detecta personalização guardada (para explicar ao usuário)');
 ok(J(HB.hbLayout(volta, true)) === J(IC.inCleanPrefs(volta)), 'reativado: recupera a configuração anterior');
-ok(IC.inVisible(HB.hbLayout(volta, false)).includes('trat') && IC.inVisible(HB.hbLayout(volta, false)).includes('resumo') === false, 'expirado: cards gratuitos todos visíveis');
+ok(!IC.inVisible(HB.hbLayout(volta, false)).includes('trat') && IC.inSize(HB.hbLayout(volta, false), 'hba') === 'x', 'expirado: a organização dos cards gratuitos é mantida');
 
 /* 5. integração no app (licenciamento oficial só é lido) */
 function dummy() { const f = function () { return dummy(); }; return new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : dummy(), apply: () => dummy(), construct: () => dummy(), has: () => true }); }
@@ -66,7 +66,7 @@ ok(ev("gxhLocked('bubble')") === false && ev("gxGet('bubble','dot')") === false,
 ok(JSON.parse(LS['tb-gx']).vis_skel.on === false && JSON.parse(LS['tb-gx']).favs[0] === 'a', 'nada foi apagado do armazenamento');
 ok(/Seu teste do Premium terminou/.test(ev('gxhLockWhy()')) && ev('gxhSavedHidden()') === true, 'explicação clara e detecção de personalização guardada');
 ok(/continuam guardadas/.test(ev('gxhLockNote()')) && /não foram alterados/.test(ev('gxhLockNote()')), 'aviso explica que os dados e as preferências foram preservados');
-ev('gxhLockSheet()'); ok(/Personalização é Premium/.test(store.sheets[0]) && /data-r="licenca"/.test(store.sheets[0]), 'folha de explicação leva ao Premium oficial');
+ev('gxhLockSheet()'); ok(/Recurso Premium/.test(store.sheets[0]) && /data-r="licenca"/.test(store.sheets[0]), 'folha de explicação leva ao Premium oficial');
 ev('mdSave(mdAck(mdStored()))'); ok(ev('gxhLockNote()') === '', 'a orientação não se repete depois de entendida');
 store.premium = true; store.status = 'trial_active'; reset();
 ok(ev('gxhPers()') === false, 'reativado: segue no Modo Padrão até a pessoa escolher o Experience'); ev("mdSave(mdSelect(mdStored(), 'experience', gxhAuth()).stored)");
@@ -79,7 +79,7 @@ store.LK = undefined; delete store.LK; reset(); ok(ev('gxhPers()') === true, 'li
 /* 6. ligação nos módulos (sem sistema paralelo) */
 const ini = rd('src/inicio.js'), bw = rd('scripts/build-web.js'), ord = bw.match(/const order = \[(.*?)\];/s)[1], pos = f => ord.indexOf(`'src/${f}'`);
 ok(/const inPrefs = \(\) => hbLayout\(inPrefsStored\(\), gxhAuth\(\)/.test(ini) && /function inPrefsStored\(\)/.test(ini), 'Início lê o layout efetivo e conserva o guardado');
-ok(/if \(on && !gxhPers\(\)\) \{ S\.inEdit = false; gxhLockSheet\(\)/.test(ini) && /!!S\.inEdit && gxhPers\(\)/.test(ini), 'editar a tela inicial exige autorização');
+ok(/inIsPremium\(k\) && !gxhAuth\(\)\) \{ gxhLockSheet\(\)/.test(ini) && /hbKeepPremium\(p, inPrefsStored\(\)\)/.test(ini), 'adicionar item Premium exige autorização; salvar sem Premium preserva o que havia');
 ok(!/localStorage\.removeItem\(IN_LS\)/.test(rd('src/homebase.js')) && !/setItem\(IN_LS/.test(rd('src/homebase.js')), 'a base não grava nem apaga preferências');
 ok(pos('inicio-core.js') < pos('homebase-core.js') && pos('homebase-core.js') < pos('homebase.js') && pos('homebase.js') < pos('experience.js'), 'ordem de carga: núcleo, base, Experience');
 ok(!/LIC_PREMIUM/.test(rd('src/homebase.js')) && !/setCfg|lic-/.test(rd('src/homebase.js')), 'não cria regra de assinatura nem toca na licença');

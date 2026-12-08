@@ -269,3 +269,10 @@ button.in-grip:not(:disabled):not(.acb):not(.sc-thumb) { touch-action: none; }
 .pn-ed.sz-pop .pn-ed-in { animation: in-szpop .24s cubic-bezier(.2, .7, .2, 1); }
 @keyframes in-szpop { from { opacity: .35; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pn-ed.sz-pop .pn-ed-in { animation: none; } .in-sz button { transition: none; } }
+
+/* Menu Personalizar: duas categorias (Cards e Indicadores) e selo Premium */
+.in-ed-pt .pn-ic { width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px; }
+.in-cat-c { border-left: 3px solid var(--brand); } .in-cat-i { border-left: 3px solid var(--mut); }
+.in-prem { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 2px 0; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--brand-l); color: var(--brand-l); font: 700 10.5px var(--f-mono); letter-spacing: .08em; }
+.in-prem .pn-ic { width: 11px; height: 11px; }
+.in-av-i.locked .in-av-t b { color: var(--mut); }

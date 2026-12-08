@@ -37,7 +37,7 @@ assert.doesNotMatch(C.inSituation([old], NOW, 30, null).summary, /números abaix
     await put([rec('a', '10:00', 150, { source: 'manual', context: 'jejum' })]);
     assert.equal(await tir(), 0, 'mudar só o contexto recalcula os indicadores na hora');
     await put([rec('b', '11:00', 61, { source: 'manual', context: 'antes' }), { id: 'p', date: '2026-05-01', time: '08:00', glucose: 200, ts: L.mkTs('2026-05-01', '08:00'), source: 'manual' }]);
-    const txt = await pg.evaluate(() => { S.route = 'painel'; S.period = 30; render(); const t = s => document.querySelector(s).textContent; return { hipo: t('.pn-hipo'), cmp: t('.pn-cmp'), med: t('.pn-med'), dia: t('.in-rs-m'), leg: t('.in-leg'), line: !!document.querySelector('.in-fast') }; });
+    const txt = await pg.evaluate(() => { inPrefsSave(inShow(inPrefs(), 'hoje')); S.route = 'painel'; S.period = 30; render(); const t = s => document.querySelector(s).textContent; return { hipo: t('.pn-hipo'), cmp: t('.pn-cmp'), med: t('.pn-med'), dia: t('.in-rs-m'), leg: t('.in-leg'), line: !!document.querySelector('.in-fast') }; });
     assert.match(txt.hipo, /Medições < 701medição/);
     assert.match(txt.cmp, /—%.*precisa de 5/);
     assert.match(txt.med, /105,5mg\/dL/);

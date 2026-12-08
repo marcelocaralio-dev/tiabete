@@ -35,7 +35,7 @@ const MD_HOME = [
   { k: 'resumo', t: 'Resumo glicêmico', class: 'shared', fixed: 'top' },
   { k: 'cards', t: 'Cards do catálogo gratuito', class: 'free' },
   { k: 'metricas', t: 'Central de Métricas', class: 'shared', fixed: 'bottom' },
-  { k: 'editar', t: 'Reorganizar, ocultar e redimensionar cards', class: 'experience', gate: 'org_home' },
+  { k: 'editar', t: 'Reorganizar, ocultar e redimensionar cards', class: 'free' },
   { k: 'fixados', t: 'Seção Fixados', class: 'experience', gate: 'org_pin' },
   { k: 'favoritos', t: 'Seção Favoritos', class: 'experience', gate: 'org_fav' },
   { k: 'atalhos', t: 'Atalhos circulares', class: 'experience', gate: 'nav_sc' },

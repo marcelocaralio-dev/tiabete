@@ -8,15 +8,15 @@
    4. Central de Métricas (estrutural, fixa no final; bloco existente, adicionado por viewPainel) */
 const IN_LS = 'tb-inicio';
 let inPrefsRaw, inPrefsCache = null, inMemo = { key: '', m: null };
-/* Preferências GUARDADAS (nunca apagadas por mudança de plano). inPrefs() é o layout EFETIVO: sem autorização Premium vale a base universal. */
+/* Preferências GUARDADAS (nunca apagadas por mudança de plano). inPrefs() é o layout EFETIVO: sem autorização Premium os itens Premium ficam de fora. */
 function inPrefsStored() {
   let raw = null; try { raw = localStorage.getItem(IN_LS); } catch (e) { }
   if (inPrefsCache === null || raw !== inPrefsRaw) { inPrefsRaw = raw; inPrefsCache = inParsePrefs(raw); }
   return inPrefsCache;
 }
-const inPrefs = () => hbLayout(inPrefsStored(), gxhAuth(), typeof mdActive === 'function' ? mdActive() : 'experience');
-function inPrefsSave(p) {
-  p = inCleanPrefs(p);
+const inPrefs = () => hbLayout(inPrefsStored(), gxhAuth());
+function inPrefsSave(p, reset) {
+  p = reset || gxhAuth() ? inCleanPrefs(p) : hbKeepPremium(p, inPrefsStored());
   try { if (inIsDefault(p)) localStorage.removeItem(IN_LS); else localStorage.setItem(IN_LS, JSON.stringify(p)); } catch (e) { }
   inPrefsCache = p; try { inPrefsRaw = localStorage.getItem(IN_LS); } catch (e) { inPrefsRaw = null; }
 }
@@ -261,8 +261,19 @@ function inFitDo(grid) {
   kids.forEach(c => { if (c.classList.contains('dragging')) return; c.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((c.offsetHeight + gap) / IN_ROW)); });
   inFitSig = grid.offsetWidth + '|' + kids.map(c => c.offsetHeight + (c.dataset.sz || '')).join(',');
 }
+/* Sem lacunas: quando o próximo card não cabe na linha, os que estão nela são alargados até completar as 12 colunas (em qualquer largura). */
+function inFill(grid) {
+  const kids = [...grid.children].filter(c => !c.classList.contains('dragging'));
+  kids.forEach(c => { c.style.gridColumn = ''; });
+  const spans = kids.map(c => { const s = getComputedStyle(c); if (s.display === 'none') return 0; const m = /span (\d+)/.exec(s.gridColumnStart + ' ' + s.gridColumnEnd); return m ? Math.min(12, +m[1]) : 12; });
+  let row = [], used = 0;
+  const close = () => { let extra = 12 - used; if (extra > 0) row.forEach((i, j) => { const add = Math.ceil(extra / (row.length - j)); extra -= add; kids[i].style.gridColumn = 'span ' + (spans[i] + add); }); row = []; used = 0; };
+  spans.forEach((n, i) => { if (!n) return; if (used + n > 12) close(); row.push(i); used += n; if (used === 12) close(); });
+  if (row.length) close();
+}
 function inFit() {
   const grid = document.querySelector('.pn-grid'); if (!grid) return;
+  if (!inDrag.on) inFill(grid);
   const on = !!grid.querySelector('[data-sz="c"], [data-sz="x"]');
   grid.classList.toggle('in-fit', on);
   if (!on) { [...grid.children].forEach(c => { c.style.gridRowEnd = ''; }); inFitSig = ''; return; }
@@ -273,29 +284,35 @@ function inFit() {
     try { if (inFitRO) inFitRO.disconnect(); inFitRO = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null; if (inFitRO) { inFitRO.observe(grid); [...grid.children].forEach(c => inFitRO.observe(c)); } new MutationObserver(m => { if (inFitRO) [...grid.children].forEach(c => inFitRO.observe(c)); again(); }).observe(grid, { childList: true }); } catch (e) { }
   } else if (inFitRO) [...grid.children].forEach(c => inFitRO.observe(c));
 }
-window.addEventListener('resize', () => { try { const g = document.querySelector('.pn-grid.in-fit'); if (g) { inFitSig = ''; inFitDo(g); } } catch (e) { } });
+window.addEventListener('resize', () => { try { inFit(); } catch (e) { } });
 
 /* ---------- 6. Personalização direto no Início ----------
    Estado de edição só em memória (S.inEdit); ordem e ocultos vão para 'tb-inicio' (mesmo mecanismo de antes, com cópia durável em persist.js).
    Resumo glicêmico e Central de Métricas são estruturais (IN_FIXED): nunca entram na lista, nunca têm alça nem ocultação. */
-const inEditing = () => !!S.inEdit && gxhPers() && S.route === 'painel' && typeof pnlMode !== 'undefined' && pnlMode !== 'classic';
+const inEditing = () => !!S.inEdit && S.route === 'painel' && typeof pnlMode !== 'undefined' && pnlMode !== 'classic';
 const inSpan = html => /class="[^"]*\b(wide|in-card)\b/.test(html) ? 'wide' : /class="[^"]*\bmini\b/.test(html) ? 'mini' : /class="[^"]*\bin-ind\b/.test(html) ? 'ind' : '';
 const inCardT = k => (IN_CARDS.find(c => c.k === k) || {}).t || k;
-/* Botão discreto "Personalizar", na linha do título "Início". */
+/* Botão discreto "Personalizar", na linha do título "Início": disponível para todos os planos. */
 function inTopBtn() {
-  if (!gxhPers()) return gxhLockNote();   /* Modo Padrão: sem botão de personalizar (o Experience é escolhido em Aparência) */
   return `<div class="in-top"><button type="button" class="in-pbtn" data-act="in-cust" aria-label="Personalizar a tela inicial">${pnIc('sliders')}<span>Personalizar</span></button></div>${gxhLockNote()}`;
 }
-/* Barra do modo de edição (fixa ao rolar) + painel recolhível "Cards disponíveis" (inclui os indicadores do painel ocultos). */
+/* Barra do modo de edição (fixa ao rolar) + catálogo em duas categorias separadas: Cards e Indicadores. */
+function inCatItem(c, auth) {
+  const prem = inIsPremium(c.k), lock = prem && !auth;
+  const tag = prem ? `<span class="in-prem">${lock ? pnIc('lock') : ''}PREMIUM</span>` : '';
+  const btn = lock
+    ? `<button type="button" class="btn sm in-av-lk" data-act="in-prem" aria-label="${esc(c.t)}: exige licença Premium">${pnIc('lock')}<span>Exige Premium</span></button>`
+    : `<button type="button" class="btn sm in-av-add" data-act="in-add" data-k="${c.k}" aria-label="Adicionar ${esc(c.t)} à tela inicial">${pnIc('plus')}<span>Adicionar à tela inicial</span></button>`;
+  return `<li class="in-av-i${lock ? ' locked' : ''}"><span class="in-av-t"><b>${esc(c.t.replace('Indicador: ', ''))}</b>${tag}<small>${esc(c.d || '')}</small></span>${btn}</li>`;
+}
 function inEditBar(msg) {
-  const p = inPrefs(), av = inHiddenCards(p), avOpen = !!S.inAvOpen;
-  const items = av.length ? av.map(c => `<li class="in-av-i"><span class="in-av-t"><b>${esc(c.t)}</b><small>${esc(c.d || '')}</small></span><button type="button" class="btn sm in-av-add" data-act="in-add" data-k="${c.k}" aria-label="Adicionar ${esc(c.t)} à tela inicial">${pnIc('plus')}<span>Adicionar à tela inicial</span></button></li>`).join('') : '';
-  const body = av.length ? `<ul class="in-av-l">${items}</ul>` : '<p class="in-av-none">Nenhum card oculto. Todos os cards estão na tela inicial.</p>';
-  const pan = (id, open, act, title, cnt, inner) => `<section class="in-ed-p${open ? ' open' : ''}"><button type="button" class="in-ed-ph" data-act="${act}" aria-expanded="${open}" aria-controls="${id}"><span class="in-ed-pt">${title}</span>${cnt}<span class="ds-chev" aria-hidden="true"></span></button><div class="in-ed-pb" id="${id}"${open ? '' : ' inert'}><div class="in-ed-pin">${inner}</div></div></section>`;
+  const p = inPrefs(), av = inHiddenCards(p), auth = gxhAuth();
+  const cat = (id, open, act, cls, ic, title, list, none) => `<section class="in-ed-p ${cls}${open ? ' open' : ''}"><button type="button" class="in-ed-ph" data-act="${act}" aria-expanded="${open}" aria-controls="${id}"><span class="in-ed-pt">${pnIc(ic)}${title}</span><span class="in-count num" aria-label="${list.length} disponíveis">${list.length}</span><span class="ds-chev" aria-hidden="true"></span></button><div class="in-ed-pb" id="${id}" role="region" aria-label="${title} disponíveis"${open ? '' : ' inert'}><div class="in-ed-pin">${list.length ? `<ul class="in-av-l">${list.map(c => inCatItem(c, auth)).join('')}</ul>` : `<p class="in-av-none">${none}</p>`}</div></div></section>`;
   return `<div class="in-edit" role="region" aria-label="Personalização da tela inicial">
     <div class="in-ed-bar"><div class="in-ed-ti"><b>Personalizar</b><small>Arraste pela alça para mover · ✕ oculta · os ícones da base mudam o tamanho.</small></div>
       <button type="button" class="btn sm in-ed-rs" data-act="in-reset"${inIsDefault(p) ? ' disabled' : ''}>Restaurar padrão</button><button type="button" class="btn sm pri in-ed-ok" data-act="in-done">Concluir</button></div>
-    ${pan('in-av-b', avOpen, 'in-avt', 'Cards disponíveis', `<span class="in-count num" aria-label="${av.length} ocultos">${av.length}</span>`, body)}
+    ${cat('in-av-b', !!S.inAvOpen, 'in-avt', 'in-cat-c', 'pie', 'Cards', av.filter(c => !inIsInd(c.k)), 'Nenhum card oculto.')}
+    ${cat('in-ai-b', !!S.inIndOpen, 'in-indt', 'in-cat-i', 'trend', 'Indicadores', av.filter(c => inIsInd(c.k)), 'Nenhum indicador oculto.')}
     <p class="in-sr" id="in-live" role="status" aria-live="polite"></p></div>`;
 }
 const inFixRow = pos => `<div class="in-fixrow" aria-hidden="true">${pnIc('lock')}<span>${pos === 'top' ? 'Resumo glicêmico · fixo no topo' : 'Central de Métricas · fixa no final'}</span></div>`;
@@ -312,7 +329,7 @@ function inEditCard(k, html) {
   return `<div class="pn-ed ${inSpan(html)}${pc ? ' is-pc' : ''}" data-ed="${k}" data-sz="${sz}"><div class="pn-ed-in" inert aria-hidden="true">${html}</div>
     ${inSizeCtl(k, t, sz)}
     <button type="button" class="in-grip" data-grip="${k}" aria-label="Mover ${t}. Arraste, ou use as setas para cima e para baixo." title="Arrastar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h.01M12 7h.01M16 7h.01M8 12h.01M12 12h.01M16 12h.01"/></svg></button>
-    <button type="button" class="in-hide" data-act="in-hide" data-k="${k}" aria-label="Ocultar ${t}">${pnIc('x')}</button></div>`;
+    ${inCanHide(inPrefs(), k) ? `<button type="button" class="in-hide" data-act="in-hide" data-k="${k}" aria-label="Ocultar ${t}">${pnIc('x')}</button>` : ''}</div>`;
 }
 /* Redesenha mantendo a rolagem; FLIP suave nos cartões que mudaram de lugar. */
 function inFlipRects() { const m = {}; document.querySelectorAll('.pn-ed[data-ed]').forEach(e => { m[e.dataset.ed] = e.getBoundingClientRect(); }); return m; }
@@ -336,7 +353,6 @@ function inRedraw(msg, keepFlip) {
 }
 function inApply(p, msg, live) { inPrefsSave(p); inRedraw(live, true); }
 function inEditOn(on) {
-  if (on && !gxhPers()) { S.inEdit = false; gxhLockSheet(); return; }
   S.inEdit = !!on; inRedraw(null, false);
   if (on) { const t = document.querySelector('.top'); document.documentElement.style.setProperty('--in-top', (t ? t.offsetHeight : 56) + 'px'); const b = document.querySelector('.in-ed-ok'); if (b) b.focus({ preventScroll: true }); }
   else { const b = document.querySelector('.in-pbtn'); if (b) b.focus({ preventScroll: true }); window.scrollTo(0, 0); }
@@ -418,7 +434,8 @@ function inDragEnd(cancel) {
         inPrefsSave(p1); inMemo = { key: '', m: null };
         const pos = keys.indexOf(D.key) + 1, m = document.getElementById('in-live'); if (m) m.textContent = `${inCardT(D.key)} movido para a posição ${pos} de ${keys.length}.`;
       }
-      try { D.grip.focus({ preventScroll: true }); } catch (err) { }
+      if (JSON.stringify(p1.order) !== JSON.stringify(p0.order)) inRedraw(null, false);   /* reencaixa e aplica a regra do período */
+      try { (document.querySelector(`.in-grip[data-grip="${D.key}"]`) || D.grip).focus({ preventScroll: true }); } catch (err) { }
     }
   }
 }
@@ -441,8 +458,9 @@ document.addEventListener('click', e => {
   if (a === 'in-cust') inEditOn(true);
   else if (a === 'in-done') { inEditOn(false); }
   else if (a === 'in-rs') inRsToggle(el);
-  else if (a === 'in-hide') { const n = inCardT(k); inApply(inHide(inPrefs(), k), '', `${n} ocultado. Está em Cards disponíveis.`); }
-  else if (a === 'in-add') { const n = inCardT(k); inApply(inShow(inPrefs(), k), '', `${n} adicionado ao fim da tela inicial.`); }
+  else if (a === 'in-hide') { const n = inCardT(k); inApply(inHide(inPrefs(), k), '', `${n} ocultado. Está em ${inIsInd(k) ? 'Indicadores' : 'Cards'}, no menu Personalizar.`); }
+  else if (a === 'in-prem') gxhLockSheet();
+  else if (a === 'in-add') { if (inIsPremium(k) && !gxhAuth()) { gxhLockSheet(); return; } const n = inCardT(k); inApply(inShow(inPrefs(), k), '', `${n} adicionado ao fim da tela inicial.`); }
   else if (a === 'in-size') {
     const sz = el.dataset.s, n = inCardT(k); if (sz === inSzOf(k)) return;
     inApply(inSetSize(inPrefs(), k, sz), '', `${n}: tamanho ${IN_SZ_LAB[sz]}.`);
@@ -450,8 +468,9 @@ document.addEventListener('click', e => {
     const b = document.querySelector(`.in-sz [data-k="${k}"][data-s="${sz}"]`); if (b) b.focus({ preventScroll: true });
   }
   else if (a === 'in-avt') { S.inAvOpen = !S.inAvOpen; inPanelToggle(el, S.inAvOpen); }
+  else if (a === 'in-indt') { S.inIndOpen = !S.inIndOpen; inPanelToggle(el, S.inIndOpen); }
   else if (a === 'in-reset') openSheet('<h2>Restaurar padrão?</h2><p style="margin:0 0 14px">A sua organização personalizada será substituída pela configuração original do GLUXO: ordem padrão, tamanho normal em todos os cards e todos os cards visíveis de novo. Nenhum registro, dado glicêmico ou histórico é apagado.</p><div class="row"><button type="button" class="btn pri grow" data-act="in-reset-ok" autofocus>Restaurar padrão</button><button type="button" class="btn" data-act="close">Cancelar</button></div>');
-  else if (a === 'in-reset-ok') { closeSheet(); inApply(IN_DEF(), 'Organização padrão restaurada.', 'Organização padrão restaurada.'); }
+  else if (a === 'in-reset-ok') { closeSheet(); inPrefsSave(IN_DEF(), true); inRedraw('Organização padrão restaurada.', true); }
   else if (a === 'in-ev') {
     const t = el.dataset.t, id = el.dataset.id;
     if (t === 'open' && id) openRecord(id);

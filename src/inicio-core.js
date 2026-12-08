@@ -53,13 +53,25 @@ const IN_CARDS = [
 /* Cards estruturais: NÃO fazem parte da lista personalizável (não entram em order/hidden, não têm alça nem ocultação).
    Resumo glicêmico fica sempre no topo; Central de Métricas, sempre no final. */
 const IN_FIXED = [{ k: 'resumo', t: 'Resumo glicêmico', pos: 'top' }, { k: 'metricas', t: 'Central de Métricas', pos: 'bottom' }];
-/* Padrão: todos visíveis, menos os indicadores extras (hipoglicemias, acima da faixa, comparação, HbA1c), que ficam em "Cards disponíveis". */
-const IN_HIDDEN_DEF = IN_IND.filter(i => !IN_IND_DEF.includes(i.k)).map(i => inIndId(i.k));
+/* Tela padrão, IGUAL para todos os planos, nesta ordem (entre o Resumo glicêmico e a Central de Métricas). Os demais ficam no menu Personalizar. */
+const IN_VIS_DEF = ['hba', 'per', 'evo', 'trat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper'];
+const IN_HIDDEN_DEF = IN_CARDS.map(c => c.k).filter(k => !IN_VIS_DEF.includes(k));
+/* Premium (apresentam métricas da Central de Métricas): visíveis no catálogo para todos, utilizáveis só com Premium. Os cards da tela padrão são gratuitos. */
+const IN_PREMIUM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-faixa'];
+const inIsPremium = k => IN_PREMIUM.includes(k);
+const inIsInd = k => IN_IND.some(i => inIndId(i.k) === k);
+/* Dependem do seletor 7/30/90 dias: o card "Período de análise" fica sempre acima deles. */
+const IN_PERDEP = ['evo', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'var', 'dist', 'ind-media', 'ind-var', 'ind-faixa', 'ind-hipo', 'ind-hiper', 'ind-comp'];
+function inPeriodFirst(keys) {
+  const i = keys.indexOf('per'); if (i < 0) return keys;
+  const before = keys.slice(0, i), early = before.filter(k => IN_PERDEP.includes(k));
+  return early.length ? before.filter(k => !early.includes(k)).concat('per', early, keys.slice(i + 1)) : keys;
+}
 const IN_VER = 2;
 /* Tamanhos (0.49.0): 'c' recolhido, 'n' normal (padrão), 'x' expandido. Guardados em `sz` ({ chave: 'c' | 'x' }); 'n' não é gravado.
    Campo opcional dentro do mesmo formato v2: preferências antigas (sem `sz`) continuam valendo e todos os cards ficam em 'n'. */
 const IN_SIZES = ['c', 'n', 'x'], IN_SIZE_DEF = 'n';
-const IN_DEF = () => ({ v: IN_VER, order: IN_CARDS.map(c => c.k), hidden: IN_HIDDEN_DEF.slice() });
+const IN_DEF = () => ({ v: IN_VER, order: IN_VIS_DEF.concat(IN_HIDDEN_DEF), hidden: IN_HIDDEN_DEF.slice() });
 
 /* Formato antigo (v1, até 0.46): 14 cards em order/hidden e os indicadores escolhidos em `pri` (1 a 4, na ordem escolhida).
    Migração sem perder nada: a escolha de ordem e de ocultos é mantida; os cards que antes eram fixos (período, indicadores, atalhos e
@@ -84,8 +96,9 @@ function inCleanPrefs(v) {
   const keys = IN_CARDS.map(c => c.k), seen = new Set(), order = [];
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
   keys.forEach(k => { if (!seen.has(k)) order.push(k); });
-  const hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
-  const out = { v: IN_VER, order, hidden }, sz = {};
+  let hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
+  if (IN_PERDEP.some(k => !hidden.includes(k))) hidden = hidden.filter(k => k !== 'per');   /* com card do período na tela, o seletor não some */
+  const out = { v: IN_VER, order: inPeriodFirst(order), hidden }, sz = {};
   if (v.sz && typeof v.sz === 'object') keys.forEach(k => { if (v.sz[k] === 'c' || v.sz[k] === 'x') sz[k] = v.sz[k]; });
   if (Object.keys(sz).length) out.sz = sz;
   return out;
@@ -108,7 +121,7 @@ function inMove(p, k, dir) {
 }
 function inToggleHidden(p, k) {
   const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k)) return q;
-  q.hidden = q.hidden.includes(k) ? q.hidden.filter(x => x !== k) : [...q.hidden, k]; return q;
+  q.hidden = q.hidden.includes(k) ? q.hidden.filter(x => x !== k) : [...q.hidden, k]; return inCleanPrefs(q);
 }
 /* Cartões ocultos, na ordem do catálogo (área "Cards disponíveis"). */
 const inHiddenCards = p => { const q = inCleanPrefs(p); return IN_CARDS.filter(c => q.hidden.includes(c.k)); };
@@ -123,12 +136,13 @@ function inReorder(p, visKeys) {
   const q = inCleanPrefs(p), vis = q.order.filter(x => !q.hidden.includes(x)), want = [], seen = new Set();
   (visKeys || []).forEach(k => { if (vis.includes(k) && !seen.has(k)) { seen.add(k); want.push(k); } });
   vis.forEach(k => { if (!seen.has(k)) want.push(k); });
-  let i = 0; q.order = q.order.map(k => q.hidden.includes(k) ? k : want[i++]); return q;
+  let i = 0; q.order = q.order.map(k => q.hidden.includes(k) ? k : want[i++]); return inCleanPrefs(q);
 }
 /* Oculta (reversível; nada é apagado). */
-function inHide(p, k) { const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k) || q.hidden.includes(k)) return q; q.hidden = [...q.hidden, k]; return q; }
+function inHide(p, k) { const q = inCleanPrefs(p); if (!IN_CARDS.some(c => c.k === k) || q.hidden.includes(k)) return q; q.hidden = [...q.hidden, k]; return inCleanPrefs(q); }
+const inCanHide = (p, k) => k !== 'per' || !IN_PERDEP.some(x => !inCleanPrefs(p).hidden.includes(x));
 /* Readiciona um cartão oculto: vai para o fim da lista personalizável (sempre acima da Central de Métricas). */
-function inShow(p, k) { const q = inCleanPrefs(p); if (!q.hidden.includes(k)) return q; q.hidden = q.hidden.filter(x => x !== k); q.order = q.order.filter(x => x !== k).concat(k); return q; }
+function inShow(p, k) { const q = inCleanPrefs(p); if (!q.hidden.includes(k)) return q; q.hidden = q.hidden.filter(x => x !== k); q.order = q.order.filter(x => x !== k).concat(k); return inCleanPrefs(q); }
 let inVisible = p => { const q = inCleanPrefs(p); return q.order.filter(k => !q.hidden.includes(k)); };
 
 /* ---------- utilitários ---------- */
@@ -320,4 +334,4 @@ function inScale(vals, lo, hi) {
   return { min: mn, max: mx, pos: v => Math.max(0, Math.min(100, (v - mn) / span * 100)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { inCmpOk, inDiffText, IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
+if (typeof module !== 'undefined') module.exports = { IN_VIS_DEF, IN_PREMIUM, IN_PERDEP, inIsPremium, inIsInd, inPeriodFirst, inCanHide, inCmpOk, inDiffText, IN_SIZES, IN_SIZE_DEF, inSize, inSetSize, IN_FIXED, inHiddenCards, inMoveVisible, inReorder, inHide, inShow, IN_CARDS, IN_TOP, IN_IND, IN_IND_DEF, IN_HIDDEN_DEF, IN_VER, inIndId, IN_DEF, inCleanPrefs, inParsePrefs, inIsDefault, inMove, inToggleHidden, inVisible, inReal, inTrend, inSituation, inSummary, inToday, inIndicator, inDay, inEvents, inShortcuts, inScale, inGap, IN_EV_MAX };
