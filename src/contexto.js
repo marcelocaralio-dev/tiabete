@@ -163,7 +163,7 @@ const cxRange0 = () => S.cx.range || cxo('sum', 'range'), cxWin0 = () => S.cx.wi
 function cxSum() { return cxSummary(S.records, { now: Date.now(), range: cxRange0(), from: S.cx.from, to: S.cx.to }); }
 const cxChip = (a, v, cur, t) => `<button type="button" class="seg-b${String(cur) === String(v) ? ' on' : ''}" data-cx="${a}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`;
 function cxBar(bc, n) {
-  const P = [['vlow', 'Muito baixa (< 54)', 'var(--red-d)'], ['low', 'Baixa (54–69)', 'var(--red-l)'], ['ok', 'Na faixa (70–180)', 'var(--good-fill)'], ['high', 'Elevada (181–250)', 'var(--warn-bd)'], ['vhigh', 'Muito elevada (> 250)', 'var(--red)']];
+  const P = [['vlow', `Muito baixa (< ${LIM.vlow})`, 'var(--red-d)'], ['low', `Baixa (${LIM.vlow}–${LIM.low - 1})`, 'var(--red-l)'], ['ok', `Na faixa (${LIM.low}–${LIM.high})`, 'var(--good-fill)'], ['high', `Elevada (${LIM.high + 1}–${LIM.vhigh})`, 'var(--warn-bd)'], ['vhigh', `Muito elevada (> ${LIM.vhigh})`, 'var(--red)']];
   return `<div class="cx-bar" role="img" aria-label="Distribuição das medições por faixa">${P.map(([k, , c]) => bc[k] ? `<i style="width:${bc[k] / n * 100}%;background:${c}"></i>` : '').join('')}</div><ul class="cx-leg">${P.map(([k, t, c]) => `<li><i style="background:${c}"></i>${t}: <b>${cxF(bc[k] / n * 100)}%</b> <span class="dim">(${bc[k]})</span></li>`).join('')}</ul>`;
 }
 function cxSumHTML(R) {
