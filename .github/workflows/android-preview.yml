@@ -84,7 +84,7 @@ jobs:
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           test -f "$MANIFEST"
-          sed -i 's/app\\.tiabete\\.glicose/app.tiabete.glicose.preview/g' "$MANIFEST"
+          sed -i 's/app\.tiabete\.glicose/app.tiabete.glicose.preview/g' "$MANIFEST"
           grep -q 'android:scheme="app.tiabete.glicose.preview"' "$MANIFEST"
           if grep -q 'android:scheme="app.tiabete.glicose"' "$MANIFEST"; then
             echo "::error::Manifesto ainda contém callback OAuth de produção."
@@ -96,10 +96,10 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const g = fs.readFileSync('android/app/build.gradle', 'utf8');
-          if (!/applicationId\\s+['"]app\\.tiabete\\.glicose\\.preview['"]/.test(g)) {
+          if (!/applicationId\s+['"]app\.tiabete\.glicose\.preview['"]/.test(g)) {
             throw new Error('applicationId preview não encontrado no Gradle.');
           }
-          if (/applicationId\\s+['"]app\\.tiabete\\.glicose['"]/.test(g)) {
+          if (/applicationId\s+['"]app\.tiabete\.glicose['"]/.test(g)) {
             throw new Error('applicationId de produção detectado.');
           }
           console.log('applicationId isolado confirmado no Gradle.');
