@@ -75,6 +75,22 @@ function pnTrat() {
 /* ---------- Painel (Início) ----------
    Resumo glicêmico (só o dia atual, recolhido/expandido; fixo) + cartões personalizáveis (inicio.js): Período de análise (seletor 7/30/90 independente), indicadores, atalhos, acontecimentos e os demais.
    Todos os cartões e janelas de detalhe de antes continuam existindo; o seletor de período segue valendo para os cartões e indicadores históricos. */
+/* ---------- GLUXO HipoCare (prévia visual no branch preview/hypocare-card) ---------- */
+function pnHypoHomeCard() {
+  const st = typeof hypoState === 'function' ? hypoState() : null;
+  if (!st) return '';
+  const g = st.last.glucose, active = !!st.protocol, due = active && hypoDue(st), current = Number(alCfg().hypoMin) || 15;
+  const intervals = [5, 10, 15, 20, 30];
+  return `<section class="hc-card" aria-label="Acompanhamento de hipoglicemia">
+    <div class="hc-head"><span class="hc-mark">${pnIc('warn')}</span><div><b>Hipoglicemia</b><small>${active ? 'EPISÓDIO ATIVO' : 'RECUPERAÇÃO A CONFIRMAR'}</small></div><span class="hc-live">${active ? 'ATIVO' : 'EM ACOMPANHAMENTO'}</span></div>
+    <div class="hc-reading"><div><span class="hc-label">ÚLTIMA GLICEMIA</span><div class="hc-value num">${f0(g)} <small>mg/dL</small></div><span class="hc-meta">Hoje às ${st.last.time}</span></div><span class="hc-level">${g < LIM.vlow ? 'MUITO BAIXA' : 'BAIXA'}</span></div>
+    <div class="hc-timer${due ? ' due' : ''}"><span class="hc-label" data-hc-timer-label>${due ? 'REAVALIAÇÃO PENDENTE' : active ? 'PRÓXIMA MEDIÇÃO EM' : 'CRONÔMETRO PAUSADO'}</span><strong class="num" data-hy-clock>${active ? hypoClock(st) : '—:—'}</strong></div>
+    <div class="hc-interval"><span class="hc-label">INTERVALO DE REAVALIAÇÃO</span><div class="hc-options" role="group" aria-label="Selecionar intervalo">${intervals.map(m => `<button type="button" data-hypo-min="${m}" aria-pressed="${current === m}">${m} min</button>`).join('')}</div></div>
+    <div class="hc-guidance"><b>O que fazer agora</b><p>${active ? 'Siga o plano de tratamento de hipoglicemia combinado com seu médico. Reavalie no intervalo selecionado enquanto a glicemia permanecer abaixo de ' + LIM.low + ' mg/dL.' : 'A última medição está em faixa de recuperação. Confirme a resolução conforme seu plano de cuidados ou mantenha o acompanhamento.'}</p></div>
+    <div class="hc-emergency"><b>Emergência:</b> com confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192). Não espere o cronômetro.</div>
+    <div class="hc-actions"><button class="hc-primary" type="button" data-he="new">Registrar glicemia</button><div><button type="button" data-he="open">Abrir protocolo</button><button type="button" data-he="view-act">Ver episódio</button></div><button class="hc-end" type="button" data-he="discard">Encerrar episódio manualmente</button></div>
+  </section>`;
+}
 function viewPainelCards() {
   const d = pnData(), { all, sc, cmp, rc } = d;
   if (!all.length) return viewPainelClassic(); // boas-vindas
@@ -122,7 +138,7 @@ function viewPainelCards() {
     C[k] = inSized(k, C[k], (k === 'evo' ? (rc.length > 1 ? `<span class="in-xch">${glucoseChart(rc, d.cur[0], d.cur[1], { h: 150 })}</span>` : '') : '') + inXr(x));
   });
   const vis = inVisible(inPrefs()), cards = ed ? vis.map(k => inEditCard(k, C[k] || '')).join('') : vis.map(k => C[k] || '').join('');
-  return h + (ed ? inFixRow('top') : '') + inHero() + inStale(M) + `<div class="pn-grid${ed ? ' editing' : ''}">${cards}</div>`;
+  return h + (ed ? inFixRow('top') : '') + inHero() + inStale(M) + pnHypoHomeCard() + `<div class="pn-grid${ed ? ' editing' : ''}">${cards}</div>`;
 }
 
 /* ---------- Janela flutuante (detalhes) ---------- */
