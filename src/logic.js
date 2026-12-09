@@ -7,16 +7,15 @@ const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
 const GLU_MIN = 10, GLU_MAX = 1000;
 const DAY = 86400000;
-/* Hipoglicemia: toda glicemia < 70 é categorizada como "Hipoglicemia".
-   O protocolo (abertura automática, cronômetro de 15 min, lembretes) vale para toda glicemia abaixo de 70 mg/dL (HYPO_PROTO = 70, comparação "<"). */
-const HYPO_PROTO = 70, HYPO_TAG = 'Hipoglicemia';
-function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null, protocol: hypo && g < HYPO_PROTO }; }
+/* Hipoglicemia: toda glicemia abaixo de LIM.low é categorizada como "Hipoglicemia" e inicia o protocolo. O intervalo de reavaliação vem das configurações de alertas. */
+const HYPO_TAG = 'Hipoglicemia';
+function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null }; }
 function hypoEpisode(records, now) {
   const real = records.filter(r => !r.noTime && r.source !== 'exemplo' && r.ts).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
   if (!last || last.glucose >= LIM.low || now - last.ts > 4 * 3600e3) return null;
   let i = real.length - 1;
   while (i > 0) { const p = real[i - 1]; if ((p.glucose < LIM.low || (p.marks || []).includes('hipo')) && real[i].ts - p.ts <= 90 * 60e3) i--; else break; }
-  const ep = real.slice(i); return { last, start: ep[0], ep, id: ep[0].id, protocol: ep.some(r => r.glucose < HYPO_PROTO) };
+  const ep = real.slice(i); return { last, start: ep[0], ep, id: ep[0].id, protocol: ep.some(r => r.glucose < LIM.low) };
 }
 function hypoStamp(rec) { const c = hypoClass(rec.glucose); if (c.tag) rec.status = c.tag; else delete rec.status; return rec; }
 const MIN_BUCKET = 3;
@@ -622,11 +621,11 @@ function bandOf(v, ctx) {
   return { k: 'vhigh', sym: '▲▲', txt: 'Muito elevada' };
 }
 const BAND_LIST = [
-  { k: 'vlow', label: '< 54', name: 'Muito baixa' },
-  { k: 'low', label: '54–69', name: 'Baixa' },
-  { k: 'ok', label: '70–180', name: 'Dentro da faixa' },
-  { k: 'high', label: '181–250', name: 'Elevada' },
-  { k: 'vhigh', label: '> 250', name: 'Muito elevada' }
+  { k: 'vlow', label: '< ' + LIM.vlow, name: 'Muito baixa' },
+  { k: 'low', label: LIM.vlow + '–' + (LIM.low - 1), name: 'Baixa' },
+  { k: 'ok', label: LIM.low + '–' + LIM.high, name: 'Dentro da faixa' },
+  { k: 'high', label: (LIM.high + 1) + '–' + LIM.vhigh, name: 'Elevada' },
+  { k: 'vhigh', label: '> ' + LIM.vhigh, name: 'Muito elevada' }
 ];
 function stats(arr) {
   const n = arr.length;
@@ -1015,15 +1014,23 @@ function caPresets() {
   ];
 }
 
-/* ---------- Episódios de hipoglicemia: sequência a partir de uma medição < 70, até a primeira ≥ 70 (ou 60 min sem medir) ---------- */
-function hypoEpisodes(recs, gapMin = 60) {
-  const sorted = (recs || []).filter(r => r && !r.noTime && typeof r.glucose === 'number' && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
+/* ---------- Episódios históricos: sequência de medições baixas até a primeira recuperação (ou 90 min sem nova medição) ---------- */
+function hypoEpisodes(recs, gapMin = 90) {
+  const sorted = (recs || []).filter(r => r && !r.noTime && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
   let cur = null;
   for (const r of sorted) {
-    if (cur) { const last = cur[cur.length - 1]; if (last.glucose < LIM.low && r.ts - last.ts <= gapMin * 60000) { cur.push(r); continue; } cur = null; }
+    if (cur) {
+      const last = cur[cur.length - 1];
+      if (r.ts - last.ts <= gapMin * 60000) {
+        cur.push(r);
+        if (r.glucose >= LIM.low) cur = null; // inclui a primeira medição de recuperação no episódio
+        continue;
+      }
+      cur = null;
+    }
     if (r.glucose < LIM.low) { cur = [r]; eps.push(cur); }
   }
-  return eps.map(m => { const last = m[m.length - 1]; return { id: m[0].id, members: m, start: m[0].ts, end: last.ts, ts: last.ts, date: m[0].date, min: Math.min(...m.filter(x => x.glucose < LIM.low).map(x => x.glucose)), rec: last.glucose >= LIM.low ? last : null }; });
+  return eps.map(m => { const last = m[m.length - 1], lows = m.filter(x => x.glucose < LIM.low); return { id: m[0].id, members: m, start: m[0].ts, end: last.ts, ts: last.ts, date: m[0].date, min: Math.min(...lows.map(x => x.glucose)), rec: last.glucose >= LIM.low ? last : null }; });
 }
 
 /* ---------- Dia típico (percentis por horário, janela de 3 h centrada) ---------- */
@@ -1135,5 +1142,5 @@ function vsIndicators(records) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_PROTO, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
+  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
 }

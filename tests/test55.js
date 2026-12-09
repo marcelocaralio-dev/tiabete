@@ -1,5 +1,6 @@
 /* Episódio de hipoglicemia persistente: regras puras (hypoepisode-core.js) */
-const c = require('../src/hypoepisode-core.js'); let f = 0, n = 0;
+const c = require('../src/hypoepisode-core.js');
+const logic = require('../src/logic.js'); let f = 0, n = 0;
 const ok = (m, v) => { n++; if (!v) { f++; console.log('FALHA', m); } };
 const NOW = Date.now(), R = (id, g, min) => ({ id, glucose: g, ts: NOW - min * 60e3, date: '2026-01-01', time: '10:00' });
 let s = c.heEmpty(), r;
@@ -24,6 +25,12 @@ ok('ida e volta preserva histórico', back.history.length === 1 && back.history[
 ok('ida e volta ativo', c.heClean(JSON.parse(JSON.stringify(s))).active.ms.length === 2);
 ok('lixo vira vazio', c.heClean('x').active === null && c.heClean({ active: { id: 1 } }).active === null);
 ok('mais novo vence', c.heNewer({ ts: 1 }, { ts: 2 }).ts === 2 && c.heNewer({ ts: 3 }, { ts: 2 }).ts === 3);
+// episódios históricos: inclui a primeira recuperação e usa a janela histórica unificada de 90 min
+const hist = logic.hypoEpisodes([R('h1', 65, 10), R('h2', 58, 5), R('h3', 82, 2), R('h4', 62, 1)]);
+ok('histórico inclui a medição de recuperação', hist.length === 2 && hist[0].members.length === 3 && hist[0].rec.id === 'h3');
+ok('nova baixa após recuperação abre outro episódio', hist[1].members.length === 1 && hist[1].members[0].id === 'h4');
+ok('70 ou mais sem baixa anterior não abre episódio', logic.hypoEpisodes([R('h5', 70, 0)]).length === 0);
+ok('gap acima de 90 min separa episódios', logic.hypoEpisodes([R('h6', 60, 120), R('h7', 61, 0)]).length === 2);
 // reconciliação (registro apagado)
 ok('apagar medição preserva as demais', c.heReconcile(s, new Set(['a'])).active.ms.length === 1);
 ok('apagar tudo remove ativo', c.heReconcile(s, new Set()).active === null);

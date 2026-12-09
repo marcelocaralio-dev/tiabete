@@ -163,7 +163,7 @@ const cxRange0 = () => S.cx.range || cxo('sum', 'range'), cxWin0 = () => S.cx.wi
 function cxSum() { return cxSummary(S.records, { now: Date.now(), range: cxRange0(), from: S.cx.from, to: S.cx.to }); }
 const cxChip = (a, v, cur, t) => `<button type="button" class="seg-b${String(cur) === String(v) ? ' on' : ''}" data-cx="${a}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`;
 function cxBar(bc, n) {
-  const P = [['vlow', 'Muito baixa (< 54)', 'var(--red-d)'], ['low', 'Baixa (54–69)', 'var(--red-l)'], ['ok', 'Na faixa (70–180)', 'var(--good-fill)'], ['high', 'Elevada (181–250)', 'var(--warn-bd)'], ['vhigh', 'Muito elevada (> 250)', 'var(--red)']];
+  const P = [['vlow', `Muito baixa (< ${LIM.vlow})`, 'var(--red-d)'], ['low', `Baixa (${LIM.vlow}–${LIM.low - 1})`, 'var(--red-l)'], ['ok', `Na faixa (${LIM.low}–${LIM.high})`, 'var(--good-fill)'], ['high', `Elevada (${LIM.high + 1}–${LIM.vhigh})`, 'var(--warn-bd)'], ['vhigh', `Muito elevada (> ${LIM.vhigh})`, 'var(--red)']];
   return `<div class="cx-bar" role="img" aria-label="Distribuição das medições por faixa">${P.map(([k, , c]) => bc[k] ? `<i style="width:${bc[k] / n * 100}%;background:${c}"></i>` : '').join('')}</div><ul class="cx-leg">${P.map(([k, t, c]) => `<li><i style="background:${c}"></i>${t}: <b>${cxF(bc[k] / n * 100)}%</b> <span class="dim">(${bc[k]})</span></li>`).join('')}</ul>`;
 }
 function cxSumHTML(R) {
@@ -181,14 +181,14 @@ function cxSumHTML(R) {
   }
   if (cxo('sum', 'attention')) {
     const t = R.attention, list = t.vlow.concat(t.vhigh).sort((a, b) => b.ts - a.ts).slice(0, 6);
-    h += `<h3 class="cx-h3">Registros que merecem atenção</h3>${list.length ? `<ul class="cx-ul">${list.map(r => `<li><button type="button" class="cx-lk" data-act="open" data-id="${r.id}">${fmtDate(r.date)}${r.noTime ? '' : ' ' + r.time} · <b>${fn(r.glucose, 1)} mg/dL</b> (${r.glucose < 54 ? 'muito baixa' : 'muito elevada'})</button></li>`).join('')}</ul>` : '<p class="cx-p">Nenhuma medição abaixo de 54 nem acima de 250 mg/dL neste período.</p>'}<p class="hint" style="margin:6px 0 0">${t.lowN} ${t.lowN === 1 ? 'medição abaixo' : 'medições abaixo'} de ${LIM.low} mg/dL${t.epN ? ` (${t.epN} ${t.epN === 1 ? 'episódio' : 'episódios'})` : ''}. Valores baixos ou muito altos que se repetem merecem conversa com o seu profissional de saúde.</p>`;
+    h += `<h3 class="cx-h3">Registros que merecem atenção</h3>${list.length ? `<ul class="cx-ul">${list.map(r => `<li><button type="button" class="cx-lk" data-act="open" data-id="${r.id}">${fmtDate(r.date)}${r.noTime ? '' : ' ' + r.time} · <b>${fn(r.glucose, 1)} mg/dL</b> (${r.glucose < LIM.vlow ? 'muito baixa' : 'muito elevada'})</button></li>`).join('')}</ul>` : `<p class="cx-p">Nenhuma medição abaixo de ${LIM.vlow} nem acima de ${LIM.vhigh} mg/dL neste período.</p>`}<p class="hint" style="margin:6px 0 0">${t.lowN} ${t.lowN === 1 ? 'medição abaixo' : 'medições abaixo'} de ${LIM.low} mg/dL${t.epN ? ` (${t.epN} ${t.epN === 1 ? 'episódio' : 'episódios'})` : ''}. Valores baixos ou muito altos que se repetem merecem conversa com o seu profissional de saúde.</p>`;
   }
   if (cxo('sum', 'quality')) h += `<h3 class="cx-h3">Consistência dos dados</h3><ul class="cx-ul"><li>${q.days} de ${q.spanDays} ${q.spanDays === 1 ? 'dia' : 'dias'} com registro (${cxF(q.coverage)}%).</li><li>${q.noContext} ${q.noContext === 1 ? 'medição sem contexto' : 'medições sem contexto'} (jejum, antes ou depois da refeição).</li>${q.noTime ? `<li>${q.noTime} sem horário.</li>` : ''}${q.dup ? `<li>${q.dup} ${q.dup === 1 ? 'duplicata exata ignorada' : 'duplicatas exatas ignoradas'} nos cálculos (os registros não foram alterados).</li>` : ''}</ul>`;
   h += `<div class="cx-a" style="margin-top:12px"><button type="button" class="cx-b" data-cx="recs" data-id="sum" data-t="Registros do resumo">Ver registros (${R.recIds.length})</button><button type="button" class="cx-b" data-cx="sum-share">Compartilhar resumo</button></div><p class="hint" style="margin:10px 0 0">Resumo informativo dos seus registros: não é uma avaliação clínica.</p></div>`;
   return h;
 }
 function cxSumText(R) {
-  const A = R.A, L = [`Resumo GLUXO · ${R.label} (${cxRange(R.curR)})`, `Medições: ${A.n} em ${A.days} dias`, `Média: ${cxF(A.mean)} mg/dL · mínimo ${cxF(R.minRec.glucose)} · máximo ${cxF(R.maxRec.glucose)}`, `Na faixa (70–180): ${cxF(A.pIn)}% das medições · abaixo de 70: ${cxF(A.pLow)}%`];
+  const A = R.A, L = [`Resumo GLUXO · ${R.label} (${cxRange(R.curR)})`, `Medições: ${A.n} em ${A.days} dias`, `Média: ${cxF(A.mean)} mg/dL · mínimo ${cxF(R.minRec.glucose)} · máximo ${cxF(R.maxRec.glucose)}`, `Na faixa (${LIM.low}–${LIM.high}): ${cxF(A.pIn)}% das medições · abaixo de ${LIM.low}: ${cxF(A.pLow)}%`];
   if (R.B) L.push(`Período anterior (${cxRange(R.prevR)}): ${R.B.n} medições, média ${cxF(R.B.mean)} mg/dL`); L.push('Resumo informativo; não é avaliação clínica.'); return L.join('\n');
 }
 function cxCardFull(x) { cxIdx[x.id] = x.recIds || []; return cxItemHTML(Object.assign({ k: x.cat === 'pat' ? 'pat' : 'ins' }, x)); }

@@ -51,7 +51,7 @@ function heHypoState() {
   const a = HE.st.active; if (!a) return null;
   const by = new Map(S.records.map(r => [r.id, r]));
   const ep = a.ms.map(m => by.get(m.id) || { id: m.id, ts: m.ts, date: m.date, time: m.time, glucose: m.glucose }).sort((x, y) => x.ts - y.ts);
-  return { last: ep[ep.length - 1], start: ep[0], ep, id: a.id, protocol: true, episode: a };
+  const last = ep[ep.length - 1]; return { last, start: ep[0], ep, id: a.id, protocol: last.glucose < LIM.low, episode: a };
 }
 const heActive = () => HE.st.active;
 
@@ -87,7 +87,7 @@ function heDialog(id, html, onBack) {
 /* Medição >= 70 dentro de um episódio ativo: NUNCA encerra sozinho; a pessoa confirma ou mantém o acompanhamento. */
 function heAskRecovery(rec) {
   if (!HE.st.active) return;
-  heDialog('he-ask', `<h2>Glicemia de volta a 70 mg/dL ou mais?</h2>
+  heDialog('he-ask', `<h2>Glicemia de volta a ${LIM.low} mg/dL ou mais?</h2>
     <p style="margin:8px 0">Você registrou <b class="num">${f0(rec.glucose)}</b> mg/dL às <b class="num">${esc(rec.time || heTm(rec.ts))}</b>.</p>
     <p class="hint" style="margin:0 0 12px">Se confirmar, o episódio de hipoglicemia é encerrado e a bolha vermelha some. As medições e o histórico continuam salvos. Se quiser continuar medindo, mantenha o acompanhamento.</p>
     <div class="stack" style="gap:8px"><button class="btn pri full" type="button" data-he="recover-yes">Confirmar resolução e encerrar</button><button class="btn full" type="button" data-he="recover-keep">Manter acompanhamento</button></div>`,
@@ -104,7 +104,7 @@ function heAskDiscard() {
 const heDur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + pad(m % 60) + ' min'; };
 function heEvText(e) {
   const g = e.g != null ? `<b class="num">${f0(e.g)}</b> mg/dL` : '';
-  return { start: 'Episódio iniciado com ' + g, low: 'Nova medição abaixo de 70: ' + g, high: 'Medição de ' + g + ' (70 ou mais)', keep: 'Acompanhamento mantido', recovered: 'Recuperação confirmada', discarded: 'Encerrado por decisão do usuário' }[e.type] || esc(e.type);
+  return { start: 'Episódio iniciado com ' + g, low: 'Nova medição abaixo de ' + LIM.low + ': ' + g, high: 'Medição de ' + g + ' (' + LIM.low + ' ou mais)', keep: 'Acompanhamento mantido', recovered: 'Recuperação confirmada', discarded: 'Encerrado por decisão do usuário' }[e.type] || esc(e.type);
 }
 function heViewHTML(ep) {
   const act = ep.state === 'active', end = act ? Date.now() : ep.closedTs || ep.ms[ep.ms.length - 1].ts;

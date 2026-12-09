@@ -13,7 +13,7 @@ Aplicativo gratuito e de código aberto para acompanhar **glicemia, insulina e h
 - Registro de glicemia (jejum, antes e depois das refeições), insulina basal e rápida, notas e etiquetas.
 - Painel, histórico e análises (médias, variabilidade, padrões por horário). O app **não** calcula TIR nem GMI.
 - Hemoglobina glicada: resultados de laboratório e uma estimativa matemática aproximada (com aviso de que não é exame nem GMI).
-- Protocolo de hipoglicemia (regra dos 15 minutos) e cartões especiais no histórico.
+- Protocolo de hipoglicemia (intervalo configurável de reavaliação, padrão de 15 minutos) e cartões especiais no histórico.
 - Conquistas (sequências de dias dentro da meta).
 - **Cálculo de bolus**: alimentos, refeições e registro por dia. A conta usa **somente a razão de gramas de carboidrato por unidade que você mesmo definir** com a sua equipe de saúde. Não há valores pré-definidos, não há correção pela glicemia e o resultado deve ser conferido antes de aplicar.
 - Alertas e notificações: lembretes de horário, reavaliação após hipoglicemia e silêncio noturno.

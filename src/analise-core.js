@@ -83,7 +83,7 @@ function anHypo(recs) {
   const byBlock = ANC.TIME_BLOCKS.map((tb, i) => { const inB = recs.filter(r => anBlockOf(r) === i), l = inB.filter(r => r.glucose < ANC.LIM.low); return { label: tb.label, n: inB.length, lows: l.length, pct: anPct(l.length, inB.length) }; });
   const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], byDay = WD.map((l, d) => { const inD = recs.filter(r => new Date(r.ts).getDay() === d), lw = inD.filter(r => r.glucose < ANC.LIM.low); return { label: l, n: inD.length, lows: lw.length }; });
   const nightly = lows.filter(r => { const h = anHour(r); return h != null && h < 6; }).length;
-  return { n, lowN: lows.length, pct: anPct(lows.length, n), vlowN: recs.filter(r => r.glucose < 54).length, min: lows.length ? Math.min(...lows.map(r => r.glucose)) : null, episodes: eps, epN: eps.length, last: eps[0] || null, byBlock, byDay, nightly, recIds: lows.map(r => r.id), enough: n >= AN_MIN };
+  return { n, lowN: lows.length, pct: anPct(lows.length, n), vlowN: recs.filter(r => r.glucose < ANC.LIM.vlow).length, min: lows.length ? Math.min(...lows.map(r => r.glucose)) : null, episodes: eps, epN: eps.length, last: eps[0] || null, byBlock, byDay, nightly, recIds: lows.map(r => r.id), enough: n >= AN_MIN };
 }
 function anHyper(recs) {
   const n = recs.length, hi = recs.filter(r => r.glucose > anHi(r)), vh = recs.filter(r => r.glucose > ANC.LIM.vhigh);
