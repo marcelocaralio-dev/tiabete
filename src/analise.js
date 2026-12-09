@@ -45,7 +45,7 @@ function anRing(parts, center, sub) {
   const arcs = tot ? parts.filter(p => p.n).map(p => { const len = p.n / tot * C, g = `<circle class="an-arc an-b-${p.k}" cx="60" cy="60" r="${R}" stroke-dasharray="${Math.max(0, len - (parts.filter(q => q.n).length > 1 ? 1.5 : 0)).toFixed(2)} ${(C - len + (parts.filter(q => q.n).length > 1 ? 1.5 : 0)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return g; }).join('') : '';
   return `<svg class="an-ring" viewBox="0 0 120 120" role="img" aria-label="${esc(center + ' ' + sub)}"><circle class="an-arc-bg" cx="60" cy="60" r="${R}"/>${arcs}<text x="60" y="58" text-anchor="middle" class="an-ring-v">${center}</text><text x="60" y="74" text-anchor="middle" class="an-ring-s">${sub}</text></svg>`;
 }
-const AN_BANDS = [['vlow', 'Muito baixa', '< 54'], ['low', 'Baixa', '54–69'], ['ok', 'Na faixa', '70–180'], ['high', 'Elevada', '181–250'], ['vhigh', 'Muito elevada', '> 250']];
+const AN_BANDS = [['vlow', 'Muito baixa', '< ' + LIM.vlow], ['low', 'Baixa', LIM.vlow + '–' + (LIM.low - 1)], ['ok', 'Na faixa', LIM.low + '–' + LIM.high], ['high', 'Elevada', (LIM.high + 1) + '–' + LIM.vhigh], ['vhigh', 'Muito elevada', '> ' + LIM.vhigh]];
 function anStack(bc, n) {
   if (!n) return '';
   return `<span class="an-stack" aria-hidden="true">${AN_BANDS.filter(b => bc[b[0]]).map(b => `<i class="an-b-${b[0]}" style="flex:${bc[b[0]]}"></i>`).join('')}</span>`;
