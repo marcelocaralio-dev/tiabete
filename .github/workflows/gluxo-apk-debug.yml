@@ -52,7 +52,7 @@ jobs:
           marker = "buildTypes {"
           if marker not in s:
               raise SystemExit("Bloco buildTypes não encontrado; build interrompido por segurança.")
-          s = s.replace(marker, marker + '\\n        debug {\\n            applicationIdSuffix ".debug"\\n            versionNameSuffix "-debug"\\n        }', 1)
+          s = s.replace(marker, marker + '\n        debug {\n            applicationIdSuffix ".debug"\n            versionNameSuffix "-debug"\n        }', 1)
           p.write_text(s)
           if 'applicationIdSuffix ".debug"' not in p.read_text():
               raise SystemExit("Não foi possível confirmar o identificador separado.")
