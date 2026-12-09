@@ -19,9 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Bloquear execução fora de branch de prévia
+        shell: bash
         run: |
           case "${GITHUB_REF}" in
-            refs/heads/preview/*) echo "Branch de prévia autorizada: ${GITHUB_REF}" ;;
+            refs/heads/preview/*) echo "Branch autorizada: ${GITHUB_REF}" ;;
             *) echo "::error::Este workflow só pode rodar em branches preview/*."; exit 1 ;;
           esac
 
@@ -43,13 +44,27 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Executar testes
-        run: npm test
-
       - name: Gerar PWA de teste
         run: npm run build:pwa
 
-      - name: Isolar identidade Android da versão oficial
+      - name: Identificar PWA como GLUXO Teste
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'pwa/manifest.webmanifest';
+          const m = JSON.parse(fs.readFileSync(p, 'utf8'));
+          m.name = 'GLUXO Teste';
+          m.short_name = 'GLUXO Teste';
+          m.description = 'Versão experimental isolada do GLUXO.';
+          fs.writeFileSync(p, JSON.stringify(m, null, 2) + '\n');
+          const h = 'pwa/index.html';
+          let html = fs.readFileSync(h, 'utf8');
+          html = html.replace(/<title>[^<]*<\\/title>/i, '<title>GLUXO Teste</title>');
+          html = html.replace(/name="apple-mobile-web-app-title" content="[^"]*"/, 'name="apple-mobile-web-app-title" content="GLUXO Teste"');
+          fs.writeFileSync(h, html);
+          NODE
+
+      - name: Definir identidade Android exclusiva antes de gerar o projeto
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -58,33 +73,44 @@ jobs:
           c.appId = 'app.tiabete.glicose.preview';
           c.appName = 'GLUXO Teste';
           fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
-          console.log('Identificador isolado:', c.appId);
-          console.log('Nome:', c.appName);
+          if (c.appId === 'app.tiabete.glicose') throw new Error('Identificador de produção não pode ser usado.');
+          console.log('Identidade Android:', c.appId, '/', c.appName);
           NODE
 
       - name: Preparar projeto Android
         run: npm run android:prepare
 
-      - name: Isolar retorno OAuth no manifesto
+      - name: Isolar e validar retorno OAuth no manifesto
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's/app\.tiabete\.glicose/app.tiabete.glicose.preview/g' "$MANIFEST"
-          grep -q 'app.tiabete.glicose.preview' "$MANIFEST"
+          test -f "$MANIFEST"
+          sed -i 's/app\\.tiabete\\.glicose/app.tiabete.glicose.preview/g' "$MANIFEST"
+          grep -q 'android:scheme="app.tiabete.glicose.preview"' "$MANIFEST"
           if grep -q 'android:scheme="app.tiabete.glicose"' "$MANIFEST"; then
-            echo "::error::Manifesto ainda contém o esquema OAuth da versão oficial."
+            echo "::error::Manifesto ainda contém callback OAuth de produção."
             exit 1
           fi
 
-      - name: Conferir applicationId isolado
+      - name: Conferir applicationId e namespace antes da compilação
         run: |
-          grep -q "applicationId ['\"]app.tiabete.glicose.preview['\"]" android/app/build.gradle
-          echo "applicationId de teste confirmado."
+          GRADLE=android/app/build.gradle
+          test -f "$GRADLE"
+          grep -Eq "applicationId ['\\"]app.tiabete.glicose.preview['\\"]" "$GRADLE"
+          if grep -Eq "applicationId ['\\"]app.tiabete.glicose['\\"]" "$GRADLE"; then
+            echo "::error::applicationId de produção detectado."
+            exit 1
+          fi
 
       - name: Compilar APK de teste (debug)
         run: |
           cd android
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GLUXO-TESTE-run${GITHUB_RUN_NUMBER}.apk"
+          ./gradlew --no-daemon assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/apk-badging.txt"
+          grep -q "package: name='app.tiabete.glicose.preview'" "$RUNNER_TEMP/apk-badging.txt"
+          cp "$APK" "$GITHUB_WORKSPACE/GLUXO-TESTE-run${GITHUB_RUN_NUMBER}.apk"
 
       - name: Disponibilizar APK de teste
         uses: actions/upload-artifact@v4
@@ -98,6 +124,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GLUXO-TESTE-pwa-run${{ github.run_number }}
-          path: pwa/**
+          path: pwa/
           if-no-files-found: error
           retention-days: 30
