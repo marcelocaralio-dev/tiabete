@@ -287,7 +287,7 @@ const GZ_ZONES = [
 ];
 /* Posição (0–1) de um valor na escala linear do glicosímetro. Única fonte: o mostrador circular e a barra do Início usam a mesma conta. */
 const gzFrac = (kind, v) => { const C = GZ[kind === 'dia' ? 'dia' : 'ult']; return Math.max(0, Math.min(1, (v - C.min) / (C.max - C.min))); };
-function gzState(v) { return v > 600 ? 'hi' : v < 70 ? 'low' : v <= 180 ? 'ok' : v <= 250 ? 'high' : v <= 400 ? 'vhigh' : 'xhigh'; }
+function gzState(v) { return v > 600 ? 'hi' : v < LIM.low ? 'low' : v <= LIM.high ? 'ok' : v <= LIM.vhigh ? 'high' : v <= 400 ? 'vhigh' : 'xhigh'; }
 const GZ_COL = { low: 'var(--red-l)', ok: 'var(--good-fill)', high: 'var(--red-t)', vhigh: 'var(--red)', xhigh: 'var(--red)', hi: 'var(--red)' };
 const GZ_NAME = { low: 'Hipoglicemia', ok: 'Faixa desejada', high: 'Glicemia elevada', vhigh: 'Glicemia muito elevada', xhigh: 'Glicemia extremamente elevada', hi: 'HI, acima de 600 mg/dL' };
 const gzMem = {}; let gzSeq = 0;
