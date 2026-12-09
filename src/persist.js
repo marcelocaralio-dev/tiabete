@@ -37,7 +37,7 @@ async function psRestore() {
     if (v && v.ls && typeof v.ls === 'object') {
       for (const k of PS_LS) { try { if (localStorage.getItem(k) == null && typeof v.ls[k] === 'string') localStorage.setItem(k, v.ls[k]); } catch (e) { } }
       /* valores lidos uma única vez quando os scripts carregaram: lê de novo agora que o localStorage está completo */
-      try { S.hypoOff = JSON.parse(localStorage.getItem('tb-hypo-off') || '{}') || {}; } catch (e) { }
+      try { const h = JSON.parse(localStorage.getItem('tb-hypo-off') || '{}') || {}, cut = Date.now() - 30 * DAY; S.hypoOff = Object.fromEntries(Object.entries(h).filter(([, at]) => Number(at) >= cut).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 50)); } catch (e) { S.hypoOff = {}; }
       try { S.hyperOff = JSON.parse(localStorage.getItem('tb-hyper-off') || '{}') || {}; } catch (e) { }
       try { if (S.mt && typeof mtLoadPrefs === 'function') mtLoadPrefs(); } catch (e) { }
       try { if (typeof pnlGet === 'function') pnlMode = pnlGet(); } catch (e) { }
