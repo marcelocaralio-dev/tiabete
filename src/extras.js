@@ -672,7 +672,7 @@ document.addEventListener('submit', async e => {
     const kind = await heOnSaved(rec);
     render(); try { gxGreet(rec); } catch (e) { } /* saudação visual (saudacao.js) */
     if (kind === 'recovery') { if (!hypoRefresh({ g, time: rec.time, n, low: false })) hypoOpen(); heAskRecovery(rec); } /* >= 70: pede confirmação, não encerra sozinho */
-    else if (hypoState()) { if (!hypoRefresh({ g, time: rec.time, n, low: true })) hypoOpen(); toast('Medição registrada. Meça de novo em 15 min.'); }
+    else if (hypoState()) { if (!hypoRefresh({ g, time: rec.time, n, low: true })) hypoOpen(); toast('Medição registrada. Meça de novo em ${alCfg().hypoMin} min.'); }
     else { hypoClose(); toast('Medição registrada.'); }
   } catch (x) { console.error(x); err('Não foi possível salvar: ' + (x && x.message || x)); if (btn) btn.disabled = false; }
   finally { setTimeout(() => { hypoBusy = false; }, 700); }
