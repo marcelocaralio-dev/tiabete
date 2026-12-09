@@ -282,7 +282,7 @@ const GZ_ZONES = [
   { k: 'low', from: 0, to: LIM.low, c: 'var(--red-l)', n: 'Hipoglicemia' },
   { k: 'ok', from: LIM.low, to: LIM.high, c: 'var(--good-fill)', n: 'Faixa desejada' },
   { k: 'high', from: LIM.high, to: LIM.vhigh, c: 'var(--red-t)', n: 'Glicemia elevada' },
-  { k: 'vhigh', from: LIM.vhigh, to: 400, c: 'var(--red)', n: 'Glicemia muito elevada' }
+  { k: 'vhigh', from: LIM.vhigh, to: 400, c: 'var(--red)', n: 'Glicemia muito elevada' },
   { k: 'xhigh', from: 400, to: 600, c: 'var(--red)', n: 'Glicemia extremamente elevada', dash: 1 }
 ];
 /* Posição (0–1) de um valor na escala linear do glicosímetro. Única fonte: o mostrador circular e a barra do Início usam a mesma conta. */
