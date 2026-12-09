@@ -59,7 +59,7 @@ jobs:
           fs.writeFileSync(p, JSON.stringify(m, null, 2) + '\n');
           const h = 'pwa/index.html';
           let html = fs.readFileSync(h, 'utf8');
-          html = html.replace(/<title>[^<]*<\\/title>/i, '<title>GLUXO Teste</title>');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>GLUXO Teste</title>');
           html = html.replace(/name="apple-mobile-web-app-title" content="[^"]*"/, 'name="apple-mobile-web-app-title" content="GLUXO Teste"');
           fs.writeFileSync(h, html);
           NODE
@@ -93,13 +93,17 @@ jobs:
 
       - name: Conferir applicationId e namespace antes da compilação
         run: |
-          GRADLE=android/app/build.gradle
-          test -f "$GRADLE"
-          grep -Eq "applicationId ['\\"]app.tiabete.glicose.preview['\\"]" "$GRADLE"
-          if grep -Eq "applicationId ['\\"]app.tiabete.glicose['\\"]" "$GRADLE"; then
-            echo "::error::applicationId de produção detectado."
-            exit 1
-          fi
+          node <<'NODE'
+          const fs = require('fs');
+          const g = fs.readFileSync('android/app/build.gradle', 'utf8');
+          if (!/applicationId\\s+['"]app\\.tiabete\\.glicose\\.preview['"]/.test(g)) {
+            throw new Error('applicationId preview não encontrado no Gradle.');
+          }
+          if (/applicationId\\s+['"]app\\.tiabete\\.glicose['"]/.test(g)) {
+            throw new Error('applicationId de produção detectado.');
+          }
+          console.log('applicationId isolado confirmado no Gradle.');
+          NODE
 
       - name: Compilar APK de teste (debug)
         run: |
