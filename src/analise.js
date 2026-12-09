@@ -407,7 +407,7 @@ document.addEventListener('click', e => {
   else if (a === 'an-all') AN_SECS.forEach(s => anSet(s.id, true));
   else if (a === 'an-none') AN_SECS.forEach(s => anSet(s.id, false));
   else if (a === 'an-hist') {
-    const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: el.dataset.band || '', ctx: el.dataset.ctx || '', meal: '', mark: '', limit: 60 });
+    const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: el.dataset.band || '', ctx: el.dataset.ctx || '', meal: '', mark: '', limit: 60, cats: [], day: '', tail: [] });
     if (M.curR) { S.hist.from = isoDate(new Date(M.curR[0])); S.hist.to = isoDate(new Date(M.curR[1])); } go('historico');
   } else if (a === 'an-preset') {
     const v = el.dataset.v, now = Date.now(), iso = ms => isoDate(new Date(ms)); let A, B;
@@ -442,7 +442,7 @@ document.addEventListener('click', e => {
   else if (a === 'an-tm-close') { anTmDet = null; const d = document.getElementById('an-tm-det'); if (d) { d.innerHTML = ''; d.classList.remove('on'); } }
   else if (a === 'an-tm-hist') {
     const T = anModel().tm(), g = T.all.find(x => x.k === el.dataset.k), f = g && g.hist; if (!f) return;
-    Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: f.ctx || '', meal: f.meal || '', mark: '', limit: 60 });
+    Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: f.ctx || '', meal: f.meal || '', mark: '', limit: 60, cats: [], day: '', tail: [] });
     if (T.W.curR) { S.hist.from = isoDate(new Date(T.W.curR[0])); S.hist.to = isoDate(new Date(T.W.curR[1])); } go('historico');
   }
 });

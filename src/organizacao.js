@@ -126,10 +126,11 @@ const gxoMarks = () => { const m = {}; orgFavItems(gxoP(), []).forEach(i => { if
 const gxoHI0 = histItems;
 histItems = function () { const a = gxoHI0(), m = gxo('org_view', 'hsort'); if (m === 'date_desc') return a; const mk = gxoMarks(); return orgHistSort(a, m, i => i.t === 'r' && mk[String(i.r.id)] ? 1 : 0); };
 const gxoHL0 = histListHTML;
-histListHTML = function () {
-  const s = gxoHL0(); if (!gxoCan('fav', 'rec') && !gxoCan('pin', 'rec')) return s; const mk = gxoMarks(); if (!Object.keys(mk).length) return s;
-  return s.replace(/data-act="open" data-id="([^"]+)"/g, (m, id) => mk[id] ? `${m} data-gxo-m="${mk[id]}"` : m);
-};
+const gxoMarkHTML = s => { if (!gxoCan('fav', 'rec') && !gxoCan('pin', 'rec')) return s; const mk = gxoMarks(); if (!Object.keys(mk).length) return s;
+  return s.replace(/data-act="open" data-id="([^"]+)"/g, (m, id) => mk[id] ? `${m} data-gxo-m="${mk[id]}"` : m); };
+histListHTML = function () { return gxoMarkHTML(gxoHL0()); };
+const gxoHM0 = histMoreHTML;   /* blocos que entram depois (rolagem) recebem as mesmas marcações */
+histMoreHTML = function () { return gxoMarkHTML(gxoHM0.apply(this, arguments)); };
 const gxoVH0 = viewHistorico;
 viewHistorico = function () { return gxoVH0().replace('<div id="h-list"', `<div id="h-list" class="gxo-hl${gxo('org_view', 'hview') === 'cards' ? ' gxo-cards' : ''}${gxo('org_view', 'hdetail') === 'summary' ? ' gxo-sum' : ''}"`); };
 VIEWS.historico = viewHistorico;

@@ -147,10 +147,10 @@ const blIc = k => `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${k ==
 
 /* ---- registro salvo: linha no histórico geral do app (sem lista de alimentos) ---- */
 const blMeals = () => S.bl.meals || (S.bl.meals = []);
-function histMealItems() {
+function histMealItems(src) {
   const f = S.hist; if (f.band || f.ctx || f.mark) return [];
   const q = histNorm(f.q);
-  return blMeals().filter(x => {
+  return (src || blMeals()).filter(x => {
     if (f.meal && x.meal !== f.meal) return false;
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false;
     if (q) { const hay = histNorm(['refeicao refeicoes feita carboidratos liquidos bolus calculado', (blMeal(x.meal) || {}).name, x.mn, 'tot. ' + blN(x.carb, 0) + ' g', 'fibras ' + blN(x.fiber, 0) + ' g', blN(x.kcal, 0) + ' kcal', fmtDate(x.date), x.date, x.time, blN(x.net, 0) + ' g', blLogCalc(x) ? 'ui unidades calculo ' + blLogShort(x) : '', x.app && x.app.st === 'sim' ? 'insulina aplicada aplicacao confirmada ' + x.app.u + ' ui ' + (x.app.it || '') : x.app ? 'sem aplicacao' : 'sem aplicacao informada aplicacao nao registrada'].join(' ')); if (!hay.includes(q)) return false; }

@@ -559,19 +559,7 @@ h2.sec.acc-h { margin-top: 18px; margin-bottom: 4px; }
 .day-h { flex-wrap: wrap; gap: 2px 12px; }
 .day-h > span:last-child { margin-left: auto; text-align: right; }
 
-#hscrub { position: fixed; right: 0; top: 96px; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); width: 44px; z-index: 34; /* abaixo da bolha de alertas (.acb = 35), das folhas (40) e do menu (60): a faixa de rolagem rápida não pode interceptar os toques deles */ touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; pointer-events: none; /* a faixa inteira NÃO recebe toque: só a alça (visível) recebe; assim os cartões atrás continuam tocáveis */ }
-#hscrub .sc-track { position: absolute; inset: 0; }
-#hscrub .sc-thumb { position: absolute; right: 0; top: 0; width: 34px; height: 56px; display: flex; align-items: center; justify-content: center; color: var(--fg); background: var(--s2); border: 1px solid var(--line); border-right: 0; border-radius: 28px 0 0 28px; box-shadow: 0 3px 12px rgba(0,0,0,.4); opacity: 0; transform: translateY(0); transition: opacity .25s, background .12s; will-change: transform; pointer-events: none; }
-#hscrub .sc-thumb::before { content: ""; position: absolute; inset: -6px 0 -6px -10px; }
-#hscrub.act .sc-thumb, #hscrub.on .sc-thumb, #hscrub:focus-visible .sc-thumb { opacity: 1; pointer-events: auto; }
 /* uma só barra de rolagem: com a alça do histórico ativa, esconde a barra nativa do sistema */
-html:has(#hscrub) { scrollbar-width: none; } html:has(#hscrub)::-webkit-scrollbar { display: none; }
-#hscrub.on .sc-thumb { background: var(--red); color: #fff; border-color: var(--red); }
-#hscrub .sc-months { position: absolute; right: 42px; top: 0; bottom: 0; width: 70px; opacity: 0; transition: opacity .15s; pointer-events: none; }
-#hscrub.on .sc-months, #hscrub:focus-visible .sc-months { opacity: 1; }
-#hscrub .sc-months span { position: absolute; right: 0; transform: translateY(-50%); background: var(--bg); color: var(--fg); border: 1px solid var(--line); font-size: 14px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-#hscrub .sc-lab { position: absolute; right: 46px; top: 0; padding: 9px 16px; border-radius: 16px; background: var(--s2); color: var(--fg); border: 1px solid var(--line); font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; z-index: 2; }
-#hscrub-top { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 70; background: var(--bg); color: var(--fg); border: 1px solid var(--line); padding: 10px 18px; border-radius: 99px; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.5); pointer-events: none; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
 
 .hero2 { padding: 16px 14px 16px; }
 .hero2 .hr-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; z-index: 1; }
@@ -4601,6 +4589,54 @@ button.gx-c:focus-visible { outline: 2px solid var(--brand-l, #f55); outline-off
 .cw-card { position: relative; }
 @media (prefers-reduced-motion: reduce) { .gx-card, .gx-prog i, .gx-chev { transition: none !important; animation: none !important; } }
 
+/* ================= Histórico em calendário (faixas de mês, dia e categoria) ================= */
+.hc-nav { position: sticky; top: calc(var(--top-h, 64px) + env(safe-area-inset-top, 0px)); z-index: 12; display: grid; gap: 6px; margin: 8px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); border-bottom: 1px solid var(--line); }
+.hc-strip { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; position: relative; padding: 1px 1px 2px; }
+.hc-strip::-webkit-scrollbar { display: none; }
+.hc-strip button { flex: none; position: relative; border: 1px solid var(--line); background: var(--s1); color: var(--mut); font-family: var(--f-body); cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
+.hc-strip button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.hc-strip button.sel, .hc-strip button.on { background: var(--red); border-color: var(--red); color: #fff; }
+.hc-strip .dot { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--red); }
+.hc-strip button.sel .dot, .hc-strip button.on .dot { background: #fff; }
+
+/* meses */
+.hc-m { min-width: 54px; height: 40px; padding: 0 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-weight: 700; font-size: 13.5px; text-transform: capitalize; }
+.hc-m small { font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+.hc-m.has { color: var(--fg); } .hc-m.off { color: var(--mut); border-style: dashed; }
+.hc-m .dot { top: 5px; right: 6px; }
+
+/* dias */
+.hc-d { min-width: 44px; height: 54px; padding: 0 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.hc-d small { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.hc-d b { font: 700 17px var(--f-mono); }
+.hc-d.has { color: var(--fg); } .hc-d.off { color: var(--mut); border-style: dashed; } .hc-d.off b { color: var(--fg); } .hc-d:disabled { opacity: .3; cursor: default; }
+.hc-d .dot { bottom: 5px; left: 50%; margin-left: -2.5px; }
+.hc-d.foc:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--red); }
+.hc-all { min-width: 58px; } .hc-all b { font: 700 13px var(--f-body); text-transform: uppercase; }
+.hc-info { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--s1); color: var(--fg); font: 600 13.5px var(--f-body); }
+.hc-info span { min-width: 0; overflow-wrap: anywhere; }
+
+/* categorias */
+.hc-c { height: 36px; padding: 0 12px; border-radius: 99px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.hc-c svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.hc-c em { font: 600 11.5px var(--f-mono); font-style: normal; padding: 1px 7px; border-radius: 99px; background: var(--s2); color: var(--fg); }
+.hc-c.on em { background: rgba(0, 0, 0, .3); color: #fff; }
+.hc-c:not(.on) { color: var(--fg); } .hc-c.off:not(.on) { color: var(--mut); border-style: dashed; }
+
+/* resumo e divisores */
+.hc-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 10px 2px 4px; color: var(--mut); font: 500 13.5px var(--f-body); }
+.hc-sum b { color: var(--fg); font-size: 16px; font-weight: 700; margin-right: 4px; }
+.hc-sum .num { color: var(--fg); font-weight: 700; }
+.hc-flt { margin-left: 4px; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--red); color: var(--red); font-size: 12px; font-weight: 600; }
+.hc-mh { margin: 26px 2px 0; padding: 8px 12px; border-radius: 12px; background: var(--s2); color: var(--fg); font: 700 14px var(--f-display); letter-spacing: .02em; text-align: center; }
+.hc-more { margin: 14px 0 24px; }
+
+/* listas longas: linhas fora da tela não são desenhadas */
+#h-list .rec { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+#h-list .day-h { scroll-margin-top: calc(var(--top-h, 64px) + 190px); }
+@media (prefers-reduced-motion: reduce) { .hc-strip button { transition: none; } }
+@media (max-height: 620px) { .hc-d { height: 46px; } .hc-m { height: 36px; } .hc-c { height: 32px; } }
+
 /* Recorde pessoal nos cartões de Conquistas (src/conquistas2.js). Troféu dourado discreto (var(--meal-y)); sem aumentar a altura do cartão. */
 .rw-rec { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 3px 9px 3px 7px; border-radius: 99px; max-width: 100%; box-sizing: border-box; white-space: nowrap; font-size: 12.5px; line-height: 1.25; color: var(--mut); border: 1px solid color-mix(in srgb, var(--meal-y) 42%, var(--line)); background: color-mix(in srgb, var(--meal-y) 8%, transparent); }
 .rw-rec svg { width: 14px; height: 14px; flex: none; color: var(--meal-y); }
@@ -5921,7 +5957,7 @@ const GX_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAAETCAYAAABDS
 /* ================= GLUXO · lógica pura (sem DOM) ================= */
 const APP_VERSION = '0.2';
 const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, src/foodlib.js) */
-const BUILD_RAW = '08/12/2026 18:49', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
+const BUILD_RAW = '09/12/2026 04:06', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
@@ -7057,6 +7093,113 @@ function vsIndicators(records) {
 if (typeof module !== 'undefined') {
   module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_PROTO, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
 }
+
+/* ================= Histórico em calendário · núcleo (sem DOM, testável em Node) =================
+   O histórico deixa de ser uma lista única com todos os registros. Ele passa a ser consultado por três dimensões combináveis:
+   MÊS → DIA → CATEGORIA (condição E entre elas). Este módulo tem só a parte pura:
+   · categorias de acontecimentos (derivadas dos campos que já existem, sem inventar tipos nem duplicar registros);
+   · índice temporal em memória (dia → registros, insulinas e refeições), montado de uma vez e reaproveitado até algum dado mudar;
+   · consulta por intervalo de datas por busca binária (só os dias pedidos são lidos);
+   · utilitários de mês/dia (28, 29, 30 e 31 dias, anos bissextos) e a chave do cache.
+   Nada aqui grava, altera ou oculta registros: os filtros afetam só a consulta e a apresentação. */
+
+const HC_CATS = [
+  { k: 'glicemia', n: 'Glicemia' },
+  { k: 'insulina', n: 'Insulina' },
+  { k: 'bolus', n: 'Bolus' },
+  { k: 'alimentacao', n: 'Alimentação' },
+  { k: 'medicamento', n: 'Medicamentos' },
+  { k: 'atividade', n: 'Atividades' }
+];
+const HC_CAT_KEYS = HC_CATS.map(c => c.k);
+const HC_MON = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const HC_MON3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const HC_WD3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+const hcHas = v => v != null && v !== '' && !(typeof v === 'number' && Number.isNaN(v));
+const hcPad = n => String(n).padStart(2, '0');
+
+/* ---- categorias: um acontecimento pode pertencer a mais de uma (ex.: uma medição com insulina e carboidratos) ---- */
+function hcCatsOfRec(r) {
+  const c = ['glicemia'];
+  if (['insMeal', 'insCorr', 'insBasal', 'insPen', 'insPump'].some(k => hcHas(r[k]))) c.push('insulina');
+  if (hcHas(r.carbs) || hcHas(r.mealDesc)) c.push('alimentacao');
+  if (hcHas(r.medication)) c.push('medicamento');
+  if (hcHas(r.actMin) || hcHas(r.actDesc)) c.push('atividade');
+  return c;
+}
+/* refeição calculada no Bolus: é alimentação e é bolus; conta como insulina só quando a aplicação foi confirmada */
+function hcCatsOfMeal(m) { const c = ['alimentacao', 'bolus']; if (m && m.app && m.app.st === 'sim') c.push('insulina'); return c; }
+function hcCatsOfItem(it) {
+  if (!it) return [];
+  if (it.t === 'r') return hcCatsOfRec(it.r);
+  if (it.t === 'e') return ['glicemia'];
+  if (it.t === 'i') return ['insulina'];
+  if (it.t === 'm') return hcCatsOfMeal(it.m);
+  return [];
+}
+/* categorias selecionadas: vazio = todas; senão o acontecimento precisa ter ao menos uma das escolhidas */
+function hcCatMatch(it, cats) { if (!cats || !cats.length) return true; const c = hcCatsOfItem(it); return cats.some(k => c.includes(k)); }
+function hcCatCounts(items) { const o = {}; HC_CAT_KEYS.forEach(k => { o[k] = 0; }); (items || []).forEach(it => hcCatsOfItem(it).forEach(k => { if (k in o) o[k]++; })); return o; }
+
+/* ---- meses e dias ---- */
+const hcYM = date => String(date || '').slice(0, 7);
+const hcValidYM = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '');
+const hcValidDate = s => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false; const [y, m, d] = s.split('-').map(Number); const t = new Date(y, m - 1, d); return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d; };
+function hcDaysInMonth(ym) { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); } /* 28, 29 (bissexto), 30 ou 31 */
+function hcMonthDays(ym) { const n = hcDaysInMonth(ym), out = []; for (let d = 1; d <= n; d++) out.push(ym + '-' + hcPad(d)); return out; }
+function hcWeekday(date) { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d).getDay(); }
+function hcAddMonths(ym, k) { const [y, m] = ym.split('-').map(Number), t = (y * 12 + (m - 1)) + k; return Math.floor(t / 12) + '-' + hcPad((t % 12 + 12) % 12 + 1); }
+function hcMonthsBetween(a, b) { const out = []; if (!hcValidYM(a) || !hcValidYM(b) || a > b) return out; for (let m = a; m <= b; m = hcAddMonths(m, 1)) out.push(m); return out; }
+const hcMonthName = ym => HC_MON[+ym.slice(5, 7) - 1] + ' de ' + ym.slice(0, 4);
+
+/* ---- índice temporal em memória ----
+   src = { records, inslog, meals }. Um dia aponta para as listas de cada tipo; as datas ficam ordenadas para a busca binária.
+   Montar é uma passada só; depois disso nenhuma consulta percorre todos os registros. */
+function hcBuildIndex(src) {
+  const days = new Map(), put = (date, kind, x) => {
+    if (!hcValidDate(date)) return;
+    let d = days.get(date); if (!d) { d = { r: [], i: [], m: [] }; days.set(date, d); }
+    d[kind].push(x);
+  };
+  (src.records || []).forEach(r => put(r.date, 'r', r));
+  (src.inslog || []).forEach(x => put(x.date, 'i', x));
+  (src.meals || []).forEach(m => put(m.date, 'm', m));
+  const dates = [...days.keys()].sort(), months = new Map();
+  dates.forEach(d => { const ym = hcYM(d); let m = months.get(ym); if (!m) { m = { n: 0, dates: [] }; months.set(ym, m); } const b = days.get(d); m.n += b.r.length + b.i.length + b.m.length; m.dates.push(d); });
+  return { days, dates, months, first: dates[0] || '', last: dates[dates.length - 1] || '', total: (src.records || []).length + (src.inslog || []).length + (src.meals || []).length };
+}
+/* primeira posição com data >= alvo (busca binária) */
+function hcLower(dates, target) { let lo = 0, hi = dates.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (dates[mid] < target) lo = mid + 1; else hi = mid; } return lo; }
+/* dias com dados entre duas datas (inclusive), em ordem crescente; vazio em 'from'/'to' = sem limite naquele lado */
+function hcDatesIn(idx, from, to) {
+  const a = from ? hcLower(idx.dates, from) : 0, b = to ? hcLower(idx.dates, to + '\u0001') : idx.dates.length; /* '\u0001' vem logo depois de qualquer 'to' idêntico */
+  return idx.dates.slice(a, Math.max(a, b));
+}
+/* chave do mês/dia/intervalo usada para consultar e guardar em cache */
+function hcScope(f) {
+  if (f.from || f.to) return { kind: 'range', from: f.from || '', to: f.to || '' };
+  if (f.ym && f.day && hcYM(f.day) === f.ym) return { kind: 'day', ym: f.ym, from: f.day, to: f.day, day: f.day };
+  if (f.ym) { const n = hcDaysInMonth(f.ym); return { kind: 'month', ym: f.ym, from: f.ym + '-01', to: f.ym + '-' + hcPad(n) }; }
+  return { kind: 'all', from: '', to: '' };
+}
+/* mês inicial: o atual, se tiver registros; senão o mais recente que tiver; sem registros, o atual */
+function hcInitialMonth(idx, todayIso) {
+  const cur = hcYM(todayIso); if (!idx || !idx.months.size || idx.months.has(cur)) return cur;
+  const all = [...idx.months.keys()].sort(); let best = all[all.length - 1];
+  for (const m of all) if (m <= cur) best = m;
+  return best;
+}
+/* faixa de meses: do primeiro mês com registro até o mês atual (ou o último registro, se for depois) */
+function hcMonthStrip(idx, todayIso) {
+  const cur = hcYM(todayIso); if (!idx || !idx.first) return [cur];
+  const a = hcYM(idx.first), b = hcYM(idx.last) > cur ? hcYM(idx.last) : cur;
+  return hcMonthsBetween(a, b);
+}
+/* dia que aparece no alto da lista: o último cabeçalho cujo topo já passou da linha de leitura (tops em ordem de tela) */
+function hcDayAtLine(heads, line) { let cur = heads.length ? heads[0].d : ''; for (const h of heads) { if (h.top <= line) cur = h.d; else break; } return cur; }
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { HC_CATS, HC_CAT_KEYS, HC_MON, HC_MON3, HC_WD3, hcCatsOfRec, hcCatsOfMeal, hcCatsOfItem, hcCatMatch, hcCatCounts, hcYM, hcValidYM, hcValidDate, hcDaysInMonth, hcMonthDays, hcWeekday, hcAddMonths, hcMonthsBetween, hcMonthName, hcBuildIndex, hcLower, hcDatesIn, hcScope, hcInitialMonth, hcMonthStrip, hcDayAtLine };
 
 /* ================= Episódio de hipoglicemia persistente · lógica pura (sem DOM) =================
    Até aqui o episódio era só DERIVADO dos registros (hypoEpisode/hypoEpisodes em logic.js) e sumia da tela assim que a última
@@ -8487,7 +8630,7 @@ const Store = {
 /* ================= Estado ================= */
 const S = {
   records: [], hba: [], schemes: [], route: 'painel', period: 30, day: null, ruleN: 180, ruleMode: 'horario',
-  hist: { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60 },
+  hist: { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60, ym: '', day: '', cats: [], anchor: '', tail: [], fday: '' },
   ana: { range: 'all', agg: 'week', A: { from: '', to: '' }, B: { from: '', to: '' } },
   rep: { from: '', to: '' }, a1cT: A1C_TARGET_DEFAULT, est: false, imp: null, rest: null
 };
@@ -8781,9 +8924,9 @@ function viewPainelClassic() {
 /* busca do histórico: sem acento, e "4,5" e "4.5" valem a mesma coisa */
 const histNorm = s => norm(s).replace(/(\d),(?=\d)/g, '$1.');
 const histActive = () => ['from', 'to', 'band', 'ctx', 'meal', 'mark'].filter(k => S.hist[k]).length;
-function filteredRecs() {
+function filteredRecs(src) {
   const f = S.hist, q = histNorm(f.q);
-  return S.records.filter(r => {
+  return (src || S.records).filter(r => {
     if (f.from && r.date < f.from) return false; if (f.to && r.date > f.to) return false;
     if (f.band === 'baixa' && !(r.glucose < LIM.low)) return false;
     if (f.band === 'inter' && !(r.glucose >= LIM.low && r.glucose <= highOf(r))) return false;
@@ -8795,25 +8938,17 @@ function filteredRecs() {
   }).reverse();
 }
 /* itens do histórico: medições + registros do card de insulinas, do mais novo para o mais antigo */
-function histInsItems() {
+function histInsItems(src) {
   const f = S.hist; if (f.band || f.ctx || f.meal || f.mark) return [];
   const q = histNorm(f.q);
-  return (S.inslog || []).filter(x => {
+  return (src || S.inslog || []).filter(x => {
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false;
     if (q) { const hay = histNorm(['insulina', insLabel(x), x.name, x.insulin, fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' ui unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
     return true;
   });
 }
 function insLabel(x) { return x.kind === 'basal' ? 'Insulina basal aplicada' : x.kind === 'extra' ? 'Outra insulina aplicada · ' + (x.name || '') : 'Insulina de ação rápida aplicada · ' + { fast: 'jejum', lunch: 'pré-almoço', dinner: 'pré-jantar' }[x.kind]; }
-function histItems() {
-  /* os episódios são montados com TODAS as medições (o filtro não pode esconder a recuperação nem juntar episódios);
-     entra o episódio com alguma medição baixa dentro do filtro, e "match" guarda só o que passou no filtro (contagens e média) */
-  const fr = filteredRecs(), ok = new Set(fr.map(r => r.id));
-  const eps = hypoEpisodes(S.records).map(e => ({ e, match: e.members.filter(m => ok.has(m.id)) })).filter(x => x.match.some(m => m.glucose < LIM.low));
-  const inEp = new Set(eps.flatMap(x => x.match.map(m => m.id)));
-  const recs = fr.filter(r => !inEp.has(r.id)).map(r => ({ t: 'r', ts: r.ts, date: r.date, r })).concat(eps.map(x => ({ t: 'e', ts: x.e.ts, date: x.match[0].date, e: x.e, match: x.match }))), ins = histInsItems().map(x => ({ t: 'i', ts: x.ts, date: x.date, x }));
-  return recs.concat(ins, histMealItems().map(m => ({ t: 'm', ts: m.ts, date: m.date, m }))).sort((a, b) => b.ts - a.ts || (a.t === 'i' ? -1 : 1));
-}
+/* histItems() (a consulta por mês, dia e categoria) fica em histcal.js */
 const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : 'i' + i.x.id;
 const itRecs = its => its.flatMap(i => i.t === 'r' ? [i.r] : i.t === 'e' ? i.match : []);
 function epiHTML(e) {
@@ -8826,27 +8961,28 @@ function epiHTML(e) {
     <div class="epi-ms">${e.members.map(r => `<button class="epi-m" data-act="open" data-id="${r.id}"><span class="num">${r.time}</span>${badge(r.glucose, r.context)}<span class="epi-g num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`).join('')}</div>
     <div class="epi-f ${e.rec ? 'ok' : 'no'}">${foot}</div>${typeof heEpiLink === 'function' ? heEpiLink(e) : ''}</div>`;
 }
-function histListHTML() {
-  const items = histItems();
-  if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
-  if (!items.length) return emptyBlock('Nada encontrado', 'Ajuste a busca ou os filtros.');
-  iconCutSet();
-  const shown = items.slice(0, S.hist.limit), groups = groupBy(shown, i => i.date), full = groupBy(items, i => i.date), nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length;
-  let h = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
-  for (const [date, its] of groups) {
-    const all = full.get(date), rs = itRecs(all), st = stats(rs), d = new Date(mkTs(date, '12:00')), ni2 = all.filter(i => i.t === 'i').length, nm2 = all.filter(i => i.t === 'm').length; /* o resumo é do dia inteiro, mesmo que a lista ainda não o mostre todo */
+/* cabeçalho do dia: o resumo é do dia inteiro da consulta (all), mesmo que a lista ainda não o mostre todo */
+function histDayHeadHTML(date, all) {
+  const rs = itRecs(all), st = stats(rs), d = new Date(mkTs(date, '12:00')), ni2 = all.filter(i => i.t === 'i').length, nm2 = all.filter(i => i.t === 'm').length;
     const dbc = rs.length ? bandCounts(rs) : null, dseg = dbc ? TBCards.seg([{ v: dbc.low + (dbc.vlow || 0), tone: 'neg', label: 'baixas' }, { v: dbc.ok, tone: 'pos', label: 'na faixa' }, { v: dbc.high + (dbc.vhigh || 0), tone: 'warn', label: 'elevadas' }], { thin: true, label: `${rs.length} ${rs.length === 1 ? 'medição' : 'medições'}: ${dbc.ok} na faixa` }) : '';
     const dhc = (cls, v, l) => `<span class="dh-c${cls ? ' ' + cls : ''}"><b class="num">${v}</b> <small>${l}</small></span>`; /* só apresentação: os números vêm dos mesmos cálculos de antes (stats, contagens do dia) */
-    h += `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
-    its.forEach(i => {
-      if (i.t === 'e') h += epiHTML(i.e);
-      else if (i.t === 'm') h += mealLogHTML(i.m, 'hist');
-      else if (i.t === 'r') { const r = i.r; h += `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
-      else { const x = i.x; h += `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num${insIcon(x) ? ' ic' : ''}">${insIcon(x)}<b>${HM(x.ts)}</b></span><span class="info"><span class="badge ins-b">${x.kind === 'basal' ? 'Basal aplicada' : x.kind === 'extra' ? esc(x.name || 'Outra insulina') : 'Ação rápida aplicada'}</span>${x.kind === 'basal' && x.src !== 'lembrete' ? '' : `<span class="chips">${x.kind === 'basal' ? '' : `<span class="tag">${x.kind === 'extra' ? 'Dose extra' : { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind]}</span>`}${x.src === 'lembrete' ? `<span class="tag on">Aplicação confirmada${x.insulin ? ' · ' + esc(x.insulin) : ''}</span>` : ''}</span>`}</span><span class="gl num">${x.units != null ? fn(x.units, 1) + '<small>Ui</small>' : '<small>sem Ui</small>'}</span></button>`; }
-    });
-  }
-  if (items.length > shown.length) h += `<button class="btn full" data-act="more">Mostrar mais (${items.length - shown.length})</button>`;
-  return h;
+    return `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
+}
+function histItemHTML(i) {
+  if (i.t === 'e') return epiHTML(i.e);
+  if (i.t === 'm') return mealLogHTML(i.m, 'hist');
+  if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
+  const x = i.x; return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num${insIcon(x) ? ' ic' : ''}">${insIcon(x)}<b>${HM(x.ts)}</b></span><span class="info"><span class="badge ins-b">${x.kind === 'basal' ? 'Basal aplicada' : x.kind === 'extra' ? esc(x.name || 'Outra insulina') : 'Ação rápida aplicada'}</span>${x.kind === 'basal' && x.src !== 'lembrete' ? '' : `<span class="chips">${x.kind === 'basal' ? '' : `<span class="tag">${x.kind === 'extra' ? 'Dose extra' : { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind]}</span>`}${x.src === 'lembrete' ? `<span class="tag on">Aplicação confirmada${x.insulin ? ' · ' + esc(x.insulin) : ''}</span>` : ''}</span>`}</span><span class="gl num">${x.units != null ? fn(x.units, 1) + '<small>Ui</small>' : '<small>sem Ui</small>'}</span></button>`;
+}
+const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };
+function histListHTML() {
+  if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
+  const items = histItems();
+  if (!items.length) { const [t, d] = hcEmpty(); return emptyBlock(t, d); }
+  iconCutSet();
+  const contig = hcContig(items), shown = contig ? Math.min(items.length, S.hist.limit) : items.length, nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length;
+  const hint = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
+  return hint + histRowsHTML(items, 0, shown) + histTailHTML(items, shown);
 }
 function viewHistorico() {
   const f = S.hist;
@@ -8861,8 +8997,7 @@ function viewHistorico() {
     <div class="field"><label class="fl" for="h-meal">Refeição</label><select class="in" id="h-meal">${opt({ ...MEALS, ceia: 'Ceia' }, f.meal, 'Todas')}</select></div>
     <div class="field"><label class="fl" for="h-mark">Marcação</label><select class="in" id="h-mark">${opt(MARKS, f.mark, 'Todas')}</select></div>
     <div class="full"><button class="btn sm" data-act="clear-filters">Limpar filtros</button></div></div></details>
-  ${histJumpBar()}
-  <h2 class="sec">Registros</h2><div id="h-list" style="margin-top:6px">${histListHTML()}</div>`;
+  <h2 class="sec">Registros</h2>${hcNavHTML()}<div id="h-list" style="margin-top:6px">${histListHTML()}</div>`;
 }
 
 /* ---------- Registro (formulário) ---------- */
@@ -9393,7 +9528,7 @@ function render() {
   try { aicMount(view, route); } catch (e) { }
   rewardSoon();
   setTimeout(drvAuto, 2500);
-  setTimeout(insLink, 50); setTimeout(scrSetup, 30);
+  setTimeout(insLink, 50); try { hcMount(route); } catch (e) { }
   try { if (typeof rmScan === 'function') requestAnimationFrame(() => rmScan()); } catch (e) { }
 }
 function navHTML() {
@@ -9423,8 +9558,8 @@ document.addEventListener('click', async e => {
       case 'day-today': S.day = null; render(); break;
       case 'open': openRecord(id); break;
       case 'edit': openSheet(recordForm(S.records.find(r => r.id === id))); break;
-      case 'more': S.hist.limit += 60; $('#h-list').innerHTML = histListHTML(); break;
-      case 'clear-filters': { const had = histActive() > 0 || !!S.hist.q; Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60 }); render(); toast(had ? 'Filtros limpos.' : 'Nenhum filtro ativo.'); break; }
+      case 'more': hcMore(); break;
+      case 'clear-filters': { const had = histActive() > 0 || !!S.hist.q || S.hist.cats.length > 0; Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60, cats: [], tail: [], anchor: S.hist.ym }); render(); toast(had ? 'Filtros limpos.' : 'Nenhum filtro ativo.'); break; }
       case 'rm-examples': await removeExamples(); render(); toast('Dados de exemplo removidos.'); break;
       case 'del-ask': { const lb = el.textContent; el.dataset.act = 'del-do'; el.textContent = 'Toque de novo para excluir'; el.classList.add('pri'); setTimeout(() => { if (el.isConnected && el.dataset.act === 'del-do') { el.dataset.act = 'del-ask'; el.textContent = lb; el.classList.remove('pri'); } }, 4000); break; }
       case 'del-do': await Store.del('records', id); await loadAll(); closeSheet(); render(); toast('Registro excluído.'); break;
@@ -9492,12 +9627,12 @@ document.addEventListener('input', e => {
   if (e.target.id === 'rs-t') { const b = $('#rs-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'DESFAZER'; return; }
   if (e.target.id === 'wipe-t') { const b = $('#wipe-go'); if (b) b.disabled = e.target.value.trim().toUpperCase() !== 'APAGAR'; return; }
   if (e.target.id === 'ex-q') { S.ex.q = e.target.value; const l = $('#ex-list'); if (l) l.innerHTML = exListHTML(); return; }
-  if (e.target.id === 'h-q') { S.hist.q = e.target.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); }
+  if (e.target.id === 'h-q') { S.hist.q = e.target.value; S.hist.limit = 60; S.hist.tail = []; S.hist.anchor = S.hist.ym; clearTimeout(HC.tm); HC.tm = setTimeout(() => hcRefresh({ top: true }), 180); }
 });
 document.addEventListener('change', async e => {
   const t = e.target, id = t.id;
   const map = { 'h-from': 'from', 'h-to': 'to', 'h-band': 'band', 'h-ctx': 'ctx', 'h-meal': 'meal', 'h-mark': 'mark' };
-  if (map[id]) { S.hist[map[id]] = t.value; S.hist.limit = 60; $('#h-list').innerHTML = histListHTML(); const sm = $('details.more summary'); const n = histActive(); if (sm) sm.textContent = 'Filtros' + (n ? ` · ${n} ativo${n > 1 ? 's' : ''}` : ''); }
+  if (map[id]) { S.hist[map[id]] = t.value; S.hist.limit = 60; S.hist.tail = []; S.hist.anchor = S.hist.ym; hcRefresh({ top: true }); }
   else if (['a-from', 'a-to', 'b-from', 'b-to'].includes(id)) { S.ana[id[0].toUpperCase()][id.slice(2)] = t.value; $('#cmp').innerHTML = compareCardHTML(); }
   else if (id === 'r-from' || id === 'r-to') { S.rep[id.slice(2)] = t.value; if (S.rep.from && S.rep.to && S.rep.from > S.rep.to) { S.rep.to = S.rep.from; } render(); }
   else if (id === 'imp-file') { await handleImportFile(t.files[0]); t.value = ''; }
@@ -12170,105 +12305,7 @@ document.addEventListener('click', e => {
   if (el.dataset.act === 'ask-tip') askSend(el.textContent); else { if (askAbort) try { askAbort.abort(); } catch (x) { } S.chat = []; askBusy = false; render(); }
 });
 
-/* ---------- Histórico: ir para dia/horário e rolagem por dias ---------- */
-/* a barra depende de TODOS os registros, não do filtro: senão ela some e não volta ao apagar a busca */
-const histDays = () => [...new Set(S.records.concat(S.inslog || [], S.bl.meals || []).map(x => x.date))];
-function histJumpBar() {
-  const days = histDays(); if (days.length < 2) return '';
-  const today = isoDate(new Date());
-  return `<h2 class="sec">Ir para um dia ou horário</h2><div class="card hj" style="margin-top:10px;padding:12px">
-  <div class="row" style="gap:8px;align-items:flex-end"><div class="field" style="flex:1;min-width:0"><label class="fl" for="hj-d">Dia</label><input class="in" type="date" id="hj-d" value="${S.hjD || ''}" max="${today}"></div><div class="field" style="width:112px;flex:none"><label class="fl" for="hj-t">Hora</label><input class="in" type="time" id="hj-t" value="${S.hjT || ''}"></div><button class="btn pri" data-act="hj-go" style="flex:none">Ir</button></div>
-</div>`;
-}
-function histScrollTo(date, time, quiet) {
-  const items = histItems(); if (!items.length) { if (!quiet) toast('Nada na lista com a busca ou os filtros atuais.'); return; }
-  /* dia mais próximo em qualquer ordenação da lista (empate: o anterior) */
-  const off = d => Math.abs(mkTs(d, '12:00') - mkTs(date, '12:00'));
-  const day = items.map(i => i.date).reduce((a, b) => off(b) < off(a) || (off(b) === off(a) && b < a) ? b : a), exact = day === date;
-  let target = items.find(i => i.date === day);
-  if (time && exact) { const want = mkTs(date, time); target = items.filter(i => i.date === day).sort((a, b) => Math.abs(a.ts - want) - Math.abs(b.ts - want))[0]; }
-  const need = items.findIndex(i => i === target) + 25; if (S.hist.limit < need) { S.hist.limit = need; $('#h-list').innerHTML = histListHTML(); }
-  const el = time && exact ? $(`#h-list [data-key="${itKey(target)}"]`) : $(`#h-list .day-h[data-d="${day}"]`);
-  if (!el) return;
-  const y = el.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({ top: Math.max(0, y), behavior: quiet ? 'auto' : 'smooth' });
-  $$('#h-list .flash').forEach(n => n.classList.remove('flash')); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2200);
-  if (!quiet && !exact) toast((histActive() || S.hist.q ? 'Nada em ' + fmtDate(date) + ' com a busca ou os filtros atuais' : 'Sem registros em ' + fmtDate(date)) + '. Mostrando o dia mais próximo: ' + fmtDate(day) + '.');
-}
-document.addEventListener('click', e => {
-  if (!e.target.closest('[data-act="hj-go"]')) return;
-  const d = parseDate($('#hj-d').value), t = $('#hj-t').value ? parseTime($('#hj-t').value) : null;
-  if (!d) { toast('Escolha um dia para ir até ele.'); return; }
-  S.hjD = d; S.hjT = t || ''; histScrollTo(d, t);
-});
-
-/* ---------- Rolagem rápida do histórico (estilo Google Fotos): alça + meses + data no topo ---------- */
-const SCR = { items: [], n: 0, drag: false, raf: 0, ms: [] };
-const SCR_MON = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
-const SCR_WD = ['Dom.', 'Seg.', 'Ter.', 'Qua.', 'Qui.', 'Sex.', 'Sáb.'];
-const scrCap = t => t.charAt(0).toUpperCase() + t.slice(1);
-const scrMax = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-const scrTrack = () => { const t = $('#hscrub .sc-track'); return t ? t.getBoundingClientRect() : null; };
-const scrThumbH = 56;
-function scrSetup() {
-  const old = $('#hscrub');
-  if (S.route !== 'historico') { if (old) old.remove(); $('#hscrub-top') && $('#hscrub-top').remove(); return; }
-  SCR.items = histItems(); SCR.n = SCR.items.length;
-  if (SCR.n < 25) { if (old) old.remove(); return; }
-  if (!old) {
-    const el = document.createElement('div'); el.id = 'hscrub'; el.setAttribute('role', 'slider'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'Rolagem rápida do histórico: arraste para escolher o mês, o dia e o horário'); el.setAttribute('aria-orientation', 'vertical');
-    el.innerHTML = '<div class="sc-track"><div class="sc-months"></div><div class="sc-thumb"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 5l5 6H7zM12 19l-5-6h10z"/></svg></div><div class="sc-lab" hidden></div></div>';
-    document.body.appendChild(el);
-    const top = document.createElement('div'); top.id = 'hscrub-top'; top.hidden = true; top.setAttribute('aria-hidden', 'true'); document.body.appendChild(top);
-    el.addEventListener('pointerdown', scrDown); el.addEventListener('pointermove', scrMove); el.addEventListener('pointerup', scrUp); el.addEventListener('pointercancel', scrUp); el.addEventListener('keydown', scrKey);
-  }
-  scrSync();
-}
-function scrMonths() { // pílulas de mês posicionadas pela posição real do conteúdo
-  const box = $('#hscrub .sc-months'), tr = scrTrack(); if (!box || !tr) return;
-  const mx = scrMax(), H = tr.height - scrThumbH, seen = {}, out = []; let lastY = -99;
-  $$('#h-list .day-h').forEach(d => { const m = d.dataset.d.slice(0, 7); if (seen[m]) return; seen[m] = 1; const f = Math.min(1, Math.max(0, (d.getBoundingClientRect().top + window.scrollY - 100) / mx)), y = f * H + scrThumbH / 2; if (y - lastY >= 26) { out.push([y, m]); lastY = y; } });
-  box.innerHTML = out.map(([y, m]) => `<span style="top:${y.toFixed(0)}px">${scrCap(SCR_MON[+m.slice(5) - 1]).replace('.', '')} ${m.slice(2, 4)}</span>`).join('');
-}
-function scrIdxFromScroll() {
-  for (const r of $$('#h-list .rec')) { if (r.getBoundingClientRect().bottom > 110) { const ts = +r.dataset.ts, i = SCR.items.findIndex(x => x.ts === ts); return i < 0 ? 0 : i; } }
-  return Math.max(0, SCR.n - 1);
-}
-function scrLabels() {
-  const it = SCR.items[Math.min(SCR.n - 1, scrIdxFromScroll())]; if (!it) return;
-  const d = new Date(it.ts), lab = $('#hscrub .sc-lab'), top = $('#hscrub-top');
-  if (lab) lab.textContent = scrCap(SCR_MON[d.getMonth()]).replace('.', '') + ' de ' + d.getFullYear();
-  if (top) top.textContent = SCR_WD[d.getDay()] + ', ' + d.getDate() + ' de ' + SCR_MON[d.getMonth()] + ' de ' + d.getFullYear() + (it.t === 'r' && it.r.noTime ? '' : ' · ' + HM(it.ts));
-  $('#hscrub') && $('#hscrub').setAttribute('aria-valuetext', fmtDate(it.date) + ' ' + HM(it.ts));
-}
-function scrPlace(f) {
-  const tr = scrTrack(); if (!tr) return;
-  const y = f * (tr.height - scrThumbH), th = $('#hscrub .sc-thumb'), lab = $('#hscrub .sc-lab');
-  th.style.transform = `translateY(${y.toFixed(1)}px)`; if (lab) lab.style.transform = `translateY(${(y + scrThumbH / 2 - 21).toFixed(1)}px)`;
-}
-function scrSync() { if (SCR.drag || !$('#hscrub')) return; scrPlace(Math.min(1, window.scrollY / scrMax())); scrLabels(); }
-function scrDown(e) {
-  if (!e.target.closest || !e.target.closest('.sc-thumb')) return; /* só a alça inicia o arrasto */
-  const el = $('#hscrub'); SCR.drag = true;
-  if (S.hist.limit < SCR.n) { S.hist.limit = SCR.n + 5; $('#h-list').innerHTML = histListHTML(); } // carrega tudo para a rolagem acompanhar o conteúdo todo
-  el.classList.add('on'); $('#hscrub-top').hidden = false; $('.sc-lab', el).hidden = false; scrMonths();
-  try { el.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); scrQueue(e.clientY);
-}
-function scrMove(e) { if (!SCR.drag) return; e.preventDefault(); scrQueue(e.clientY); }
-function scrQueue(y) { SCR.y = y; if (SCR.raf) return; SCR.raf = requestAnimationFrame(() => { SCR.raf = 0; const tr = scrTrack(); if (!tr) return; const f = Math.min(1, Math.max(0, (SCR.y - tr.top - scrThumbH / 2) / (tr.height - scrThumbH))); window.scrollTo({ top: f * scrMax(), behavior: 'auto' }); scrPlace(f); scrLabels(); }); }
-function scrUp() { if (!SCR.drag) return; SCR.drag = false; const el = $('#hscrub'); if (!el) return; el.classList.remove('on'); setTimeout(() => { if (!SCR.drag) { const l = $('.sc-lab', el), t = $('#hscrub-top'); if (l) l.hidden = true; if (t) t.hidden = true; } }, 900); }
-function scrKey(e) {
-  const k = e.key, st = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : k === 'PageDown' ? 10 : k === 'PageUp' ? -10 : k === 'Home' ? -1e9 : k === 'End' ? 1e9 : 0; if (!st) return; e.preventDefault();
-  const idx = Math.max(0, Math.min(SCR.n - 1, scrIdxFromScroll() + st)), it = SCR.items[idx]; if (!it) return;
-  if (S.hist.limit < idx + 25) { S.hist.limit = idx + 25; $('#h-list').innerHTML = histListHTML(); }
-  const el = $(`#h-list [data-key="${itKey(it)}"]`); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 100), behavior: 'auto' });
-  const t = $('#hscrub-top'); t.hidden = false; scrSync(); clearTimeout(SCR.kt); SCR.kt = setTimeout(() => { t.hidden = true; }, 1300);
-}
-window.addEventListener('scroll', () => {
-  const el = $('#hscrub'); if (!el || SCR.drag || SCR.sraf) return;
-  SCR.sraf = requestAnimationFrame(() => { SCR.sraf = 0; scrSync(); el.classList.add('act'); clearTimeout(SCR.at); SCR.at = setTimeout(() => el.classList.remove('act'), 2500); });
-}, { passive: true });
-window.addEventListener('resize', () => { if ($('#hscrub')) scrSync(); });
-new MutationObserver(ms => { if (ms.every(m => m.target.nodeType === 1 && m.target.closest && m.target.closest('#hscrub,#hscrub-top'))) return; if (S.route === 'historico' && !SCR.drag) { clearTimeout(SCR.mt); SCR.mt = setTimeout(scrSetup, 60); } }).observe(document.body, { childList: true, subtree: true });
+/* (o histórico agora é navegado por mês, dia e categoria: ver histcal.js) */
 
 
 /* ================= Backup no Google Drive (conector da IA) ================= */
@@ -14229,10 +14266,10 @@ const blIc = k => `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${k ==
 
 /* ---- registro salvo: linha no histórico geral do app (sem lista de alimentos) ---- */
 const blMeals = () => S.bl.meals || (S.bl.meals = []);
-function histMealItems() {
+function histMealItems(src) {
   const f = S.hist; if (f.band || f.ctx || f.mark) return [];
   const q = histNorm(f.q);
-  return blMeals().filter(x => {
+  return (src || blMeals()).filter(x => {
     if (f.meal && x.meal !== f.meal) return false;
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false;
     if (q) { const hay = histNorm(['refeicao refeicoes feita carboidratos liquidos bolus calculado', (blMeal(x.meal) || {}).name, x.mn, 'tot. ' + blN(x.carb, 0) + ' g', 'fibras ' + blN(x.fiber, 0) + ' g', blN(x.kcal, 0) + ' kcal', fmtDate(x.date), x.date, x.time, blN(x.net, 0) + ' g', blLogCalc(x) ? 'ui unidades calculo ' + blLogShort(x) : '', x.app && x.app.st === 'sim' ? 'insulina aplicada aplicacao confirmada ' + x.app.u + ' ui ' + (x.app.it || '') : x.app ? 'sem aplicacao' : 'sem aplicacao informada aplicacao nao registrada'].join(' ')); if (!hay.includes(q)) return false; }
@@ -15778,6 +15815,263 @@ document.addEventListener('submit', e => {
   S.blUi.lastSaved = { id: rec.id, meal: f.meal, until: Date.now() + 90000 }; S.blUi.flow = null; blSave(); blfPersist(); closeSheet(); blfRender(null, true);
   toast(ar.app ? 'Cálculo e aplicação registrados.' : 'Cálculo salvo. Aplicação não registrada.');
 });
+
+/* ================= Histórico em calendário · consulta e interface =================
+   Substitui a lista única com alça de rolagem por três faixas combináveis (mês → dia → categoria), sempre sobre a mesma referência de tempo.
+   · Consulta: o índice por dia (histcal-core.js) entrega só os dias do período; a lista nunca monta nem filtra o histórico inteiro.
+   · Cache por período + filtros, descartado quando algum dado muda (Store.put/del, loadAll, blSave).
+   · Lista incremental: blocos de HC_CHUNK acontecimentos sob demanda (IntersectionObserver); em visão mensal, ao chegar ao fim, entra o mês anterior.
+   · Sincronização: rolar a lista só ATUALIZA o destaque do dia/mês (nunca navega); tocar numa faixa navega. Um token (HC.seq) descarta trabalho adiado obsoleto.
+   · Nada é gravado, apagado ou escondido: os filtros mudam só a consulta e a apresentação. */
+
+const HC = { rev: 0, idx: null, sig: '', refs: [], cache: new Map(), eps: null, tot: null, seq: 0, io: null, raf: 0, lock: 0, tm: 0, wired: false };
+const HC_CHUNK = 60;
+const HC_IC = {
+  glicemia: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+  insulina: '<path d="M18 2l4 4M17 7l3-3M19 9l-8.7 8.7a2 2 0 01-2.8 0L6.3 16.5a2 2 0 010-2.8L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/>',
+  bolus: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  alimentacao: '<path d="M5 3v7a2 2 0 002 2v9M9 3v7M7 3v7M17 3c-2 2-3 5-3 8h3v10"/>',
+  medicamento: '<path d="M10.5 20.5a4.95 4.95 0 01-7-7l10-10a4.95 4.95 0 017 7z"/><path d="M8.5 8.5l7 7"/>',
+  atividade: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
+};
+
+/* ---------- dados mudaram? ---------- */
+const hcTouch = () => { HC.rev++; };
+(function hcHook() {
+  try { ['put', 'putMany', 'del', 'delMany'].forEach(k => { const o = Store[k]; if (typeof o !== 'function') return; Store[k] = function (st) { const mine = st === 'records' || st === 'inslog'; if (mine) hcTouch(); const p = o.apply(this, arguments); if (mine) try { Promise.resolve(p).then(hcTouch, hcTouch); } catch (e) { } return p; }; }); } catch (e) { }
+  try { const b0 = blSave; blSave = function () { hcTouch(); return b0.apply(this, arguments); }; } catch (e) { }
+  try { const l0 = loadAll; loadAll = async function () { hcTouch(); try { return await l0.apply(this, arguments); } finally { hcTouch(); } }; } catch (e) { }
+})();
+const hcMeals = () => (S.bl && Array.isArray(S.bl.meals)) ? S.bl.meals : [];
+function hcIndex() {
+  const refs = [S.records, S.inslog || [], hcMeals()], sig = HC.rev + '|' + refs.map(a => a.length).join('|');
+  if (HC.idx && HC.sig === sig && refs.every((a, i) => a === HC.refs[i])) return HC.idx;
+  HC.refs = refs; HC.sig = sig; HC.cache.clear(); HC.eps = null; HC.tot = null;
+  HC.idx = hcBuildIndex({ records: refs[0], inslog: refs[1], meals: refs[2] });
+  return HC.idx;
+}
+function hcEpOf() { /* medição → episódio de hipoglicemia (montado com TODAS as medições, uma vez por alteração dos dados) */
+  hcIndex(); if (HC.eps) return HC.eps;
+  const m = new Map(); try { hypoEpisodes(S.records).forEach(e => e.members.forEach(x => m.set(x.id, e))); } catch (e) { }
+  return (HC.eps = m);
+}
+function hcTotals() { /* quais categorias existem de fato nos dados (para não mostrar categoria que nunca aconteceu) */
+  const idx = hcIndex(); if (HC.tot) return HC.tot;
+  const o = {}; HC_CAT_KEYS.forEach(k => { o[k] = 0; });
+  S.records.forEach(r => hcCatsOfRec(r).forEach(k => { o[k]++; })); (S.inslog || []).forEach(() => { o.insulina++; }); hcMeals().forEach(m => hcCatsOfMeal(m).forEach(k => { o[k]++; }));
+  return (HC.tot = o);
+}
+
+/* ---------- consulta ---------- */
+function hcBuild(scope, idx) {
+  const recs = [], ins = [], meals = [];
+  hcDatesIn(idx, scope.from, scope.to).forEach(d => { const b = idx.days.get(d); b.r.forEach(x => recs.push(x)); b.i.forEach(x => ins.push(x)); b.m.forEach(x => meals.push(x)); });
+  const fr = filteredRecs(recs), ok = new Set(fr.map(r => r.id)), epOf = hcEpOf(), touched = new Set();
+  fr.forEach(r => { const e = epOf.get(r.id); if (e) touched.add(e); });
+  const eps = [...touched].map(e => ({ e, match: e.members.filter(m => ok.has(m.id)) })).filter(x => x.match.some(m => m.glucose < LIM.low));
+  const inEp = new Set(eps.flatMap(x => x.match.map(m => m.id)));
+  const items = fr.filter(r => !inEp.has(r.id)).map(r => ({ t: 'r', ts: r.ts, date: r.date, r }))
+    .concat(eps.map(x => ({ t: 'e', ts: x.e.ts, date: x.match[0].date, e: x.e, match: x.match })), histInsItems(ins).map(x => ({ t: 'i', ts: x.ts, date: x.date, x })), histMealItems(meals).map(m => ({ t: 'm', ts: m.ts, date: m.date, m })))
+    .sort((a, b) => b.ts - a.ts || (a.t === 'i' ? -1 : 1));
+  const byDay = new Map(); items.forEach(i => { let a = byDay.get(i.date); if (!a) byDay.set(i.date, a = []); a.push(i); });
+  return { items, byDay };
+}
+function hcEntry(scope) {
+  const idx = hcIndex(), f = S.hist, key = scope.kind + ':' + scope.from + ':' + scope.to + '|' + [f.q, f.band, f.ctx, f.meal, f.mark, f.from, f.to].join('\u0002');
+  let e = HC.cache.get(key); if (e) { HC.cache.delete(key); HC.cache.set(key, e); return e; }
+  e = hcBuild(scope, idx); HC.cache.set(key, e); if (HC.cache.size > 48) HC.cache.delete(HC.cache.keys().next().value);
+  return e;
+}
+const hcMonthEntry = ym => hcEntry({ kind: 'month', from: ym + '-01', to: ym + '-' + String(hcDaysInMonth(ym)).padStart(2, '0') });
+/* a busca de texto percorre todo o histórico; mês, dia e categoria restringem as demais consultas */
+function hcMode() { const f = S.hist; return f.q ? 'search' : (f.from || f.to) ? 'range' : f.day ? 'day' : 'month'; }
+function hcInit() {
+  const f = S.hist, idx = hcIndex(), today = isoDate(new Date());
+  if (!Array.isArray(f.cats)) f.cats = []; if (!Array.isArray(f.tail)) f.tail = [];
+  if (!hcValidYM(f.ym)) { f.ym = hcInitialMonth(idx, today); f.anchor = f.ym; f.tail = []; f.day = ''; f.fday = ''; }
+  if (!hcValidYM(f.anchor)) f.anchor = f.ym;
+  if (f.day && (!hcValidDate(f.day) || hcYM(f.day) !== f.ym)) f.day = '';
+  f.cats = f.cats.filter(k => HC_CAT_KEYS.includes(k));
+}
+function hcView() {
+  hcInit();
+  const f = S.hist, idx = hcIndex(), mode = hcMode(), today = isoDate(new Date());
+  let list, base, entry;
+  if (mode === 'search' || mode === 'range') { entry = hcEntry({ kind: mode, from: mode === 'range' ? (f.from || '') : '', to: mode === 'range' ? (f.to || '') : '' }); list = base = entry.items; }
+  else {
+    entry = hcMonthEntry(f.ym);
+    if (mode === 'day') { list = base = entry.byDay.get(f.day) || []; }
+    else { base = entry.items; list = [f.anchor].concat(f.tail).reduce((a, ym) => a.concat(hcMonthEntry(ym).items), []); }
+  }
+  return { f, idx, mode, today, entry, base, list };
+}
+const hcCatFilter = (items, cats) => (cats && cats.length) ? items.filter(i => hcCatMatch(i, cats)) : items;
+/* lista exibida = consulta do período + categorias (a ordenação escolhida em Organização envolve esta função) */
+function histItems() { const V = hcView(); return hcCatFilter(V.list, V.f.cats); }
+const hcCanTail = () => { try { return typeof gxo !== 'function' || gxo('org_view', 'hsort') === 'date_desc'; } catch (e) { return true; } };
+function hcTailNext() { /* próximo mês anterior com registros, ainda fora da lista */
+  const f = S.hist, idx = hcIndex(); if (hcMode() !== 'month' || !hcCanTail()) return '';
+  let m = f.tail.length ? f.tail[f.tail.length - 1] : f.anchor; const first = hcYM(idx.first);
+  while (m > first) { m = hcAddMonths(m, -1); if (idx.months.has(m)) return m; }
+  return '';
+}
+const hcTitle = V => V.mode === 'day' ? HD_WD[hcWeekday(V.f.day)] + ', ' + fmtDate(V.f.day) : V.mode === 'month' ? hcMonthName(V.f.ym) : V.mode === 'search' ? 'Busca em todo o histórico' : 'Período ' + (V.f.from && V.f.to ? fmtDate(V.f.from) + ' a ' + fmtDate(V.f.to) : V.f.from ? 'a partir de ' + fmtDate(V.f.from) : 'até ' + fmtDate(V.f.to));
+const hcN = V => hcCatFilter(V.base, V.f.cats).length;
+
+/* ---------- peças da tela ---------- */
+const hcSvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HC_IC[k] || ''}</svg>`;
+function hcMonthsHTML(V) {
+  const sel = V.mode === 'month' || V.mode === 'day' ? V.f.ym : '';
+  return hcMonthStrip(V.idx, V.today).map(ym => { const has = V.idx.months.has(ym), n = has ? V.idx.months.get(ym).n : 0;
+    return `<button type="button" class="hc-m${ym === sel ? ' sel' : ''}${has ? ' has' : ' off'}" data-hc="m" data-ym="${ym}" aria-pressed="${ym === sel}" aria-label="${hcMonthName(ym)}${has ? ', com registros' : ', sem registros'}"><span>${HC_MON3[+ym.slice(5, 7) - 1]}</span><small>${ym.slice(0, 4)}</small>${has ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`; }).join('');
+}
+function hcDaysHTML(V) {
+  const f = V.f;
+  if (V.mode === 'search') return `<div class="hc-info"><span>Buscando “${esc(f.q)}” em todo o histórico</span><button type="button" class="btn sm" data-hc="sclear">Voltar ao calendário</button></div>`;
+  if (V.mode === 'range') return `<div class="hc-info"><span>${esc(hcTitle(V))}</span><button type="button" class="btn sm" data-hc="rclear">Ver por mês</button></div>`;
+  const cnt = new Map(); V.entry.items.forEach(i => { if (hcCatMatch(i, f.cats)) cnt.set(i.date, (cnt.get(i.date) || 0) + 1); });
+  let h = `<button type="button" class="hc-d hc-all${V.mode === 'month' ? ' sel' : ''}" data-hc="mall" aria-pressed="${V.mode === 'month'}" aria-label="Mês inteiro"><small>mês</small><b>todo</b></button>`;
+  hcMonthDays(f.ym).forEach(d => { const n = cnt.get(d) || 0, fut = d > V.today, sel = V.mode === 'day' && f.day === d, foc = V.mode === 'month' && f.fday === d;
+    h += `<button type="button" class="hc-d${sel ? ' sel' : ''}${foc ? ' foc' : ''}${n ? ' has' : ' off'}" data-hc="d" data-d="${d}" ${fut ? 'disabled' : ''} aria-pressed="${sel}" aria-label="${HD_WD[hcWeekday(d)]}, ${fmtDate(d)}${n ? ', ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') : ', sem registros'}"><small>${HC_WD3[hcWeekday(d)]}</small><b>${+d.slice(8)}</b>${n ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`; });
+  return h;
+}
+function hcCatsHTML(V) {
+  const c = hcCatCounts(V.base), tot = hcTotals(), f = V.f, all = !f.cats.length;
+  let h = `<button type="button" class="hc-c${all ? ' on' : ''}" data-hc="call" aria-pressed="${all}"><span>Todas</span><em>${V.base.length}</em></button>`;
+  HC_CATS.forEach(k => { if (!tot[k.k]) return; const on = f.cats.includes(k.k);
+    h += `<button type="button" class="hc-c${on ? ' on' : ''}${c[k.k] ? '' : ' off'}" data-hc="c" data-k="${k.k}" aria-pressed="${on}">${hcSvg(k.k)}<span>${k.n}</span><em>${c[k.k]}</em></button>`; });
+  return h;
+}
+function hcSumHTML(V) {
+  const n = hcN(V), cl = V.f.cats.map(k => HC_CATS.find(c => c.k === k).n);
+  return `<b>${esc(hcTitle(V))}</b> · <span class="num">${n}</span> <span>${n === 1 ? 'acontecimento' : 'acontecimentos'}</span>${cl.length ? `<span class="hc-flt">${cl.join(' + ')}</span>` : ''}`;
+}
+function hcNavHTML() {
+  const V = hcView();
+  return `<div id="hc-nav" class="hc-nav" aria-label="Navegação do histórico por mês, dia e categoria"><div id="hc-months" class="hc-strip hc-ms" role="group" aria-label="Meses">${hcMonthsHTML(V)}</div><div id="hc-days" class="hc-strip hc-ds" role="group" aria-label="Dias do mês">${hcDaysHTML(V)}</div><div id="hc-cats" class="hc-strip hc-cs" role="group" aria-label="Categorias de acontecimentos">${hcCatsHTML(V)}</div></div><div id="hc-sum" class="hc-sum" role="status" aria-live="polite">${hcSumHTML(V)}</div>`;
+}
+
+/* ---------- lista (em blocos) ---------- */
+const hcContig = items => { for (let i = 1; i < items.length; i++) if (items[i].date > items[i - 1].date) return false; return true; };
+function histRowsHTML(items, a, b) {
+  const full = groupBy(items, i => i.date), mode = hcMode(); let h = '', prev = a > 0 ? items[a - 1].date : null;
+  for (let k = a; k < b; k++) {
+    const i = items[k], date = i.date;
+    if (date !== prev) {
+      if (prev && mode !== 'day' && hcYM(prev) !== hcYM(date)) h += `<div class="hc-mh" data-ym="${hcYM(date)}">${hcMonthName(hcYM(date))}</div>`;
+      h += histDayHeadHTML(date, full.get(date)); prev = date;
+    }
+    h += histItemHTML(i);
+  }
+  return h;
+}
+function histTailHTML(items, shown) {
+  if (shown < items.length) return `<div id="hc-more" class="hc-more"><button class="btn full" data-act="more">Mostrar mais (${items.length - shown})</button></div>`;
+  const nx = hcTailNext(); if (nx) return `<div id="hc-more" class="hc-more" data-tail="1"><button class="btn full" data-act="more">Continuar em ${hcMonthName(nx)}</button></div>`;
+  return '';
+}
+function histMoreHTML(items, a, b) { return histRowsHTML(items, a, b); } /* Organização envolve esta função para marcar favoritos nos blocos novos */
+function hcObserve() {
+  try { if (HC.io) HC.io.disconnect(); } catch (e) { } HC.io = null;
+  const s = $('#hc-more'); if (!s || typeof IntersectionObserver !== 'function') return;
+  const tok = HC.seq; HC.io = new IntersectionObserver(es => { if (tok !== HC.seq) return; if (es.some(e => e.isIntersecting)) hcMore(); }, { rootMargin: '900px 0px' });
+  HC.io.observe(s);
+}
+function hcMore() {
+  const list = $('#h-list'), s = $('#hc-more'); if (!list || !s || S.route !== 'historico') return;
+  const f = S.hist; let items = histItems();
+  for (let guard = 0; guard < 600 && f.limit >= items.length; guard++) { const nx = hcTailNext(); if (!nx) break; f.tail.push(nx); items = histItems(); }
+  const a = Math.min(f.limit, items.length), b = Math.min(items.length, a + HC_CHUNK);
+  s.remove(); if (a >= items.length) { hcObserve(); return; }
+  if (!hcContig(items)) { f.limit = items.length; list.innerHTML = histListHTML(); hcObserve(); return; }
+  f.limit = b; list.insertAdjacentHTML('beforeend', histMoreHTML(items, a, b) + histTailHTML(items, b)); hcObserve(); hcDirty();
+}
+
+/* ---------- navegação (só os toques navegam) ---------- */
+const hcNavBottom = () => { const n = $('#hc-nav'); return n ? n.getBoundingClientRect().bottom : 0; };
+function hcToListTop(force) { /* devolve a página ao começo da lista quando ela mudou por inteiro */
+  const l = $('#h-list'), n = $('#hc-nav'); if (!l) return;
+  const y = l.getBoundingClientRect().top + window.scrollY - (n ? n.getBoundingClientRect().height : 0) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 64) - 14;
+  if (force || window.scrollY > y) { HC.lock = Date.now() + 300; window.scrollTo({ top: Math.max(0, y), behavior: 'auto' }); setTimeout(hcSync, 330); }
+}
+function hcCenter(strip, el, smooth) { if (!strip || !el) return; strip.scrollTo({ left: Math.max(0, el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2), behavior: smooth ? 'smooth' : 'auto' }); }
+function hcRefresh(o) {
+  o = o || {}; HC.seq++; if (S.route !== 'historico') return;
+  const nav = $('#hc-nav'); if (!nav) { render(); return; }
+  const V = hcView();
+  $('#hc-months').innerHTML = hcMonthsHTML(V); $('#hc-days').innerHTML = hcDaysHTML(V); $('#hc-cats').innerHTML = hcCatsHTML(V); $('#hc-sum').innerHTML = hcSumHTML(V);
+  if (!o.keepList) { const l = $('#h-list'); if (l) l.innerHTML = histListHTML(); hcObserve(); hcDirty(); }
+  const sm = $('details.more summary'); if (sm) { const n = histActive(); sm.textContent = 'Filtros' + (n ? ` · ${n} ativo${n > 1 ? 's' : ''}` : ''); }
+  hcCenter($('#hc-months'), $('#hc-months .sel'), o.smooth !== false); hcCenter($('#hc-days'), $('#hc-days .sel, #hc-days .foc'), o.smooth !== false);
+  if (o.top) hcToListTop(o.top === 'force');
+}
+function hcSelMonth(ym) {
+  const f = S.hist; if (!hcValidYM(ym)) return;
+  if (f.q) { f.q = ''; const q = $('#h-q'); if (q) q.value = ''; } f.from = ''; f.to = '';
+  Object.assign(f, { ym, anchor: ym, tail: [], day: '', fday: '', limit: HC_CHUNK });
+  hcRefresh({ top: 'force' });
+}
+function hcSelDay(d) {
+  const f = S.hist; if (!hcValidDate(d)) return;
+  if (f.day === d) { hcSelAll(d); return; }
+  Object.assign(f, { ym: hcYM(d), anchor: hcYM(d), tail: [], day: d, fday: d, limit: HC_CHUNK });
+  hcRefresh({ top: 'force' });
+}
+function hcSelAll(focus) { /* volta à visão do mês inteiro, sem perder o mês; se houver um dia em foco, a lista vai até ele */
+  const f = S.hist, d = focus || f.day; Object.assign(f, { day: '', anchor: f.ym, tail: [], fday: d || '', limit: HC_CHUNK });
+  if (d) { const its = histItems(), k = its.findIndex(i => i.date === d); if (k >= 0) f.limit = Math.max(HC_CHUNK, k + 30); }
+  hcRefresh({ keepList: false }); if (d) hcGoDay(d);
+}
+function hcGoDay(d) { const el = $(`#h-list .day-h[data-d="${d}"]`); if (!el) return false; HC.lock = Date.now() + 400; window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - hcNavBottom() - 8), behavior: 'auto' }); setTimeout(hcSync, 430); return true; }
+function hcToggleCat(k) {
+  const f = S.hist; if (!HC_CAT_KEYS.includes(k)) return; const i = f.cats.indexOf(k); if (i >= 0) f.cats.splice(i, 1); else f.cats.push(k);
+  Object.assign(f, { limit: HC_CHUNK, tail: [], anchor: f.ym }); hcRefresh({ top: true });
+}
+function hcClearCats() { const f = S.hist; f.cats = []; Object.assign(f, { limit: HC_CHUNK, tail: [], anchor: f.ym }); hcRefresh({ top: true }); }
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-hc]'); if (!el || S.route !== 'historico') return;
+  const a = el.dataset.hc;
+  if (a === 'm') hcSelMonth(el.dataset.ym); else if (a === 'd') hcSelDay(el.dataset.d); else if (a === 'mall') hcSelAll(); else if (a === 'c') hcToggleCat(el.dataset.k); else if (a === 'call') hcClearCats();
+  else if (a === 'rclear') { const f = S.hist, ym = hcYM(f.to || f.from); f.from = f.to = ''; hcSelMonth(hcValidYM(ym) ? ym : hcInitialMonth(hcIndex(), isoDate(new Date()))); const i1 = $('#h-from'), i2 = $('#h-to'); if (i1) i1.value = ''; if (i2) i2.value = ''; }
+  else if (a === 'sclear') { const f = S.hist; f.q = ''; const q = $('#h-q'); if (q) q.value = ''; Object.assign(f, { limit: HC_CHUNK }); hcRefresh({ top: 'force' }); }
+});
+
+/* ---------- sincronização rolagem → faixas (só destaca; nunca navega) ---------- */
+let hcHeads = null;
+const hcDirty = () => { hcHeads = null; };
+function hcSync() {
+  if (S.route !== 'historico' || Date.now() < HC.lock || hcMode() !== 'month') return;
+  const heads = hcHeads || (hcHeads = $$('#h-list .day-h')); if (!heads.length) return;
+  const line = hcNavBottom() + 6; let lo = 0, hi = heads.length - 1, ans = 0;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (heads[mid].getBoundingClientRect().top <= line) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  const d = heads[ans].dataset.d, f = S.hist; if (!d || d === f.fday) return;
+  f.fday = d; const ym = hcYM(d);
+  if (ym !== f.ym) { f.ym = ym; const V = hcView(); $('#hc-months').innerHTML = hcMonthsHTML(V); $('#hc-days').innerHTML = hcDaysHTML(V); $('#hc-cats').innerHTML = hcCatsHTML(V); $('#hc-sum').innerHTML = hcSumHTML(V); hcCenter($('#hc-months'), $('#hc-months .sel'), true); }
+  else { $$('#hc-days .foc').forEach(n => n.classList.remove('foc')); const c = $(`#hc-days [data-d="${d}"]`); if (c) c.classList.add('foc'); }
+  hcCenter($('#hc-days'), $('#hc-days .foc'), true);
+}
+window.addEventListener('scroll', () => { if (S.route !== 'historico' || HC.raf) return; HC.raf = requestAnimationFrame(() => { HC.raf = 0; hcSync(); }); }, { passive: true });
+
+/* ---------- montagem depois de cada desenho da tela ---------- */
+function hcMount(route) {
+  if (route !== 'historico') { try { if (HC.io) HC.io.disconnect(); } catch (e) { } HC.io = null; return; }
+  HC.seq++; hcDirty(); hcObserve();
+  hcCenter($('#hc-months'), $('#hc-months .sel'), false); hcCenter($('#hc-days'), $('#hc-days .sel, #hc-days .foc'), false);
+}
+/* abre o histórico no dia (e horário) pedido: usado pelo Início */
+function histScrollTo(date, time, quiet) {
+  const idx = hcIndex(), f = S.hist; if (!hcValidDate(date) || !idx.dates.length) return;
+  const off = d => Math.abs(mkTs(d, '12:00') - mkTs(date, '12:00')), near = idx.dates.reduce((a, b) => off(b) < off(a) || (off(b) === off(a) && b < a) ? b : a);
+  Object.assign(f, { q: '', from: '', to: '', day: '', cats: [], ym: hcYM(near), anchor: hcYM(near), tail: [], fday: near, limit: HC_CHUNK });
+  let items = histItems(), target = items.find(i => i.date === near);
+  if (target && time && near === date) { const want = mkTs(date, time); target = items.filter(i => i.date === near).sort((a, b) => Math.abs(a.ts - want) - Math.abs(b.ts - want))[0]; }
+  const k = target ? items.indexOf(target) : 0; f.limit = Math.max(HC_CHUNK, k + 30);
+  hcRefresh({ keepList: false, smooth: false });
+  const el = target && time && near === date ? $(`#h-list [data-key="${itKey(target)}"]`) : $(`#h-list .day-h[data-d="${near}"]`); if (!el) return;
+  HC.lock = Date.now() + 400; window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - hcNavBottom() - 8), behavior: 'auto' }); setTimeout(hcSync, 430);
+  $$('#h-list .flash').forEach(n => n.classList.remove('flash')); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2200);
+  if (!quiet && near !== date) toast('Sem registros em ' + fmtDate(date) + '. Mostrando o dia mais próximo: ' + fmtDate(near) + '.');
+}
 
 /* ================= Biblioteca inteligente de alimentos: busca por IA (tela) =================
    Quando o alimento pesquisado não existe na biblioteca (no passo de alimentos do Bolus e na aba Alimentos), a IA já configurada no app
@@ -21314,10 +21608,11 @@ const gxoMarks = () => { const m = {}; orgFavItems(gxoP(), []).forEach(i => { if
 const gxoHI0 = histItems;
 histItems = function () { const a = gxoHI0(), m = gxo('org_view', 'hsort'); if (m === 'date_desc') return a; const mk = gxoMarks(); return orgHistSort(a, m, i => i.t === 'r' && mk[String(i.r.id)] ? 1 : 0); };
 const gxoHL0 = histListHTML;
-histListHTML = function () {
-  const s = gxoHL0(); if (!gxoCan('fav', 'rec') && !gxoCan('pin', 'rec')) return s; const mk = gxoMarks(); if (!Object.keys(mk).length) return s;
-  return s.replace(/data-act="open" data-id="([^"]+)"/g, (m, id) => mk[id] ? `${m} data-gxo-m="${mk[id]}"` : m);
-};
+const gxoMarkHTML = s => { if (!gxoCan('fav', 'rec') && !gxoCan('pin', 'rec')) return s; const mk = gxoMarks(); if (!Object.keys(mk).length) return s;
+  return s.replace(/data-act="open" data-id="([^"]+)"/g, (m, id) => mk[id] ? `${m} data-gxo-m="${mk[id]}"` : m); };
+histListHTML = function () { return gxoMarkHTML(gxoHL0()); };
+const gxoHM0 = histMoreHTML;   /* blocos que entram depois (rolagem) recebem as mesmas marcações */
+histMoreHTML = function () { return gxoMarkHTML(gxoHM0.apply(this, arguments)); };
 const gxoVH0 = viewHistorico;
 viewHistorico = function () { return gxoVH0().replace('<div id="h-list"', `<div id="h-list" class="gxo-hl${gxo('org_view', 'hview') === 'cards' ? ' gxo-cards' : ''}${gxo('org_view', 'hdetail') === 'summary' ? ' gxo-sum' : ''}"`); };
 VIEWS.historico = viewHistorico;
@@ -23564,7 +23859,7 @@ document.addEventListener('click', e => {
   else if (a === 'an-all') AN_SECS.forEach(s => anSet(s.id, true));
   else if (a === 'an-none') AN_SECS.forEach(s => anSet(s.id, false));
   else if (a === 'an-hist') {
-    const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: el.dataset.band || '', ctx: el.dataset.ctx || '', meal: '', mark: '', limit: 60 });
+    const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: el.dataset.band || '', ctx: el.dataset.ctx || '', meal: '', mark: '', limit: 60, cats: [], day: '', tail: [] });
     if (M.curR) { S.hist.from = isoDate(new Date(M.curR[0])); S.hist.to = isoDate(new Date(M.curR[1])); } go('historico');
   } else if (a === 'an-preset') {
     const v = el.dataset.v, now = Date.now(), iso = ms => isoDate(new Date(ms)); let A, B;
@@ -23599,7 +23894,7 @@ document.addEventListener('click', e => {
   else if (a === 'an-tm-close') { anTmDet = null; const d = document.getElementById('an-tm-det'); if (d) { d.innerHTML = ''; d.classList.remove('on'); } }
   else if (a === 'an-tm-hist') {
     const T = anModel().tm(), g = T.all.find(x => x.k === el.dataset.k), f = g && g.hist; if (!f) return;
-    Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: f.ctx || '', meal: f.meal || '', mark: '', limit: 60 });
+    Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: f.ctx || '', meal: f.meal || '', mark: '', limit: 60, cats: [], day: '', tail: [] });
     if (T.W.curR) { S.hist.from = isoDate(new Date(T.W.curR[0])); S.hist.to = isoDate(new Date(T.W.curR[1])); } go('historico');
   }
 });
@@ -24548,7 +24843,7 @@ document.addEventListener('click', e => {
   if (a === 'cr-open') { if (CR_ST.open.has(k)) CR_ST.open.delete(k); else CR_ST.open.add(k); crRefresh(); }
   else if (a === 'cr-more') { CR_ST.shown[k] = (CR_ST.shown[k] || 10) + 20; crRefresh(); }
   else if (a === 'cr-cat') { CR_ST.cat = k; crRefresh(); }
-  else if (a === 'cr-hist') { const r = crFindRes(k); if (!r || !r.recIds) return; const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60 }); const ds = r.points.map(p => p.date).sort(); S.hist.from = ds[0]; S.hist.to = ds[ds.length - 1]; go('historico'); }
+  else if (a === 'cr-hist') { const r = crFindRes(k); if (!r || !r.recIds) return; const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60, cats: [], day: '', tail: [] }); const ds = r.points.map(p => p.date).sort(); S.hist.from = ds[0]; S.hist.to = ds[ds.length - 1]; go('historico'); }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (!t || !t.dataset || !t.dataset.cr || S.route !== 'analise') return; const k = t.dataset.cr;

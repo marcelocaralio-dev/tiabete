@@ -144,7 +144,7 @@ document.addEventListener('click', e => {
   if (a === 'cr-open') { if (CR_ST.open.has(k)) CR_ST.open.delete(k); else CR_ST.open.add(k); crRefresh(); }
   else if (a === 'cr-more') { CR_ST.shown[k] = (CR_ST.shown[k] || 10) + 20; crRefresh(); }
   else if (a === 'cr-cat') { CR_ST.cat = k; crRefresh(); }
-  else if (a === 'cr-hist') { const r = crFindRes(k); if (!r || !r.recIds) return; const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60 }); const ds = r.points.map(p => p.date).sort(); S.hist.from = ds[0]; S.hist.to = ds[ds.length - 1]; go('historico'); }
+  else if (a === 'cr-hist') { const r = crFindRes(k); if (!r || !r.recIds) return; const M = anModel(); Object.assign(S.hist, { q: '', from: '', to: '', band: '', ctx: '', meal: '', mark: '', limit: 60, cats: [], day: '', tail: [] }); const ds = r.points.map(p => p.date).sort(); S.hist.from = ds[0]; S.hist.to = ds[ds.length - 1]; go('historico'); }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (!t || !t.dataset || !t.dataset.cr || S.route !== 'analise') return; const k = t.dataset.cr;

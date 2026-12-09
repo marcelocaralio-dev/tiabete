@@ -1,0 +1,47 @@
+/* ================= Histórico em calendário (faixas de mês, dia e categoria) ================= */
+.hc-nav { position: sticky; top: calc(var(--top-h, 64px) + env(safe-area-inset-top, 0px)); z-index: 12; display: grid; gap: 6px; margin: 8px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); border-bottom: 1px solid var(--line); }
+.hc-strip { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; position: relative; padding: 1px 1px 2px; }
+.hc-strip::-webkit-scrollbar { display: none; }
+.hc-strip button { flex: none; position: relative; border: 1px solid var(--line); background: var(--s1); color: var(--mut); font-family: var(--f-body); cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
+.hc-strip button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.hc-strip button.sel, .hc-strip button.on { background: var(--red); border-color: var(--red); color: #fff; }
+.hc-strip .dot { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--red); }
+.hc-strip button.sel .dot, .hc-strip button.on .dot { background: #fff; }
+
+/* meses */
+.hc-m { min-width: 54px; height: 40px; padding: 0 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-weight: 700; font-size: 13.5px; text-transform: capitalize; }
+.hc-m small { font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+.hc-m.has { color: var(--fg); } .hc-m.off { color: var(--mut); border-style: dashed; }
+.hc-m .dot { top: 5px; right: 6px; }
+
+/* dias */
+.hc-d { min-width: 44px; height: 54px; padding: 0 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.hc-d small { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.hc-d b { font: 700 17px var(--f-mono); }
+.hc-d.has { color: var(--fg); } .hc-d.off { color: var(--mut); border-style: dashed; } .hc-d.off b { color: var(--fg); } .hc-d:disabled { opacity: .3; cursor: default; }
+.hc-d .dot { bottom: 5px; left: 50%; margin-left: -2.5px; }
+.hc-d.foc:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--red); }
+.hc-all { min-width: 58px; } .hc-all b { font: 700 13px var(--f-body); text-transform: uppercase; }
+.hc-info { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--s1); color: var(--fg); font: 600 13.5px var(--f-body); }
+.hc-info span { min-width: 0; overflow-wrap: anywhere; }
+
+/* categorias */
+.hc-c { height: 36px; padding: 0 12px; border-radius: 99px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.hc-c svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.hc-c em { font: 600 11.5px var(--f-mono); font-style: normal; padding: 1px 7px; border-radius: 99px; background: var(--s2); color: var(--fg); }
+.hc-c.on em { background: rgba(0, 0, 0, .3); color: #fff; }
+.hc-c:not(.on) { color: var(--fg); } .hc-c.off:not(.on) { color: var(--mut); border-style: dashed; }
+
+/* resumo e divisores */
+.hc-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 10px 2px 4px; color: var(--mut); font: 500 13.5px var(--f-body); }
+.hc-sum b { color: var(--fg); font-size: 16px; font-weight: 700; margin-right: 4px; }
+.hc-sum .num { color: var(--fg); font-weight: 700; }
+.hc-flt { margin-left: 4px; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--red); color: var(--red); font-size: 12px; font-weight: 600; }
+.hc-mh { margin: 26px 2px 0; padding: 8px 12px; border-radius: 12px; background: var(--s2); color: var(--fg); font: 700 14px var(--f-display); letter-spacing: .02em; text-align: center; }
+.hc-more { margin: 14px 0 24px; }
+
+/* listas longas: linhas fora da tela não são desenhadas */
+#h-list .rec { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+#h-list .day-h { scroll-margin-top: calc(var(--top-h, 64px) + 190px); }
+@media (prefers-reduced-motion: reduce) { .hc-strip button { transition: none; } }
+@media (max-height: 620px) { .hc-d { height: 46px; } .hc-m { height: 36px; } .hc-c { height: 32px; } }

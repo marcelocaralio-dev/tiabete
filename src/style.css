@@ -499,19 +499,7 @@ h2.sec.acc-h { margin-top: 18px; margin-bottom: 4px; }
 .day-h { flex-wrap: wrap; gap: 2px 12px; }
 .day-h > span:last-child { margin-left: auto; text-align: right; }
 
-#hscrub { position: fixed; right: 0; top: 96px; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); width: 44px; z-index: 34; /* abaixo da bolha de alertas (.acb = 35), das folhas (40) e do menu (60): a faixa de rolagem rápida não pode interceptar os toques deles */ touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; pointer-events: none; /* a faixa inteira NÃO recebe toque: só a alça (visível) recebe; assim os cartões atrás continuam tocáveis */ }
-#hscrub .sc-track { position: absolute; inset: 0; }
-#hscrub .sc-thumb { position: absolute; right: 0; top: 0; width: 34px; height: 56px; display: flex; align-items: center; justify-content: center; color: var(--fg); background: var(--s2); border: 1px solid var(--line); border-right: 0; border-radius: 28px 0 0 28px; box-shadow: 0 3px 12px rgba(0,0,0,.4); opacity: 0; transform: translateY(0); transition: opacity .25s, background .12s; will-change: transform; pointer-events: none; }
-#hscrub .sc-thumb::before { content: ""; position: absolute; inset: -6px 0 -6px -10px; }
-#hscrub.act .sc-thumb, #hscrub.on .sc-thumb, #hscrub:focus-visible .sc-thumb { opacity: 1; pointer-events: auto; }
 /* uma só barra de rolagem: com a alça do histórico ativa, esconde a barra nativa do sistema */
-html:has(#hscrub) { scrollbar-width: none; } html:has(#hscrub)::-webkit-scrollbar { display: none; }
-#hscrub.on .sc-thumb { background: var(--red); color: #fff; border-color: var(--red); }
-#hscrub .sc-months { position: absolute; right: 42px; top: 0; bottom: 0; width: 70px; opacity: 0; transition: opacity .15s; pointer-events: none; }
-#hscrub.on .sc-months, #hscrub:focus-visible .sc-months { opacity: 1; }
-#hscrub .sc-months span { position: absolute; right: 0; transform: translateY(-50%); background: var(--bg); color: var(--fg); border: 1px solid var(--line); font-size: 14px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-#hscrub .sc-lab { position: absolute; right: 46px; top: 0; padding: 9px 16px; border-radius: 16px; background: var(--s2); color: var(--fg); border: 1px solid var(--line); font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; z-index: 2; }
-#hscrub-top { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 70; background: var(--bg); color: var(--fg); border: 1px solid var(--line); padding: 10px 18px; border-radius: 99px; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.5); pointer-events: none; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
 
 .hero2 { padding: 16px 14px 16px; }
 .hero2 .hr-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; z-index: 1; }
