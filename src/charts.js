@@ -35,7 +35,7 @@ function glucoseChart(recs, x0, x1, opt = {}) {
   s += `<line x1="${L}" x2="${W - R}" y1="${Y(FAST.high)}" y2="${Y(FAST.high)}" stroke="var(--red-l)" stroke-width="1" stroke-dasharray="1 3" opacity=".75"/>`;
   s += `<line x1="${L}" x2="${W - R}" y1="${Y(LIM.high)}" y2="${Y(LIM.high)}" stroke="var(--red)" stroke-width="1" stroke-dasharray="4 3"/>`;
   s += `<line x1="${L}" x2="${W - R}" y1="${Y(LIM.low)}" y2="${Y(LIM.low)}" stroke="var(--red-l)" stroke-width="1" stroke-dasharray="4 3"/>`;
-  s += `<text class="ref-lab" x="${L + 3}" y="${Y(LIM.high) - 3}" fill="var(--red-t)">180</text><text class="ref-lab" x="${W - R - 3}" y="${Y(FAST.high) + 10}" text-anchor="end" fill="var(--red-l)">jejum 130</text><text class="ref-lab" x="${L + 3}" y="${Y(LIM.low) + 10}" fill="var(--red-l)">70</text>`;
+  s += `<text class="ref-lab" x="${L + 3}" y="${Y(LIM.high) - 3}" fill="var(--red-t)">${LIM.high}</text><text class="ref-lab" x="${W - R - 3}" y="${Y(FAST.high) + 10}" text-anchor="end" fill="var(--red-l)">jejum ${FAST.high}</text><text class="ref-lab" x="${L + 3}" y="${Y(LIM.low) + 10}" fill="var(--red-l)">${LIM.low}</text>`;
   const nt = 4;
   for (let i = 0; i <= nt; i++) {
     const t = x0 + (x1 - x0) * i / nt;
