@@ -274,15 +274,15 @@ function typicalDayChart(recs) {
    Mesma caixa (viewBox 320×258) e mesma grade nos dois: título/valor/unidade/escala ficam nas mesmas coordenadas.
    Cores: apenas tokens do tema (--good-fill, --red-l, --red-t, --red, --fg, --mut, --s2, --line). */
 const GZ = {
-  ult: { min: 30, max: 600, ticks: [30, 70, 180, 250, 400, 600], cap: 'Escala 30–600 mg/dL' },
-  dia: { min: 70, max: 500, ticks: [70, 180, 250, 400, 500], cap: 'Escala 70–500 mg/dL' }
+  ult: { min: 30, max: 600, ticks: [30, LIM.low, LIM.high, LIM.vhigh, 400, 600], cap: 'Escala 30–600 mg/dL' },
+  dia: { min: LIM.low, max: 500, ticks: [LIM.low, LIM.high, LIM.vhigh, 400, 500], cap: 'Escala ' + LIM.low + '–500 mg/dL' }
 };
 /* Faixas do glicosímetro (valores do pedido; independentes da faixa de jejum usada nos selos). */
 const GZ_ZONES = [
-  { k: 'low', from: 0, to: 70, c: 'var(--red-l)', n: 'Hipoglicemia' },
-  { k: 'ok', from: 70, to: 180, c: 'var(--good-fill)', n: 'Faixa desejada' },
-  { k: 'high', from: 180, to: 250, c: 'var(--red-t)', n: 'Glicemia elevada' },
-  { k: 'vhigh', from: 250, to: 400, c: 'var(--red)', n: 'Glicemia muito elevada' },
+  { k: 'low', from: 0, to: LIM.low, c: 'var(--red-l)', n: 'Hipoglicemia' },
+  { k: 'ok', from: LIM.low, to: LIM.high, c: 'var(--good-fill)', n: 'Faixa desejada' },
+  { k: 'high', from: LIM.high, to: LIM.vhigh, c: 'var(--red-t)', n: 'Glicemia elevada' },
+  { k: 'vhigh', from: LIM.vhigh, to: 400, c: 'var(--red)', n: 'Glicemia muito elevada' }
   { k: 'xhigh', from: 400, to: 600, c: 'var(--red)', n: 'Glicemia extremamente elevada', dash: 1 }
 ];
 /* Posição (0–1) de um valor na escala linear do glicosímetro. Única fonte: o mostrador circular e a barra do Início usam a mesma conta. */
