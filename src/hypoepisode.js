@@ -51,7 +51,7 @@ function heHypoState() {
   const a = HE.st.active; if (!a) return null;
   const by = new Map(S.records.map(r => [r.id, r]));
   const ep = a.ms.map(m => by.get(m.id) || { id: m.id, ts: m.ts, date: m.date, time: m.time, glucose: m.glucose }).sort((x, y) => x.ts - y.ts);
-  return { last: ep[ep.length - 1], start: ep[0], ep, id: a.id, protocol: true, episode: a };
+  const last = ep[ep.length - 1]; return { last, start: ep[0], ep, id: a.id, protocol: last.glucose < LIM.low, episode: a };
 }
 const heActive = () => HE.st.active;
 
