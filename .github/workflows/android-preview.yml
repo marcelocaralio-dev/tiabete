@@ -1,0 +1,103 @@
+name: GLUXO | APK de teste isolado
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'preview/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gluxo-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Gerar GLUXO Teste (isolado)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bloquear execução fora de branch de prévia
+        run: |
+          case "${GITHUB_REF}" in
+            refs/heads/preview/*) echo "Branch de prévia autorizada: ${GITHUB_REF}" ;;
+            *) echo "::error::Este workflow só pode rodar em branches preview/*."; exit 1 ;;
+          esac
+
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Executar testes
+        run: npm test
+
+      - name: Gerar PWA de teste
+        run: npm run build:pwa
+
+      - name: Isolar identidade Android da versão oficial
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'capacitor.config.json';
+          const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+          c.appId = 'app.tiabete.glicose.preview';
+          c.appName = 'GLUXO Teste';
+          fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
+          console.log('Identificador isolado:', c.appId);
+          console.log('Nome:', c.appName);
+          NODE
+
+      - name: Preparar projeto Android
+        run: npm run android:prepare
+
+      - name: Isolar retorno OAuth no manifesto
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's/app\.tiabete\.glicose/app.tiabete.glicose.preview/g' "$MANIFEST"
+          grep -q 'app.tiabete.glicose.preview' "$MANIFEST"
+          if grep -q 'android:scheme="app.tiabete.glicose"' "$MANIFEST"; then
+            echo "::error::Manifesto ainda contém o esquema OAuth da versão oficial."
+            exit 1
+          fi
+
+      - name: Conferir applicationId isolado
+        run: |
+          grep -q "applicationId ['\"]app.tiabete.glicose.preview['\"]" android/app/build.gradle
+          echo "applicationId de teste confirmado."
+
+      - name: Compilar APK de teste (debug)
+        run: |
+          cd android
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GLUXO-TESTE-run${GITHUB_RUN_NUMBER}.apk"
+
+      - name: Disponibilizar APK de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: GLUXO-TESTE-apk-run${{ github.run_number }}
+          path: GLUXO-TESTE-*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Disponibilizar PWA de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: GLUXO-TESTE-pwa-run${{ github.run_number }}
+          path: pwa/**
+          if-no-files-found: error
+          retention-days: 30
