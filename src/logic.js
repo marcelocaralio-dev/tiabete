@@ -1016,7 +1016,7 @@ function caPresets() {
 
 /* ---------- Episódios históricos: sequência de medições baixas até a primeira recuperação (ou 90 min sem nova medição) ---------- */
 function hypoEpisodes(recs, gapMin = 90) {
-  const sorted = (recs || []).filter(r => r && !r.noTime && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
+  const sorted = (recs || []).filter(r => r && !r.noTime && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
   let cur = null;
   for (const r of sorted) {
     if (cur) {
