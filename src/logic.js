@@ -7,8 +7,7 @@ const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
 const GLU_MIN = 10, GLU_MAX = 1000;
 const DAY = 86400000;
-/* Hipoglicemia: toda glicemia < 70 é categorizada como "Hipoglicemia".
-   O protocolo (abertura automática, cronômetro de 15 min, lembretes) vale para toda glicemia abaixo de 70 mg/dL (HYPO_PROTO = 70, comparação "<"). */
+/* Hipoglicemia: toda glicemia abaixo de LIM.low é categorizada como "Hipoglicemia" e inicia o protocolo. O intervalo de reavaliação vem das configurações de alertas. */
 const HYPO_TAG = 'Hipoglicemia';
 function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null }; }
 function hypoEpisode(records, now) {
