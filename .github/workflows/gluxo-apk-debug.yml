@@ -1,34 +1,58 @@
-name: GLUXO | APK Debug de Teste
+name: GLUXO | APK de TESTE (não oficial)
+
+# Compila o GLUXO TESTE: identidade Android própria (app.tiabete.glicose.teste), instalável ao lado do GLUXO oficial.
+# Só roda na branch gluxo-testes. Não usa segredos, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
+# Fluxo: desenvolvimento (gluxo-testes) → este workflow → download do APK → instalação e teste → aprovação explícita do usuário → integração com a main (feita à mão, nunca por aqui).
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - gluxo-testes
 
 permissions:
   contents: read
 
 concurrency:
-  group: gluxo-apk-debug-${{ github.ref }}
+  group: gluxo-apk-teste-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GLUXO_BRANCH_TESTES: gluxo-testes
+
 jobs:
-  build-debug:
-    name: Compilar APK Debug isolado
+  apk-teste:
+    name: Compilar GLUXO TESTE (APK de depuração isolado)
     if: github.ref == 'refs/heads/gluxo-testes'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Baixar código da branch de testes
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: gluxo-testes
 
+      - name: Identificar a compilação e conferir a independência da main
+        run: |
+          set -e
+          echo "Branch: ${GITHUB_REF_NAME}"
+          echo "Commit: ${GITHUB_SHA}"
+          test "${GITHUB_REF_NAME}" = "${GLUXO_BRANCH_TESTES}"
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          MAIN_SHA="$(git ls-remote origin refs/heads/main | cut -f1)"
+          echo "main (oficial) no momento da compilação: ${MAIN_SHA:-não encontrada}"
+          echo "GLUXO_MAIN_SHA=${MAIN_SHA}" >> "$GITHUB_ENV"
+          git fsck --connectivity-only
+          grep -q '"appId": "app.tiabete.glicose"' capacitor.config.json
+          echo "Integridade do repositório e identificador oficial no código-fonte: OK (nada é commitado por este workflow)."
+
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
 
       - name: Configurar Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -36,39 +60,118 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Testes automáticos do projeto (informativo)
+        id: testes
+        continue-on-error: true
+        run: npm test
+
+      - name: Identidade de teste (appId e nome)
+        run: node scripts/gluxo-teste.js identidade
+
+      - name: Ícone de teste reconhecível
+        run: node scripts/gluxo-teste.js icone
+
       - name: Preparar projeto Android
         run: npm run android:prepare
 
-      - name: Isolar identificador do APK de teste
+      - name: Isolar retornos por link no bundle e no manifesto
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/build.gradle")
-          if not p.exists():
-              raise SystemExit("android/app/build.gradle não foi gerado.")
-          s = p.read_text()
-          if 'applicationIdSuffix ".debug"' in s:
-              raise SystemExit("Sufixo debug já existe; evitando duplicação.")
-          marker = "buildTypes {"
-          if marker not in s:
-              raise SystemExit("Bloco buildTypes não encontrado; build interrompido por segurança.")
-          s = s.replace(marker, marker + '\n        debug {\n            applicationIdSuffix ".debug"\n            versionNameSuffix "-debug"\n        }', 1)
-          p.write_text(s)
-          if 'applicationIdSuffix ".debug"' not in p.read_text():
-              raise SystemExit("Não foi possível confirmar o identificador separado.")
-          PY
+          node scripts/gluxo-teste.js bundle
+          npx cap sync android
+          node scripts/gluxo-teste.js manifesto
 
-      - name: Compilar APK Debug
+      - name: Versão do APK de teste
+        run: node scripts/gluxo-teste.js versao
+
+      - name: Verificar projeto Android antes de compilar
+        run: node scripts/gluxo-teste.js verificar-projeto
+
+      - name: Compilar APK de teste
         run: |
+          set -e
           cd android
           ./gradlew --no-daemon assembleDebug
-          mkdir -p ../dist
-          cp app/build/outputs/apk/debug/app-debug.apk ../dist/GLUXO-TESTE-debug-${{ github.run_number }}.apk
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          NOME="GLUXO-TESTE-run${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/dist/$NOME"
+          echo "GLUXO_APK=dist/$NOME" >> "$GITHUB_ENV"
 
-      - name: Disponibilizar APK para instalação
-        uses: actions/upload-artifact@v4
+      - name: Verificar o APK gerado
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/aapt" dump badging "$GLUXO_APK" > "$RUNNER_TEMP/badging.txt"
+          grep -E "^(package|application-label|sdkVersion|targetSdkVersion)" "$RUNNER_TEMP/badging.txt"
+          node scripts/gluxo-teste.js verificar-apk "$RUNNER_TEMP/badging.txt"
+          "$BT/apksigner" verify --print-certs "$GLUXO_APK" | head -3
+          (cd dist && sha256sum "$(basename "$GLUXO_APK")" | tee "$(basename "$GLUXO_APK").sha256")
+          node scripts/gluxo-teste.js info dist/build-info.txt
+          cat dist/build-info.txt
+
+      - name: Arquivos para reproduzir a compilação
+        run: |
+          set -e
+          mkdir -p dist/reproducao
+          cp capacitor.config.json package.json package-lock.json dist/reproducao/
+          cp android/app/build.gradle android/app/src/main/AndroidManifest.xml android/app/src/main/res/values/strings.xml dist/reproducao/
+          cp .github/workflows/gluxo-apk-debug.yml scripts/gluxo-teste.js scripts/patch-android.js dist/reproducao/
+
+      - name: Gerar PWA de teste
+        run: |
+          npm run build:pwa
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'pwa/manifest.webmanifest', m = JSON.parse(fs.readFileSync(p, 'utf8'));
+          m.name = 'GLUXO Teste'; m.short_name = 'GLUXO Teste';
+          fs.writeFileSync(p, JSON.stringify(m, null, 2) + '\n');
+          const h = 'pwa/index.html';
+          let html = fs.readFileSync(h, 'utf8');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>GLUXO Teste</title>');
+          fs.writeFileSync(h, html);
+          NODE
+          test -s pwa/index.html && test -s pwa/manifest.webmanifest
+
+      - name: Disponibilizar APK de teste
+        uses: actions/upload-artifact@v7
         with:
-          name: GLUXO-TESTE-debug-${{ github.run_number }}
-          path: dist/GLUXO-TESTE-debug-${{ github.run_number }}.apk
+          name: GLUXO-TESTE-apk-run${{ github.run_number }}
+          path: |
+            dist/*.apk
+            dist/*.sha256
+            dist/build-info.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Disponibilizar arquivos de reprodução
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLUXO-TESTE-reproducao-run${{ github.run_number }}
+          path: dist/reproducao/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Disponibilizar PWA de teste
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLUXO-TESTE-pwa-run${{ github.run_number }}
+          path: pwa/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Resultado da compilação
+        if: always()
+        run: |
+          {
+            echo "## GLUXO TESTE — resultado da compilação"
+            echo ""
+            echo "- Resultado: **${{ job.status }}**"
+            echo "- Branch: \`${GITHUB_REF_NAME}\` · commit \`${GITHUB_SHA::7}\` · execução #${GITHUB_RUN_NUMBER}"
+            echo "- Testes automáticos do projeto: **${{ steps.testes.outcome }}** (informativo; não bloqueia o APK de teste)"
+            echo "- Pacote Android de teste: \`app.tiabete.glicose.teste\` (oficial: \`app.tiabete.glicose\`) — instala em paralelo e não atualiza o oficial"
+            echo "- main (oficial) no momento: \`${GLUXO_MAIN_SHA:-n/d}\` — este workflow não escreve nela"
+            echo "- APK: artefato \`GLUXO-TESTE-apk-run${GITHUB_RUN_NUMBER}\`"
+            echo "- Integração com a main só depois da sua aprovação explícita (manual)."
+            if [ -f dist/build-info.txt ]; then echo ""; echo '```'; cat dist/build-info.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
