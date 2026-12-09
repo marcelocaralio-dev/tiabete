@@ -17,12 +17,18 @@ const drIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${DR_IC[k] || DR_
 const DR = { open: false, more: false, last: null };
 const DR_MAIN = [['painel', 'Início', 'home'], ['historico', 'Histórico', 'list'], ['analise', 'Análise', 'chart'], ['perfil', 'Meu perfil', 'user'], ['bolus', 'Cálculo de bolus', 'calc'], ['esquemas', 'Meu tratamento', 'pill'], ['hba1c', 'Hemoglobina glicada', 'drop'], ['backup', 'Cópia de segurança', 'cloud']];
 
+/* três números do topo do menu: [valor, unidade ou vazio, rótulo]. Médias e estimativa usam as mesmas janelas e contas do resto do app (30 dias corridos e 90 dias; HbA1c só com dados suficientes). */
 function drMetrics() {
-  const rs = S.records.filter(r => !isEx(r)), n = rs.length;
-  if (!n) return [['—', 'medições'], ['—', 'última'], ['—', 'média 30 d']];
-  const last = rs.reduce((a, b) => (b.ts > a.ts ? b : a)), lim = Date.now() - 30 * 864e5;
-  const m = rs.filter(r => r.ts >= lim && Number.isFinite(r.glucose)), mean = m.length ? Math.round(m.reduce((s, r) => s + r.glucose, 0) / m.length) : null;
-  return [[String(n), n === 1 ? 'medição' : 'medições'], [Number.isFinite(last.glucose) ? String(Math.round(last.glucose)) : '—', 'última mg/dL'], [mean == null ? '—' : String(mean), 'média 30 d mg/dL']];
+  const rs = S.records.filter(r => !isEx(r)), n = rs.length, now = Date.now();
+  const win = d => inRange(rs, startOfDay(addDays(now, -(d - 1))), endOfDay(now)).filter(r => Number.isFinite(r.glucose));
+  const m30 = win(30), mean = m30.length ? Math.round(m30.reduce((s, r) => s + r.glucose, 0) / m30.length) : null;
+  const m90 = win(90), days = new Set(m90.map(r => r.date)).size;
+  const a1c = m90.length >= 30 && days >= 20 ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;
+  return [
+    [n ? String(n) : '—', '', 'Medições'],
+    [a1c == null ? '—' : '≈ ' + fn(a1c, 1), a1c == null ? '' : '%', 'HbA1c estimada'],
+    [mean == null ? '—' : String(mean), mean == null ? '' : 'mg/dL', 'Média 30 dias']
+  ];
 }
 function drItem(r, t, i, sub) {
   const cur = S.route === r || hubOf(S.route) === r ? ' aria-current="page"' : '';
@@ -31,7 +37,7 @@ function drItem(r, t, i, sub) {
 function drMore() {
   const used = new Set(DR_MAIN.map(x => x[0]).concat(['config', 'sobre', 'mais'])), seen = new Set(), out = [];
   for (const g of Object.values(menuGroups())) for (const x of g.items) { if (used.has(x[0]) || seen.has(x[0]) || !VIEWS[x[0]]) continue; seen.add(x[0]); out.push([x[0], x[1]]); }
-  for (const [r, t] of [['relatorios', 'Relatórios'], ['importar', 'Importar de outros aplicativos'], ['padroes', 'Padrões'], ['conquistas', 'Conquistas'], ['eventos', 'Eventos'], ['sobre', 'Sobre e limites']]) if (VIEWS[r] && !seen.has(r)) { seen.add(r); out.push([r, t]); }
+  for (const [r, t] of [['relatorios', 'Relatórios'], ['importar', 'Importar de outros aplicativos'], ['padroes', 'Padrões'], ['conquistas', 'Conquistas'], ['eventos', 'Eventos']]) if (VIEWS[r] && !seen.has(r)) { seen.add(r); out.push([r, t]); }
   return out;
 }
 function drBody() {
@@ -40,10 +46,10 @@ function drBody() {
   return `<div class="dr-head"><button class="dr-x" type="button" data-dr-close aria-label="Fechar menu">${drIc('x')}</button>
     <button class="dr-me" type="button" data-dr-go="perfil" aria-label="Abrir Meu perfil"><span class="dr-av pf-av">${pfAvatarHTML()}</span></button>
     <div class="dr-name">${esc(name || 'Seu perfil')}</div><div class="dr-sub">${esc(type ? type : (name ? 'Ver e editar perfil' : 'Toque para criar o seu perfil'))}</div>
-    <div class="dr-met">${mt.map(m => `<div><b>${esc(m[0])}</b><span>${esc(m[1])}</span></div>`).join('')}</div></div>
+    <div class="dr-met" role="list">${mt.map(m => `<div role="listitem"><b>${esc(m[0])}${m[1] ? `<small>${esc(m[1])}</small>` : ''}</b><span>${esc(m[2])}</span></div>`).join('')}</div></div>
   <nav class="dr-nav" aria-label="Menu principal">${DR_MAIN.filter(x => VIEWS[x[0]]).map(x => drItem(x[0], x[1], x[2])).join('')}
     <button class="dr-it dr-mb" type="button" data-dr-more aria-expanded="${DR.more}" aria-controls="dr-more">${drIc('more')}<span>Mais</span><i class="dr-ch${DR.more ? ' on' : ''}">${drIc('chev')}</i></button>
-    <div class="dr-more${DR.more ? ' on' : ''}" id="dr-more"><div>${drMore().map(x => drItem(x[0], x[1], '', true)).join('')}</div></div></nav>
+    <div class="dr-more${DR.more ? ' on' : ''}" id="dr-more"><div${DR.more ? '' : ' inert'}>${drMore().map(x => drItem(x[0], x[1], '', true)).join('')}</div></div></nav>
   <div class="dr-foot">
     <button class="dr-it" type="button" data-dr-theme role="switch" aria-checked="${light}">${drIc(light ? 'sun' : 'moon')}<span>Tema ${light ? 'claro' : 'escuro'}</span><i class="dr-sw${light ? ' on' : ''}"></i></button>
     <button class="dr-it" type="button" data-dr-go="config">${drIc('gear')}<span>Configurações e Privacidade</span></button>
@@ -75,7 +81,7 @@ document.addEventListener('click', e => {
   if (!DR.open) return;
   const g = t.closest('[data-dr-go]');
   if (g) { const r = g.dataset.drGo; drClose(false); go(r); return; }
-  if (t.closest('[data-dr-more]')) { DR.more = !DR.more; const m = document.getElementById('dr-more'), b = t.closest('[data-dr-more]'); m.classList.toggle('on', DR.more); b.setAttribute('aria-expanded', DR.more); b.querySelector('.dr-ch').classList.toggle('on', DR.more); if (DR.more) setTimeout(() => m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 200); return; }
+  if (t.closest('[data-dr-more]')) { DR.more = !DR.more; const m = document.getElementById('dr-more'), b = t.closest('[data-dr-more]'); m.classList.toggle('on', DR.more); m.firstElementChild.toggleAttribute('inert', !DR.more); b.setAttribute('aria-expanded', DR.more); b.querySelector('.dr-ch').classList.toggle('on', DR.more); if (DR.more) setTimeout(() => m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 200); return; }
   if (t.closest('[data-dr-theme]')) { setTheme(themeEff() === 'light' ? 'dark' : 'light').then(() => { const a = document.getElementById('dr'); if (a && DR.open) { const y = a.scrollTop; a.innerHTML = drBody(); a.scrollTop = y; const f = a.querySelector('[data-dr-theme]'); if (f) f.focus({ preventScroll: true }); } }); return; }
   if (t.closest('[data-dr-close]')) drClose();
 });
