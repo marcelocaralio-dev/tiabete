@@ -104,7 +104,7 @@ function heAskDiscard() {
 const heDur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + pad(m % 60) + ' min'; };
 function heEvText(e) {
   const g = e.g != null ? `<b class="num">${f0(e.g)}</b> mg/dL` : '';
-  return { start: 'Episódio iniciado com ' + g, low: 'Nova medição abaixo de 70: ' + g, high: 'Medição de ' + g + ' (70 ou mais)', keep: 'Acompanhamento mantido', recovered: 'Recuperação confirmada', discarded: 'Encerrado por decisão do usuário' }[e.type] || esc(e.type);
+  return { start: 'Episódio iniciado com ' + g, low: 'Nova medição abaixo de ' + LIM.low + ': ' + g, high: 'Medição de ' + g + ' (' + LIM.low + ' ou mais)', keep: 'Acompanhamento mantido', recovered: 'Recuperação confirmada', discarded: 'Encerrado por decisão do usuário' }[e.type] || esc(e.type);
 }
 function heViewHTML(ep) {
   const act = ep.state === 'active', end = act ? Date.now() : ep.closedTs || ep.ms[ep.ms.length - 1].ts;
