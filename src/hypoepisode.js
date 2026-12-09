@@ -131,7 +131,7 @@ const hbK = b => typeof acK === 'function' ? acK(b) : 1;
 function hbBlocked() { return (typeof SEC !== 'undefined' && SEC.locked) || !!(document.getElementById('lk') || document.getElementById('tb-gate') || document.getElementById('tb-splash')); }
 function hbEnsure() {
   if (hbEl() || !document.body) return;
-  document.body.insertAdjacentHTML('beforeend', `<button id="hyb" class="hyb" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="hyp" aria-label="Episódio de hipoglicemia ativo. Abrir opções" hidden>${heSvg(HE_IC.shield, 34)}<span class="hyb-t">HIPO</span></button>
+  document.body.insertAdjacentHTML('beforeend', `<button id="hyb" class="hyb" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="hyp" aria-label="Episódio de hipoglicemia ativo. Abrir opções" hidden><span class="hyb-g" data-hyb-g>--</span><span class="hyb-t" data-hyb-t>HIPO</span></button>
   <div id="hyps" class="hyp-scrim" hidden></div>
   <div id="hyp" class="hyp" role="menu" aria-label="Episódio de hipoglicemia" hidden><div class="hyp-t">Hipoglicemia</div>
     <button class="hyp-i main" type="button" role="menuitem" data-he="open"><span class="hyp-c main">${heSvg(HE_IC.aid, 30)}</span><span>Abrir protocolo</span></button>
@@ -210,6 +210,12 @@ function heRefresh() {
   if (show) hbEnsure();
   const b = hbEl(); if (!b) return;
   if (b.hidden === show) { b.hidden = !show; if (!show) hbCollapse(true); }
+  if (show) {
+    const st = heHypoState(), gv = b.querySelector('[data-hyb-g]'), tv = b.querySelector('[data-hyb-t]');
+    if (st && gv) gv.textContent = f0(st.last.glucose);
+    if (st && tv) tv.textContent = st.protocol && typeof hypoClock === 'function' ? hypoClock(st) : 'HIPO';
+    if (st) b.setAttribute('aria-label', 'Hipoglicemia: ' + f0(st.last.glucose) + ' mg/dL. ' + (st.protocol && typeof hypoClock === 'function' ? 'Próxima medição em ' + hypoClock(st) : 'Aguardando confirmação da recuperação') + '. Abrir acompanhamento.');
+  }
   if (show && !b.classList.contains('hyb-drag') && !HE.open) hbPlace();
 }
 setInterval(() => { try { heRefresh(); } catch (e) { } }, 1000);
