@@ -180,7 +180,7 @@ if (NATIVE) {
     const ln = LN(); if (!ln || !cfgOk()) return;
     try {
       const c = alCfg(), ep = typeof hypoState === 'function' ? hypoState() : hypoEpisode(S.records, Date.now()), last = ep && ep.last; // reavalia toda glicemia abaixo de 70 (o episódio só existe com a última medição < 70)
-      const low = !!(ep && ep.protocol && Date.now() - last.ts < 60 * 60000);
+      const low = !!(ep && last && ep.protocol && last.glucose < 70);
       if (!c.hypo || !low) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const at = last.ts + c.hypoMin * 60000; if (at <= Date.now() + 5000) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const granted = await hasPerm();
