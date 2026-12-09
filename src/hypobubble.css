@@ -37,7 +37,7 @@ body.hyb-dragging { overscroll-behavior: none; }
 
 
 /* ===== GLUXO HipoCare: card principal + bolha miniaturizada (prévia) ===== */
-.hc-card { width:100%; box-sizing:border-box; margin:12px 0 14px; padding:17px; border:1px solid color-mix(in srgb,var(--red) 48%,var(--line)); border-radius:22px; color:var(--fg); background:linear-gradient(155deg,#1b1014 0%,var(--s1) 58%,#100b0e 100%); box-shadow:0 8px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04); display:flex; flex-direction:column; gap:14px; }
+.hc-card { grid-column:1 / -1; width:100%; box-sizing:border-box; margin:12px 0 14px; padding:17px; border:1px solid color-mix(in srgb,var(--red) 48%,var(--line)); border-radius:22px; color:var(--fg); background:linear-gradient(155deg,#1b1014 0%,var(--s1) 58%,#100b0e 100%); box-shadow:0 8px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04); display:flex; flex-direction:column; gap:14px; }
 .hc-head { display:flex; align-items:center; gap:10px; }
 .hc-mark { width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:12px;background:rgba(227,30,44,.14);border:1px solid rgba(227,30,44,.34); }
 .hc-mark .pn-ic { width:22px;height:22px;stroke:var(--red-l); }
