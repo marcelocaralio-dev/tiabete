@@ -9,6 +9,8 @@
 
 const HC_CATS = [
   { k: 'glicemia', n: 'Glicemia' },
+  { k: 'hipoglicemia', n: 'Hipoglicemia' },
+  { k: 'hiperglicemia', n: 'Hiperglicemia' },
   { k: 'insulina', n: 'Insulina' },
   { k: 'bolus', n: 'Bolus' },
   { k: 'alimentacao', n: 'Alimentação' },
@@ -24,8 +26,12 @@ const hcHas = v => v != null && v !== '' && !(typeof v === 'number' && Number.is
 const hcPad = n => String(n).padStart(2, '0');
 
 /* ---- categorias: um acontecimento pode pertencer a mais de uma (ex.: uma medição com insulina e carboidratos) ---- */
+/* limites: os mesmos do app (LIM e FAST em logic.js); fora do app (testes) valem os padrões 70 / 180 / 130 em jejum */
+const hcLow = () => (typeof LIM !== 'undefined' && LIM.low) || 70;
+const hcHigh = r => (r && r.context === 'jejum') ? ((typeof FAST !== 'undefined' && FAST.high) || 130) : ((typeof LIM !== 'undefined' && LIM.high) || 180);
 function hcCatsOfRec(r) {
   const c = ['glicemia'];
+  if (typeof r.glucose === 'number' && !Number.isNaN(r.glucose)) { if (r.glucose < hcLow()) c.push('hipoglicemia'); else if (r.glucose > hcHigh(r)) c.push('hiperglicemia'); }
   /* insulina tem registro próprio (inslog / Bolus): a medição de glicemia não conta como insulina, para não duplicar a contagem */
   if (hcHas(r.carbs) || hcHas(r.mealDesc)) c.push('alimentacao');
   if (hcHas(r.medication)) c.push('medicamento');
@@ -37,7 +43,7 @@ function hcCatsOfMeal(m) { const c = ['alimentacao', 'bolus']; if (m && m.app &&
 function hcCatsOfItem(it) {
   if (!it) return [];
   if (it.t === 'r') return hcCatsOfRec(it.r);
-  if (it.t === 'e') return ['glicemia'];
+  if (it.t === 'e') return ['glicemia', 'hipoglicemia'];
   if (it.t === 'i') return ['insulina'];
   if (it.t === 'm') return hcCatsOfMeal(it.m);
   return [];

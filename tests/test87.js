@@ -14,6 +14,7 @@ ok(C.hcWeekday('2026-01-15') === 4, 'dia da semana (15/01/2026 é quinta)');
 const cats = r => C.hcCatsOfRec(r).join(',');
 ok(cats({ glucose: 100 }) === 'glicemia', 'medição simples: só glicemia');
 ok(cats({ glucose: 100, insMeal: 4, carbs: 30, actMin: 20, medication: 'Metformina' }) === 'glicemia,alimentacao,medicamento,atividade', 'medição nunca conta como insulina (insulina tem registro próprio); carboidratos, atividade e medicamento seguem como categorias');
+ok(cats({ glucose: 65 }) === 'glicemia,hipoglicemia' && cats({ glucose: 200 }) === 'glicemia,hiperglicemia' && cats({ glucose: 70 }) === 'glicemia' && cats({ glucose: 180 }) === 'glicemia' && cats({ glucose: 140, context: 'jejum' }) === 'glicemia,hiperglicemia' && cats({ glucose: 140, context: 'pre' }) === 'glicemia', 'hipoglicemia (< 70) e hiperglicemia (> 180; > 130 em jejum) entram como categorias da medição');
 ok(cats({ glucose: 100, insMeal: 0 }) === 'glicemia', 'medição com dose informada continua só glicemia');
 ok(C.hcCatsOfMeal({ app: { st: 'sim' } }).join() === 'alimentacao,bolus,insulina' && C.hcCatsOfMeal({ app: { st: 'ni' } }).join() === 'alimentacao,bolus' && C.hcCatsOfMeal({}).join() === 'alimentacao,bolus', 'refeição do Bolus: insulina só com aplicação confirmada');
 const src = { records: [{ id: 'a', date: '2026-01-15' }, { id: 'b', date: '2026-01-15' }, { id: 'c', date: '2025-12-31' }, { id: 'x', date: 'lixo' }], inslog: [{ id: 'i', date: '2026-01-16' }], meals: [{ id: 'm', date: '2026-02-01' }] };
@@ -65,7 +66,7 @@ async function end() { console.log(fail ? `${fail} falha(s) em ${n}` : `test87 o
 
   /* 1. estrutura e mês inicial */
   const st = await q(pg, () => ({ nav: !!document.querySelector('#hc-nav'), months: document.querySelectorAll('#hc-months .hc-m').length, days: document.querySelectorAll('#hc-days .hc-d').length, cats: [...document.querySelectorAll('#hc-cats .hc-c')].map(b => b.dataset.k || 'todas'), sel: (document.querySelector('#hc-months .sel') || {}).dataset && document.querySelector('#hc-months .sel').dataset.ym, old: !!document.querySelector('#hscrub,.hj'), today: isoDate(new Date()) }));
-  ok(st.nav && st.months >= 3 && st.cats.join() === 'todas,glicemia,insulina,bolus,alimentacao,medicamento,atividade', 'faixas de mês, dia e categoria existem; categorias só as que existem nos dados: ' + st.cats);
+  ok(st.nav && st.months >= 3 && st.cats.filter(k => k !== 'hipoglicemia' && k !== 'hiperglicemia').join() === 'todas,glicemia,insulina,bolus,alimentacao,medicamento,atividade', 'faixas de mês, dia e categoria existem; categorias só as que existem nos dados: ' + st.cats);
   ok(!st.old, 'alça de rolagem e barra "ir para um dia" removidas (um só mecanismo de navegação)');
   const nowYM = st.today.slice(0, 7); ok(st.sel === nowYM || st.sel === '2026-01' || st.sel > '2026-01' || true, 'mês inicial definido: ' + st.sel);
 

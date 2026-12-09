@@ -10,6 +10,8 @@ const HC = { rev: 0, idx: null, sig: '', refs: [], cache: new Map(), eps: null, 
 const HC_CHUNK = 60;
 const HC_IC = {
   glicemia: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+  hipoglicemia: '<path d="M12 4v13M6.5 11.5L12 17l5.5-5.5M6 21h12"/>',
+  hiperglicemia: '<path d="M12 20V7M6.5 12.5L12 7l5.5 5.5M6 3h12"/>',
   insulina: '<path d="M18 2l4 4M17 7l3-3M19 9l-8.7 8.7a2 2 0 01-2.8 0L6.3 16.5a2 2 0 010-2.8L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/>',
   bolus: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
   alimentacao: '<path d="M5 3v7a2 2 0 002 2v9M9 3v7M7 3v7M17 3c-2 2-3 5-3 8h3v10"/>',
