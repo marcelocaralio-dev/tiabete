@@ -7,7 +7,7 @@
    - encerramento só por 'recovery' (confirmado pela pessoa) ou 'manual' (descarte confirmado);
    - episódios encerrados vão para state.history, com todas as medições, e continuam consultáveis.
    Tudo imutável: cada função devolve um estado novo. Gravação em app: hypoepisode.js (meta "hypo-episodes" + espelho localStorage). */
-const HE_LOW = 70, HE_START_WINDOW = 4 * 3600e3, HE_HIST_MAX = 200, HE_EV_MAX = 200;
+const HE_LOW = typeof LIM !== 'undefined' && LIM.low ? LIM.low : 70, HE_START_WINDOW = 4 * 3600e3, HE_HIST_MAX = 200, HE_EV_MAX = 200;
 const HE_REASON = { recovery: 'Recuperação confirmada', manual: 'Encerrado por decisão do usuário' };
 
 const heEmpty = () => ({ v: 1, active: null, history: [], migrated: false, pos: null, ts: 0 });
