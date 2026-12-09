@@ -20,6 +20,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Bloquear APK oficial fora de main e tags de produção
+        run: |
+          case "${GITHUB_REF}" in
+            refs/heads/main|refs/tags/v*) echo "Execução oficial autorizada." ;;
+            *) echo "::error::O workflow oficial não compila branches de prévia. Use android-preview.yml."; exit 1 ;;
+          esac
+
       - name: Baixar código
         uses: actions/checkout@v7
 
