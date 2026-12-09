@@ -3,8 +3,6 @@ name: APK Android
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'preview/hypocare-card'
     tags:
       - 'v*'
 
