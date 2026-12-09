@@ -1,0 +1,57 @@
+name: Validacao protocolo de hipoglicemia
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/validacao-hipoglicemia.yml'
+  push:
+    branches:
+      - fix/protocolo-hipoglicemia-unificado
+    paths:
+      - 'src/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/validacao-hipoglicemia.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validacao:
+    name: Testes completos e build web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar Playwright e Chromium
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Executar suíte completa
+        run: npm test
+
+      - name: Compilar versão web
+        run: npm run build:web
