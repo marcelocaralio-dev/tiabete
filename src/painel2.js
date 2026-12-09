@@ -137,8 +137,8 @@ function viewPainelCards() {
     if (k === 'trat' && inSzOf(k) === 'x') x = tr.lines.filter(l => l.indexOf(':') > 0).map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).trim()]; });
     C[k] = inSized(k, C[k], (k === 'evo' ? (rc.length > 1 ? `<span class="in-xch">${glucoseChart(rc, d.cur[0], d.cur[1], { h: 150 })}</span>` : '') : '') + inXr(x));
   });
-  const vis = inVisible(inPrefs()), cards = ed ? vis.map(k => inEditCard(k, C[k] || '')).join('') : vis.map(k => C[k] || '').join('');
-  return h + (ed ? inFixRow('top') : '') + inHero() + inStale(M) + pnHypoHomeCard() + `<div class="pn-grid${ed ? ' editing' : ''}">${cards}</div>`;
+  const vis = inVisible(inPrefs()), cards = ed ? vis.map(k => inEditCard(k, C[k] || '') + (k === 'per' ? pnHypoHomeCard() : '')).join('') : vis.map(k => (C[k] || '') + (k === 'per' ? pnHypoHomeCard() : '')).join('');
+  return h + (ed ? inFixRow('top') : '') + inHero() + inStale(M) + `<div class="pn-grid${ed ? ' editing' : ''}">${cards}</div>`;
 }
 
 /* ---------- Janela flutuante (detalhes) ---------- */
