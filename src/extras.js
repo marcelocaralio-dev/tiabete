@@ -145,7 +145,7 @@ async function makeSummaryPDF() {
       tbl(['Indicador', 'Valor', 'Indicador', 'Valor'], [
         ['Medicoes', String(st.n), 'Media', fm(st.mean) + ' mg/dL'],
         ['Desvio-padrao', st.sd != null ? fm(st.sd) + ' mg/dL' : '-', 'Menor / maior', `${f0(st.min)} / ${f0(st.max)} mg/dL`],
-        ['Abaixo de 70', `${st.hypo} (${(st.hypo / st.n * 100).toFixed(0)}%)`, 'Acima da faixa (180; jejum 130)', `${st.hyper} (${(st.hyper / st.n * 100).toFixed(0)}%)`]], { 0: { fontStyle: 'bold' }, 2: { fontStyle: 'bold' } });
+        ['Abaixo de ' + LIM.low, `${st.hypo} (${(st.hypo / st.n * 100).toFixed(0)}%)`, 'Acima da faixa (' + LIM.high + '; jejum ' + FAST.high + ')', `${st.hyper} (${(st.hyper / st.n * 100).toFixed(0)}%)`]], { 0: { fontStyle: 'bold' }, 2: { fontStyle: 'bold' } });
       tbl(['Faixa (mg/dL)', 'Medicoes', '%'], BAND_LIST.map(b => [b.label + '  ' + b.name, String(bc[b.k]), (bc[b.k] / st.n * 100).toFixed(0) + '%']), { 0: { cellWidth: 260 } });
     }
     h2('Hemoglobina glicada (HbA1c)');
@@ -591,8 +591,8 @@ function hypoSheet(conf) {
   if (st) {
     const g = st.last.glucose, ago = Math.max(0, Math.round((Date.now() - st.last.ts) / 60000));
     top = `<div class="hy-last"><span class="hy-lv num">${f0(g)}</span><small>mg/dL</small><span class="dim hy-lt">às ${st.last.time} · há ${ago} min</span>${g < LIM.vlow ? '<span class="badge vlow">▼ Muito baixa</span>' : ''}</div>
-    ${activeProtocol ? `<div class="hy-timer${due ? ' due' : ''}" data-hy-box role="timer" aria-label="Tempo até a próxima medição"><div class="hy-tl" data-hy-label>${due ? 'Medição pendente' : 'Próxima medição em'}</div><div class="hy-tn num" data-hy-clock>${hypoClock(st)}</div><div class="hy-tm" data-hy-msg aria-live="assertive">${due ? HYPO_MSG : ''}</div></div>` : `<p class="hint">A glicemia já voltou a ${LIM.low} mg/dL ou mais. O episódio continua registrado, mas os lembretes de reavaliação ficam pausados até uma nova medição abaixo de 70 ou o encerramento confirmado.</p>`}`;
-  } else top = `<p class="hint" style="margin:0 0 8px">Nenhum episódio ativo. Digite abaixo o resultado da glicemia. Se estiver abaixo de 70 mg/dL, o cronômetro usa o intervalo configurado nos Alertas.</p>`;
+    ${activeProtocol ? `<div class="hy-timer${due ? ' due' : ''}" data-hy-box role="timer" aria-label="Tempo até a próxima medição"><div class="hy-tl" data-hy-label>${due ? 'Medição pendente' : 'Próxima medição em'}</div><div class="hy-tn num" data-hy-clock>${hypoClock(st)}</div><div class="hy-tm" data-hy-msg aria-live="assertive">${due ? HYPO_MSG : ''}</div></div>` : `<p class="hint">A glicemia já voltou a ${LIM.low} mg/dL ou mais. O episódio continua registrado, mas os lembretes de reavaliação ficam pausados até uma nova medição abaixo de ${LIM.low} ou o encerramento confirmado.</p>`}`;
+  } else top = `<p class="hint" style="margin:0 0 8px">Nenhum episódio ativo. Digite abaixo o resultado da glicemia. Se estiver abaixo de ${LIM.low} mg/dL, o cronômetro usa o intervalo configurado nos Alertas.</p>`;
   const list = st ? `<h3 class="hy-h">Medições deste episódio</h3><div class="stack" style="gap:6px">${st.ep.map((r, i) => `<div class="row" style="justify-content:space-between;gap:8px;font-size:14px"><span class="num dim">${i + 1}ª · ${r.time}</span><span class="num"><b>${f0(r.glucose)}</b> mg/dL</span>${badge(r.glucose, r.context)}</div>`).join('')}</div>` : '';
   const ok = conf ? `<div class="hy-ok" role="status">✓ Registrado às <b class="num">${conf.time}</b>: <b class="num">${f0(conf.g)}</b> mg/dL (medição ${conf.n}).${conf.low ? ` O próximo intervalo é de ${alCfg().hypoMin} minutos.` : ''}</div>` : '';
   return `<h2>${st ? '⚠ Hipoglicemia' : 'Protocolo de hipoglicemia'}</h2>${top}
@@ -601,7 +601,7 @@ function hypoSheet(conf) {
     <p class="err" id="hy-err" role="alert" style="min-height:18px;margin:6px 0 0"></p>${ok}
   </form>
   <div class="hy-warn"><b>Emergência:</b> com confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192), sem esperar o cronômetro. O cronômetro é só um apoio: não substitui a orientação do seu médico nem deve atrasar o tratamento.</div>
-  <p class="hint" style="margin:10px 0 0">Enquanto a glicemia permanecer abaixo de 70 mg/dL, reavalie no intervalo configurado (${alCfg().hypoMin} min) e siga o plano de hipoglicemia combinado com seu médico.</p>
+  <p class="hint" style="margin:10px 0 0">Enquanto a glicemia permanecer abaixo de ${LIM.low} mg/dL, reavalie no intervalo configurado (${alCfg().hypoMin} min) e siga o plano de hipoglicemia combinado com seu médico.</p>
   ${list}${st ? '<button class="btn danger full" type="button" data-he="discard" style="margin-top:14px">Encerrar episódio manualmente</button>' : ''}<button class="btn full" type="button" data-act="close" style="margin-top:${st ? 8 : 14}px">Fechar</button>`;
 }
 /* Atualiza o card aberto sem fechá-lo (o card continua na tela depois de cada medição). */
@@ -671,7 +671,7 @@ document.addEventListener('submit', async e => {
     if (st0 && S.hypoOff[st0.id]) { delete S.hypoOff[st0.id]; try { localStorage.setItem('tb-hypo-off', JSON.stringify(S.hypoOff)); } catch (x) { } } // nova medição: o aviso volta à tela inicial
     const kind = await heOnSaved(rec);
     render(); try { gxGreet(rec); } catch (e) { } /* saudação visual (saudacao.js) */
-    if (kind === 'recovery') { if (!hypoRefresh({ g, time: rec.time, n, low: false })) hypoOpen(); heAskRecovery(rec); } /* >= 70: pede confirmação, não encerra sozinho */
+    if (kind === 'recovery') { if (!hypoRefresh({ g, time: rec.time, n, low: false })) hypoOpen(); heAskRecovery(rec); } /* >= LIM.low: pede confirmação, não encerra sozinho */
     else if (hypoState() && hypoState().protocol) { if (!hypoRefresh({ g, time: rec.time, n, low: true })) hypoOpen(); toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`); }
     else { hypoClose(); toast('Medição registrada.'); }
   } catch (x) { console.error(x); err('Não foi possível salvar: ' + (x && x.message || x)); if (btn) btn.disabled = false; }
