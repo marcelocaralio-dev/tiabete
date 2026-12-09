@@ -95,6 +95,9 @@ jobs:
           console.log('Callback OAuth de prévia confirmado no bundle.');
           NODE
 
+      - name: Sincronizar novamente o bundle Android após isolar o OAuth
+        run: npx cap sync android
+
       - name: Isolar e validar retorno OAuth no manifesto
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
