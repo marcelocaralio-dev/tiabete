@@ -34,3 +34,42 @@ body.hyb-dragging { overscroll-behavior: none; }
 .he-lk { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .he-dlg p { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .hyb, .hyb.snap, .hyp { transition: none; } .hyb::after { animation: none; } }
+
+
+/* ===== GLUXO HipoCare: card principal + bolha miniaturizada (prévia) ===== */
+.hc-card { width:100%; box-sizing:border-box; margin:12px 0 14px; padding:17px; border:1px solid color-mix(in srgb,var(--red) 48%,var(--line)); border-radius:22px; color:var(--fg); background:linear-gradient(155deg,#1b1014 0%,var(--s1) 58%,#100b0e 100%); box-shadow:0 8px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04); display:flex; flex-direction:column; gap:14px; }
+.hc-head { display:flex; align-items:center; gap:10px; }
+.hc-mark { width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:12px;background:rgba(227,30,44,.14);border:1px solid rgba(227,30,44,.34); }
+.hc-mark .pn-ic { width:22px;height:22px;stroke:var(--red-l); }
+.hc-head > div { display:flex;flex-direction:column;gap:2px;min-width:0; }
+.hc-head > div b { font:700 17px/1.2 var(--f-body); }
+.hc-head > div small,.hc-label { font:600 10px/1.3 var(--f-mono);letter-spacing:.12em;color:var(--mut); }
+.hc-live { margin-left:auto;padding:5px 9px;border-radius:99px;background:rgba(227,30,44,.12);border:1px solid rgba(227,30,44,.4);color:#ff7884;font:700 10px var(--f-mono);letter-spacing:.08em;white-space:nowrap; }
+.hc-reading { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-radius:16px;background:rgba(227,30,44,.075);border:1px solid rgba(227,30,44,.2); }
+.hc-value { font:700 clamp(36px,10vw,48px)/1.08 var(--f-display);letter-spacing:-.045em;color:#ff5365;margin:3px 0; }
+.hc-value small { font:500 13px var(--f-mono);letter-spacing:0;color:var(--mut); }
+.hc-meta { color:var(--mut);font-size:12px; }
+.hc-level { padding:6px 9px;border:1px solid rgba(255,83,101,.42);border-radius:99px;color:#ff8290;font:700 10px var(--f-mono);letter-spacing:.04em;white-space:nowrap; }
+.hc-timer { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:13px 10px 15px;border:1px solid #3a292f;border-radius:17px;background:linear-gradient(145deg,#21181d,#171216); }
+.hc-timer strong { font:600 clamp(48px,14vw,64px)/1.08 var(--f-display);letter-spacing:.015em;color:#fff;font-variant-numeric:tabular-nums; }
+.hc-timer.due { border-color:var(--red);background:rgba(227,30,44,.13); }
+.hc-timer.due strong { color:#ff6878; }
+.hc-interval { display:flex;flex-direction:column;gap:9px; }
+.hc-options { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px; }
+.hc-options button { min-width:0;min-height:39px;padding:5px 2px;border:1px solid var(--line);border-radius:10px;background:var(--s2);color:var(--mut);font:700 11px var(--f-body); }
+.hc-options button[aria-pressed="true"] { color:#fff;background:var(--red-d2);border-color:var(--red);box-shadow:inset 0 0 0 1px rgba(227,30,44,.18); }
+.hc-guidance { padding:12px 13px;border-left:3px solid var(--red);border-radius:10px;background:rgba(255,255,255,.035); }
+.hc-guidance b { font-size:14px; }
+.hc-guidance p { margin:5px 0 0;color:var(--mut);font-size:13px;line-height:1.5; }
+.hc-emergency { padding:11px 12px;border:1px solid var(--warn-bd);border-radius:12px;background:var(--warn-bg);font-size:12.5px;line-height:1.5;color:var(--fg); }
+.hc-emergency b { color:#ffbf8c; }
+.hc-actions { display:flex;flex-direction:column;gap:8px; }
+.hc-actions button { min-height:45px;border-radius:12px;font:700 14px var(--f-body); }
+.hc-actions .hc-primary { background:var(--red);border:1px solid #ff6875;color:#fff;box-shadow:0 5px 16px rgba(227,30,44,.2); }
+.hc-actions > div { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+.hc-actions > div button { background:var(--s2);border:1px solid var(--line);color:var(--fg); }
+.hc-actions .hc-end { background:transparent;border:1px solid var(--low-bd);color:var(--red-l);font-size:12px;min-height:39px; }
+.hyb { gap:1px; }
+.hyb-g { font:800 22px/.98 var(--f-display);letter-spacing:-.05em;pointer-events:none;font-variant-numeric:tabular-nums; }
+.hyb-t { font:700 9px/1.1 var(--f-mono);letter-spacing:.02em;pointer-events:none;margin-top:3px; }
+@media (max-width:360px) { .hc-card { padding:13px;gap:12px; } .hc-options { gap:3px; } .hc-options button { font-size:10px; } .hc-value { font-size:36px; } }
