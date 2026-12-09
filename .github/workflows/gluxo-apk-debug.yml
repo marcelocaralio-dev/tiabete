@@ -1,0 +1,74 @@
+name: GLUXO | APK Debug de Teste
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gluxo-apk-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug:
+    name: Compilar APK Debug isolado
+    if: github.ref == 'refs/heads/gluxo-testes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código da branch de testes
+        uses: actions/checkout@v4
+        with:
+          ref: gluxo-testes
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Preparar projeto Android
+        run: npm run android:prepare
+
+      - name: Isolar identificador do APK de teste
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          if not p.exists():
+              raise SystemExit("android/app/build.gradle não foi gerado.")
+          s = p.read_text()
+          if 'applicationIdSuffix ".debug"' in s:
+              raise SystemExit("Sufixo debug já existe; evitando duplicação.")
+          marker = "buildTypes {"
+          if marker not in s:
+              raise SystemExit("Bloco buildTypes não encontrado; build interrompido por segurança.")
+          s = s.replace(marker, marker + '\\n        debug {\\n            applicationIdSuffix ".debug"\\n            versionNameSuffix "-debug"\\n        }', 1)
+          p.write_text(s)
+          if 'applicationIdSuffix ".debug"' not in p.read_text():
+              raise SystemExit("Não foi possível confirmar o identificador separado.")
+          PY
+
+      - name: Compilar APK Debug
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist/GLUXO-TESTE-debug-${{ github.run_number }}.apk
+
+      - name: Disponibilizar APK para instalação
+        uses: actions/upload-artifact@v4
+        with:
+          name: GLUXO-TESTE-debug-${{ github.run_number }}
+          path: dist/GLUXO-TESTE-debug-${{ github.run_number }}.apk
+          if-no-files-found: error
+          retention-days: 14
