@@ -80,6 +80,21 @@ jobs:
       - name: Preparar projeto Android
         run: npm run android:prepare
 
+      - name: Isolar callback OAuth também no código compilado
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'www/index.html';
+          let html = fs.readFileSync(p, 'utf8');
+          const prod = 'app.tiabete.glicose:/oauth2redirect';
+          const preview = 'app.tiabete.glicose.preview:/oauth2redirect';
+          if (!html.includes(prod)) throw new Error('Callback OAuth esperado não encontrado no bundle.');
+          html = html.replaceAll(prod, preview);
+          if (html.includes(prod) || !html.includes(preview)) throw new Error('Callback OAuth não ficou isolado.');
+          fs.writeFileSync(p, html);
+          console.log('Callback OAuth de prévia confirmado no bundle.');
+          NODE
+
       - name: Isolar e validar retorno OAuth no manifesto
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
