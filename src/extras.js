@@ -615,6 +615,19 @@ function hypoRefresh(conf) {
 function hypoOpen() { if (document.getElementById('rec-form')) glHypoOver(); else openSheet(hypoSheet()); }
 function hypoClose() { const o = document.getElementById('gl-over'); if (o) o.remove(); else closeSheet(); }
 async function hypoAfterSave(rec) { if (!rec || typeof heOnSaved !== 'function') return; const k = await heOnSaved(rec); if (k === 'start' || k === 'attach') setTimeout(hypoOpen, 150); else if (k === 'recovery') heAskRecovery(rec); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-hypo-min]'); if (!b) return;
+  const min = Number(b.dataset.hypoMin);
+  if (![5, 10, 15, 20, 30].includes(min)) return;
+  if (min === Number(alCfg().hypoMin)) return;
+  const y = window.scrollY;
+  S.alerts = { ...alCfg(), hypoMin: min };
+  await alSave();
+  try { if (typeof hypoSyncNow === 'function') await hypoSyncNow(); } catch (x) { console.error(x); }
+  hypoTick();
+  render();
+  window.scrollTo(0, y);
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act^="hypo-"]'); if (!el) return; const act = el.dataset.act;
   if (act === 'hypo-open') hypoOpen();
@@ -649,6 +662,8 @@ function hypoTick() {
     b.hidden = !activeProtocol; b.classList.toggle('due', due); const l = b.querySelector('[data-hy-label]'), m = b.querySelector('[data-hy-msg]');
     if (l) l.textContent = due ? 'Medição pendente' : 'Próxima medição em'; if (m && m.textContent !== (due ? HYPO_MSG : '')) m.textContent = due ? HYPO_MSG : '';
   });
+  document.querySelectorAll('[data-hc-timer-label]').forEach(l => { l.textContent = !activeProtocol ? 'CRONÔMETRO PAUSADO' : due ? 'REAVALIAÇÃO PENDENTE' : 'PRÓXIMA MEDIÇÃO EM'; });
+  document.querySelectorAll('.hc-timer').forEach(b => b.classList.toggle('due', due));
   document.querySelectorAll('#hypo-form').forEach(f => f.classList.toggle('hy-due', due));
   hypoWatch();
 }
