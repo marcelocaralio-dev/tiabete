@@ -87,7 +87,7 @@ function heDialog(id, html, onBack) {
 /* Medição >= 70 dentro de um episódio ativo: NUNCA encerra sozinho; a pessoa confirma ou mantém o acompanhamento. */
 function heAskRecovery(rec) {
   if (!HE.st.active) return;
-  heDialog('he-ask', `<h2>Glicemia de volta a 70 mg/dL ou mais?</h2>
+  heDialog('he-ask', `<h2>Glicemia de volta a ${LIM.low} mg/dL ou mais?</h2>
     <p style="margin:8px 0">Você registrou <b class="num">${f0(rec.glucose)}</b> mg/dL às <b class="num">${esc(rec.time || heTm(rec.ts))}</b>.</p>
     <p class="hint" style="margin:0 0 12px">Se confirmar, o episódio de hipoglicemia é encerrado e a bolha vermelha some. As medições e o histórico continuam salvos. Se quiser continuar medindo, mantenha o acompanhamento.</p>
     <div class="stack" style="gap:8px"><button class="btn pri full" type="button" data-he="recover-yes">Confirmar resolução e encerrar</button><button class="btn full" type="button" data-he="recover-keep">Manter acompanhamento</button></div>`,
