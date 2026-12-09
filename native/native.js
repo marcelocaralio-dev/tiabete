@@ -174,13 +174,13 @@ if (NATIVE) {
     } catch (e) { console.error(e); }
   }
   window.tbRemResync = () => setTimeout(remResync, 400); /* chamado quando os lembretes de insulina mudam (evita avisar a basal duas vezes) */
-  /* Reavaliação após hipoglicemia: se a última medição (de hoje, com horário) foi abaixo de 70, avisa em X minutos. */
+  /* Reavaliação após hipoglicemia: enquanto a última medição do episódio estiver abaixo do limite, agenda o intervalo configurado. */
   const HYPO_IN = id => id === HYPO_ID;
   async function hypoSync() {
     const ln = LN(); if (!ln || !cfgOk()) return;
     try {
-      const c = alCfg(), ep = typeof hypoState === 'function' ? hypoState() : hypoEpisode(S.records, Date.now()), last = ep && ep.last; // reavalia toda glicemia abaixo de 70 (o episódio só existe com a última medição < 70)
-      const low = !!(ep && last && ep.protocol && last.glucose < 70);
+      const c = alCfg(), ep = typeof hypoState === 'function' ? hypoState() : hypoEpisode(S.records, Date.now()), last = ep && ep.last; // só mantém o lembrete enquanto a última medição continuar abaixo do limite
+      const low = !!(ep && last && ep.protocol && last.glucose < LIM.low);
       if (!c.hypo || !low) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const at = last.ts + c.hypoMin * 60000; if (at <= Date.now() + 5000) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const granted = await hasPerm();
