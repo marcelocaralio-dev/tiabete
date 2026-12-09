@@ -30,7 +30,6 @@
   try { if (S.ins.dinnerMin === 150) S.ins.dinnerMin = 140; await insBackfill(); insSync(); await insSave(); } catch (e) { }
   try { const cm = (await Store.all('meta')).find(x => x.id === 'custom-alerts'); if (cm) caLoad(cm.value); if (caSeed()) await caSave(); caSync(); } catch (e) { }
   try { const am2 = (await Store.all('meta')).find(x => x.id === 'alert-center'); if (am2) acLoad(am2.value); acRefresh(); } catch (e) { }
-  try { const sw = (await Store.all('meta')).find(x => x.id === 'swipe-menu'); if (sw && typeof sw.value === 'boolean') S.swipeMenu = sw.value; } catch (e) { }
   try { const sn = (await Store.all('meta')).find(x => x.id === 'swipe-nav'); if (sn && typeof sn.value === 'boolean') S.swipeNav = sn.value; } catch (e) { }
   try { const uc = (await Store.all('meta')).find(x => x.id === 'ui-cfg'); if (uc) S.uip = uipClean(uc.value); } catch (e) { }
   try { const us = (await Store.all('meta')).find(x => x.id === 'ui-scale'); if (us && SCALES.some(x => x[0] === us.value)) { S.scale = us.value; applyScale(); } } catch (e) { }

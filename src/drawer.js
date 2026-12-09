@@ -93,46 +93,30 @@ document.addEventListener('keydown', e => {
   const i = f.indexOf(document.activeElement);
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 });
-/* Gesto: arrastar a partir da borda esquerda abre; arrastar para a esquerda sobre o menu fecha */
+/* Gesto: arrastar para a esquerda sobre o menu aberto fecha (o menu abre só pelo botão do perfil) */
 (function drSwipe() {
   const W = () => Math.min(320, window.innerWidth * .86); let g = null;
-  const EDGE = 40;
-  /* Vale sobre qualquer superfície, menos campos, controles deslizantes e áreas que rolam na horizontal */
-  const SKIP = 'nav.gx-bar, .in-grip, input, textarea, select, [contenteditable], [role=slider]';
-  const hScroll = el => { for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) { const cs = getComputedStyle(n); if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 2) return true; } return false; };
-  const blocked = el => !el || !el.closest || !!el.closest(SKIP) || hScroll(el) || !!el.closest('#acb, #acp, #acz') || !!document.querySelector('.sheet-bg, .rw-bg, #lk');
   document.addEventListener('touchstart', e => {
     if (e.touches.length !== 1) return; const t = e.touches[0];
-    /* o gesto de abrir o menu foi removido: o menu abre só pelo botão; o deslize para a esquerda sobre o menu aberto continua fechando */
-    if (DR.open && e.target.closest('#dr, #dr-bg')) g = { m: 'close', x: t.clientX, y: t.clientY, dx: 0, on: false };
+    if (DR.open && e.target.closest('#dr, #dr-bg')) g = { x: t.clientX, y: t.clientY, dx: 0, on: false };
     else g = null;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-    if (!g.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * (g.m === 'open' && !g.edge ? .6 : 1)) { g = null; return; } if (Math.abs(dx) < (g.m === 'open' && !g.edge ? 16 : 8)) return; if (g.m === 'open' && !g.edge && Math.abs(dx) < Math.abs(dy) * 1.8) return; if ((g.m === 'open' && dx < 0) || (g.m === 'close' && dx > 0)) { g = null; return; } g.on = true; if (g.m === 'open') { drOpen(); } const a = document.getElementById('dr'); a.classList.add('drag'); document.getElementById('dr-bg').classList.add('drag'); }
-    g.dx = dx; const w = W(), p = g.m === 'open' ? Math.max(0, Math.min(1, dx / w)) : Math.max(0, Math.min(1, 1 + dx / w));
+    if (!g.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 8) return; if (dx > 0) { g = null; return; } g.on = true; const a = document.getElementById('dr'); a.classList.add('drag'); document.getElementById('dr-bg').classList.add('drag'); }
+    g.dx = dx; const w = W(), p = Math.max(0, Math.min(1, 1 + dx / w));
     const a = document.getElementById('dr'); a.style.transform = `translateX(${(p - 1) * 100}%)`; document.getElementById('dr-bg').style.opacity = String(p);
   }, { passive: true });
   const end = () => {
-    if (!g) return; const on = g.on, m = g.m, dx = g.dx; g = null; if (!on) return;
+    if (!g) return; const on = g.on, dx = g.dx; g = null; if (!on) return;
     const a = document.getElementById('dr'), bg = document.getElementById('dr-bg'); a.classList.remove('drag'); bg.classList.remove('drag');
-    a.style.transform = ''; bg.style.opacity = ''; const w = W(), shown = m === 'open' ? dx > w * .33 : -dx < w * .33;
+    a.style.transform = ''; bg.style.opacity = ''; const w = W(), shown = -dx < w * .33;
     if (shown) { DR.open = true; a.classList.add('on'); bg.classList.add('on'); } else drClose(false);
   };
   document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', end, { passive: true });
 })();
 
-/* Configuração: ligar/desligar o gesto de abrir o menu */
-S.swipeMenu = true;
 function swipeCard() { return swipeNavCard(); }
-function swipeMenuCard() {
-  const on = S.swipeMenu !== false;
-  return `<h2 class="sec">Gesto do menu lateral</h2><div class="card"><div class="sw-row"><div style="min-width:0"><b>Deslizar para abrir o menu</b><div class="dim" style="font-size:14px;margin-top:2px">Deslize o dedo para a direita para abrir o menu: a partir da borda esquerda da tela nas 4 páginas principais (com a navegação por gestos ligada) e em qualquer parte da tela nas demais páginas (menos em campos, controles deslizantes e áreas que rolam para o lado). Para fechar, deslize para a esquerda sobre o menu. Desligado, o menu abre só pelo botão da foto.</div></div><button class="tgl" role="switch" aria-checked="${on}" aria-label="Deslizar para abrir o menu" data-act="swipe-menu"><i>${on ? '✓' : ''}</i></button></div></div>`;
-}
-document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-act="swipe-menu"]'); if (!el) return;
-  S.swipeMenu = !(S.swipeMenu !== false); try { await Store.put('meta', { id: 'swipe-menu', value: S.swipeMenu }); } catch (x) { } render();
-});
 
 /* ================= Navegação entre páginas por gestos =================
    O gesto de abrir o menu foi removido; a tela toda navega: esquerda→direita volta; direita→esquerda avança, na ordem Painel, Histórico, Análise, Mais, sem circular.
