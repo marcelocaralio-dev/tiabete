@@ -13,8 +13,8 @@ ok(C.hcValidDate('2024-02-29') && !C.hcValidDate('2025-02-29') && !C.hcValidDate
 ok(C.hcWeekday('2026-01-15') === 4, 'dia da semana (15/01/2026 é quinta)');
 const cats = r => C.hcCatsOfRec(r).join(',');
 ok(cats({ glucose: 100 }) === 'glicemia', 'medição simples: só glicemia');
-ok(cats({ glucose: 100, insMeal: 4, carbs: 30, actMin: 20, medication: 'Metformina' }) === 'glicemia,insulina,alimentacao,medicamento,atividade', 'medição com insulina, carboidratos, atividade e medicamento: várias categorias, sem duplicar o registro');
-ok(cats({ glucose: 100, insMeal: 0 }) === 'glicemia,insulina', 'dose zero informada conta como insulina (zero é informação)');
+ok(cats({ glucose: 100, insMeal: 4, carbs: 30, actMin: 20, medication: 'Metformina' }) === 'glicemia,alimentacao,medicamento,atividade', 'medição nunca conta como insulina (insulina tem registro próprio); carboidratos, atividade e medicamento seguem como categorias');
+ok(cats({ glucose: 100, insMeal: 0 }) === 'glicemia', 'medição com dose informada continua só glicemia');
 ok(C.hcCatsOfMeal({ app: { st: 'sim' } }).join() === 'alimentacao,bolus,insulina' && C.hcCatsOfMeal({ app: { st: 'ni' } }).join() === 'alimentacao,bolus' && C.hcCatsOfMeal({}).join() === 'alimentacao,bolus', 'refeição do Bolus: insulina só com aplicação confirmada');
 const src = { records: [{ id: 'a', date: '2026-01-15' }, { id: 'b', date: '2026-01-15' }, { id: 'c', date: '2025-12-31' }, { id: 'x', date: 'lixo' }], inslog: [{ id: 'i', date: '2026-01-16' }], meals: [{ id: 'm', date: '2026-02-01' }] };
 const idx = C.hcBuildIndex(src);

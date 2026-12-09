@@ -263,17 +263,19 @@ function relTime(ms) {
 const a1cBadge = v => { const b = a1cEval(v, S.a1cT); return b ? `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>` : ''; };
 function badge(v, ctx, hiFlag) { const b = bandOf(v, ctx); if (hiFlag && v > 600) return `<span class="badge vhigh">${b.sym} HI · acima de 600</span>`; return `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>`; }
 function emptyBlock(t, d, extra = '') { return `<div class="empty"><b>${t}</b>${d}${extra}</div>`; }
-function recChipTexts(r) {
+function recChipTexts(r, noIns) {
   const c = [];
   if (r.context) c.push(CONTEXTS[r.context]); if (r.meal) c.push(MEALS[r.meal]);
   if (r.carbs != null) c.push(fn(r.carbs) + ' g carb.');
-  if (r.insMeal != null) c.push(fn(r.insMeal) + ' Ui rápida'); if (r.insCorr != null) c.push(fn(r.insCorr) + ' Ui correção');
-  if (r.insBasal != null) c.push(fn(r.insBasal) + ' Ui basal'); if (r.insPen != null) c.push(fn(r.insPen) + ' Ui caneta'); if (r.insPump != null) c.push(fn(r.insPump) + ' Ui bomba');
+  if (!noIns) {
+    if (r.insMeal != null) c.push(fn(r.insMeal) + ' Ui rápida'); if (r.insCorr != null) c.push(fn(r.insCorr) + ' Ui correção');
+    if (r.insBasal != null) c.push(fn(r.insBasal) + ' Ui basal'); if (r.insPen != null) c.push(fn(r.insPen) + ' Ui caneta'); if (r.insPump != null) c.push(fn(r.insPump) + ' Ui bomba');
+  }
   if (r.actMin != null || r.actDesc) c.push('Atividade' + (r.actMin != null ? ' ' + fn(r.actMin) + ' min' : ''));
   return c;
 }
-function recChips(r) {
-  return recChipTexts(r).map(x => `<span class="tag">${esc(x)}</span>`).join('') + markTxt(r).map(x => `<span class="tag warn">${esc(x)}</span>`).join('');
+function recChips(r, noIns) {
+  return recChipTexts(r, noIns).map(x => `<span class="tag">${esc(x)}</span>`).join('') + markTxt(r).map(x => `<span class="tag warn">${esc(x)}</span>`).join('');
 }
 const curRange = () => periodRanges(S.period, Date.now());
 
@@ -450,7 +452,7 @@ function histDayHeadHTML(date, all) {
 function histItemHTML(i) {
   if (i.t === 'e') return epiHTML(i.e);
   if (i.t === 'm') return mealLogHTML(i.m, 'hist');
-  if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
+  if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r, true)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
   const x = i.x; return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num${insIcon(x) ? ' ic' : ''}">${insIcon(x)}<b>${HM(x.ts)}</b></span><span class="info"><span class="badge ins-b">${x.kind === 'basal' ? 'Basal aplicada' : x.kind === 'extra' ? esc(x.name || 'Outra insulina') : 'Ação rápida aplicada'}</span>${x.kind === 'basal' && x.src !== 'lembrete' ? '' : `<span class="chips">${x.kind === 'basal' ? '' : `<span class="tag">${x.kind === 'extra' ? 'Dose extra' : { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind]}</span>`}${x.src === 'lembrete' ? `<span class="tag on">Aplicação confirmada${x.insulin ? ' · ' + esc(x.insulin) : ''}</span>` : ''}</span>`}</span><span class="gl num">${x.units != null ? fn(x.units, 1) + '<small>Ui</small>' : '<small>sem Ui</small>'}</span></button>`;
 }
 const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };

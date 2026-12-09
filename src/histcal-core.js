@@ -26,7 +26,7 @@ const hcPad = n => String(n).padStart(2, '0');
 /* ---- categorias: um acontecimento pode pertencer a mais de uma (ex.: uma medição com insulina e carboidratos) ---- */
 function hcCatsOfRec(r) {
   const c = ['glicemia'];
-  if (['insMeal', 'insCorr', 'insBasal', 'insPen', 'insPump'].some(k => hcHas(r[k]))) c.push('insulina');
+  /* insulina tem registro próprio (inslog / Bolus): a medição de glicemia não conta como insulina, para não duplicar a contagem */
   if (hcHas(r.carbs) || hcHas(r.mealDesc)) c.push('alimentacao');
   if (hcHas(r.medication)) c.push('medicamento');
   if (hcHas(r.actMin) || hcHas(r.actDesc)) c.push('atividade');

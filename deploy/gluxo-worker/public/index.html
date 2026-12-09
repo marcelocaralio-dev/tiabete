@@ -4600,10 +4600,10 @@ button.gx-c:focus-visible { outline: 2px solid var(--brand-l, #f55); outline-off
 .hc-strip button.sel .dot, .hc-strip button.on .dot { background: #fff; }
 
 /* meses */
-.hc-m { min-width: 54px; height: 40px; padding: 0 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-weight: 700; font-size: 13.5px; text-transform: capitalize; }
-.hc-m small { font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+.hc-m { min-width: 66px; height: 50px; padding: 0 10px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-weight: 700; font-size: 16px; text-transform: capitalize; }
+.hc-m small { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
 .hc-m.has { color: var(--fg); } .hc-m.off { color: var(--mut); border-style: dashed; }
-.hc-m .dot { top: 5px; right: 6px; }
+.hc-m .dot { top: 6px; right: 8px; width: 6px; height: 6px; }
 
 /* dias */
 .hc-d { min-width: 44px; height: 54px; padding: 0 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
@@ -4635,7 +4635,7 @@ button.gx-c:focus-visible { outline: 2px solid var(--brand-l, #f55); outline-off
 #h-list .rec { content-visibility: auto; contain-intrinsic-size: auto 74px; }
 #h-list .day-h { scroll-margin-top: calc(var(--top-h, 64px) + 190px); }
 @media (prefers-reduced-motion: reduce) { .hc-strip button { transition: none; } }
-@media (max-height: 620px) { .hc-d { height: 46px; } .hc-m { height: 36px; } .hc-c { height: 32px; } }
+@media (max-height: 620px) { .hc-d { height: 46px; } .hc-m { height: 42px; } .hc-c { height: 32px; } }
 
 /* Recorde pessoal nos cartões de Conquistas (src/conquistas2.js). Troféu dourado discreto (var(--meal-y)); sem aumentar a altura do cartão. */
 .rw-rec { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 3px 9px 3px 7px; border-radius: 99px; max-width: 100%; box-sizing: border-box; white-space: nowrap; font-size: 12.5px; line-height: 1.25; color: var(--mut); border: 1px solid color-mix(in srgb, var(--meal-y) 42%, var(--line)); background: color-mix(in srgb, var(--meal-y) 8%, transparent); }
@@ -5957,7 +5957,7 @@ const GX_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAAETCAYAAABDS
 /* ================= GLUXO · lógica pura (sem DOM) ================= */
 const APP_VERSION = '0.2';
 const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, src/foodlib.js) */
-const BUILD_RAW = '09/12/2026 04:06', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
+const BUILD_RAW = '09/12/2026 07:59', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
@@ -7122,7 +7122,7 @@ const hcPad = n => String(n).padStart(2, '0');
 /* ---- categorias: um acontecimento pode pertencer a mais de uma (ex.: uma medição com insulina e carboidratos) ---- */
 function hcCatsOfRec(r) {
   const c = ['glicemia'];
-  if (['insMeal', 'insCorr', 'insBasal', 'insPen', 'insPump'].some(k => hcHas(r[k]))) c.push('insulina');
+  /* insulina tem registro próprio (inslog / Bolus): a medição de glicemia não conta como insulina, para não duplicar a contagem */
   if (hcHas(r.carbs) || hcHas(r.mealDesc)) c.push('alimentacao');
   if (hcHas(r.medication)) c.push('medicamento');
   if (hcHas(r.actMin) || hcHas(r.actDesc)) c.push('atividade');
@@ -8784,17 +8784,19 @@ function relTime(ms) {
 const a1cBadge = v => { const b = a1cEval(v, S.a1cT); return b ? `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>` : ''; };
 function badge(v, ctx, hiFlag) { const b = bandOf(v, ctx); if (hiFlag && v > 600) return `<span class="badge vhigh">${b.sym} HI · acima de 600</span>`; return `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>`; }
 function emptyBlock(t, d, extra = '') { return `<div class="empty"><b>${t}</b>${d}${extra}</div>`; }
-function recChipTexts(r) {
+function recChipTexts(r, noIns) {
   const c = [];
   if (r.context) c.push(CONTEXTS[r.context]); if (r.meal) c.push(MEALS[r.meal]);
   if (r.carbs != null) c.push(fn(r.carbs) + ' g carb.');
-  if (r.insMeal != null) c.push(fn(r.insMeal) + ' Ui rápida'); if (r.insCorr != null) c.push(fn(r.insCorr) + ' Ui correção');
-  if (r.insBasal != null) c.push(fn(r.insBasal) + ' Ui basal'); if (r.insPen != null) c.push(fn(r.insPen) + ' Ui caneta'); if (r.insPump != null) c.push(fn(r.insPump) + ' Ui bomba');
+  if (!noIns) {
+    if (r.insMeal != null) c.push(fn(r.insMeal) + ' Ui rápida'); if (r.insCorr != null) c.push(fn(r.insCorr) + ' Ui correção');
+    if (r.insBasal != null) c.push(fn(r.insBasal) + ' Ui basal'); if (r.insPen != null) c.push(fn(r.insPen) + ' Ui caneta'); if (r.insPump != null) c.push(fn(r.insPump) + ' Ui bomba');
+  }
   if (r.actMin != null || r.actDesc) c.push('Atividade' + (r.actMin != null ? ' ' + fn(r.actMin) + ' min' : ''));
   return c;
 }
-function recChips(r) {
-  return recChipTexts(r).map(x => `<span class="tag">${esc(x)}</span>`).join('') + markTxt(r).map(x => `<span class="tag warn">${esc(x)}</span>`).join('');
+function recChips(r, noIns) {
+  return recChipTexts(r, noIns).map(x => `<span class="tag">${esc(x)}</span>`).join('') + markTxt(r).map(x => `<span class="tag warn">${esc(x)}</span>`).join('');
 }
 const curRange = () => periodRanges(S.period, Date.now());
 
@@ -8971,7 +8973,7 @@ function histDayHeadHTML(date, all) {
 function histItemHTML(i) {
   if (i.t === 'e') return epiHTML(i.e);
   if (i.t === 'm') return mealLogHTML(i.m, 'hist');
-  if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
+  if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r, true)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
   const x = i.x; return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num${insIcon(x) ? ' ic' : ''}">${insIcon(x)}<b>${HM(x.ts)}</b></span><span class="info"><span class="badge ins-b">${x.kind === 'basal' ? 'Basal aplicada' : x.kind === 'extra' ? esc(x.name || 'Outra insulina') : 'Ação rápida aplicada'}</span>${x.kind === 'basal' && x.src !== 'lembrete' ? '' : `<span class="chips">${x.kind === 'basal' ? '' : `<span class="tag">${x.kind === 'extra' ? 'Dose extra' : { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind]}</span>`}${x.src === 'lembrete' ? `<span class="tag on">Aplicação confirmada${x.insulin ? ' · ' + esc(x.insulin) : ''}</span>` : ''}</span>`}</span><span class="gl num">${x.units != null ? fn(x.units, 1) + '<small>Ui</small>' : '<small>sem Ui</small>'}</span></button>`;
 }
 const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };
