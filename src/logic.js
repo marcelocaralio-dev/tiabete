@@ -9,8 +9,8 @@ const GLU_MIN = 10, GLU_MAX = 1000;
 const DAY = 86400000;
 /* Hipoglicemia: toda glicemia < 70 é categorizada como "Hipoglicemia".
    O protocolo (abertura automática, cronômetro de 15 min, lembretes) vale para toda glicemia abaixo de 70 mg/dL (HYPO_PROTO = 70, comparação "<"). */
-const HYPO_PROTO = 70, HYPO_TAG = 'Hipoglicemia';
-function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null, protocol: hypo && g < HYPO_PROTO }; }
+const HYPO_TAG = 'Hipoglicemia';
+function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null }; }
 function hypoEpisode(records, now) {
   const real = records.filter(r => !r.noTime && r.source !== 'exemplo' && r.ts).sort((a, b) => a.ts - b.ts), last = real[real.length - 1];
   if (!last || last.glucose >= LIM.low || now - last.ts > 4 * 3600e3) return null;
@@ -622,11 +622,11 @@ function bandOf(v, ctx) {
   return { k: 'vhigh', sym: '▲▲', txt: 'Muito elevada' };
 }
 const BAND_LIST = [
-  { k: 'vlow', label: '< 54', name: 'Muito baixa' },
-  { k: 'low', label: '54–69', name: 'Baixa' },
-  { k: 'ok', label: '70–180', name: 'Dentro da faixa' },
-  { k: 'high', label: '181–250', name: 'Elevada' },
-  { k: 'vhigh', label: '> 250', name: 'Muito elevada' }
+  { k: 'vlow', label: '< ' + LIM.vlow, name: 'Muito baixa' },
+  { k: 'low', label: LIM.vlow + '–' + (LIM.low - 1), name: 'Baixa' },
+  { k: 'ok', label: LIM.low + '–' + LIM.high, name: 'Dentro da faixa' },
+  { k: 'high', label: (LIM.high + 1) + '–' + LIM.vhigh, name: 'Elevada' },
+  { k: 'vhigh', label: '> ' + LIM.vhigh, name: 'Muito elevada' }
 ];
 function stats(arr) {
   const n = arr.length;
@@ -1015,15 +1015,23 @@ function caPresets() {
   ];
 }
 
-/* ---------- Episódios de hipoglicemia: sequência a partir de uma medição < 70, até a primeira ≥ 70 (ou 60 min sem medir) ---------- */
-function hypoEpisodes(recs, gapMin = 60) {
-  const sorted = (recs || []).filter(r => r && !r.noTime && typeof r.glucose === 'number' && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
+/* ---------- Episódios históricos: sequência de medições baixas até a primeira recuperação (ou 90 min sem nova medição) ---------- */
+function hypoEpisodes(recs, gapMin = 90) {
+  const sorted = (recs || []).filter(r => r && !r.noTime && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
   let cur = null;
   for (const r of sorted) {
-    if (cur) { const last = cur[cur.length - 1]; if (last.glucose < LIM.low && r.ts - last.ts <= gapMin * 60000) { cur.push(r); continue; } cur = null; }
+    if (cur) {
+      const last = cur[cur.length - 1];
+      if (r.ts - last.ts <= gapMin * 60000) {
+        cur.push(r);
+        if (r.glucose >= LIM.low) cur = null; // inclui a primeira medição de recuperação no episódio
+        continue;
+      }
+      cur = null;
+    }
     if (r.glucose < LIM.low) { cur = [r]; eps.push(cur); }
   }
-  return eps.map(m => { const last = m[m.length - 1]; return { id: m[0].id, members: m, start: m[0].ts, end: last.ts, ts: last.ts, date: m[0].date, min: Math.min(...m.filter(x => x.glucose < LIM.low).map(x => x.glucose)), rec: last.glucose >= LIM.low ? last : null }; });
+  return eps.map(m => { const last = m[m.length - 1], lows = m.filter(x => x.glucose < LIM.low); return { id: m[0].id, members: m, start: m[0].ts, end: last.ts, ts: last.ts, date: m[0].date, min: Math.min(...lows.map(x => x.glucose)), rec: last.glucose >= LIM.low ? last : null }; });
 }
 
 /* ---------- Dia típico (percentis por horário, janela de 3 h centrada) ---------- */
