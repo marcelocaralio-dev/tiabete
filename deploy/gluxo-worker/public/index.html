@@ -6066,7 +6066,7 @@ const GX_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAAETCAYAAABDS
 /* ================= GLUXO · lógica pura (sem DOM) ================= */
 const APP_VERSION = '0.2';
 const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, src/foodlib.js) */
-const BUILD_RAW = '10/12/2026 08:05', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
+const BUILD_RAW = '10/12/2026 13:08', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
@@ -9182,7 +9182,9 @@ async function saveRecord(form) {
   setOr('context', v('f-ctx')); setOr('meal', v('f-meal')); setOr('mealDesc', v('f-mdesc')); setOr('carbs', carbs); setOr('insMeal', insMeal); setOr('insBasal', insBasal); setOr('insCorr', insCorr);
   setOr('actMin', actMin); setOr('actDesc', v('f-act-desc')); setOr('notes', v('f-notes')); { const mk = [...form.querySelectorAll('input[name=mk]:checked')].map(x => x.value); if (mk.length) rec.marks = mk; else delete rec.marks; } if ($('#f-scheme')) setOr('scheme', v('f-scheme'));
   if (old && old.cls && (rec.context !== old.context || rec.meal !== old.meal)) { delete rec.cls; delete rec.prev; }
-  rec.ts = mkTs(rec.date, rec.time); delete rec.key; hypoStamp(rec);
+  rec.ts = mkTs(rec.date, rec.time); delete rec.key;
+  if (!old && rec.time) { const nw = new Date(); if (rec.date === isoDate(nw) && rec.time === pad(nw.getHours()) + ':' + pad(nw.getMinutes())) rec.ts = nw.getTime(); } /* medição feita agora: guarda o segundo exato, para o cronômetro de reavaliação (hipoglicemia) começar cheio */
+  hypoStamp(rec);
   let note = '';
   if (hasExamples() && !old) { await removeExamples(); note = ' Dados de exemplo removidos.'; }
   await Store.put('records', rec); await loadAll(); closeSheet(); render(); toast('Medição salva.' + note);
@@ -11647,7 +11649,7 @@ function hypoRegDialog() {
   heDialog('hy-reg', `<h2 class="hr-t"><span>${hyIc('plus', 26)}</span>Registrar glicemia</h2>
     <form id="hypo-form" class="hy-dlgf" novalidate>
       <label class="fl" for="hy-g">Digite o valor da glicemia (mg/dL)</label>
-      <div class="hr-in"><input class="in hy-in" id="hy-g" inputmode="decimal" autocomplete="off" placeholder="97" value="${esc(st && st.episode ? st.episode.progress.draft : '')}" aria-label="Resultado da glicemia em mg/dL"><span aria-hidden="true">mg/dL</span></div>
+      <div class="hr-in"><input class="in hy-in" id="hy-g" inputmode="decimal" autocomplete="off" value="${esc(st && st.episode ? st.episode.progress.draft : '')}" aria-label="Resultado da glicemia em mg/dL"><span aria-hidden="true">mg/dL</span></div>
       <label class="fl" for="hy-n">Observação (opcional)</label>
       <input class="in" id="hy-n" maxlength="200" autocomplete="off" placeholder="Ex.: após 15 g de carboidrato">
       <p class="err" id="hy-err" role="alert"></p>

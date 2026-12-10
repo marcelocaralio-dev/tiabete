@@ -539,7 +539,9 @@ async function saveRecord(form) {
   setOr('context', v('f-ctx')); setOr('meal', v('f-meal')); setOr('mealDesc', v('f-mdesc')); setOr('carbs', carbs); setOr('insMeal', insMeal); setOr('insBasal', insBasal); setOr('insCorr', insCorr);
   setOr('actMin', actMin); setOr('actDesc', v('f-act-desc')); setOr('notes', v('f-notes')); { const mk = [...form.querySelectorAll('input[name=mk]:checked')].map(x => x.value); if (mk.length) rec.marks = mk; else delete rec.marks; } if ($('#f-scheme')) setOr('scheme', v('f-scheme'));
   if (old && old.cls && (rec.context !== old.context || rec.meal !== old.meal)) { delete rec.cls; delete rec.prev; }
-  rec.ts = mkTs(rec.date, rec.time); delete rec.key; hypoStamp(rec);
+  rec.ts = mkTs(rec.date, rec.time); delete rec.key;
+  if (!old && rec.time) { const nw = new Date(); if (rec.date === isoDate(nw) && rec.time === pad(nw.getHours()) + ':' + pad(nw.getMinutes())) rec.ts = nw.getTime(); } /* medição feita agora: guarda o segundo exato, para o cronômetro de reavaliação (hipoglicemia) começar cheio */
+  hypoStamp(rec);
   let note = '';
   if (hasExamples() && !old) { await removeExamples(); note = ' Dados de exemplo removidos.'; }
   await Store.put('records', rec); await loadAll(); closeSheet(); render(); toast('Medição salva.' + note);

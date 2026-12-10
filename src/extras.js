@@ -633,7 +633,7 @@ function hypoRegDialog() {
   heDialog('hy-reg', `<h2 class="hr-t"><span>${hyIc('plus', 26)}</span>Registrar glicemia</h2>
     <form id="hypo-form" class="hy-dlgf" novalidate>
       <label class="fl" for="hy-g">Digite o valor da glicemia (mg/dL)</label>
-      <div class="hr-in"><input class="in hy-in" id="hy-g" inputmode="decimal" autocomplete="off" placeholder="97" value="${esc(st && st.episode ? st.episode.progress.draft : '')}" aria-label="Resultado da glicemia em mg/dL"><span aria-hidden="true">mg/dL</span></div>
+      <div class="hr-in"><input class="in hy-in" id="hy-g" inputmode="decimal" autocomplete="off" value="${esc(st && st.episode ? st.episode.progress.draft : '')}" aria-label="Resultado da glicemia em mg/dL"><span aria-hidden="true">mg/dL</span></div>
       <label class="fl" for="hy-n">Observação (opcional)</label>
       <input class="in" id="hy-n" maxlength="200" autocomplete="off" placeholder="Ex.: após 15 g de carboidrato">
       <p class="err" id="hy-err" role="alert"></p>
