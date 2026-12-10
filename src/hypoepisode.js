@@ -115,7 +115,7 @@ function heViewHTML(ep) {
   const pend = st && st.protocol ? `<li class="tl-i next"><i class="tl-d" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${heTm(st.last.ts + HYPO_STEP())}</span><b>Próxima medição</b></div><span class="dim tl-s">Reavaliar em ${mins} minutos</span></div></li>` : '';
   return `<h2 class="hr-t"><span>${hyIc('list', 26)}</span>Ver episódio</h2><h3 class="hp-st">Episódio de Hipoglicemia</h3>
   <span class="he-st${act ? '' : ' end'}">${act ? 'Em andamento' : esc(HE_REASON[ep.closeReason] || 'Encerrado')}</span>
-  <ol class="tl">${ms.map((m, i) => `<li class="tl-i${i === 0 ? ' first' : ''}"><i class="tl-d" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${esc(m.time || heTm(m.ts))}</span><b class="num">${f0(m.glucose)} mg/dL</b>${badge(m.glucose)}</div>${i === 0 ? '<span class="dim tl-s">Início do episódio</span>' : ''}</div></li>`).join('')}${pend}</ol>
+  <ol class="tl">${ms.map((m, i) => `<li class="tl-i"><i class="tl-d ${m.glucose < LIM.low ? 'lo' : 'ok'}" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${esc(m.time || heTm(m.ts))}</span><b class="num">${f0(m.glucose)} mg/dL</b>${badge(m.glucose)}</div>${i === 0 ? '<span class="dim tl-s">Início do episódio</span>' : ''}</div></li>`).join('')}${pend}</ol>
   <div class="hd-sum"><span class="hd-si">${hyIc('list', 26)}</span><div><div>Total de medições: <b class="num">${ms.length}</b></div><div>${act ? 'Duração: em andamento' : 'Duração: <b class="num">' + heDur(end - ep.startTs) + '</b>'}</div></div></div>
   <dl class="he-kv"><dt>Início</dt><dd class="num">${heDt(ep.startTs)}</dd><dt>Glicemia inicial</dt><dd class="num"><b>${f0(ep.startGlucose)}</b> mg/dL</dd><dt>Menor valor</dt><dd class="num">${f0(min)} mg/dL</dd>${act ? `<dt>Duração até agora</dt><dd class="num">${heDur(end - ep.startTs)}</dd>` : `<dt>Encerrado em</dt><dd class="num">${heDt(ep.closedTs || end)}</dd>`}</dl>
   <details class="he-evd"><summary>Acontecimentos</summary><ul class="he-ev">${ev.map(e => `<li><time class="num">${heTm(e.ts)}</time><span>${heEvText(e)}</span></li>`).join('') || '<li class="dim">Nenhum acontecimento registrado.</li>'}</ul></details>
@@ -202,11 +202,14 @@ function hbCollapse() { /* o menu da bolha foi substituído pela tela do episód
 function heRefresh() {
   if (!document.body) return;
   const show = HE.ready && !!HE.st.active && !hbBlocked();
+  hyTone();
   if (show) hbEnsure();
   const b = hbEl(); if (!b) return;
   if (b.hidden === show) b.hidden = !show;
   if (show) { try { hbFill(typeof hypoState === 'function' ? hypoState() : null); } catch (e) { } if (!b.classList.contains('hyb-drag')) hbPlace(); }
 }
+/* glicemia ≥ 70 no episódio: bolha, telas e botões do protocolo passam para o verde (volta ao vermelho se cair de novo) */
+function hyTone() { try { const st = hypoState(), on = !!(HE.ready && HE.st.active && st && st.last.glucose >= LIM.low); document.body.classList.toggle('hy-ok', on); } catch (e) { } }
 setInterval(() => { try { heRefresh(); } catch (e) { } }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') heRefresh(); });
 

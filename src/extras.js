@@ -604,17 +604,19 @@ const HY_IC = {
 const hyIc = (k, z) => `<svg viewBox="0 0 24 24" width="${z || 24}" height="${z || 24}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HY_IC[k] || ''}</svg>`;
 const hypoRingPct = st => Math.max(0, Math.min(100, Math.round(100 * hypoLeft(st) / HYPO_STEP())));
 function hypoCardHTML(st) {
-  const g = st.last.glucose, act = !!st.protocol, due = act && hypoDue(st), n = st.ep.length, mins = Number(alCfg().hypoMin) || 15;
-  const timer = act ? `<div class="hc-tm${due ? ' due' : ''}" data-hy-box role="timer" aria-label="Tempo até a próxima medição">
-      <span class="hc-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="44"/><circle class="prg" data-hy-ring cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${due ? 100 : hypoRingPct(st)} 100"/></svg><span class="hc-ri">${hyIc('watch', 34)}</span></span>
-      <span class="hc-tt"><span class="hc-tl" data-hy-label>${due ? 'Medição pendente' : 'Próxima medição em'}</span><span class="hc-tn num" data-hy-clock>${hypoClock(st)}</span><span class="hc-tmsg" data-hy-msg aria-live="assertive">${due ? HYPO_MSG : ''}</span></span></div>`
-    : `<div class="hc-wait"><b>Aguardando confirmação</b><span>A glicemia voltou a ${LIM.low} mg/dL ou mais. Confirme a recuperação ou continue medindo.</span></div>`;
-  return `<section class="hc" aria-label="Hipoglicemia ativa">
+  const g = st.last.glucose, act = !!st.protocol, due = act && hypoDue(st), n = st.ep.length, mins = Number(alCfg().hypoMin) || 15, rec = g >= LIM.low;
+  /* relógio grande à esquerda (mostrador com anel); com glicemia ≥ 70 o mostrador vira confirmação e o cartão inteiro fica verde */
+  const dial = act ? `<div class="hc-tm${due ? ' due' : ''}" data-hy-box role="timer" aria-label="Tempo até a próxima medição">
+      <svg class="hc-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" data-hy-ring cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="${due ? 100 : hypoRingPct(st)} 100"/></svg>
+      <span class="hc-dc"><span class="hc-tl" data-hy-label>${due ? 'Medição pendente' : 'Próxima medição em'}</span><span class="hc-tn num" data-hy-clock>${hypoClock(st)}</span></span></div>`
+    : `<div class="hc-tm done"><svg class="hc-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100 100"/></svg><span class="hc-dc"><span class="hc-ck">${hyIc('ok', 44)}</span><span class="hc-tl">Confirmar recuperação</span></span></div>`;
+  return `<section class="hc${rec ? ' ok' : ''}" aria-label="Hipoglicemia ativa">
     <header class="hc-h"><span class="hc-ht">${hyIc('warn', 30)}<b>Hipoglicemia</b></span><span class="hc-pill">${hyIc('pulse', 20)}EPISÓDIO ATIVO</span></header>
     <div class="hc-p">
-      <div class="hc-g"><div class="hc-gv"><span class="hc-n num">${f0(g)}<small>mg/dL</small></span><span class="hc-gl">Última medição: <span class="num">${esc(st.last.time || '—')}</span></span>${badge(g, st.last.context)}</div></div>
-      ${timer}
+      ${dial}
+      <div class="hc-g"><span class="hc-gk">Última medição</span><span class="hc-n num">${f0(g)}<small>mg/dL</small></span><span class="hc-gl">às <span class="num">${esc(st.last.time || '—')}</span></span>${badge(g, st.last.context)}</div>
     </div>
+    ${act ? `<p class="hc-tmsg" data-hy-msg aria-live="assertive">${due ? HYPO_MSG : ''}</p>` : `<div class="hc-wait"><b>Aguardando confirmação</b><span>A glicemia voltou a ${LIM.low} mg/dL ou mais. Confirme a recuperação ou continue medindo.</span></div>`}
     ${act ? `<div class="hc-int" role="group" aria-label="Intervalo de reavaliação"><span class="hc-il">${hyIc('watch', 20)}<span>Intervalo de reavaliação:</span></span><span class="hc-ibs">${HY_INTS.map(m => `<button type="button" class="hc-ib${m === mins ? ' on' : ''}" data-hy-int="${m}" aria-pressed="${m === mins}">${m} min</button>`).join('')}</span></div>` : ''}
     <div class="hc-tx"><span class="hc-txi">${hyIc('cubes', 40)}</span><div><b>O que fazer agora</b><p>Consuma 15 g de carboidrato de ação rápida.</p><p class="ex">Exemplos: 3 colheres de açúcar, 150 ml de suco comum, 1 sachê de mel ou 3 balas de glicose.</p></div></div>
     <div class="hc-em" role="note"><span class="hc-emi">${hyIc('alarm', 36)}</span><p><b>Emergência:</b> se houver confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192) e não espere o cronômetro.</p></div>
@@ -675,6 +677,7 @@ function hypoSheet(conf) {
 }
 /* Atualiza o card aberto sem fechá-lo (o card continua na tela depois de cada medição). */
 function hypoRefresh(conf) {
+  try { heRefresh(); } catch (e) { }
   const f = document.querySelector('#hypo-sheet, #hypo-form:not(.hy-dlgf)'), sh = f && f.closest('.sheet'); if (!sh) return false;
   const html = hypoSheet(conf); sh.innerHTML = '<div class="grab"></div>' + (sh.closest('#gl-over') ? html.replace('data-act="close"', 'data-act="gl-over-close"') : html); sh.scrollTop = 0;
   if (conf) setTimeout(() => { const o = document.querySelector('#hypo-form .hy-ok, #hypo-sheet .hy-ok'); if (o) o.remove(); }, 9000);
@@ -726,9 +729,10 @@ function hypoTick() {
   document.querySelectorAll('[data-hy-next]').forEach(n => { n.innerHTML = activeProtocol ? hypoNextTxt(st) : 'Aguardando confirmação da recuperação'; });
   document.querySelectorAll('[data-hy-clock]').forEach(n => { n.textContent = activeProtocol ? hypoClock(st) : '—'; });
   document.querySelectorAll('[data-hy-box]').forEach(b => {
-    b.hidden = !activeProtocol; b.classList.toggle('due', due); const l = b.querySelector('[data-hy-label]'), m = b.querySelector('[data-hy-msg]');
-    if (l) l.textContent = due ? 'Medição pendente' : 'Próxima medição em'; if (m && m.textContent !== (due ? HYPO_MSG : '')) m.textContent = due ? HYPO_MSG : '';
+    b.hidden = !activeProtocol; b.classList.toggle('due', due); const l = b.querySelector('[data-hy-label]');
+    if (l) l.textContent = due ? 'Medição pendente' : 'Próxima medição em';
   });
+  document.querySelectorAll('[data-hy-msg]').forEach(m => { if (m.textContent !== (due ? HYPO_MSG : '')) m.textContent = due ? HYPO_MSG : ''; });
   document.querySelectorAll('#hypo-form').forEach(f => f.classList.toggle('hy-due', due));
   document.querySelectorAll('[data-hy-ring]').forEach(r => r.setAttribute('stroke-dasharray', (due ? 100 : hypoRingPct(st)) + ' 100'));
   document.querySelectorAll('.hyb').forEach(x => x.classList.toggle('due', due));
