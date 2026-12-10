@@ -7,7 +7,7 @@
 const HE = { st: heEmpty(), ready: false, open: false, timer: null, fresh: null };
 /* A saudação (saudacao.js) pergunta UMA vez se a medição recém-salva é a de recuperação. */
 function heTakeRecovery(id) { const yes = !!id && HE.fresh === id; if (yes) HE.fresh = null; return yes; }
-const HE_ID = 'hypo-episodes', HE_MIR = 'tb-he', HB_SIZE = 76;   /* bolha de alertas = 56: a de hipoglicemia é bem maior e tem rótulo de texto (reforço de acessibilidade) */
+const HE_ID = 'hypo-episodes', HE_MIR = 'tb-he', HB_W = 270, HB_H = 78;   /* cápsula da bolha de hipoglicemia (a bolha de alertas tem 56): grande o bastante para ler glicemia e tempo de relance */
 const heId = () => 'he' + uid();
 const heTm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const heDt = ts => fmtDM(ts) + ' ' + heTm(ts);
@@ -68,8 +68,8 @@ async function heOnSaved(rec) {
 async function heCloseEpisode(reason) {
   if (!HE.st.active) return false;
   HE.st = heClose(HE.st, reason, Date.now()); await heSave(); hbCollapse(true); heRefresh();
-  ['he-ask', 'he-conf'].forEach(i => { const o = document.getElementById(i); if (o) o.remove(); });
-  const o = document.getElementById('gl-over'); if (o) o.remove(); else if (document.getElementById('hypo-form')) closeSheet();
+  ['he-ask', 'he-conf', 'hy-reg', 'hy-proto'].forEach(i => { const o = document.getElementById(i); if (o) o.remove(); });
+  const o = document.getElementById('gl-over'); if (o) o.remove(); else if (document.getElementById('hypo-form') || document.getElementById('hypo-sheet')) closeSheet();
   try { if (typeof hypoNativeAck === 'function') hypoNativeAck(); if (typeof hypoSyncNow === 'function') hypoSyncNow(); } catch (e) { }
   try { render(); } catch (e) { }
   toast(reason === 'recovery' ? 'Recuperação confirmada. Episódio encerrado.' : 'Episódio encerrado por decisão sua.');
@@ -94,10 +94,12 @@ function heAskRecovery(rec) {
   () => { HE.st = heKeep(HE.st, Date.now()); heSave(); });
 }
 function heAskDiscard() {
-  if (!HE.st.active) return;
-  heDialog('he-conf', `<h2>Encerrar este episódio?</h2>
-    <p class="hint" style="margin:8px 0 12px">O episódio será encerrado por decisão sua, <b>sem contar como recuperação glicêmica</b>. A bolha vermelha some. As medições e o histórico continuam salvos e o episódio fica disponível para consulta.</p>
-    <div class="stack" style="gap:8px"><button class="btn danger full" type="button" data-he="discard-do">Encerrar episódio</button><button class="btn full" type="button" data-he="back">Voltar</button></div>`);
+  if (!HE.st.active) return; const ep = HE.st.active, ms = ep.ms.slice().sort((x, y) => x.ts - y.ts), last = ms[ms.length - 1];
+  heDialog('he-conf', `<h2 class="hr-t"><span>${hyIc('ok', 26)}</span>Encerrar episódio</h2>
+    <p class="hd-q">Encerrar episódio?</p><p class="hd-s">Isso finalizará o acompanhamento desta hipoglicemia.</p>
+    <dl class="hd-kv"><div><dt>${hyIc('drop', 22)}Última glicemia</dt><dd class="num"><b>${f0(last.glucose)}</b> mg/dL</dd></div><div><dt>${hyIc('watch', 22)}Duração</dt><dd class="num">${heDur(Date.now() - ep.startTs)}</dd></div><div><dt>${hyIc('list', 22)}Total de medições</dt><dd class="num">${ms.length}</dd></div></dl>
+    <p class="hint" style="margin:0 0 12px">Encerrar por decisão sua <b>não conta como recuperação glicêmica</b>. As medições e o histórico continuam salvos e o episódio fica disponível para consulta.</p>
+    <div class="hr-b"><button class="btn" type="button" data-he="back">Cancelar</button><button class="btn pri" type="button" data-he="discard-do">Encerrar</button></div>`);
 }
 
 /* ---------- consulta do episódio ---------- */
@@ -108,14 +110,15 @@ function heEvText(e) {
 }
 function heViewHTML(ep) {
   const act = ep.state === 'active', end = act ? Date.now() : ep.closedTs || ep.ms[ep.ms.length - 1].ts;
-  const min = Math.min(...ep.ms.map(m => m.glucose));
-  const ev = ep.events.slice().sort((a, b) => a.ts - b.ts);
-  return `<h2>Episódio de hipoglicemia</h2>
+  const ms = ep.ms.slice().sort((x, y) => x.ts - y.ts), min = Math.min(...ms.map(m => m.glucose));
+  const ev = ep.events.slice().sort((a, b) => a.ts - b.ts), st = act && typeof hypoState === 'function' ? hypoState() : null, mins = Number(alCfg().hypoMin) || 15;
+  const pend = st && st.protocol ? `<li class="tl-i next"><i class="tl-d" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${heTm(st.last.ts + HYPO_STEP())}</span><b>Próxima medição</b></div><span class="dim tl-s">Reavaliar em ${mins} minutos</span></div></li>` : '';
+  return `<h2 class="hr-t"><span>${hyIc('list', 26)}</span>Ver episódio</h2><h3 class="hp-st">Episódio de Hipoglicemia</h3>
   <span class="he-st${act ? '' : ' end'}">${act ? 'Em andamento' : esc(HE_REASON[ep.closeReason] || 'Encerrado')}</span>
-  <dl class="he-kv"><dt>Início</dt><dd class="num">${heDt(ep.startTs)}</dd><dt>Glicemia inicial</dt><dd class="num"><b>${f0(ep.startGlucose)}</b> mg/dL</dd><dt>Menor valor</dt><dd class="num">${f0(min)} mg/dL</dd><dt>Medições</dt><dd class="num">${ep.ms.length}</dd>
-  <dt>${act ? 'Duração até agora' : 'Duração'}</dt><dd class="num">${heDur(end - ep.startTs)}</dd>${act ? '' : `<dt>Encerrado em</dt><dd class="num">${heDt(ep.closedTs || end)}</dd>`}</dl>
-  <h3 class="hy-h">Medições do episódio</h3><div class="stack" style="gap:6px">${ep.ms.map((m, i) => `<div class="row" style="justify-content:space-between;gap:8px;font-size:14px"><span class="num dim">${i + 1}ª · ${esc(m.time || heTm(m.ts))}</span><span class="num"><b>${f0(m.glucose)}</b> mg/dL</span>${badge(m.glucose)}</div>`).join('')}</div>
-  <h3 class="hy-h">Acontecimentos</h3><ul class="he-ev">${ev.map(e => `<li><time class="num">${heTm(e.ts)}</time><span>${heEvText(e)}</span></li>`).join('') || '<li class="dim">Nenhum acontecimento registrado.</li>'}</ul>
+  <ol class="tl">${ms.map((m, i) => `<li class="tl-i"><i class="tl-d ${m.glucose < LIM.low ? 'lo' : 'ok'}" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${esc(m.time || heTm(m.ts))}</span><b class="num">${f0(m.glucose)} mg/dL</b>${badge(m.glucose)}</div>${i === 0 ? '<span class="dim tl-s">Início do episódio</span>' : ''}</div></li>`).join('')}${pend}</ol>
+  <div class="hd-sum"><span class="hd-si">${hyIc('list', 26)}</span><div><div>Total de medições: <b class="num">${ms.length}</b></div><div>${act ? 'Duração: em andamento' : 'Duração: <b class="num">' + heDur(end - ep.startTs) + '</b>'}</div></div></div>
+  <dl class="he-kv"><dt>Início</dt><dd class="num">${heDt(ep.startTs)}</dd><dt>Glicemia inicial</dt><dd class="num"><b>${f0(ep.startGlucose)}</b> mg/dL</dd><dt>Menor valor</dt><dd class="num">${f0(min)} mg/dL</dd>${act ? `<dt>Duração até agora</dt><dd class="num">${heDur(end - ep.startTs)}</dd>` : `<dt>Encerrado em</dt><dd class="num">${heDt(ep.closedTs || end)}</dd>`}</dl>
+  <details class="he-evd"><summary>Acontecimentos</summary><ul class="he-ev">${ev.map(e => `<li><time class="num">${heTm(e.ts)}</time><span>${heEvText(e)}</span></li>`).join('') || '<li class="dim">Nenhum acontecimento registrado.</li>'}</ul></details>
   ${act ? '<button class="btn pri full" type="button" data-he="open" style="margin-top:14px">Abrir protocolo</button>' : ''}<button class="btn full" type="button" data-act="close" style="margin-top:${act ? 8 : 14}px">Fechar</button>`;
 }
 function heView(id) { const ep = heFind(HE.st, id); if (ep) openSheet(heViewHTML(ep)); }
@@ -126,101 +129,99 @@ function heEpiLink(e) {
 }
 
 /* ---------- bolha ---------- */
-const hbEl = () => document.getElementById('hyb'), hpEl = () => document.getElementById('hyp');
+/* Cápsula flutuante: última glicemia, tempo para a próxima medição e "Hipoglicemia ativa". Toque = abrir a tela de hipoglicemia ativa. Arrastar move; ao soltar ela encosta
+   na lateral mais próxima, sempre com folga das bordas, da barra de navegação e das áreas seguras do Android. Só o encerramento confirmado do episódio a remove. */
+const hbEl = () => document.getElementById('hyb');
 const hbK = b => typeof acK === 'function' ? acK(b) : 1;
 function hbBlocked() { return (typeof SEC !== 'undefined' && SEC.locked) || !!(document.getElementById('lk') || document.getElementById('tb-gate') || document.getElementById('tb-splash')); }
+function hbInset() { /* áreas seguras (recorte da câmera, barras do sistema) em px reais */
+  let e = document.getElementById('hyb-probe');
+  if (!e && document.body) { e = document.createElement('div'); e.id = 'hyb-probe'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(e); }
+  if (!e) return { t: 0, r: 0, b: 0, l: 0 }; const c = getComputedStyle(e); return { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 };
+}
+function hbHTML(st) {
+  return `<span class="hyb-d">${hyIc('drop', 38)}</span><span class="hyb-m"><span class="hyb-r"><span class="hyb-g num">${f0(st.last.glucose)}<small>mg/dL</small></span><i class="hyb-sep" aria-hidden="true"></i><span class="hyb-c">${hyIc('watch', 22)}<span class="hyb-t num" data-hy-clock>${st.protocol ? hypoClock(st) : '—'}</span></span></span><span class="hyb-l">Hipoglicemia ativa</span></span><span class="hyb-ch">${hyIc('chev', 22)}</span>`;
+}
+function hbFill(st) {
+  const b = hbEl(); if (!b || !st) return; const key = st.last.id + '|' + st.last.glucose + '|' + (st.protocol ? 1 : 0);
+  if (b.dataset.k === key) return; b.dataset.k = key; b.innerHTML = hbHTML(st);
+  b.setAttribute('aria-label', `Hipoglicemia ativa. Última glicemia ${f0(st.last.glucose)} miligramas por decilitro. Toque para abrir a tela do episódio.`);
+}
 function hbEnsure() {
   if (hbEl() || !document.body) return;
-  document.body.insertAdjacentHTML('beforeend', `<button id="hyb" class="hyb" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="hyp" aria-label="Episódio de hipoglicemia ativo. Abrir opções" hidden>${heSvg(HE_IC.shield, 34)}<span class="hyb-t">HIPO</span></button>
-  <div id="hyps" class="hyp-scrim" hidden></div>
-  <div id="hyp" class="hyp" role="menu" aria-label="Episódio de hipoglicemia" hidden><div class="hyp-t">Hipoglicemia</div>
-    <button class="hyp-i main" type="button" role="menuitem" data-he="open"><span class="hyp-c main">${heSvg(HE_IC.aid, 30)}</span><span>Abrir protocolo</span></button>
-    <button class="hyp-i" type="button" role="menuitem" data-he="new"><span class="hyp-c">${heSvg(HE_IC.plus, 30)}</span><span>Registrar glicemia</span></button>
-    <button class="hyp-i" type="button" role="menuitem" data-he="view-act"><span class="hyp-c">${heSvg(HE_IC.list, 30)}</span><span>Ver episódio</span></button>
-    <button class="hyp-i hyp-x" type="button" role="menuitem" data-he="close"><span>Fechar</span></button></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<button id="hyb" class="hyb" type="button" aria-label="Hipoglicemia ativa. Toque para abrir a tela do episódio." hidden></button>`);
   hbBind(hbEl());
-  document.addEventListener('pointerdown', e => { if (HE.open && !e.target.closest('#hyp, #hyb')) hbCollapse(); }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && HE.open) { hbCollapse(); const b = hbEl(); if (b) b.focus(); } });
-  addEventListener('resize', () => { hbPlace(); if (HE.open) hbMenuPos(); });
-  addEventListener('orientationchange', () => setTimeout(() => { hbPlace(); if (HE.open) hbMenuPos(); }, 200));
+  addEventListener('resize', () => hbPlace());
+  addEventListener('orientationchange', () => setTimeout(() => hbPlace(), 200));
 }
-/* Lateral esquerda/direita e altura livre, como a bolha de alertas (mesmas margens: topo, barra de navegação, zoom do app). Em repouso, se a bolha de alertas estiver no mesmo ponto, sobe/desce para não sobrepor. */
+/* Posição: lateral esquerda/direita e altura livre (fração entre o topo e a barra de navegação). Em repouso, se a bolha de alertas estiver no mesmo ponto, sobe/desce para não sobrepor. */
 function hbPlace(left, top, free) {
-  const b = hbEl(); if (!b) return null; const k = b._k = hbK(b), sz = HB_SIZE * k, vw = innerWidth, vh = innerHeight;
-  const { M, TOP, BOT } = typeof acBounds === 'function' ? acBounds(k) : { M: 6 * k, TOP: 64 * k, BOT: 74 * k }, p = HE.st.pos || { fx: 1, fy: .5 }, side = p.fx >= .5 ? 1 : 0;
-  const L = left != null ? left : (side ? vw - sz - M : M), T = top != null ? top : TOP + p.fy * (vh - sz - TOP - BOT);
-  const l = free ? Math.min(vw - sz, Math.max(0, L)) : Math.min(vw - sz - M, Math.max(M, L));
-  let t = free ? Math.min(vh - sz, Math.max(0, T)) : Math.min(vh - sz - BOT, Math.max(TOP, T));
+  const b = hbEl(); if (!b) return null; const k = b._k = hbK(b), w = HB_W * k, h = HB_H * k, vw = innerWidth, vh = innerHeight, ins = hbInset();
+  const bd = typeof acBounds === 'function' ? acBounds(k) : { TOP: 64 * k, BOT: 74 * k }, M = 16 * k, GAP = 14 * k;
+  const ML = Math.max(M, ins.l + 8 * k), MR = Math.max(M, ins.r + 8 * k), TOP = bd.TOP + ins.t + 8 * k, BOT = bd.BOT + GAP;
+  const p = HE.st.pos || { fx: 1, fy: 1 }, side = p.fx >= .5 ? 1 : 0, span = Math.max(0, vh - h - TOP - BOT);
+  const L = left != null ? left : (side ? vw - w - MR : ML), T = top != null ? top : TOP + p.fy * span;
+  const l = free ? Math.min(vw - w, Math.max(0, L)) : Math.min(vw - w - MR, Math.max(ML, L));
+  let t = free ? Math.min(vh - h, Math.max(0, T)) : Math.min(vh - h - BOT, Math.max(TOP, T));
   if (!free && left == null) {
     const o = document.getElementById('acb');
     if (o && !o.hidden && !o.classList.contains('drag')) {
       const r = o.getBoundingClientRect(), g = 8 * k;
-      if (r.width > 0 && l < r.right + g && l + sz > r.left - g && t < r.bottom + g && t + sz > r.top - g) {
-        const up = r.top - sz - g, down = r.bottom + g, maxT = vh - sz - BOT;
+      if (r.width > 0 && l < r.right + g && l + w > r.left - g && t < r.bottom + g && t + h > r.top - g) {
+        const up = r.top - h - g, down = r.bottom + g, maxT = vh - h - BOT;
         t = up >= TOP ? up : Math.min(maxT, down);
       }
     }
   }
   b.style.left = l / k + 'px'; b.style.top = t / k + 'px'; b.dataset.side = side ? 'r' : 'l'; return { left: l, top: t };
 }
-/* Painel centralizado e destacado: largura generosa, centrado na tela e contido na área visível (rola por dentro se a tela for muito baixa; nenhum botão fica cortado). */
-function hbMenuPos() {
-  const b = hbEl(), p = hpEl(); if (!b || !p) return;
-  const k = b._k || hbK(b), vw = innerWidth, vh = innerHeight, W = Math.min(420 * k, vw - 24 * k);
-  p.style.width = W / k + 'px'; p.style.maxHeight = (vh - 24 * k) / k + 'px'; p.style.bottom = 'auto'; p.style.left = Math.max(12 * k, (vw - W) / 2) / k + 'px';
-  const h = p.offsetHeight * k; p.style.top = Math.max(12 * k, (vh - h) / 2) / k + 'px'; p.style.transformOrigin = '50% 50%';
-}
-const hbScrim = on => { const o = document.getElementById('hyps'); if (o) o.hidden = !on; };
-function hbOpen() {
-  const b = hbEl(), p = hpEl(); if (!b || !p || b.hidden) return;
-  HE.open = true; b.setAttribute('aria-expanded', 'true'); hbScrim(true); p.hidden = false; hbMenuPos(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('on')));
-  clearTimeout(HE.timer); HE.timer = setTimeout(() => hbCollapse(), 30000);   /* mais tempo para decidir com calma durante o episódio */
-}
-function hbCollapse(now) {
-  clearTimeout(HE.timer); const p = hpEl(), b = hbEl(); if (!p) return;
-  HE.open = false; if (b) b.setAttribute('aria-expanded', 'false'); p.classList.remove('on'); hbScrim(false);
-  if (now) { p.hidden = true; return; } setTimeout(() => { if (!HE.open) p.hidden = true; }, 260);
-}
-/* Toque abre/fecha o menu; arrastar move a bolha e, ao soltar, ela encosta na lateral mais próxima (posição gravada com o episódio). Não existe "soltar para dispensar":
-   só o encerramento confirmado do episódio remove a bolha. */
+/* Toque: abre a tela de hipoglicemia ativa, do mesmo jeito que o protocolo abria no app oficial (folha por cima da tela atual). */
+function hbGo() { try { hypoOpen(); } catch (e) { } }
 function hbBind(b) {
   let d = null;
   b.addEventListener('pointerdown', e => { if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) { } b._k = hbK(b); const r = b.getBoundingClientRect(); d = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, left: r.left, top: r.top, side: r.left + r.width / 2 < innerWidth / 2 ? 0 : 1 }; });
   b.addEventListener('pointermove', e => {
-    if (!d) return; const dx = e.clientX - d.sx, dy = e.clientY - d.sy, k = b._k || 1, sz = HB_SIZE * k;
-    if (!d.moved && Math.hypot(dx, dy) > 9) { d.moved = true; b.classList.add('hyb-drag'); document.body.classList.add('hyb-dragging'); hbCollapse(true); }
+    if (!d) return; const dx = e.clientX - d.sx, dy = e.clientY - d.sy, k = b._k || 1, w = HB_W * k;
+    if (!d.moved && Math.hypot(dx, dy) > 9) { d.moved = true; b.classList.add('hyb-drag'); document.body.classList.add('hyb-dragging'); }
     if (!d.moved) return;
-    const p = hbPlace(d.ox + dx, d.oy + dy, true); d.left = p.left; d.top = p.top; d.side = p.left + sz / 2 < innerWidth / 2 ? 0 : 1; b.dataset.side = d.side ? 'r' : 'l';
+    const p = hbPlace(d.ox + dx, d.oy + dy, true); d.left = p.left; d.top = p.top; d.side = p.left + w / 2 < innerWidth / 2 ? 0 : 1; b.dataset.side = d.side ? 'r' : 'l';
   });
   const end = e => {
     if (!d) return; const g = d; d = null; b.classList.remove('hyb-drag'); document.body.classList.remove('hyb-dragging');
     const cancel = e.type === 'pointercancel' || e.type === 'lostpointercapture';
-    if (!g.moved) { if (cancel) { hbPlace(); return; } if (HE.open) hbCollapse(); else hbOpen(); return; }
-    const k = b._k || hbK(b), { TOP, BOT } = typeof acBounds === 'function' ? acBounds(k) : { TOP: 64 * k, BOT: 74 * k }, span = innerHeight - HB_SIZE * k - TOP - BOT;
-    HE.st.pos = { fx: g.side, fy: span > 0 ? Math.min(1, Math.max(0, (g.top - TOP) / span)) : 0 }; heSave();
+    if (!g.moved) { if (cancel) { hbPlace(); return; } hbGo(); return; }
+    const k = b._k || hbK(b), bd = typeof acBounds === 'function' ? acBounds(k) : { TOP: 64 * k, BOT: 74 * k }, ins = hbInset(), TOP = bd.TOP + ins.t + 8 * k, BOT = bd.BOT + 14 * k, span = innerHeight - HB_H * k - TOP - BOT;
+    HE.st.pos = { fx: g.side, fy: span > 0 ? Math.min(1, Math.max(0, (g.top - TOP) / span)) : 1 }; heSave();
     b.classList.add('snap'); hbPlace(); setTimeout(() => b.classList.remove('snap'), 340);
   };
   b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', e => { if (d) end(e); });
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (HE.open) hbCollapse(); else hbOpen(); } });
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hbGo(); } });
 }
+function hbCollapse() { /* o menu da bolha foi substituído pela tela do episódio; mantida porque outros fluxos ainda a chamam */ }
 /* A bolha existe SÓ com episódio ativo; some com PIN/abertura/login (operações importantes) e, por CSS, com o teclado aberto ou o menu lateral. */
 function heRefresh() {
   if (!document.body) return;
   const show = HE.ready && !!HE.st.active && !hbBlocked();
+  hyTone();
   if (show) hbEnsure();
   const b = hbEl(); if (!b) return;
-  if (b.hidden === show) { b.hidden = !show; if (!show) hbCollapse(true); }
-  if (show && !b.classList.contains('hyb-drag') && !HE.open) hbPlace();
+  if (b.hidden === show) b.hidden = !show;
+  if (show) { try { hbFill(typeof hypoState === 'function' ? hypoState() : null); } catch (e) { } if (!b.classList.contains('hyb-drag')) hbPlace(); }
 }
+/* glicemia ≥ 70 no episódio: bolha, telas e botões do protocolo passam para o verde (volta ao vermelho se cair de novo) */
+function hyTone() { try { const st = hypoState(), on = !!(HE.ready && HE.st.active && st && st.last.glucose >= LIM.low); document.body.classList.toggle('hy-ok', on); } catch (e) { } }
 setInterval(() => { try { heRefresh(); } catch (e) { } }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') heRefresh(); });
 
 /* ---------- ações ---------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-he]'); if (!el) return; const a = el.dataset.he;
-  if (el.closest('#hyp')) hbCollapse();
   try {
     if (a === 'open') hypoOpen();
+    else if (a === 'reg') hypoRegDialog();
+    else if (a === 'reg-x') hypoRegClose();
+    else if (a === 'proto') hypoProtoDialog();
+    else if (a === 'proto-x') { const o = document.getElementById('hy-proto'); if (o) o.remove(); }
     else if (a === 'new') openSheet(recordForm(null)); /* o mesmo formulário de "Nova medição"; ao salvar, a medição entra no episódio ativo */
     else if (a === 'view-act') { if (HE.st.active) heView(HE.st.active.id); }
     else if (a === 'view') heView(el.dataset.id);

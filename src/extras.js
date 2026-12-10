@@ -585,8 +585,79 @@ function hypoBanner() {
   const g = st.last.glucose;
   return `<div class="banner hypo" role="alert"><div><b>${g >= LIM.low ? '⚠ Acompanhamento de hipoglicemia' : '⚠ Hipoglicemia'}:</b> <b class="num">${f0(g)}</b> mg/dL às ${st.last.time}${g < LIM.vlow ? ' · muito baixa' : ''}.<div style="margin-top:4px" data-hy-next>${st.protocol ? hypoNextTxt(st) : 'Aguardando confirmação da recuperação'}</div><div style="margin-top:2px;opacity:.95">${st.protocol ? `Reavalie no intervalo configurado (${alCfg().hypoMin} min) enquanto a glicemia estiver abaixo de ${LIM.low} mg/dL.` : `A medição já voltou a ${LIM.low} mg/dL ou mais. O episódio permanece salvo até sua confirmação.`}</div></div><div class="hy-btns"><button class="btn sm" data-act="hypo-open">Abrir protocolo</button><button class="btn sm ghost" data-act="hypo-off">Dispensar</button></div></div>`;
 }
+/* ---------- Tela de hipoglicemia ativa (cartão da Início e conteúdo do protocolo) ----------
+   Só apresentação: tempo restante, intervalo, limites e registros vêm das mesmas funções de antes (hypoState, hypoLeft, HYPO_STEP, alCfg().hypoMin). */
+const HY_INTS = [5, 10, 15, 20, 30];
+const HY_IC = {
+  warn: '<path d="M12 3.2 2.6 20h18.8L12 3.2z"/><path d="M12 10v4.6M12 17.6h.01"/>',
+  pulse: '<path d="M2.5 12.5h4l2.2-6 4.2 12 2.4-6h6.2"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/><path d="M12 10.5v5.2M9.6 13.6l2.4 2.4 2.4-2.4"/>',
+  watch: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10.2v3.6l2 1.2M9.6 3.2h4.8M12 3.2v3.1M18.3 6.4l1.3-1.3"/>',
+  cubes: '<path d="M3.5 9.2 8.4 6.5l4.9 2.7v5.4l-4.9 2.7-4.9-2.7V9.2zM3.5 9.2l4.9 2.7 4.9-2.7M8.4 11.9v5.4M13.3 9.2l3.4-1.9 4.1 2.3v4.7l-3.6 2-3.9-2.2"/>',
+  alarm: '<path d="M7.2 18v-5.6a4.8 4.8 0 019.6 0V18M4.8 18h14.4M12 3.2v1.6M4.6 6.4l1.2 1.1M19.4 6.4l-1.2 1.1M9.6 21h4.8"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6v8.8M7.6 12h8.8"/>',
+  book: '<path d="M3 5.6C5.2 4.5 8.6 4.6 12 6.6c3.4-2 6.8-2.1 9-1v12.8c-2.2-1.1-5.6-1-9 1-3.4-2-6.8-2.1-9-1V5.6zM12 6.6v12.8"/>',
+  list: '<rect x="5" y="3.6" width="14" height="17" rx="2.6"/><path d="M8.6 8.5h6.8M8.6 12.2h6.8M8.6 15.9h4"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M7.9 12.6l2.8 2.8 5.4-5.8"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>'
+};
+const hyIc = (k, z) => `<svg viewBox="0 0 24 24" width="${z || 24}" height="${z || 24}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HY_IC[k] || ''}</svg>`;
+const hypoRingPct = st => Math.max(0, Math.min(100, Math.round(100 * hypoLeft(st) / HYPO_STEP())));
+function hypoCardHTML(st) {
+  const g = st.last.glucose, act = !!st.protocol, due = act && hypoDue(st), n = st.ep.length, mins = Number(alCfg().hypoMin) || 15, rec = g >= LIM.low;
+  /* relógio grande à esquerda (mostrador com anel); com glicemia ≥ 70 o mostrador vira confirmação e o cartão inteiro fica verde */
+  const dial = act ? `<div class="hc-tm${due ? ' due' : ''}" data-hy-box role="timer" aria-label="Tempo até a próxima medição">
+      <svg class="hc-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" data-hy-ring cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="${due ? 100 : hypoRingPct(st)} 100"/></svg>
+      <span class="hc-dc"><span class="hc-tl" data-hy-label>${due ? 'Medição pendente' : 'Próxima medição em'}</span><span class="hc-tn num" data-hy-clock>${hypoClock(st)}</span></span></div>`
+    : `<div class="hc-tm done"><svg class="hc-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100 100"/></svg><span class="hc-dc"><span class="hc-ck">${hyIc('ok', 44)}</span><span class="hc-tl">Confirmar recuperação</span></span></div>`;
+  return `<section class="hc${rec ? ' ok' : ''}" aria-label="Hipoglicemia ativa">
+    <header class="hc-h"><span class="hc-ht">${hyIc('warn', 30)}<b>Hipoglicemia</b></span><span class="hc-pill">${hyIc('pulse', 20)}EPISÓDIO ATIVO</span></header>
+    <div class="hc-p">
+      ${dial}
+      <div class="hc-g"><span class="hc-gk">Última medição</span><span class="hc-n num">${f0(g)}<small>mg/dL</small></span><span class="hc-gl">às <span class="num">${esc(st.last.time || '—')}</span></span>${badge(g, st.last.context)}</div>
+    </div>
+    ${act ? `<p class="hc-tmsg" data-hy-msg aria-live="assertive">${due ? HYPO_MSG : ''}</p>` : `<div class="hc-wait"><b>Aguardando confirmação</b><span>A glicemia voltou a ${LIM.low} mg/dL ou mais. Confirme a recuperação ou continue medindo.</span></div>`}
+    ${act ? `<div class="hc-int" role="group" aria-label="Intervalo de reavaliação"><span class="hc-il">${hyIc('watch', 20)}<span>Intervalo de reavaliação:</span></span><span class="hc-ibs">${HY_INTS.map(m => `<button type="button" class="hc-ib${m === mins ? ' on' : ''}" data-hy-int="${m}" aria-pressed="${m === mins}">${m} min</button>`).join('')}</span></div>` : ''}
+    <div class="hc-tx"><span class="hc-txi">${hyIc('cubes', 40)}</span><div><b>O que fazer agora</b><p>Consuma 15 g de carboidrato de ação rápida.</p><p class="ex">Exemplos: 3 colheres de açúcar, 150 ml de suco comum, 1 sachê de mel ou 3 balas de glicose.</p></div></div>
+    <div class="hc-em" role="note"><span class="hc-emi">${hyIc('alarm', 36)}</span><p><b>Emergência:</b> se houver confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192) e não espere o cronômetro.</p></div>
+    <div class="hc-ac">
+      <button type="button" class="hc-a main" data-he="reg">${hyIc('plus', 34)}<span>Registrar glicemia</span></button>
+      <button type="button" class="hc-a" data-he="proto">${hyIc('book', 30)}<span>Ver protocolo</span></button>
+      <button type="button" class="hc-a" data-he="view-act">${hyIc('list', 30)}<span>Ver episódio</span><small>(${n} ${n === 1 ? 'medição' : 'medições'})</small></button>
+      <button type="button" class="hc-a" data-he="discard">${hyIc('ok', 30)}<span>Encerrar episódio</span></button>
+    </div></section>`;
+}
+/* Registrar glicemia: valor e observação opcional; usa o mesmo envio (e as mesmas validações) do formulário do protocolo. */
+function hypoRegDialog() {
+  if (typeof heDialog !== 'function') return; const st = hypoState();
+  heDialog('hy-reg', `<h2 class="hr-t"><span>${hyIc('plus', 26)}</span>Registrar glicemia</h2>
+    <form id="hypo-form" class="hy-dlgf" novalidate>
+      <label class="fl" for="hy-g">Digite o valor da glicemia (mg/dL)</label>
+      <div class="hr-in"><input class="in hy-in" id="hy-g" inputmode="decimal" autocomplete="off" value="${esc(st && st.episode ? st.episode.progress.draft : '')}" aria-label="Resultado da glicemia em mg/dL"><span aria-hidden="true">mg/dL</span></div>
+      <label class="fl" for="hy-n">Observação (opcional)</label>
+      <input class="in" id="hy-n" maxlength="200" autocomplete="off" placeholder="Ex.: após 15 g de carboidrato">
+      <p class="err" id="hy-err" role="alert"></p>
+      <div class="hr-b"><button type="button" class="btn" data-he="reg-x">Cancelar</button><button class="btn pri hy-go" type="submit">Registrar</button></div></form>`);
+  setTimeout(() => { const i = document.getElementById('hy-g'); if (i) i.focus({ preventScroll: true }); }, 60);
+}
+const hypoRegClose = () => { const o = document.getElementById('hy-reg'); if (o) o.remove(); };
+/* Ver protocolo: abas com os textos que o app já usava (e o resumo do que é a hipoglicemia). */
+const HY_TABS = [['que', 'O que é'], ['tratar', 'Como tratar'], ['orient', 'Orientações']];
+function hypoProtoBody(k) {
+  if (k === 'tratar') return `<h4>Como tratar</h4><p>Consuma 15 g de carboidrato de ação rápida.</p><p class="dim">Exemplos: 3 colheres de açúcar, 150 ml de suco comum, 1 sachê de mel ou 3 balas de glicose.</p><p>Enquanto a glicemia permanecer abaixo de ${LIM.low} mg/dL, reavalie no intervalo configurado (${alCfg().hypoMin} min).</p>`;
+  if (k === 'orient') return `<h4>Orientações</h4><p><b>Emergência:</b> com confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192), sem esperar o cronômetro.</p><p>Siga o plano de hipoglicemia combinado com seu médico.</p><p class="dim">O cronômetro é só um apoio: não substitui a orientação do seu médico nem deve atrasar o tratamento.</p>`;
+  return `<h4>O que é Hipoglicemia?</h4><p>É a queda da glicose no sangue, geralmente abaixo de ${LIM.low} mg/dL, podendo causar sintomas como tremor, suor, fome, tontura e confusão.</p>`;
+}
+function hypoProtoDialog(k) {
+  if (typeof heDialog !== 'function') return; k = k || 'que';
+  heDialog('hy-proto', `<h2 class="hr-t"><span>${hyIc('book', 26)}</span>Ver protocolo</h2><h3 class="hp-st">Protocolo de Hipoglicemia</h3>
+    <div class="hp-tabs" role="tablist">${HY_TABS.map(t => `<button type="button" role="tab" class="hp-tab${t[0] === k ? ' on' : ''}" data-hp-tab="${t[0]}" aria-selected="${t[0] === k}">${t[1]}</button>`).join('')}</div>
+    <div class="hp-body" id="hp-body" role="tabpanel">${hypoProtoBody(k)}</div><button type="button" class="btn full" data-he="proto-x" style="margin-top:14px">Fechar</button>`);
+}
 function hypoSheet(conf) {
-  const st = hypoState(), activeProtocol = !!(st && st.protocol), due = activeProtocol && hypoDue(st);
+  const st = hypoState();
+  if (st) { const okm = conf ? `<div class="hy-ok" role="status">✓ Registrado às <b class="num">${conf.time}</b>: <b class="num">${f0(conf.g)}</b> mg/dL (medição ${conf.n}).${conf.low ? ` O próximo intervalo é de ${alCfg().hypoMin} minutos.` : ''}</div>` : ''; return `<div id="hypo-sheet">${okm}${hypoCardHTML(st)}<button class="btn full" type="button" data-act="close" style="margin-top:12px">Fechar</button></div>`; }
+  const activeProtocol = !!(st && st.protocol), due = activeProtocol && hypoDue(st);
   let top;
   if (st) {
     const g = st.last.glucose, ago = Math.max(0, Math.round((Date.now() - st.last.ts) / 60000));
@@ -606,15 +677,27 @@ function hypoSheet(conf) {
 }
 /* Atualiza o card aberto sem fechá-lo (o card continua na tela depois de cada medição). */
 function hypoRefresh(conf) {
-  const f = document.getElementById('hypo-form'), sh = f && f.closest('.sheet'); if (!sh) return false;
+  try { heRefresh(); } catch (e) { }
+  const f = document.querySelector('#hypo-sheet, #hypo-form:not(.hy-dlgf)'), sh = f && f.closest('.sheet'); if (!sh) return false;
   const html = hypoSheet(conf); sh.innerHTML = '<div class="grab"></div>' + (sh.closest('#gl-over') ? html.replace('data-act="close"', 'data-act="gl-over-close"') : html); sh.scrollTop = 0;
-  if (conf) setTimeout(() => { const o = document.querySelector('#hypo-form .hy-ok'); if (o) o.remove(); }, 9000);
+  if (conf) setTimeout(() => { const o = document.querySelector('#hypo-form .hy-ok, #hypo-sheet .hy-ok'); if (o) o.remove(); }, 9000);
   return true;
 }
 /* Com o formulário de medição aberto, o protocolo abre por cima dele (glucoform.js) para não perder o preenchimento. */
 function hypoOpen() { if (document.getElementById('rec-form')) glHypoOver(); else openSheet(hypoSheet()); }
 function hypoClose() { const o = document.getElementById('gl-over'); if (o) o.remove(); else closeSheet(); }
 async function hypoAfterSave(rec) { if (!rec || typeof heOnSaved !== 'function') return; const k = await heOnSaved(rec); if (k === 'start' || k === 'attach') setTimeout(hypoOpen, 150); else if (k === 'recovery') heAskRecovery(rec); }
+/* Intervalo de reavaliação: grava na mesma configuração dos Alertas (minutos para medir de novo) e reagenda o aviso do aparelho. */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-hy-int]'); if (!b) return; const m = +b.dataset.hyInt; if (!HY_INTS.includes(m)) return;
+  S.alerts = alCfg(); S.alerts.hypoMin = m; await alSave();
+  try { if (typeof hypoSyncNow === 'function') hypoSyncNow(); } catch (x) { }
+  try { render(); } catch (x) { } hypoRefresh(); hypoTick(); toast(`Intervalo de reavaliação: ${m} min.`);
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-hp-tab]'); if (!t) return; const k = t.dataset.hpTab, body = document.getElementById('hp-body'); if (!body) return;
+  document.querySelectorAll('.hp-tab').forEach(x => { const on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); body.innerHTML = hypoProtoBody(k);
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act^="hypo-"]'); if (!el) return; const act = el.dataset.act;
   if (act === 'hypo-open') hypoOpen();
@@ -646,19 +729,23 @@ function hypoTick() {
   document.querySelectorAll('[data-hy-next]').forEach(n => { n.innerHTML = activeProtocol ? hypoNextTxt(st) : 'Aguardando confirmação da recuperação'; });
   document.querySelectorAll('[data-hy-clock]').forEach(n => { n.textContent = activeProtocol ? hypoClock(st) : '—'; });
   document.querySelectorAll('[data-hy-box]').forEach(b => {
-    b.hidden = !activeProtocol; b.classList.toggle('due', due); const l = b.querySelector('[data-hy-label]'), m = b.querySelector('[data-hy-msg]');
-    if (l) l.textContent = due ? 'Medição pendente' : 'Próxima medição em'; if (m && m.textContent !== (due ? HYPO_MSG : '')) m.textContent = due ? HYPO_MSG : '';
+    b.hidden = !activeProtocol; b.classList.toggle('due', due); const l = b.querySelector('[data-hy-label]');
+    if (l) l.textContent = due ? 'Medição pendente' : 'Próxima medição em';
   });
+  document.querySelectorAll('[data-hy-msg]').forEach(m => { if (m.textContent !== (due ? HYPO_MSG : '')) m.textContent = due ? HYPO_MSG : ''; });
   document.querySelectorAll('#hypo-form').forEach(f => f.classList.toggle('hy-due', due));
+  document.querySelectorAll('[data-hy-ring]').forEach(r => r.setAttribute('stroke-dasharray', (due ? 100 : hypoRingPct(st)) + ' 100'));
+  document.querySelectorAll('.hyb').forEach(x => x.classList.toggle('due', due));
   hypoWatch();
 }
 setInterval(hypoTick, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hypoTick(); });
 window.addEventListener('focus', hypoTick); window.addEventListener('pageshow', hypoTick);
+let hypoLastRec = null;
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'hypo-form') return; e.preventDefault();
   if (hypoBusy) return; // toques repetidos não geram registros duplicados
-  const err = m => { const x = $('#hy-err'); if (x) x.textContent = m; }, inp = $('#hy-g'), btn = e.target.querySelector('.hy-go');
+  const err = m => { const x = $('#hy-err'); if (x) x.textContent = m; }, inp = $('#hy-g'), btn = e.target.querySelector('.hy-go'), viaDlg = e.target.classList.contains('hy-dlgf'), noteEl = $('#hy-n'), note = noteEl ? noteEl.value.trim().slice(0, 200) : '';
   const raw = inp ? inp.value.trim() : '', g = raw ? parseNum(raw) : null;
   if (!raw) return err('Digite o resultado da glicemia.');
   if (g === null || g < GLU_MIN || g > GLU_MAX) return err(`Glicemia entre ${GLU_MIN} e ${GLU_MAX} mg/dL.`);
@@ -666,16 +753,17 @@ document.addEventListener('submit', async e => {
   try {
     const ts = Date.now(), d = new Date(ts), st0 = hypoState(), n = st0 ? st0.ep.length + 1 : 1; // data e hora do instante do toque, no fuso do aparelho
     const rec = hypoStamp({ id: uid(), date: isoDate(d), time: pad(d.getHours()) + ':' + pad(d.getMinutes()), glucose: g, source: 'manual', marks: ['hipo'], ts, hypoStep: n });
+    if (note) rec.notes = note; hypoLastRec = rec;
     if (hasExamples()) await removeExamples();
-    await Store.put('records', rec); await loadAll();
+    await Store.put('records', rec); try { S.records = S.records.filter(x => x.id !== rec.id).concat(rec).sort((a, b) => a.ts - b.ts); } catch (x) { } /* atualização leve: o cronômetro e a tela voltam sem esperar a recarga completa */
     if (st0 && S.hypoOff[st0.id]) { delete S.hypoOff[st0.id]; try { localStorage.setItem('tb-hypo-off', JSON.stringify(S.hypoOff)); } catch (x) { } } // nova medição: o aviso volta à tela inicial
     const kind = await heOnSaved(rec);
-    render(); try { gxGreet(rec); } catch (e) { } /* saudação visual (saudacao.js) */
-    if (kind === 'recovery') { if (!hypoRefresh({ g, time: rec.time, n, low: false })) hypoOpen(); heAskRecovery(rec); } /* >= LIM.low: pede confirmação, não encerra sozinho */
+    if (viaDlg) { hypoRegClose(); hypoRefresh({ g, time: rec.time, n, low: !!(hypoState() && hypoState().protocol) }); if (kind === 'recovery') heAskRecovery(rec); else if (hypoState() && hypoState().protocol) toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`); else toast('Medição registrada.'); }
+    else if (kind === 'recovery') { if (!hypoRefresh({ g, time: rec.time, n, low: false })) hypoOpen(); heAskRecovery(rec); } /* >= LIM.low: pede confirmação, não encerra sozinho */
     else if (hypoState() && hypoState().protocol) { if (!hypoRefresh({ g, time: rec.time, n, low: true })) hypoOpen(); toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`); }
     else { hypoClose(); toast('Medição registrada.'); }
   } catch (x) { console.error(x); err('Não foi possível salvar: ' + (x && x.message || x)); if (btn) btn.disabled = false; }
-  finally { setTimeout(() => { hypoBusy = false; }, 700); }
+  finally { setTimeout(() => { hypoBusy = false; }, 700); setTimeout(async () => { try { await loadAll(); render(); gxGreet(hypoLastRec); } catch (e) { } }, 60); }
 });
 
 
