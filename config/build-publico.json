@@ -1,0 +1,10 @@
+{
+  "_leia": "Configuração do build PÚBLICO (node scripts/build-web.js --public). O build oficial NÃO lê este arquivo. Etapa 2, fase 1: ainda nada é excluído.",
+  "excluirJs": [],
+  "excluirCss": [],
+  "neutro": { "depoisDe": "src/logic.js", "arquivo": "src/publico-neutro.js" },
+  "proibidos": {
+    "simbolos": ["blCalc", "blDoseOf", "blDoseCalc", "blRatioOf", "blRoundRule", "blLimits", "hypoState", "hypoOpen", "hypoSheet", "hypoCardHTML", "hypoBanner", "hyperBanner", "hypoSync", "hypoNativeAck", "hypoEpisode", "heRecord", "estimatedA1c", "vsGeneral", "examScore", "examBand", "basalBanner", "basalInfo", "trGate"],
+    "textos": ["Hipoglicemia", "Hiperglicemia", "Consuma 15 g", "SAMU 192", "siga o protocolo", "24 h da última basal", "Crítico"]
+  }
+}

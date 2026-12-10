@@ -1,0 +1,11 @@
+/* Teste do build PÚBLICO: lê www/index.html (gerado por "node scripts/build-web.js --public") e procura símbolos e textos proibidos de config/build-publico.json.
+   Uso: node tests/publico-simbolos.js [--informativo]   (informativo: só lista, não falha; usado enquanto a retirada ainda está em andamento) */
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8'), cfg = JSON.parse(fs.readFileSync(path.join(root, 'config', 'build-publico.json'), 'utf8')).proibidos;
+if (!/window\.GLUXO_VERSAO = "publica"/.test(html)) { console.error('www/index.html não é um build público (rode: node scripts/build-web.js --public).'); process.exit(2); }
+const ach = [];
+cfg.simbolos.forEach(s => { const n = (html.match(new RegExp('(?<![\\w$.])' + s.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')) || []).length; if (n) ach.push(['símbolo', s, n]); });
+cfg.textos.forEach(s => { const n = html.split(s).length - 1; if (n) ach.push(['texto', s, n]); });
+ach.forEach(a => console.log(a[0] + ' proibido presente: ' + a[1] + ' (' + a[2] + ')'));
+console.log(ach.length ? ach.length + ' item(ns) proibido(s) ainda no pacote público.' : 'OK: nenhum símbolo ou texto proibido no pacote público.');
+process.exit(ach.length && !process.argv.includes('--informativo') ? 1 : 0);
