@@ -581,7 +581,6 @@ function hypoClock(st) { const m = Math.max(0, Math.ceil(hypoLeft(st) / 1000)); 
 function hypoNextTxt(st) { return hypoDue(st) ? '<b>⏱ ' + HYPO_MSG + '</b>' : 'Próxima medição em <b class="num">' + hypoClock(st) + '</b>'; }
 function hypoBanner() {
   if (!alCfg().bHypo) return '';
-  if (S.route === 'painel' && !S._acCollect && hypoHomeOn()) return ''; /* na Início o cartão de hipoglicemia ativa substitui a faixa */
   const st = hypoState(); if (!st || S.hypoOff[st.id]) return '';
   const g = st.last.glucose;
   return `<div class="banner hypo" role="alert"><div><b>${g >= LIM.low ? '⚠ Acompanhamento de hipoglicemia' : '⚠ Hipoglicemia'}:</b> <b class="num">${f0(g)}</b> mg/dL às ${st.last.time}${g < LIM.vlow ? ' · muito baixa' : ''}.<div style="margin-top:4px" data-hy-next>${st.protocol ? hypoNextTxt(st) : 'Aguardando confirmação da recuperação'}</div><div style="margin-top:2px;opacity:.95">${st.protocol ? `Reavalie no intervalo configurado (${alCfg().hypoMin} min) enquanto a glicemia estiver abaixo de ${LIM.low} mg/dL.` : `A medição já voltou a ${LIM.low} mg/dL ou mais. O episódio permanece salvo até sua confirmação.`}</div></div><div class="hy-btns"><button class="btn sm" data-act="hypo-open">Abrir protocolo</button><button class="btn sm ghost" data-act="hypo-off">Dispensar</button></div></div>`;
@@ -603,7 +602,6 @@ const HY_IC = {
   chev: '<path d="M9 6l6 6-6 6"/>'
 };
 const hyIc = (k, z) => `<svg viewBox="0 0 24 24" width="${z || 24}" height="${z || 24}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HY_IC[k] || ''}</svg>`;
-const hypoHomeOn = () => { try { return !!(alCfg().bHypo && hypoState()); } catch (e) { return false; } };
 const hypoRingPct = st => Math.max(0, Math.min(100, Math.round(100 * hypoLeft(st) / HYPO_STEP())));
 function hypoCardHTML(st) {
   const g = st.last.glucose, act = !!st.protocol, due = act && hypoDue(st), n = st.ep.length, mins = Number(alCfg().hypoMin) || 15;
@@ -614,7 +612,7 @@ function hypoCardHTML(st) {
   return `<section class="hc" aria-label="Hipoglicemia ativa">
     <header class="hc-h"><span class="hc-ht">${hyIc('warn', 30)}<b>Hipoglicemia</b></span><span class="hc-pill">${hyIc('pulse', 20)}EPISÓDIO ATIVO</span></header>
     <div class="hc-p">
-      <div class="hc-g"><span class="hc-gi">${hyIc('drop', 40)}</span><div class="hc-gv"><span class="hc-n num">${f0(g)}<small>mg/dL</small></span><span class="hc-gl">Última medição: <span class="num">${esc(st.last.time || '—')}</span></span>${badge(g, st.last.context)}</div></div>
+      <div class="hc-g"><div class="hc-gv"><span class="hc-n num">${f0(g)}<small>mg/dL</small></span><span class="hc-gl">Última medição: <span class="num">${esc(st.last.time || '—')}</span></span>${badge(g, st.last.context)}</div></div>
       ${timer}
     </div>
     ${act ? `<div class="hc-int" role="group" aria-label="Intervalo de reavaliação"><span class="hc-il">${hyIc('watch', 20)}<span>Intervalo de reavaliação:</span></span><span class="hc-ibs">${HY_INTS.map(m => `<button type="button" class="hc-ib${m === mins ? ' on' : ''}" data-hy-int="${m}" aria-pressed="${m === mins}">${m} min</button>`).join('')}</span></div>` : ''}
@@ -627,7 +625,6 @@ function hypoCardHTML(st) {
       <button type="button" class="hc-a" data-he="discard">${hyIc('ok', 30)}<span>Encerrar episódio</span></button>
     </div></section>`;
 }
-const hypoHomeCard = () => hypoHomeOn() ? hypoCardHTML(hypoState()) : '';
 /* Registrar glicemia: valor e observação opcional; usa o mesmo envio (e as mesmas validações) do formulário do protocolo. */
 function hypoRegDialog() {
   if (typeof heDialog !== 'function') return; const st = hypoState();

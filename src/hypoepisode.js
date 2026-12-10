@@ -129,7 +129,7 @@ function heEpiLink(e) {
 }
 
 /* ---------- bolha ---------- */
-/* Cápsula flutuante: última glicemia, tempo para a próxima medição e "Hipoglicemia ativa". Toque = voltar à tela do episódio (Início). Arrastar move; ao soltar ela encosta
+/* Cápsula flutuante: última glicemia, tempo para a próxima medição e "Hipoglicemia ativa". Toque = abrir a tela de hipoglicemia ativa. Arrastar move; ao soltar ela encosta
    na lateral mais próxima, sempre com folga das bordas, da barra de navegação e das áreas seguras do Android. Só o encerramento confirmado do episódio a remove. */
 const hbEl = () => document.getElementById('hyb');
 const hbK = b => typeof acK === 'function' ? acK(b) : 1;
@@ -175,8 +175,8 @@ function hbPlace(left, top, free) {
   }
   b.style.left = l / k + 'px'; b.style.top = t / k + 'px'; b.dataset.side = side ? 'r' : 'l'; return { left: l, top: t };
 }
-/* Toque: volta à tela do episódio (cartão de hipoglicemia ativa, no topo da Início). */
-function hbGo() { try { if (S.route === 'painel') window.scrollTo({ top: 0, behavior: 'smooth' }); else go('painel'); } catch (e) { } }
+/* Toque: abre a tela de hipoglicemia ativa, do mesmo jeito que o protocolo abria no app oficial (folha por cima da tela atual). */
+function hbGo() { try { hypoOpen(); } catch (e) { } }
 function hbBind(b) {
   let d = null;
   b.addEventListener('pointerdown', e => { if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) { } b._k = hbK(b); const r = b.getBoundingClientRect(); d = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, left: r.left, top: r.top, side: r.left + r.width / 2 < innerWidth / 2 ? 0 : 1 }; });
