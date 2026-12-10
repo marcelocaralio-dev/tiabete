@@ -741,6 +741,7 @@ function hypoTick() {
 setInterval(hypoTick, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hypoTick(); });
 window.addEventListener('focus', hypoTick); window.addEventListener('pageshow', hypoTick);
+let hypoLastRec = null;
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'hypo-form') return; e.preventDefault();
   if (hypoBusy) return; // toques repetidos não geram registros duplicados
@@ -752,18 +753,17 @@ document.addEventListener('submit', async e => {
   try {
     const ts = Date.now(), d = new Date(ts), st0 = hypoState(), n = st0 ? st0.ep.length + 1 : 1; // data e hora do instante do toque, no fuso do aparelho
     const rec = hypoStamp({ id: uid(), date: isoDate(d), time: pad(d.getHours()) + ':' + pad(d.getMinutes()), glucose: g, source: 'manual', marks: ['hipo'], ts, hypoStep: n });
-    if (note) rec.notes = note;
+    if (note) rec.notes = note; hypoLastRec = rec;
     if (hasExamples()) await removeExamples();
-    await Store.put('records', rec); await loadAll();
+    await Store.put('records', rec); try { S.records = S.records.filter(x => x.id !== rec.id).concat(rec).sort((a, b) => a.ts - b.ts); } catch (x) { } /* atualização leve: o cronômetro e a tela voltam sem esperar a recarga completa */
     if (st0 && S.hypoOff[st0.id]) { delete S.hypoOff[st0.id]; try { localStorage.setItem('tb-hypo-off', JSON.stringify(S.hypoOff)); } catch (x) { } } // nova medição: o aviso volta à tela inicial
     const kind = await heOnSaved(rec);
-    render(); try { gxGreet(rec); } catch (e) { } /* saudação visual (saudacao.js) */
     if (viaDlg) { hypoRegClose(); hypoRefresh({ g, time: rec.time, n, low: !!(hypoState() && hypoState().protocol) }); if (kind === 'recovery') heAskRecovery(rec); else if (hypoState() && hypoState().protocol) toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`); else toast('Medição registrada.'); }
     else if (kind === 'recovery') { if (!hypoRefresh({ g, time: rec.time, n, low: false })) hypoOpen(); heAskRecovery(rec); } /* >= LIM.low: pede confirmação, não encerra sozinho */
     else if (hypoState() && hypoState().protocol) { if (!hypoRefresh({ g, time: rec.time, n, low: true })) hypoOpen(); toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`); }
     else { hypoClose(); toast('Medição registrada.'); }
   } catch (x) { console.error(x); err('Não foi possível salvar: ' + (x && x.message || x)); if (btn) btn.disabled = false; }
-  finally { setTimeout(() => { hypoBusy = false; }, 700); }
+  finally { setTimeout(() => { hypoBusy = false; }, 700); setTimeout(async () => { try { await loadAll(); render(); gxGreet(hypoLastRec); } catch (e) { } }, 60); }
 });
 
 
