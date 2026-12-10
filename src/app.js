@@ -285,7 +285,7 @@ function banners() {
      Sem a bolha, ficam só as faixas de segurança (hipoglicemia, glicemia muito alta, insulina, basal, armazenamento): proteção nunca depende de canal. */
   if (!S._acCollect && typeof alInapp === 'function' && !alInapp()) {
     if (typeof acBubbleOn === 'function' && acBubbleOn()) return '';
-    let live = []; try { live = acSources().filter(x => typeof gxSafe === 'function' && gxSafe(x)); } catch (e) { }
+    let live = []; try { live = acSources().filter(x => typeof gxSafe === 'function' && gxSafe(x) && !(x.src === 'hipo' && S.route === 'painel' && typeof hypoHomeOn === 'function' && hypoHomeOn())); } catch (e) { }
     return live.length ? `<div class="banners">${live.map(x => x.html).join('')}</div>` : '';
   }
   let h = '';
@@ -353,7 +353,7 @@ function lastExtremes(all) {
   return `<div class="lxs">${item('▼ Última baixa (<' + LIM.low + ')', find(r => r.glucose < LIM.low), 'var(--red-t)')}${item('▲ Última alta (>' + LIM.high + ')', find(r => r.glucose > LIM.high), 'var(--warn, var(--red-t))')}${avg}</div>`;
 }
 function viewPainelClassic() {
-  let h = banners() + labelBanner() + pfInvite();
+  let h = (typeof hypoHomeCard === 'function' ? hypoHomeCard() : '') + banners() + labelBanner() + pfInvite();
   const all = S.records;
   if (!all.length) {
     return h + `<div class="card red"><div class="eyebrow">Bem-vindo</div><div class="hero-n" style="font-size:30px;margin:12px 0 8px">Comece por aqui</div><p class="hint" style="color:var(--fg);margin:0 0 16px">Importe o arquivo de outro aplicativo de glicemia ou registre uma medição. Os dados ficam só neste aparelho.</p>
