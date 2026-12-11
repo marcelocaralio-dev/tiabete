@@ -157,8 +157,8 @@ async function makeSummaryPDF() {
     h2('Exames laboratoriais');
     if (!lastEx) para('Nenhum exame enviado.', { c: MUT });
     else {
-      const sc = e => { const s = examScore(e.items); return s ? fn(s.score, 1) + '/10' : 'sem nota'; };
-      para(`Nota (0-10, resumo do app): ` + last2.map(e => `${fmtDate(e.date)} = ${sc(e)}`).join('   |   '), { b: true });
+/* @clinico:inicio */      const sc = e => { const s = examScore(e.items); return s ? fn(s.score, 1) + '/10' : 'sem nota'; };/* @clinico:fim */
+/* @clinico:inicio */      para(`Nota (0-10, resumo do app): ` + last2.map(e => `${fmtDate(e.date)} = ${sc(e)}`).join('   |   '), { b: true });/* @clinico:fim */
       const C = compareExams(last2);
       if (last2.length === 2 && C.multi.length) {
         const rows = C.multi.map(r => [r.name + (r.unit ? ' (' + r.unit + ')' : ''), ...r.cells.map(c => c ? (c.value != null ? fn(c.value) : c.text) + (c.flag === 'alto' ? ' ^' : c.flag === 'baixo' ? ' v' : '') : '-'), r.dir ? { subiu: 'subiu', desceu: 'desceu', igual: 'estavel' }[r.dir] + (r.rel && r.rel !== 'igual' ? ', ' + { perto: 'mais perto da ref.', longe: 'mais longe da ref.', dentro: 'dentro nos dois' }[r.rel] : '') : '-']);

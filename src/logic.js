@@ -4,10 +4,10 @@ const SCHEMA_VERSION = 6; /* 6: store "foodlib" (catálogo nutricional local, sr
 const BUILD_RAW = '__BUILD_DATE__', BUILD_DATE = BUILD_RAW.startsWith('__') ? '' : BUILD_RAW;
 const APP_INFO = { dev: 'Marcelo Gomes Chaves', assist: 'Claude (Anthropic)', repo: 'github.com/marcelocaralio-dev/tiabete' };
 const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
-const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
+/* @clinico:inicio */const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum *//* @clinico:fim *//* @publico:const FAST = { get low() { return LIM.low; }, get high() { return LIM.high; } }; */
 const GLU_MIN = 10, GLU_MAX = 1000;
 const DAY = 86400000;
-/* Hipoglicemia: toda glicemia abaixo de LIM.low é categorizada como "Hipoglicemia" e inicia o protocolo. O intervalo de reavaliação vem das configurações de alertas. */
+/* @clinico:inicio *//* Hipoglicemia: toda glicemia abaixo de LIM.low é categorizada como "Hipoglicemia" e inicia o protocolo. O intervalo de reavaliação vem das configurações de alertas. */
 const HYPO_TAG = 'Hipoglicemia';
 function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null }; }
 function hypoEpisode(records, now) {
@@ -17,7 +17,7 @@ function hypoEpisode(records, now) {
   while (i > 0) { const p = real[i - 1]; if ((p.glucose < LIM.low || (p.marks || []).includes('hipo')) && real[i].ts - p.ts <= 90 * 60e3) i--; else break; }
   const ep = real.slice(i); return { last, start: ep[0], ep, id: ep[0].id, protocol: ep.some(r => r.glucose < LIM.low) };
 }
-function hypoStamp(rec) { const c = hypoClass(rec.glucose); if (c.tag) rec.status = c.tag; else delete rec.status; return rec; }
+function hypoStamp(rec) { const c = hypoClass(rec.glucose); if (c.tag) rec.status = c.tag; else delete rec.status; return rec; }/* @clinico:fim *//* @publico:function hypoStamp(rec) { return rec; } */
 const MIN_BUCKET = 3;
 
 const CONTEXTS = {
@@ -611,7 +611,7 @@ async function parseImportFile(name, buf) {
 }
 
 /* ---------- estatísticas ---------- */
-const highOf = r => (r && r.context === 'jejum') ? FAST.high : LIM.high;
+/* @clinico:inicio */const highOf = r => (r && r.context === 'jejum') ? FAST.high : LIM.high;
 function bandOf(v, ctx) {
   const hi = ctx === 'jejum' ? FAST.high : LIM.high;
   if (v < LIM.vlow) return { k: 'vlow', sym: '▼▼', txt: 'Muito baixa' };
@@ -626,7 +626,7 @@ const BAND_LIST = [
   { k: 'ok', label: LIM.low + '–' + LIM.high, name: 'Dentro da faixa' },
   { k: 'high', label: (LIM.high + 1) + '–' + LIM.vhigh, name: 'Elevada' },
   { k: 'vhigh', label: '> ' + LIM.vhigh, name: 'Muito elevada' }
-];
+];/* @clinico:fim *//* @publico:const highOf = r => LIM.high; function bandOf(v) { if (v < LIM.low) return { k: 'low', sym: '▼', txt: 'Abaixo da sua faixa' }; if (v <= LIM.high) return { k: 'ok', sym: '●', txt: 'Dentro da sua faixa' }; return { k: 'high', sym: '▲', txt: 'Acima da sua faixa' }; } const BAND_LIST = [{ k: 'low', label: '< ' + LIM.low, name: 'Abaixo da sua faixa' }, { k: 'ok', label: LIM.low + '–' + LIM.high, name: 'Dentro da sua faixa' }, { k: 'high', label: '> ' + LIM.high, name: 'Acima da sua faixa' }]; */
 function stats(arr) {
   const n = arr.length;
   if (!n) return { n: 0, mean: null, min: null, max: null, sd: null, hypo: 0, hyper: 0 };
@@ -784,7 +784,7 @@ function examDev(it) {
   if (hi && it.value > it.refHigh) return Math.abs(it.refHigh) > 0 ? (it.value - it.refHigh) / Math.abs(it.refHigh) : 1;
   return 0;
 }
-/* Nota 0–10: média do "crédito" de cada item avaliável. Dentro da referência = 1. Fora = 1 − afastamento relativo (mínimo 0).
+/* @clinico:inicio *//* Nota 0–10: média do "crédito" de cada item avaliável. Dentro da referência = 1. Fora = 1 − afastamento relativo (mínimo 0).
    Itens sem faixa numérica contam só pela situação lida (normal = 1, alterado = 0,5). Exige ao menos 3 itens avaliáveis. */
 function examScore(items) {
   let sum = 0, n = 0, ok = 0, out = 0;
@@ -805,7 +805,7 @@ function examBand(score) {
   if (score >= 7) return { k: 'b', label: 'Maioria dentro da referência' };
   if (score >= 5) return { k: 'c', label: 'Vários itens fora da referência' };
   return { k: 'd', label: 'Muitos itens fora da referência' };
-}
+}/* @clinico:fim *//* @publico:function examScore() { return null; } function examBand() { return { k: 'na', label: '' }; } */
 /* Normaliza a resposta do modelo para o formato guardado. */
 function cleanExam(raw) {
   const j = raw && typeof raw === 'object' ? raw : {};
@@ -1101,14 +1101,14 @@ function vsWorst(list) {
   (list || []).forEach(x => { const s = vsNorm(x); if (s && (r === null || VS_RANK[s] > VS_RANK[r])) r = s; });
   return r;
 }
-/* Faixa de uma medição (bandOf/a1cEval) → estado: dentro = normal; baixa/elevada = attention; muito baixa/muito elevada = critical. */
+/* @clinico:inicio *//* Faixa de uma medição (bandOf/a1cEval) → estado: dentro = normal; baixa/elevada = attention; muito baixa/muito elevada = critical. */
 function vsFromBand(k) { return k === 'ok' ? 'normal' : (k === 'low' || k === 'high') ? 'attention' : (k === 'vlow' || k === 'vhigh') ? 'critical' : null; }
 /* Percentual de medições na faixa (mesmos cortes do card "Na faixa": ≥ 70 normal · ≥ 50 attention · abaixo critical). */
 const vsFromTir = p => p == null ? null : p >= VS_T.tirOk ? 'normal' : p >= VS_T.tirCritical ? 'attention' : 'critical';
 /* Abaixo de 70 / acima da faixa: sem ocorrência = normal; qualquer ocorrência = attention; muito baixa/muito elevada presente (bandOf) ou
    % de medições abaixo de 70 ≥ VS_T.lowCritical (limite "bad" do indicador geral) = critical. */
 function vsFromLows(n, total, hasVeryLow) { if (!total) return null; if (!n) return 'normal'; return (hasVeryLow || n / total * 100 >= VS_T.lowCritical) ? 'critical' : 'attention'; }
-function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) return 'normal'; return hasVeryHigh ? 'critical' : 'attention'; }
+function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) return 'normal'; return hasVeryHigh ? 'critical' : 'attention'; }/* @clinico:fim */
 
 /* Indicador GERAL. base = estado do cálculo proporcional do indicador (ambient.js/metricas.js); parts = [{ state, sustained }] com o estado
    dos indicadores individuais na mesma janela. Prioridade (nunca média):
@@ -1117,7 +1117,7 @@ function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) r
    3) um indicador crítico NÃO sustentado (extremo isolado: uma medição muito baixa/elevada) eleva o geral a attention, nunca o esconde
       atrás de indicadores normais, mas sozinho não o torna critical: o geral continua exigindo proporção (histerese do indicador original);
    4) attention em qualquer indicador impede o normal. */
-function vsGeneral(base, parts) {
+/* @clinico:inicio */function vsGeneral(base, parts) {
   const b = vsNorm(base); if (!b) return null;
   let r = b;
   (parts || []).forEach(p => {
@@ -1126,7 +1126,7 @@ function vsGeneral(base, parts) {
     r = vsWorst([r, eff]);
   });
   return r;
-}
+}/* @clinico:fim *//* @publico:function vsGeneral() { return null; } */
 /* Estado de cada indicador do painel numa lista de registros (janela escolhida pelo chamador). Sem DOM. */
 function vsIndicators(records) {
   const R = (records || []).filter(r => r && typeof r.glucose === 'number'), n = R.length, o = {};

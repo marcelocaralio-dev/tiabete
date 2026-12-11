@@ -5,3 +5,11 @@
 
 /* porção de um item de refeição (formatação apenas; vivia em bolusareas.js) */
 const blhPortion = i => i.ul ? fn(i.q, 4) + ' ' + i.ul : mcPortion(i);
+
+/* A faixa de referência do app público vem somente da faixa que a própria pessoa configurou em Metas e referências (mtGoals); nenhum limite clínico fixo classifica as medições. */
+function mtSyncLim() { try { const g = mtGoals(MT_CFG); if (g && isFinite(g.low) && isFinite(g.high)) { LIM.low = g.low; LIM.high = g.high; } } catch (e) { } }
+/* indicadores de estado (normal/atenção/crítico) desligados: nenhuma classificação automática de medições */
+const vsFromBand = () => null;
+const vsFromTir = () => null;
+const vsFromLows = () => null;
+const vsFromHighs = () => null;

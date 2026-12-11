@@ -52,7 +52,7 @@ function mtGoals(cfg) {
   const c = mtCleanCfg(cfg), p = MT_PRESETS[c.preset], custom = c.low != null;
   return Object.assign({}, p, { key: c.preset, low: custom ? c.low : p.low, high: custom ? c.high : p.high, custom });
 }
-function mtLoadCfg(v) { MT_CFG = mtCleanCfg(v); }
+function mtLoadCfg(v) { MT_CFG = mtCleanCfg(v);/* @publico:mtSyncLim(); */ }
 function mtCfgExport() { return (MT_CFG.preset !== 'padrao' || MT_CFG.low != null) ? Object.assign({}, MT_CFG) : undefined; }
 async function mtSaveCfg() { try { await Store.put('meta', { id: 'metrics-cfg', value: MT_CFG }); } catch (e) { } }
 
@@ -868,7 +868,7 @@ async function mtCfgSave() {
     if (a < 60 || a > 100 || b < 120 || b > 240 || b - a < 30) { err.textContent = 'Use de 60 a 100 no limite inferior, de 120 a 240 no superior, com pelo menos 30 de diferença.'; return; }
     next = { preset: p, low: a, high: b };
   }
-  MT_CFG = mtCleanCfg(next); await mtSaveCfg(); closeSheet(); render(); toast('Metas salvas.');
+  MT_CFG = mtCleanCfg(next);/* @publico:mtSyncLim(); */ await mtSaveCfg(); closeSheet(); render(); toast('Metas salvas.');
 }
 
 /* ---------------------------------------------------------------- registro e eventos */
