@@ -36,8 +36,8 @@ const MT_SIZE = { 7: 1, 14: 2, 30: 5, 90: 15, 180: 30 }; /* dias por barra na ev
 /* Metas por perfil (consenso de Battelino et al., 2019). Tudo em % das medições, exceto cv. */
 const MT_PRESETS = {
   padrao: { name: 'Metas gerais', who: 'Adultos com diabetes tipo 1 ou tipo 2', low: 70, high: 180, tir: 70, tbr: 4, tbr2: 1, tar: 25, tar2: 5, cv: 36, derived: [] },
-  idoso: { name: 'Idosos ou maior risco de hipoglicemia', who: 'Metas mais flexíveis, com mais cuidado com as baixas', low: 70, high: 180, tir: 50, tbr: 1, tbr2: null, tar: 50, tar2: 10, cv: 36, derived: ['tar'] },
-  gestacao: { name: 'Gestação com diabetes tipo 1', who: 'Faixa mais estreita (63–140 mg/dL)', low: 63, high: 140, tir: 70, tbr: 4, tbr2: 1, tar: 25, tar2: null, cv: 36, derived: [] }
+/* @clinico:inicio */  idoso: { name: 'Idosos ou maior risco de hipoglicemia', who: 'Metas mais flexíveis, com mais cuidado com as baixas', low: 70, high: 180, tir: 50, tbr: 1, tbr2: null, tar: 50, tar2: 10, cv: 36, derived: ['tar'] },
+  gestacao: { name: 'Gestação com diabetes tipo 1', who: 'Faixa mais estreita (63–140 mg/dL)', low: 63, high: 140, tir: 70, tbr: 4, tbr2: 1, tar: 25, tar2: null, cv: 36, derived: [] }/* @clinico:fim */
 };
 let MT_CFG = { preset: 'padrao', low: null, high: null };
 function mtCleanCfg(c) {

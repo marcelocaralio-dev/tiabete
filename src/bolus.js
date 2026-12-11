@@ -9,8 +9,8 @@ const blNumV = v => typeof v === 'number' ? v : (typeof v === 'string' && v.trim
 const blValid = v => typeof v === 'number' && isFinite(v) && v >= 1 && v <= 200;
 const blGen = () => blValid(S.bl.ratio) && S.bl.ratioSrc !== 'legacy' ? S.bl.ratio : null;
 const blLegacy = () => blValid(S.bl.ratio) && S.bl.ratioSrc === 'legacy';
-const blRatioOf = id => { const r = S.bl.ratios && S.bl.ratios[id]; return blValid(r) ? r : blGen(); };
-const blRule = id => id ? blRatioOf(id) != null : (blGen() != null || BL_MEALS.some(m => blRatioOf(m.id) != null));
+/* @clinico:inicio */const blRatioOf = id => { const r = S.bl.ratios && S.bl.ratios[id]; return blValid(r) ? r : blGen(); };
+const blRule = id => id ? blRatioOf(id) != null : (blGen() != null || BL_MEALS.some(m => blRatioOf(m.id) != null));/* @clinico:fim */
 const BL_MEALS = [
   { id: 'cafe', name: 'Café da manhã', short: 'Café', ic: 'cafe' },
   { id: 'almoco', name: 'Almoço', short: 'Almoço', ic: 'almoco' },

@@ -275,7 +275,7 @@ const fU = u => String(u).replace('.', ',') + ' Ui';
 function unitsInline(k) { const e = unitsEntry(k); return `<div class="un-row"><label for="un-${k}">Unidades aplicadas</label>${uipHTML({ id: 'un-' + k, cls: 'un-in', attrs: 'data-k="' + k + '"', value: e && e.units != null ? e.units : null, rows: 3, label: 'Unidades aplicadas' })}</div>`; }
 function unitsField(id, cur) { return `<div class="field"><label class="fl">Unidades (opcional) · gire para escolher</label>${uipHTML({ id, value: cur, label: 'Unidades de insulina' })}</div>`; }
 function hms(ms) { const t = Math.floor(Math.abs(ms) / 1000); return Math.floor(t / 3600) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); }
-function basalInfo() {
+/* @clinico:inicio */function basalInfo() {
   if (!S.ins.basalTs) return null;
   const el = Date.now() - S.ins.basalTs, rem = H24 - el;
   return { el, rem, st: rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok' };
@@ -285,13 +285,13 @@ function basalBanner() {
   const b = basalInfo(); if (!b || b.st === 'ok' || skipped('basal')) return '';
   if (typeof basalAlertCovered === 'function' && basalAlertCovered()) return ''; /* já há o aviso programado desta aplicação (lembrete de insulina ou alarme do tratamento): um aviso só */
   return `<div class="banner warn"><span><b>Basal.</b> ${b.st === 'over' ? 'Já passaram 24 h desde a última dose de basal.' : `Faltam ${Math.max(1, Math.ceil(b.rem / 60000))} min para completar 24 h da última basal.`}</span>${S.route === 'painel' ? '' : '<button class="btn sm" data-act="go" data-r="painel">Ver</button>'}</div>`;
-}
-function preDinner() {
+}/* @clinico:fim *//* @publico:function basalInfo() { return null; } function basalBanner() { return ''; } */
+/* @clinico:inicio */function preDinner() {
   const a = mkTs(isoDate(new Date()), '00:00');
   const rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime && ((r.context === 'antes' && r.meal === 'jantar') || (!r.context && (() => { const w = ruleFor(r); return w && w.context === 'antes' && w.meal === 'jantar'; })())));
   return rs.length ? rs[rs.length - 1] : null;
 }
-const dinnerOpen = () => { const pd = preDinner(); return !!(pd && pd.glucose >= S.ins.dinnerMin); };
+const dinnerOpen = () => { const pd = preDinner(); return !!(pd && pd.glucose >= S.ins.dinnerMin); };/* @clinico:fim */
 const isLocked = () => false; /* regra fixa do limite pré-jantar removida: condições de registro agora são configuradas por insulina em Meu tratamento */
 /* Lembrete de medição pré-refeição (só no Painel, só avisa; nada é enviado) */
 const REM_WIN = [{ k: 'jejum', t: 'em jejum', a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { k: 'almoco', t: 'antes do almoço', a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { k: 'jantar', t: 'antes do jantar', a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }];
@@ -334,12 +334,12 @@ document.addEventListener('input', e => {
 setInterval(() => {
   if (!insLoaded) return;
   if (insRoll()) { insSave(); render(); return; }
-  const card = document.getElementById('ins-basal'); if (!card) return;
+/* @clinico:inicio */  const card = document.getElementById('ins-basal'); if (!card) return;
   const b = basalInfo(), st = b ? b.st : 'none';
   if (card.dataset.st !== st) { render(); return; }
   if (!b) return;
   const t = document.getElementById('ib-t'); if (t) t.textContent = (b.st === 'over' ? '+' : '') + hms(b.rem);
-  const bar = document.getElementById('ib-bar'); if (bar) bar.style.width = Math.min(100, b.el / H24 * 100).toFixed(1) + '%';
+  const bar = document.getElementById('ib-bar'); if (bar) bar.style.width = Math.min(100, b.el / H24 * 100).toFixed(1) + '%';/* @clinico:fim */
 }, 500);
 let basalConfirm = 0;
 document.addEventListener('click', async e => {

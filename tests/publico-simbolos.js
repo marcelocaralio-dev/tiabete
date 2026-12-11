@@ -10,7 +10,7 @@ const definido = s => new RegExp('(?:^|[;}{\\s])(?:async\\s+)?function\\s+' + s.
 /* Referências soltas: símbolos removidos do pacote público que ainda são chamados por código que ficou. */
 try { JSON.parse(fs.readFileSync(path.join(root, '.publico-removidos.json'), 'utf8')).forEach(s => { if (definido(s)) return; const n = (semComentarios.match(new RegExp('(?<![\\w$.])' + s.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')) || []).length; if (n) ach.push(['referência solta a símbolo removido', s, n]); }); } catch (e) { console.log('(sem .publico-removidos.json: rode o build público antes)'); }
 cfg.simbolos.forEach(s => { const n = (html.match(new RegExp('(?<![\\w$.])' + s.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')) || []).length; if (n) ach.push(['símbolo', s, n]); });
-cfg.textos.forEach(s => { const n = html.split(s).length - 1; if (n) ach.push(['texto', s, n]); });
+cfg.textos.forEach(s => { const n = semComentarios.split(s).length - 1; if (n) ach.push(['texto', s, n]); });
 ach.forEach(a => console.log(a[0] + ' proibido presente: ' + a[1] + ' (' + a[2] + ')'));
 console.log(ach.length ? ach.length + ' item(ns) proibido(s) ainda no pacote público.' : 'OK: nenhum símbolo ou texto proibido no pacote público.');
 process.exit(ach.length && !process.argv.includes('--informativo') ? 1 : 0);

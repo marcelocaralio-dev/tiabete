@@ -42,7 +42,9 @@ if (PUBLICO) {
   while ((mm = reM.exec(todo))) defsDe(mm[0].replace(/^\/\*[^]*?\*\/\s*/, '')).forEach(n => rem.add(n));
   fs.writeFileSync(path.join(root, '.publico-removidos.json'), JSON.stringify([...rem].filter(n => n.length > 3).sort()));
   js = js.replace(/\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g, '');
-  js = js.replace(/\/\* @publico:([\s\S]*?)\*\//g, '$1');   /* comentário @publico:TEXTO vira TEXTO só no pacote público (substituto de um trecho clínico removido) */
+  js = js.replace(/\/\* @publico:([\s\S]*?)\*\//g, '$1');
+  /* substituições de vocabulário só do pacote público (config/build-publico.json → substituicoes: [[de, para], …], na ordem) */
+  (CFGP.substituicoes || []).forEach(([de, para]) => { js = js.split(de).join(para); });   /* comentário @publico:TEXTO vira TEXTO só no pacote público (substituto de um trecho clínico removido) */
   fs.writeFileSync(path.join(root, '.publico-fonte.js'), js);   /* só para depuração local (ignorado pelo git) */
 }   /* trechos clínicos marcados dentro de arquivos que permanecem */
 /* Logotipo oficial GLUXO (assets/brand/web-logo-completo.png) embutido como data URI, uma única vez. */
