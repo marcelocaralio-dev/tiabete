@@ -312,6 +312,10 @@
     [
       "Idosos ou maior risco de hipoglicemia",
       "Faixa mais flexível"
+    ],
+    [
+      "t: 'Cálculo de bolus', q: 'Explique como este cálculo foi feito.'",
+      "t: 'Alimentos', q: 'Explique como este cálculo foi feito.'"
     ]
   ]
 }
