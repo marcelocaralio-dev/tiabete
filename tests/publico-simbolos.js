@@ -6,7 +6,7 @@ if (!/window\.GLUXO_VERSAO = "publica"/.test(html)) { console.error('www/index.h
 const ach = [];
 try { new (require('vm').Script)(require('fs').readFileSync(path.join(root, '.publico-fonte.js'), 'utf8')); } catch (e) { if (e instanceof SyntaxError) ach.push(['ERRO DE SINTAXE no pacote público', e.message, 1]); }
 const semComentarios = html.replace(/\/\*[\s\S]*?\*\//g, '');   /* comentários não executam */
-const definido = s => new RegExp('^(?:async\\s+)?function\\s+' + s.replace(/\$/g, '\\$') + '\\b|^(?:const|let|var)\\s+' + s.replace(/\$/g, '\\$') + '\\s*=', 'm').test(semComentarios);   /* redefinido por substituto neutro */
+const definido = s => new RegExp('(?:^|[;}{\\s])(?:async\\s+)?function\\s+' + s.replace(/\$/g, '\\$') + '\\b|(?:^|[;}{\\s])(?:const|let|var)\\s+' + s.replace(/\$/g, '\\$') + '\\s*=', 'm').test(semComentarios);   /* redefinido por substituto neutro */
 /* Referências soltas: símbolos removidos do pacote público que ainda são chamados por código que ficou. */
 try { JSON.parse(fs.readFileSync(path.join(root, '.publico-removidos.json'), 'utf8')).forEach(s => { if (definido(s)) return; const n = (semComentarios.match(new RegExp('(?<![\\w$.])' + s.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')) || []).length; if (n) ach.push(['referência solta a símbolo removido', s, n]); }); } catch (e) { console.log('(sem .publico-removidos.json: rode o build público antes)'); }
 cfg.simbolos.forEach(s => { const n = (html.match(new RegExp('(?<![\\w$.])' + s.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')) || []).length; if (n) ach.push(['símbolo', s, n]); });

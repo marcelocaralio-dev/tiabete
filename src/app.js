@@ -260,7 +260,7 @@ function relTime(ms) {
   if (h < 24) return `há ${Math.round(h)} h`;
   const days = Math.round(h / 24); return days === 1 ? 'há 1 dia' : `há ${days} dias`;
 }
-const a1cBadge = v => { const b = a1cEval(v, S.a1cT); return b ? `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>` : ''; };
+/* @clinico:inicio */const a1cBadge = v => { const b = a1cEval(v, S.a1cT); return b ? `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>` : ''; };/* @clinico:fim *//* @publico:const a1cBadge = () => ''; */
 function badge(v, ctx, hiFlag) { const b = bandOf(v, ctx); if (hiFlag && v > 600) return `<span class="badge vhigh">${b.sym} HI · acima de 600</span>`; return `<span class="badge ${b.k}">${b.sym} ${b.txt}</span>`; }
 function emptyBlock(t, d, extra = '') { return `<div class="empty"><b>${t}</b>${d}${extra}</div>`; }
 function recChipTexts(r, noIns) {
@@ -328,7 +328,7 @@ function todayBlock() {
   });
   return h + `</div>`;
 }
-function est90() {
+/* @clinico:inicio */function est90() {
   const r = inRange(S.records, startOfDay(addDays(Date.now(), -89)), endOfDay(Date.now())), st = stats(r), days = new Set(r.map(x => x.date)).size;
   return { st, days, ok: st.n >= 30 && days >= 20, value: st.n ? estimatedA1c(st.mean) : null };
 }
@@ -342,7 +342,7 @@ function hbaCard() {
     ${a1cMeter(e.value, S.a1cT, an)}
     <div class="sub" style="margin-top:12px">Média de ${fm(e.st.mean)} mg/dL em ${e.st.n} medições capilares, ao longo de ${e.days} dias. Meta definida: ${fn(S.a1cT, 1)}%.</div>${note}
     <button class="btn sm" data-act="go" data-r="hba1c" style="margin-top:12px">Limites e exames</button></div>`;
-}
+}/* @clinico:fim *//* @publico:function est90() { return { st: { n: 0, mean: null }, days: 0, ok: false, value: null }; } function hbaCard() { return ''; } */
 
 function lastExtremes(all) {
   const real = all.filter(r => r.source !== 'exemplo'), src = real.length ? real : all;
@@ -605,21 +605,21 @@ function viewHba() {
   let h = banners() + prNotice('hba1c');
   h += `<p class="hint" style="margin:0 0 12px">Resultados de <b>exames de laboratório</b>. Estimativas calculadas ficam separadas, mais abaixo.</p><button class="btn pri full" data-act="hba-new">Adicionar resultado</button>`;
   h += lastExamBox({ hba: false });
-  if (S.hba.length) { const L = S.hba[S.hba.length - 1], ev = a1cEval(L.value, S.a1cT), key = 'l' + L.id + L.value + '|' + S.a1cT, an = S.a1mKey2 !== key; S.a1mKey2 = key; h += `<h2 class="sec">Último exame de laboratório</h2><div class="card hba2 hb-${ev.k}"><div class="hr-top"><div class="eyebrow">${fmtDate(L.date)}${L.lab ? ' · ' + esc(L.lab) : ''}</div></div><div class="hba2-v"><span class="num">${fn(L.value, 1)}</span><small>%</small></div><div class="hr-state" style="margin-top:6px">${a1cBadge(L.value)}</div>${a1cMeter(L.value, S.a1cT, an)}</div>`; }
-  h += `<div style="height:16px"></div>` + TBCards.g({ title: 'Avaliador · meta de HbA1c (MODY)', sub: 'Meta atual: ' + fn(S.a1cT, 1) + '%', tone: 'brand' }, `<div class="row" style="align-items:flex-end"><div class="field grow"><label class="fl" for="a1c-t">Meta (%)</label><input class="in" id="a1c-t" inputmode="decimal" value="${numAttr(S.a1cT)}"></div><button class="btn pri" data-act="a1c-save">Salvar</button></div><p class="hint">O avaliador compara a HbA1c com esta meta: até ela, <b>Dentro da faixa</b>; acima, <b>Acima da faixa</b>. O padrão do app é 7,0%. No MODY a meta depende do subtipo (por exemplo, no MODY 2 a HbA1c costuma ficar levemente elevada e estável). Defina o valor junto com seu médico.</p>`);
+/* @clinico:inicio */  if (S.hba.length) { const L = S.hba[S.hba.length - 1], ev = a1cEval(L.value, S.a1cT), key = 'l' + L.id + L.value + '|' + S.a1cT, an = S.a1mKey2 !== key; S.a1mKey2 = key; h += `<h2 class="sec">Último exame de laboratório</h2><div class="card hba2 hb-${ev.k}"><div class="hr-top"><div class="eyebrow">${fmtDate(L.date)}${L.lab ? ' · ' + esc(L.lab) : ''}</div></div><div class="hba2-v"><span class="num">${fn(L.value, 1)}</span><small>%</small></div><div class="hr-state" style="margin-top:6px">${a1cBadge(L.value)}</div>${a1cMeter(L.value, S.a1cT, an)}</div>`; }/* @clinico:fim *//* @publico:if (S.hba.length) { const L = S.hba[S.hba.length - 1]; h += `<h2 class="sec">Último exame de laboratório</h2><div class="card hba2"><div class="hr-top"><div class="eyebrow">${fmtDate(L.date)}${L.lab ? ' · ' + esc(L.lab) : ''}</div></div><div class="hba2-v"><span class="num">${fn(L.value, 1)}</span><small>%</small></div></div>`; } */
+/* @clinico:inicio */  h += `<div style="height:16px"></div>` + TBCards.g({ title: 'Avaliador · meta de HbA1c (MODY)', sub: 'Meta atual: ' + fn(S.a1cT, 1) + '%', tone: 'brand' }, `<div class="row" style="align-items:flex-end"><div class="field grow"><label class="fl" for="a1c-t">Meta (%)</label><input class="in" id="a1c-t" inputmode="decimal" value="${numAttr(S.a1cT)}"></div><button class="btn pri" data-act="a1c-save">Salvar</button></div><p class="hint">O avaliador compara a HbA1c com esta meta: até ela, <b>Dentro da faixa</b>; acima, <b>Acima da faixa</b>. O padrão do app é 7,0%. No MODY a meta depende do subtipo (por exemplo, no MODY 2 a HbA1c costuma ficar levemente elevada e estável). Defina o valor junto com seu médico.</p>`);/* @clinico:fim */
   h += `<h2 class="sec">Resultados laboratoriais</h2>`;
   if (!S.hba.length) h += `<div class="card">${emptyBlock('Nenhum resultado', 'Adicione o valor, a data da coleta e o laboratório.')}</div>`;
   else {
     h += `<div class="card">${lineSimple(S.hba.map(x => ({ ts: mkTs(x.date, '12:00'), value: x.value, tip: `<b>${fn(x.value, 1)}%</b><br><span>${fmtDate(x.date)}${x.lab ? ' · ' + esc(x.lab) : ''}</span>` })), { label: 'Evolução da HbA1c laboratorial' })}`;
     if (S.hba.length > 1) { const a = S.hba[S.hba.length - 2], b = S.hba[S.hba.length - 1]; h += `<p class="hint">Entre os dois últimos exames (${fmtDate(a.date)} e ${fmtDate(b.date)}): <b>${fsign(b.value - a.value)} ponto percentual</b>.</p>`; }
-    const hv = [...S.hba].reverse(), hTone = k => k === 'ok' ? 'pos' : k === 'vhigh' ? 'neg' : 'warn';
+    const hv = [...S.hba].reverse(), hTone = k => /* @clinico:inicio */k === 'ok' ? 'pos' : k === 'vhigh' ? 'neg' : 'warn'/* @clinico:fim *//* @publico:undefined */;
     h += `</div>` + (hv.length > 1 ? `<div style="height:12px"></div>` + TBCards.d([{ label: 'Último', period: fmtDate(hv[0].date), value: fn(hv[0].value, 1), unit: '%', tone: hTone(a1cEval(hv[0].value, S.a1cT).k) }, { label: 'Anterior', period: fmtDate(hv[1].date), value: fn(hv[1].value, 1), unit: '%' }], `Variação entre os dois últimos: <b>${fsign(hv[0].value - hv[1].value)} ponto percentual</b>`, { cls: 'gx-hb' }) : '') + `<div class="stack" style="margin-top:12px">` + hv.map((x, ix) => {
       const ev = a1cEval(x.value, S.a1cT), pv = hv[ix + 1], dl = pv ? fsign(x.value - pv.value) + ' pp' : 'primeiro';
       return TBCards.c({ el: 'button', cls: 'gx-hb', tone: hTone(ev.k), attrs: `data-act="hba-edit" data-id="${x.id}"`, title: fmtDate(x.date),
         chipsHtml: `${a1cBadge(x.value)}${x.lab ? `<span class="tag">${esc(x.lab)}</span>` : ''}${(x.source && SOURCE_NAMES[x.source] && x.source !== 'exame') ? '<span class="tag">Importado ' + (x.source === 'importado' ? 'de outro aplicativo' : 'do ' + esc(SOURCE_NAMES[x.source])) + '</span>' : ''}${x.source === 'exame' ? '<span class="tag">Do exame enviado</span>' : ''}${x.example ? '<span class="tag warn">Exemplo</span>' : ''}`, metaHtml: x.notes ? esc(x.notes) : '', right: { value: fn(x.value, 1) + '%', sub: dl } });
     }).join('') + `</div>`;
   }
-  h += `<h2 class="sec">Estimativa (opcional)</h2><div class="card soft" style="border-style:dashed">`;
+/* @clinico:inicio */  h += `<h2 class="sec">Estimativa (opcional)</h2><div class="card soft" style="border-style:dashed">`;
   if (!S.est) h += `<p class="hint" style="margin:0 0 12px">Calcula um valor aproximado a partir da média das suas glicemias capilares. <b>Não é um exame</b> e não é o GMI (estimativa de sensor contínuo).</p><button class="btn" data-act="est-on">Mostrar estimativa</button>`;
   else {
     const E = est90(), st = E.st, days = E.days;
@@ -627,7 +627,7 @@ function viewHba() {
     else { const ee = a1cEval(estimatedA1c(st.mean), S.a1cT); h += TBCards.a({ label: 'Estimativa aproximada', value: '≈ ' + fn(estimatedA1c(st.mean), 1), unit: '% estimada', tone: ee.k === 'ok' ? 'pos' : ee.k === 'vhigh' ? 'neg' : 'warn', badge: ee.sym + ' ' + ee.txt }) + `<div style="height:8px"></div><p class="hint" style="margin:0">Fórmula aplicada à média de ${fm(st.mean)} mg/dL em ${st.n} medições capilares (${days} dias, últimos 90 dias).</p>`; }
     h += `<ul class="plain"><li>Não é HbA1c de laboratório e não deve ser comparada a ele como equivalente.</li><li>Não é GMI, que depende de monitorização contínua de glicose.</li><li>Medições pontuais costumam se concentrar em certos horários e podem enviesar a média.</li><li>Anemias, hemoglobinas variantes e outras condições alteram a HbA1c real.</li></ul><button class="btn sm" style="margin-top:12px" data-act="est-off">Ocultar estimativa</button>`;
   }
-  return h + `</div>`;
+  return h + `</div>`;/* @clinico:fim *//* @publico:return h; */
 }
 
 /* ---------- Esquemas ---------- */

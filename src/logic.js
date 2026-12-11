@@ -742,7 +742,7 @@ function undoRule(rec) {
   delete out.prev; delete out.cls; return out;
 }
 /* Avaliador da HbA1c: compara com a meta definida pelo usuário (padrão 7,0%). */
-const A1C_TARGET_DEFAULT = 7.0, A1C_LOW = 4.0;
+/* @clinico:inicio */const A1C_TARGET_DEFAULT = 7.0, A1C_LOW = 4.0;
 function a1cEval(v, target) {
   const t = (typeof target === 'number' && target >= 4 && target <= 12) ? target : A1C_TARGET_DEFAULT;
   if (v == null) return null;
@@ -751,7 +751,7 @@ function a1cEval(v, target) {
   if (v <= t + 2) return { k: 'high', sym: '▲', txt: 'Elevada', t };
   return { k: 'vhigh', sym: '▲▲', txt: 'Muito elevada', t };
 }
-function estimatedA1c(meanGlucose) { return (meanGlucose + 46.7) / 28.7; }
+function estimatedA1c(meanGlucose) { return (meanGlucose + 46.7) / 28.7; }/* @clinico:fim *//* @publico:const A1C_TARGET_DEFAULT = 7.0, A1C_LOW = 4.0; function a1cEval(v, target) { return v == null ? null : { k: 'none', sym: '', txt: '', t: target }; } */
 
 /* esquema de tratamento ao qual um registro pertence */
 function schemeOf(rec, schemes) {
@@ -1142,5 +1142,5 @@ function vsIndicators(records) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
+  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, /* @clinico:inicio */estimatedA1c, /* @clinico:fim */DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, /* @clinico:inicio */estimatedA1c, /* @clinico:fim */schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
 }

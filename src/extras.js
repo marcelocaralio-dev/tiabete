@@ -152,7 +152,7 @@ async function makeSummaryPDF() {
     const labs = S.hba.filter(x => !isEx(x)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
     if (labs.length) tbl(['Data', 'HbA1c (laboratorio)', 'Avaliacao', 'Laboratorio'], labs.map(x => { const e = a1cEval(x.value, S.a1cT); return [fmtDate(x.date), fn(x.value, 1) + '%', e.txt + ` (meta ${fn(S.a1cT, 1)}%)`, x.lab || '-']; }));
     else para('Nenhum resultado de laboratorio registrado.', { c: MUT });
-    const e90 = est90(); para(e90.ok ? `Estimativa matematica (nao e exame): aprox. ${fn(e90.value, 1)}% pela media dos ultimos 90 dias (${e90.st.n} medicoes em ${e90.days} dias).` : 'Estimativa matematica indisponivel: poucas medicoes nos ultimos 90 dias.', { c: MUT, fs: 8.5 });
+/* @clinico:inicio */    const e90 = est90(); para(e90.ok ? `Estimativa matematica (nao e exame): aprox. ${fn(e90.value, 1)}% pela media dos ultimos 90 dias (${e90.st.n} medicoes em ${e90.days} dias).` : 'Estimativa matematica indisponivel: poucas medicoes nos ultimos 90 dias.', { c: MUT, fs: 8.5 });/* @clinico:fim */
     const exs = S.exams.filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date)), last2 = exs.slice(-2), lastEx = exs[exs.length - 1];
     h2('Exames laboratoriais');
     if (!lastEx) para('Nenhum exame enviado.', { c: MUT });
