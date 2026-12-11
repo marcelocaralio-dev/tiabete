@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 const BASE = '9b0af512ae604af20a2c1de9ec83f6738620567e18fc9e521ab4a7fc59860c1c';
 const root = path.join(__dirname, '..'); cp.execSync('node scripts/build-web.js', { cwd: root, stdio: 'ignore', env: Object.assign({}, process.env, { GLUXO_PUBLICO: '' }) });
-const h = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '').replace(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/g, 'DATA');
+const h = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8').replace(/\$\{''\/\* @publico:[^*]*\*\/\}/g, '').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '').replace(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/g, 'DATA');
 const got = crypto.createHash('sha256').update(h).digest('hex');
 console.log(got === BASE ? 'OK: build oficial idêntico à linha de base (marcadores ignorados).' : 'DIFERENTE do build oficial de referência: ' + got);
 process.exit(got === BASE ? 0 : 1);

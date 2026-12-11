@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8'), cfg = JSON.parse(fs.readFileSync(path.join(root, 'config', 'build-publico.json'), 'utf8')).proibidos;
 if (!/window\.GLUXO_VERSAO = "publica"/.test(html)) { console.error('www/index.html não é um build público (rode: node scripts/build-web.js --public).'); process.exit(2); }
 const ach = [];
+try { new (require('vm').Script)(require('fs').readFileSync(path.join(root, '.publico-fonte.js'), 'utf8')); } catch (e) { if (e instanceof SyntaxError) ach.push(['ERRO DE SINTAXE no pacote público', e.message, 1]); }
 const semComentarios = html.replace(/\/\*[\s\S]*?\*\//g, '');   /* comentários não executam */
 const definido = s => new RegExp('^(?:async\\s+)?function\\s+' + s.replace(/\$/g, '\\$') + '\\b|^(?:const|let|var)\\s+' + s.replace(/\$/g, '\\$') + '\\s*=', 'm').test(semComentarios);   /* redefinido por substituto neutro */
 /* Referências soltas: símbolos removidos do pacote público que ainda são chamados por código que ficou. */

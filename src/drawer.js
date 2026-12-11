@@ -15,7 +15,7 @@ const DR_IC = {
 };
 const drIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${DR_IC[k] || DR_IC.dot}</svg>`;
 const DR = { open: false, more: false, last: null };
-const DR_MAIN = [['painel', 'Início', 'home'], ['historico', 'Histórico', 'list'], ['analise', 'Análise', 'chart'], ['perfil', 'Meu perfil', 'user'], ['bolus', 'Cálculo de bolus', 'calc'], ['esquemas', 'Meu tratamento', 'pill'], ['hba1c', 'Hemoglobina glicada', 'drop'], ['backup', 'Cópia de segurança', 'cloud']];
+const DR_MAIN = [['painel', 'Início', 'home'], ['historico', 'Histórico', 'list'], ['analise', 'Análise', 'chart'], ['perfil', 'Meu perfil', 'user'], ['bolus', /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, 'calc'], ['esquemas', 'Meu tratamento', 'pill'], ['hba1c', 'Hemoglobina glicada', 'drop'], ['backup', 'Cópia de segurança', 'cloud']];
 
 /* três números do topo do menu: [valor, unidade ou vazio, rótulo]. Médias e estimativa usam as mesmas janelas e contas do resto do app (30 dias corridos e 90 dias; HbA1c só com dados suficientes). */
 function drMetrics() {

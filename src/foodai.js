@@ -19,8 +19,8 @@ function faiFromCache(e, key) {
   if (r) { faiApply(e, r); return true; } return false;
 }
 function faiRefresh() {
-/* @clinico:inicio */  if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh();/* @clinico:fim */
-  else if (document.getElementById('bl-fai')) faiLibSync();
+  /* @clinico:inicio */if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh();
+  else /* @clinico:fim */if (document.getElementById('bl-fai')) faiLibSync();
 }
 function faiSchedule(key, q) {
   if (FAI.timer && FAI.timerKey === key) return;
@@ -249,7 +249,7 @@ function faiPhotoCard(ctx) {
 /* continua pelo caminho normal da busca: biblioteca local → biblioteca nutricional → IA (só se nada existir) */
 function faiPhotoSearch(opt) {
   const P = FAI.photo; if (!P || !P.res) return; const q = faiIdQuery(P.res, opt || '');
-/* @clinico:inicio */  if (P.ctx === 'flow') { if (typeof blfPick === 'object') blfPick.q = q; const i = document.getElementById('blf-s'); if (i) i.value = q; if (typeof blfZoneRefresh === 'function') blfZoneRefresh(); }/* @clinico:fim */
-  else { if (S.blUi) S.blUi.fq = q; const i = document.getElementById('bl-fs'); if (i) i.value = q; if (typeof blApplyFlt === 'function') blApplyFlt(); }
+  /* @clinico:inicio */if (P.ctx === 'flow') { if (typeof blfPick === 'object') blfPick.q = q; const i = document.getElementById('blf-s'); if (i) i.value = q; if (typeof blfZoneRefresh === 'function') blfZoneRefresh(); }
+  else /* @clinico:fim */{ if (S.blUi) S.blUi.fq = q; const i = document.getElementById('bl-fs'); if (i) i.value = q; if (typeof blApplyFlt === 'function') blApplyFlt(); }
   FAI.photo = null; faiPhotoPaint();
 }

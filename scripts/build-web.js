@@ -31,7 +31,7 @@ if (PUBLICO) { CFGP = Object.assign(CFGP, JSON.parse(rd('config', 'build-publico
 const exclP = f => PUBLICO && (CFGP.excluirJs.includes(f) || CFGP.excluirCss.includes(f));
 const rd0 = rd; rd = (...p) => exclP(p.join('/')) ? '' : rd0(...p);
 let ordemFinal = order.filter(f => !exclP(f));
-if (PUBLICO && CFGP.neutro && fs.existsSync(path.join(root, CFGP.neutro.arquivo))) { const i = ordemFinal.indexOf(CFGP.neutro.depoisDe); ordemFinal.splice(i < 0 ? ordemFinal.length : i + 1, 0, CFGP.neutro.arquivo); }
+(PUBLICO ? (CFGP.neutros || []) : []).forEach(n => { if (!fs.existsSync(path.join(root, n.arquivo))) return; const i = ordemFinal.indexOf(n.depoisDe || n.antesDe); const pos = i < 0 ? ordemFinal.length : (n.depoisDe ? i + 1 : i); ordemFinal.splice(pos, 0, n.arquivo); });
 let js = ordemFinal.map(f => rd(f)).join('\n');
 if (PUBLICO) {
   /* Símbolos de nível superior que o pacote público perde (arquivos excluídos + trechos marcados): o teste tests/publico-simbolos.js confere que nada que ficou ainda os chama. */

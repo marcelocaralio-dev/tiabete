@@ -5,14 +5,7 @@
     "src/bolusconfig.js",
     "src/bolusareas.js"
   ],
-  "excluirCss": [
-    "src/bolusflow.css",
-    "src/bolus2.css"
-  ],
-  "neutro": {
-    "depoisDe": "src/logic.js",
-    "arquivo": "src/publico-neutro.js"
-  },
+  "excluirCss": [],
   "proibidos": {
     "simbolos": [
       "blCalc",
@@ -48,5 +41,15 @@
       "24 h da última basal",
       "Crítico"
     ]
-  }
+  },
+  "neutros": [
+    {
+      "arquivo": "src/publico-neutro.js",
+      "depoisDe": "src/logic.js"
+    },
+    {
+      "arquivo": "src/publico-neutro-final.js",
+      "antesDe": "src/init.js"
+    }
+  ]
 }
