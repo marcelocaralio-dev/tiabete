@@ -46,7 +46,7 @@ function acSources() {
   const add = (src, cat, prio, fn, by) => { let h = ''; try { h = fn() || ''; } catch (e) { } if (h) out.push({ src, cat, prio, by: by || 'title', html: h }); };
   try {
     add('mem', 'atencao', 2, () => Store.persistent ? '' : `<div class="banner warn"><span><b>Armazenamento.</b> O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`);
-    add('hipo', 'hipo', 3, hypoBanner); add('hiper', 'glic', 3, hyperBanner); add('conq', 'conquista', 1, rwBanner);
+    /* @clinico:inicio */add('hipo', 'hipo', 3, hypoBanner); add('hiper', 'glic', 3, hyperBanner);/* @clinico:fim */ add('conq', 'conquista', 1, rwBanner);
     add('drv', 'backup', 2, drvBanner); add('bkp', 'backup', 2, backupBanner); add('basal', 'plano', 2, basalBanner);
     add('rem', 'lembrete', 2, remBanner, 'text'); add('plano', 'plano', 2, planBanner, 'text'); add('insrem', 'lembrete', 2, irBanner, 'text'); add('ca', 'pers', 2, caBanner, 'text');
     add('ex', 'info', 1, () => hasExamples() ? `<div class="banner"><span><b>Dados de exemplo.</b> Eles somem sozinhos quando você importar ou registrar a primeira medição real.</span><button class="btn sm" data-act="rm-examples">Remover agora</button></div>` : '');
@@ -302,7 +302,7 @@ function acNavigate(d) {
   const scrollTo = sel => { if (!sel) return; setTimeout(() => { try { const e = document.querySelector(sel); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }, 80); };
   try {
     if (d.a === 'new') { openSheet(recordForm(null, p.ctx ? { context: p.ctx, meal: p.meal || undefined } : undefined)); return true; } /* mesma tela do botão "Nova medição" */
-    if (d.a === 'hypo') { hypoOpen(); return true; }
+    /* @clinico:inicio */if (d.a === 'hypo') { hypoOpen(); return true; }/* @clinico:fim */
     if (d.a === 'irsheet') { if (!hasRoute) return false; go(d.r); const r = p.id && p.day ? irById(p.id) : null; if (r) openSheet(irSheet(r, p.day)); return true; }
     if (d.a === 'record') { if (!hasRoute) return false; go(d.r); if (p.id && S.records.some(x => x.id === p.id)) openRecord(p.id); return true; }
     if (!hasRoute) return false;

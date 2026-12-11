@@ -145,7 +145,7 @@ async function loadAll() {
   S.events = runtimeRows(await Store.all('events')).filter(r => runtimeDate(r.date) && typeof r.text === 'string');
   S.inslog = runtimeRows(await Store.all('inslog')).filter(r => ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(r.kind) && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts);
   if (typeof insSync === 'function') insSync();
-  try { if (typeof heAfterLoad === 'function') heAfterLoad(); } catch (e) { }
+  /* @clinico:inicio */try { if (typeof heAfterLoad === 'function') heAfterLoad(); } catch (e) { }/* @clinico:fim */
   if (typeof syncExamA1c === 'function' && await syncExamA1c()) S.hba = runtimeHbaRows(await Store.all('hba1c'));
 }
 async function removeExamples() {
@@ -249,7 +249,7 @@ function openSheet(html) {
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
   bg.addEventListener('pointerdown', e => { if (e.target === bg) closeSheet(); });
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
-  try { glInit(bg); } catch (e) { }
+  /* @clinico:inicio */try { glInit(bg); } catch (e) { }/* @clinico:fim */
   const f = bg.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60);
 }
 function closeSheet() { const b = $('#sheet-bg'); if (b) b.remove(); document.body.style.overflow = (typeof pmOpenNow === 'function' && pmOpenNow()) ? 'hidden' : ''; }
@@ -290,7 +290,7 @@ function banners() {
   }
   let h = '';
   if (!Store.persistent) h += `<div class="banner warn"><span>O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`;
-  h += hypoBanner() + hyperBanner() + rwBanner() + drvBanner() + backupBanner() + basalBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');
+  h += /* @clinico:inicio */hypoBanner() + hyperBanner() + /* @clinico:fim */rwBanner() + drvBanner() + backupBanner() + basalBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');
   if (hasExamples()) h += `<div class="banner"><span><b>Dados de exemplo.</b> Eles somem sozinhos quando você importar ou registrar a primeira medição real.</span><button class="btn sm" data-act="rm-examples">Remover agora</button></div>`;
   return h ? `<div class="banners">${h}</div>` : '';
 }
@@ -440,7 +440,7 @@ function epiHTML(e) {
   const foot = e.rec ? `✓ Voltou a ${f0(e.rec.glucose)} mg/dL às ${HM(e.rec.ts)}` : nx ? `Sem medição de 70 mg/dL ou mais em até 1 h. A próxima foi ${f0(nx.glucose)} mg/dL às ${HM(nx.ts)}${nxDay}` : 'Sem medição de 70 mg/dL ou mais registrada depois';
   return `<div class="rec epi" data-key="e${e.id}" data-ts="${e.ts}"><div class="epi-h"><svg class="epi-x" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 6.5v11M6.5 12h11"/></svg><div><div class="epi-t">Episódio de hipoglicemia</div><div class="epi-s num">${HM(e.start)}${dur}</div></div><div class="epi-min num">${f0(e.min)}<small>menor</small></div></div>
     <div class="epi-ms">${e.members.map(r => `<button class="epi-m" data-act="open" data-id="${r.id}"><span class="num">${r.time}</span>${badge(r.glucose, r.context)}<span class="epi-g num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`).join('')}</div>
-    <div class="epi-f ${e.rec ? 'ok' : 'no'}">${foot}</div>${typeof heEpiLink === 'function' ? heEpiLink(e) : ''}</div>`;
+    <div class="epi-f ${e.rec ? 'ok' : 'no'}">${foot}</div>${/* @clinico:inicio */typeof heEpiLink === 'function' ? heEpiLink(e) : ''/* @clinico:fim *//* @publico:'' */}</div>`;
 }
 /* cabeçalho do dia: o resumo é do dia inteiro da consulta (all), mesmo que a lista ainda não o mostre todo */
 function histDayHeadHTML(date, all) {
@@ -545,7 +545,7 @@ async function saveRecord(form) {
   let note = '';
   if (hasExamples() && !old) { await removeExamples(); note = ' Dados de exemplo removidos.'; }
   await Store.put('records', rec); await loadAll(); closeSheet(); render(); toast('Medição salva.' + note);
-  await hypoAfterSave(rec);
+  /* @clinico:inicio */await hypoAfterSave(rec);/* @clinico:fim */
   if (!old) { try { gxGreet(rec); } catch (e) { } } /* saudação visual (saudacao.js): só medição nova, só depois de salvar */
 }
 function openRecord(id) {
@@ -864,7 +864,7 @@ function wipeSheet(w) {
   openSheet(`<h2>${all ? 'Apagar tudo?' : 'Apagar todas as medições?'}</h2><p style="margin:0 0 10px">Serão apagados: <b>${what}</b>. Isso não pode ser desfeito.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="wipe-go" data-act="wipe-do" data-w="${w}" disabled>Apagar definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
 async function wipeData(w) {
-  try { if (typeof heWipe === 'function') await heWipe(); } catch (e) { }
+  /* @clinico:inicio */try { if (typeof heWipe === 'function') await heWipe(); } catch (e) { }/* @clinico:fim */
   try { if (typeof dcWipe === 'function') dcWipe(); } catch (e) { }
   await Store.delMany('records', S.records.map(r => r.id));
   if (w === 'all') { try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { } } /* a cópia de proteção da restauração também guarda dados de saúde: sai junto */
@@ -1124,7 +1124,7 @@ document.addEventListener('change', async e => {
   else if (id === 'rule-n') { const n = parseInt(t.value, 10); S.ruleN = n > 0 ? Math.min(n, 100000) : 180; render(); }
   else if (id === 'rest-file') { await readBackupFile(t.files[0]); t.value = ''; }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') hypoClose(); });
+/* @clinico:inicio */document.addEventListener('keydown', e => { if (e.key === 'Escape') hypoClose(); });/* @clinico:fim */
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.chart')) $$('.tip').forEach(t => t.hidden = true); });
 window.addEventListener('hashchange', () => { const r = routeFromHash(); if (r !== S.route) { S.route = r; render(); window.scrollTo(0, 0); } });
 

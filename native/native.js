@@ -178,7 +178,7 @@ if (NATIVE) {
   const HYPO_IN = id => id === HYPO_ID;
   async function hypoSync() {
     const ln = LN(); if (!ln || !cfgOk()) return;
-    try {
+/* @clinico:inicio */    try {
       const c = alCfg(), ep = typeof hypoState === 'function' ? hypoState() : hypoEpisode(S.records, Date.now()), last = ep && ep.last; // só mantém o lembrete enquanto a última medição continuar abaixo do limite
       const low = !!(ep && last && ep.protocol && last.glucose < LIM.low);
       if (!c.hypo || !low) { await reconcile('hypo', HYPO_IN, [], true); return; }
@@ -186,7 +186,7 @@ if (NATIVE) {
       const granted = await hasPerm();
       if (granted) { try { await ln.createChannel({ id: 'hipo', name: 'Reavaliação de hipoglicemia', description: 'Aviso para medir de novo depois de uma glicemia baixa', importance: 5, vibration: true }); } catch (x) { } }
       await reconcile('hypo', HYPO_IN, [{ id: HYPO_ID, title: 'GLUXO · medir de novo', body: 'Passaram ' + c.hypoMin + ' minutos da glicemia baixa. Meça novamente e siga o protocolo do seu médico. Emergência: 192 (SAMU).', channelId: 'hipo', schedule: { at: new Date(at), allowWhileIdle: true } }], granted);
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); }/* @clinico:fim *//* @publico:try { await reconcile('hypo', HYPO_IN, [], true); } catch (e) { } */
   }
   window.hypoSyncNow = hypoSync;
   /* O alerta do cronômetro já apareceu dentro do app: tira a notificação do sistema da mesma contagem para não repetir. */

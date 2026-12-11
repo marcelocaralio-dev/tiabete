@@ -564,6 +564,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('change', e => { if (e.target.id !== 'ia-m') return; const n = e.target.value === 'new', now = Date.now(), c = S.ins.basalTs || now; $('#ia-d').value = isoDate(new Date(n ? now : c)); $('#ia-t').value = HM(n ? now : c); const en = unitsEntry('basal'); $('#ia-u').value = n ? fnU(memNum('basal')) : (!en || en.units == null ? '' : String(en.units).replace('.', ',')); });
 
 
+/* @clinico:inicio */
 /* ---------- Alerta e protocolo de hipoglicemia (< 70 mg/dL) ---------- */
 const HYPO_STEP = () => Math.max(5, Math.min(60, Number(alCfg().hypoMin) || 15)) * 60e3; // mesma configuração usada pelo alerta nativo
 S.hypoOff = {};
@@ -783,6 +784,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('[data-act="hyper-off"]')) return;
   const r = hyperState(); if (r) { S.hyperOff[r.id] = 1; try { localStorage.setItem('tb-hyper-off', JSON.stringify(S.hyperOff)); } catch (x) { } } render();
 });
+/* @clinico:fim */
 
 /* ---------- Conquistas (sistema de recompensa) ---------- */
 const RW_INFO = {

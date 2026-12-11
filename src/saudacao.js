@@ -21,10 +21,10 @@
   const LBL = { low: 'Abaixo da faixa', ok: 'Dentro da faixa', high: 'Acima da faixa' };
   /* Recuperação de hipoglicemia (primeira medição >= 70 depois de uma baixa do episódio ativo, ver heFirstRecovery). Texto próprio, fora do sorteio:
      fala em andamento, nunca em glicemia normalizada nem episódio encerrado. A 2ª frase respeita a faixa configurada pela pessoa. */
-  const REC = { lbl: 'Depois da hipo', title: 'Recuperação em andamento!', lead: 'Sua glicemia voltou a ' + HE_LOW + ' mg/dL ou mais',
+  /* @clinico:inicio */const REC = { lbl: 'Depois da hipo', title: 'Recuperação em andamento!', lead: 'Sua glicemia voltou a ' + HE_LOW + ' mg/dL ou mais',
     ok: '. Mais um passo para recuperar o equilíbrio. Continue acompanhando sua glicose!',
     low: ', mas ainda está abaixo da sua faixa. Continue acompanhando sua glicose!',
-    high: ' e agora está acima da sua faixa. Continue acompanhando sua glicose!' };
+    high: ' e agora está acima da sua faixa. Continue acompanhando sua glicose!' };/* @clinico:fim *//* @publico:const REC = {}; */
   /* Os quatro cards ficam na tela o MESMO tempo (3 s, com entrada e saída suaves dentro desse tempo). */
   const SHOW_MS = 3000, REC_MS = SHOW_MS, OUT_MS = 520, KEY = 'gx-greet-last';
   /* ícones de traço (24×24) dentro do medidor: seta para baixo, traço de confirmação, seta para cima e coração */
@@ -40,7 +40,7 @@
   /* faixa configurada pelo usuário; sem ela (não deveria acontecer), usa a mesma classificação do restante do app */
   function limits() {
     try { if (typeof mtGoals === 'function' && typeof MT_CFG !== 'undefined') { const g = mtGoals(MT_CFG); if (g && isFinite(g.low) && isFinite(g.high) && g.high > g.low) return { lo: g.low, hi: g.high }; } } catch (e) { }
-    return { lo: HE_LOW, hi: HE_LOW * 2.5 };   /* só para posicionar a agulha; não classifica */
+    /* @clinico:inicio */return { lo: HE_LOW, hi: HE_LOW * 2.5 };/* @clinico:fim *//* @publico:return { lo: 70, hi: 175 }; */   /* só para posicionar a agulha; não classifica */
   }
   function band(v) {
     if (typeof v !== 'number' || !isFinite(v)) return null;
@@ -106,7 +106,7 @@
   }
   /* Ponto de entrada: chamado depois de uma medição NOVA salva com sucesso. */
   function greet(rec) {
-    try { if (!rec || rec.source === 'exemplo' || rec.example === true) return null; const k = band(rec.glucose); if (!k) return null; return typeof heTakeRecovery === 'function' && heTakeRecovery(rec.id) ? show('rec', rec.glucose, k) : show(k, rec.glucose); } catch (e) { console.error(e); return null; }
+    try { if (!rec || rec.source === 'exemplo' || rec.example === true) return null; const k = band(rec.glucose); if (!k) return null; return /* @clinico:inicio */typeof heTakeRecovery === 'function' && heTakeRecovery(rec.id)/* @clinico:fim *//* @publico:false */ ? show('rec', rec.glucose, k) : show(k, rec.glucose); } catch (e) { console.error(e); return null; }
   }
   window.gxGreet = greet;
   window.TB_GREET = { greet, show, band, pick, pos, POOLS, LBL, REC, MS: SHOW_MS, REC_MS, active: () => !!cur };

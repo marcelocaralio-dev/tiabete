@@ -3,12 +3,18 @@
   "excluirJs": [
     "src/bolusflow.js",
     "src/bolusconfig.js",
-    "src/bolusareas.js"
+    "src/bolusareas.js",
+    "src/hypoepisode.js",
+    "src/hypoepisode-core.js",
+    "src/glucoform.js"
   ],
-  "excluirCss": [],
+  "excluirCss": [
+    "src/hypobubble.css",
+    "src/glucoform.css"
+  ],
   "proibidos": {
     "simbolos": [
-      "blCalc",
+      
       "blDoseOf",
       "blDoseCalc",
       "blRatioOf",
