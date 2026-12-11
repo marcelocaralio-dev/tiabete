@@ -64,7 +64,7 @@ function pnTrat() {
     const b = basalInfo(), done = ['fast', 'lunch', 'dinner'].filter(k => S.ins[k]).length, sk = skipped('basal');
     if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
     else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${new Date(S.ins.basalTs).toDateString() === new Date().toDateString() ? 'hoje' : 'ontem'} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
-    /* @clinico:inicio */else { big = '—'; unit = 'basal sem contagem'; }/* @clinico:fim *//* @publico:else { big = S.ins.basalTs ? HM(S.ins.basalTs) : '—'; unit = S.ins.basalTs ? 'última basal' : 'basal sem registro'; } */
+    else { big = '—'; unit = 'basal sem contagem'; }
     lines.push(`Rápida hoje: ${done} de 3`);
   }
   if (on('remedios')) { const n = p.meds.filter(x => x.name || x.times.length).length; lines.push(`Medicamentos: ${n || 'nenhum'} cadastrado${n === 1 ? '' : 's'}`); if (big === '—' && !on('insulina')) { big = String(n); unit = n === 1 ? 'medicamento' : 'medicamentos'; } }
@@ -83,11 +83,11 @@ function viewPainelCards() {
   let h = (ed ? inEditBar() : inTopBtn() + (typeof gxNavBar === 'function' ? gxNavBar() : '')) + banners() + labelBanner() + pfInvite() + prNotice('painel');
   const C = {};
   C.hoje = inDayCard(d, inSzOf('hoje'));
-/* @clinico:inicio */  const e = est90();
+  const e = est90();
   C.hba = pnCard('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)',
     e.ok ? `<span class="pn-row"><span class="pn-big num">≈ ${fn(e.value, 1)}<small>%</small></span>${a1cBadge(e.value)}<span class="pn-sub pn-r">Estimativa: 90 dias</span></span>`
       : `<span class="pn-row"><span class="pn-big num">—</span><span class="pn-sub pn-r">Estimativa indisponível: ${e.st.n} medições em ${e.days} dias</span></span>`,
-    e.ok ? `HbA1c estimada: aproximadamente ${fn(e.value, 1)} por cento` : 'HbA1c estimada indisponível', e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null);/* @clinico:fim */
+    e.ok ? `HbA1c estimada: aproximadamente ${fn(e.value, 1)} por cento` : 'HbA1c estimada indisponível', e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null);
   C.evo = pnCard('evo', '', 'trend',  'Evolução da glicemia',
     `<span class="pn-spark">${rc.length > 1 ? sparkline(rc) : ''}</span><span class="pn-sub">${rc.length ? `${rc.length} medi${rc.length > 1 ? 'ções' : 'ção'} · ${S.period} dias` : 'Sem medições em ' + S.period + ' dias'}</span>`,
     'Evolução da glicemia', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);

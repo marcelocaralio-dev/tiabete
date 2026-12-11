@@ -152,13 +152,13 @@ async function makeSummaryPDF() {
     const labs = S.hba.filter(x => !isEx(x)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
     if (labs.length) tbl(['Data', 'HbA1c (laboratorio)', 'Avaliacao', 'Laboratorio'], labs.map(x => { const e = a1cEval(x.value, S.a1cT); return [fmtDate(x.date), fn(x.value, 1) + '%', e.txt + ` (meta ${fn(S.a1cT, 1)}%)`, x.lab || '-']; }));
     else para('Nenhum resultado de laboratorio registrado.', { c: MUT });
-/* @clinico:inicio */    const e90 = est90(); para(e90.ok ? `Estimativa matematica (nao e exame): aprox. ${fn(e90.value, 1)}% pela media dos ultimos 90 dias (${e90.st.n} medicoes em ${e90.days} dias).` : 'Estimativa matematica indisponivel: poucas medicoes nos ultimos 90 dias.', { c: MUT, fs: 8.5 });/* @clinico:fim */
+    const e90 = est90(); para(e90.ok ? `Estimativa matematica (nao e exame): aprox. ${fn(e90.value, 1)}% pela media dos ultimos 90 dias (${e90.st.n} medicoes em ${e90.days} dias).` : 'Estimativa matematica indisponivel: poucas medicoes nos ultimos 90 dias.', { c: MUT, fs: 8.5 });
     const exs = S.exams.filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date)), last2 = exs.slice(-2), lastEx = exs[exs.length - 1];
     h2('Exames laboratoriais');
     if (!lastEx) para('Nenhum exame enviado.', { c: MUT });
     else {
-/* @clinico:inicio */      const sc = e => { const s = examScore(e.items); return s ? fn(s.score, 1) + '/10' : 'sem nota'; };/* @clinico:fim */
-/* @clinico:inicio */      para(`Nota (0-10, resumo do app): ` + last2.map(e => `${fmtDate(e.date)} = ${sc(e)}`).join('   |   '), { b: true });/* @clinico:fim */
+      const sc = e => { const s = examScore(e.items); return s ? fn(s.score, 1) + '/10' : 'sem nota'; };
+      para(`Nota (0-10, resumo do app): ` + last2.map(e => `${fmtDate(e.date)} = ${sc(e)}`).join('   |   '), { b: true });
       const C = compareExams(last2);
       if (last2.length === 2 && C.multi.length) {
         const rows = C.multi.map(r => [r.name + (r.unit ? ' (' + r.unit + ')' : ''), ...r.cells.map(c => c ? (c.value != null ? fn(c.value) : c.text) + (c.flag === 'alto' ? ' ^' : c.flag === 'baixo' ? ' v' : '') : '-'), r.dir ? { subiu: 'subiu', desceu: 'desceu', igual: 'estavel' }[r.dir] + (r.rel && r.rel !== 'igual' ? ', ' + { perto: 'mais perto da ref.', longe: 'mais longe da ref.', dentro: 'dentro nos dois' }[r.rel] : '') : '-']);
@@ -275,7 +275,7 @@ const fU = u => String(u).replace('.', ',') + ' Ui';
 function unitsInline(k) { const e = unitsEntry(k); return `<div class="un-row"><label for="un-${k}">Unidades aplicadas</label>${uipHTML({ id: 'un-' + k, cls: 'un-in', attrs: 'data-k="' + k + '"', value: e && e.units != null ? e.units : null, rows: 3, label: 'Unidades aplicadas' })}</div>`; }
 function unitsField(id, cur) { return `<div class="field"><label class="fl">Unidades (opcional) · gire para escolher</label>${uipHTML({ id, value: cur, label: 'Unidades de insulina' })}</div>`; }
 function hms(ms) { const t = Math.floor(Math.abs(ms) / 1000); return Math.floor(t / 3600) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); }
-/* @clinico:inicio */function basalInfo() {
+function basalInfo() {
   if (!S.ins.basalTs) return null;
   const el = Date.now() - S.ins.basalTs, rem = H24 - el;
   return { el, rem, st: rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok' };
@@ -285,13 +285,13 @@ function basalBanner() {
   const b = basalInfo(); if (!b || b.st === 'ok' || skipped('basal')) return '';
   if (typeof basalAlertCovered === 'function' && basalAlertCovered()) return ''; /* já há o aviso programado desta aplicação (lembrete de insulina ou alarme do tratamento): um aviso só */
   return `<div class="banner warn"><span><b>Basal.</b> ${b.st === 'over' ? 'Já passaram 24 h desde a última dose de basal.' : `Faltam ${Math.max(1, Math.ceil(b.rem / 60000))} min para completar 24 h da última basal.`}</span>${S.route === 'painel' ? '' : '<button class="btn sm" data-act="go" data-r="painel">Ver</button>'}</div>`;
-}/* @clinico:fim *//* @publico:function basalInfo() { return null; } function basalBanner() { return ''; } */
-/* @clinico:inicio */function preDinner() {
+}
+function preDinner() {
   const a = mkTs(isoDate(new Date()), '00:00');
   const rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime && ((r.context === 'antes' && r.meal === 'jantar') || (!r.context && (() => { const w = ruleFor(r); return w && w.context === 'antes' && w.meal === 'jantar'; })())));
   return rs.length ? rs[rs.length - 1] : null;
 }
-const dinnerOpen = () => { const pd = preDinner(); return !!(pd && pd.glucose >= S.ins.dinnerMin); };/* @clinico:fim */
+const dinnerOpen = () => { const pd = preDinner(); return !!(pd && pd.glucose >= S.ins.dinnerMin); };
 const isLocked = () => false; /* regra fixa do limite pré-jantar removida: condições de registro agora são configuradas por insulina em Meu tratamento */
 /* Lembrete de medição pré-refeição (só no Painel, só avisa; nada é enviado) */
 const REM_WIN = [{ k: 'jejum', t: 'em jejum', a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { k: 'almoco', t: 'antes do almoço', a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { k: 'jantar', t: 'antes do jantar', a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }];
@@ -334,12 +334,12 @@ document.addEventListener('input', e => {
 setInterval(() => {
   if (!insLoaded) return;
   if (insRoll()) { insSave(); render(); return; }
-/* @clinico:inicio */  const card = document.getElementById('ins-basal'); if (!card) return;
+  const card = document.getElementById('ins-basal'); if (!card) return;
   const b = basalInfo(), st = b ? b.st : 'none';
   if (card.dataset.st !== st) { render(); return; }
   if (!b) return;
   const t = document.getElementById('ib-t'); if (t) t.textContent = (b.st === 'over' ? '+' : '') + hms(b.rem);
-  const bar = document.getElementById('ib-bar'); if (bar) bar.style.width = Math.min(100, b.el / H24 * 100).toFixed(1) + '%';/* @clinico:fim */
+  const bar = document.getElementById('ib-bar'); if (bar) bar.style.width = Math.min(100, b.el / H24 * 100).toFixed(1) + '%';
 }, 500);
 let basalConfirm = 0;
 document.addEventListener('click', async e => {
@@ -564,7 +564,6 @@ document.addEventListener('change', async e => {
 document.addEventListener('change', e => { if (e.target.id !== 'ia-m') return; const n = e.target.value === 'new', now = Date.now(), c = S.ins.basalTs || now; $('#ia-d').value = isoDate(new Date(n ? now : c)); $('#ia-t').value = HM(n ? now : c); const en = unitsEntry('basal'); $('#ia-u').value = n ? fnU(memNum('basal')) : (!en || en.units == null ? '' : String(en.units).replace('.', ',')); });
 
 
-/* @clinico:inicio */
 /* ---------- Alerta e protocolo de hipoglicemia (< 70 mg/dL) ---------- */
 const HYPO_STEP = () => Math.max(5, Math.min(60, Number(alCfg().hypoMin) || 15)) * 60e3; // mesma configuração usada pelo alerta nativo
 S.hypoOff = {};
@@ -784,7 +783,6 @@ document.addEventListener('click', e => {
   if (!e.target.closest('[data-act="hyper-off"]')) return;
   const r = hyperState(); if (r) { S.hyperOff[r.id] = 1; try { localStorage.setItem('tb-hyper-off', JSON.stringify(S.hyperOff)); } catch (x) { } } render();
 });
-/* @clinico:fim */
 
 /* ---------- Conquistas (sistema de recompensa) ---------- */
 const RW_INFO = {

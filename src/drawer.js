@@ -23,11 +23,11 @@ function drMetrics() {
   const win = d => inRange(rs, startOfDay(addDays(now, -(d - 1))), endOfDay(now)).filter(r => Number.isFinite(r.glucose));
   const m30 = win(30), mean = m30.length ? Math.round(m30.reduce((s, r) => s + r.glucose, 0) / m30.length) : null;
   const m90 = win(90), days = new Set(m90.map(r => r.date)).size;
-/* @clinico:inicio */  const a1c = m90.length >= 30 && days >= 20 ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;/* @clinico:fim *//* @publico:const a1c = null; */
+  const a1c = m90.length >= 30 && days >= 20 ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;
   return [
     [n ? String(n) : '—', '', 'Medições'],
-/* @clinico:inicio */    [a1c == null ? '—' : '≈ ' + fn(a1c, 1), a1c == null ? '' : '%', 'HbA1c estimada'],
-/* @clinico:fim */    [mean == null ? '—' : String(mean), mean == null ? '' : 'mg/dL', 'Média 30 dias']
+    [a1c == null ? '—' : '≈ ' + fn(a1c, 1), a1c == null ? '' : '%', 'HbA1c estimada'],
+    [mean == null ? '—' : String(mean), mean == null ? '' : 'mg/dL', 'Média 30 dias']
   ];
 }
 function drItem(r, t, i, sub) {

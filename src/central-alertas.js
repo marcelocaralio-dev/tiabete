@@ -187,7 +187,7 @@ function apOthers() {
     + apRow('backup', c.backup, 'Lembrar de fazer cópia de segurança', 'Mostra um aviso quando a última cópia está antiga.', `<select class="in al-sel" data-k="backupDays" aria-label="Intervalo da cópia">${apOpts([3, 7, 14, 30], c.backupDays, x => 'a cada ' + x + ' dias')}</select>`)
     + apRow('rewards', c.rewards, 'Comemorar conquistas', 'Mostra uma tela de comemoração quando você atinge um marco.')
     + `<h3 class="ap-h">Registros do dia</h3>`
-    /* @clinico:inicio */+ apRow('bBasal', c.bBasal, 'Insulina basal: aviso de 24 horas', 'Avisa quando está perto de completar 24 horas desde a última dose de basal registrada.')/* @clinico:fim */
+    + apRow('bBasal', c.bBasal, 'Insulina basal: aviso de 24 horas', 'Avisa quando está perto de completar 24 horas desde a última dose de basal registrada.')
     + apRow('bMiss', c.bMiss, 'Medição esquecida', 'Avisa quando ainda não há glicemia registrada no horário em que você costuma medir.')
     + apRow('bLabel', c.bLabel, 'Medições sem classificação', 'Lembra de indicar se a medição foi em jejum, antes ou depois da refeição.')
     + `<h3 class="ap-h">Medir depois da insulina</h3>`
@@ -227,13 +227,13 @@ function apQuiet() {
 }
 
 /* ----- bloco 6: alertas de segurança ----- */
-/* @clinico:inicio */function apSafety() {
+function apSafety() {
   const c = alCfg();
   return `<div class="ap-safe" role="note"><b>Proteções que não dependem das suas escolhas de canal ou de silêncio.</b> Mesmo com todos os canais desligados e o silêncio noturno ligado, estes avisos continuam aparecendo na tela, e a reavaliação depois de uma hipoglicemia continua tocando no celular. Não existe uma chave que desligue todas as proteções de uma vez.</div><p class="ap-p">Para desligar qualquer um dos avisos abaixo, o app pede uma confirmação. Os limites de glicemia que disparam esses alertas não mudam aqui.</p>`
     + apRow('bHypo', c.bHypo, 'Faixa de hipoglicemia', 'Alerta vermelho quando a última medição está abaixo de 70 mg/dL.')
     + apRow('bHyper', c.bHyper, 'Faixa de glicemia muito alta', 'Alerta quando a última medição está muito elevada.')
     + apRow('hypo', c.hypo, 'Medir de novo depois de uma hipoglicemia', 'Depois de uma medição abaixo de 70 mg/dL, avisa para medir novamente. Segue o protocolo de hipoglicemia; não indica doses.', `<select class="in al-sel" data-k="hypoMin" aria-label="Minutos para medir de novo">${apOpts([10, 15, 20], c.hypoMin, x => x + ' min depois')}</select>`);
-}/* @clinico:fim *//* @publico:function apSafety() { return ''; } */
+}
 
 /* ----- a página ----- */
 function viewLembretes() {

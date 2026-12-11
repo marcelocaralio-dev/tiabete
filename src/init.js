@@ -64,7 +64,7 @@
     }
     try { await Store.put('meta', { id: 'seeded', at: Date.now() }); } catch (e) { }
   }
-  /* @clinico:inicio */try { await heBoot(); } catch (e) { console.error(e); }/* @clinico:fim */
+  try { await heBoot(); } catch (e) { console.error(e); }
   S.route = routeFromHash();
   render();
   try { rsAfterBoot(); } catch (e) { }

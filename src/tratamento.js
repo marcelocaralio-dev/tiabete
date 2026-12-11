@@ -41,7 +41,7 @@ function trCard(s, recs, first) {
   const last = trLastRec(it), kind = s.kind;
   const lastTxt = last ? `Última aplicação: <b class="num">${trDayWord(last.ts)} ${HM(last.ts)}</b>${last.units != null ? ' · ' + fU(last.units) : ''}` : 'Ainda sem aplicação registrada';
   let info = `<div class="tc-i">${lastTxt}</div>`;
-  if (/* @clinico:inicio */kind === 'basal' && last && last.insId === it.id/* @clinico:fim *//* @publico:false */) { /* contagem de 24 h da basal: mesma regra de sempre */
+  if (kind === 'basal' && last && last.insId === it.id) { /* contagem de 24 h da basal: mesma regra de sempre */
     const el = Date.now() - last.ts, rem = H24 - el, st = rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok';
     info = `<div class="tc-cd-l">${st === 'over' ? 'PASSARAM 24 H · ATRASO' : 'FALTAM PARA 24 H DA ÚLTIMA BASAL'}</div><div class="tc-cd num${st === 'over' ? ' over' : ''}" data-tc-cd="${last.ts}">${(st === 'over' ? '+' : '') + hms(rem)}</div><div class="ib-bar tc-bar"><span data-tc-bar="${last.ts}" style="width:${Math.min(100, el / H24 * 100).toFixed(1)}%"></span></div>` + info + `<div class="tc-i">Próxima: <b class="num">${trDayWord(last.ts + H24)} ${HM(last.ts + H24)}</b></div>`;
   } else if (s.time) info = `<div class="tc-cd num tc-prox">${trProx(s.time)}</div>` + info;
@@ -120,7 +120,7 @@ document.addEventListener('click', async e => {
     if (act === 'tr-more') { delete S.ud[trItemKey(s.it)]; S.ud[trItemKey(s.it)] = ''; /* nova aplicação: pede a quantidade de novo */ el.closest('.tc').outerHTML = trCard(s, [], {}); uipScan(); return; }
 /* @clinico:inicio */    { const gt = trGate(s); if (gt && !gt.open && !trToday().as[s.key].length) { toast('Bloqueada pela condição definida em Meu tratamento: glicemia de hoje a partir de ' + gt.min + ' mg/dL.'); return; } }/* @clinico:fim */
     const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { toast('Escolha as unidades (UI) antes de confirmar.'); return; }
-    if (/* @clinico:inicio */s.kind === 'basal' && S.ins.basalTs && Date.now() - S.ins.basalTs < H24 - 3600e3 && trBasalAsk !== s.key/* @clinico:fim *//* @publico:false */) { trBasalAsk = s.key; el.textContent = 'Confirmar nova dose'; toast('A última basal tem menos de 23 h. Toque de novo para confirmar.'); setTimeout(() => { trBasalAsk = ''; }, 6000); return; }
+    if (s.kind === 'basal' && S.ins.basalTs && Date.now() - S.ins.basalTs < H24 - 3600e3 && trBasalAsk !== s.key) { trBasalAsk = s.key; el.textContent = 'Confirmar nova dose'; toast('A última basal tem menos de 23 h. Toque de novo para confirmar.'); setTimeout(() => { trBasalAsk = ''; }, 6000); return; }
     trBusy = true; try { trBasalAsk = ''; await trRegister(s, Date.now(), u); render(); toast('Aplicação registrada: ' + (s.it.name || 'insulina') + ' · ' + fU(u) + '.'); } finally { trBusy = false; }
   } else if (act === 'tr-skip') {
     insRoll(); const s = slot(); if (!s) return; const v = !skipped(s.key); setSkip(s.key, v);

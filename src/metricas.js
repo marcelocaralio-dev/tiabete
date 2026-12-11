@@ -36,8 +36,8 @@ const MT_SIZE = { 7: 1, 14: 2, 30: 5, 90: 15, 180: 30 }; /* dias por barra na ev
 /* Metas por perfil (consenso de Battelino et al., 2019). Tudo em % das medições, exceto cv. */
 const MT_PRESETS = {
   padrao: { name: 'Metas gerais', who: 'Adultos com diabetes tipo 1 ou tipo 2', low: 70, high: 180, tir: 70, tbr: 4, tbr2: 1, tar: 25, tar2: 5, cv: 36, derived: [] },
-/* @clinico:inicio */  idoso: { name: 'Idosos ou maior risco de hipoglicemia', who: 'Metas mais flexíveis, com mais cuidado com as baixas', low: 70, high: 180, tir: 50, tbr: 1, tbr2: null, tar: 50, tar2: 10, cv: 36, derived: ['tar'] },
-  gestacao: { name: 'Gestação com diabetes tipo 1', who: 'Faixa mais estreita (63–140 mg/dL)', low: 63, high: 140, tir: 70, tbr: 4, tbr2: 1, tar: 25, tar2: null, cv: 36, derived: [] }/* @clinico:fim */
+  idoso: { name: 'Idosos ou maior risco de hipoglicemia', who: 'Metas mais flexíveis, com mais cuidado com as baixas', low: 70, high: 180, tir: 50, tbr: 1, tbr2: null, tar: 50, tar2: 10, cv: 36, derived: ['tar'] },
+  gestacao: { name: 'Gestação com diabetes tipo 1', who: 'Faixa mais estreita (63–140 mg/dL)', low: 63, high: 140, tir: 70, tbr: 4, tbr2: 1, tar: 25, tar2: null, cv: 36, derived: [] }
 };
 let MT_CFG = { preset: 'padrao', low: null, high: null };
 function mtCleanCfg(c) {
@@ -52,7 +52,7 @@ function mtGoals(cfg) {
   const c = mtCleanCfg(cfg), p = MT_PRESETS[c.preset], custom = c.low != null;
   return Object.assign({}, p, { key: c.preset, low: custom ? c.low : p.low, high: custom ? c.high : p.high, custom });
 }
-function mtLoadCfg(v) { MT_CFG = mtCleanCfg(v);/* @publico:mtSyncLim(); */ }
+function mtLoadCfg(v) { MT_CFG = mtCleanCfg(v); }
 function mtCfgExport() { return (MT_CFG.preset !== 'padrao' || MT_CFG.low != null) ? Object.assign({}, MT_CFG) : undefined; }
 async function mtSaveCfg() { try { await Store.put('meta', { id: 'metrics-cfg', value: MT_CFG }); } catch (e) { } }
 
@@ -868,7 +868,7 @@ async function mtCfgSave() {
     if (a < 60 || a > 100 || b < 120 || b > 240 || b - a < 30) { err.textContent = 'Use de 60 a 100 no limite inferior, de 120 a 240 no superior, com pelo menos 30 de diferença.'; return; }
     next = { preset: p, low: a, high: b };
   }
-  MT_CFG = mtCleanCfg(next);/* @publico:mtSyncLim(); */ await mtSaveCfg(); closeSheet(); render(); toast('Metas salvas.');
+  MT_CFG = mtCleanCfg(next); await mtSaveCfg(); closeSheet(); render(); toast('Metas salvas.');
 }
 
 /* ---------------------------------------------------------------- registro e eventos */

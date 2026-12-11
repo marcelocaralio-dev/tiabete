@@ -30,7 +30,7 @@ function inModel() {
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
   const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
   if (inMemo.key === key) return inMemo.m;
-/* @clinico:inicio */  const e = est90(), hbaEst = { ok: e.ok, value: e.value, tone: e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null };/* @clinico:fim *//* @publico:const hbaEst = { ok: false, value: null, tone: null }; */
+  const e = est90(), hbaEst = { ok: e.ok, value: e.value, tone: e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null };
   const m = inSituation(R, now, S.period, hbaEst);
   m.events = inEvents({ records: R, hba: S.hba, exams: S.exams, now, period: S.period, markLabels: typeof MARKS === 'object' ? MARKS : {} });
   inMemo = { key, m }; return m;
@@ -242,7 +242,7 @@ function inXRows(pm, d, M) {
     case 'hipo': case 'hiper': { const lo = pm === 'hipo', v = lo ? sc.hypo : sc.hyper; return [['Parte das medições', sc.n ? (v / sc.n * 100).toFixed(0) + '%' : '—'], ['Período anterior', lo ? sp.hypo : sp.hyper], ['Medições no período', sc.n]]; }
     case 'var': { const v = M.vari; return v ? [['Amplitude (maior − menor)', f0(v.amp) + ' mg/dL'], ['Menor · maior', f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL'], ['Média', mm(sc.mean)], ['Desvio-padrão no período anterior', v.prevSd != null ? f0(v.prevSd) + ' mg/dL' : '—']] : []; }
     case 'dist': { const bc = bandCounts(rc), n = rc.length; return BAND_LIST.filter(b => bc[b.k]).map(b => [b.name, `${bc[b.k]} · ${(bc[b.k] / n * 100).toFixed(0)}%`]); }
-/* @clinico:inicio */    case 'hba': { const e = est90(), lab = S.hba.filter(x => !isEx(x) && x.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return [['Medições usadas (90 dias)', e.st.n], ['Dias com medição', e.days], lab ? ['HbA1c de laboratório', `${fn(lab.value, 1)}% · ${fmtDate(lab.date)}`] : null].filter(Boolean); }/* @clinico:fim */
+    case 'hba': { const e = est90(), lab = S.hba.filter(x => !isEx(x) && x.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return [['Medições usadas (90 dias)', e.st.n], ['Dias com medição', e.days], lab ? ['HbA1c de laboratório', `${fn(lab.value, 1)}% · ${fmtDate(lab.date)}`] : null].filter(Boolean); }
     case 'per': return [['Medições no período', sc.n], ['Média', sc.n ? mm(sc.mean) : '—'], ['Menor · maior', sc.n ? f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL' : '—'], ['Período anterior', sp.n + ' medições']];
   }
   return [];

@@ -3,40 +3,18 @@
   "excluirJs": [
     "src/bolusflow.js",
     "src/bolusconfig.js",
-    "src/bolusareas.js",
-    "src/hypoepisode.js",
-    "src/hypoepisode-core.js",
-    "src/glucoform.js"
+    "src/bolusareas.js"
   ],
-  "excluirCss": [
-    "src/hypobubble.css",
-    "src/glucoform.css"
-  ],
+  "excluirCss": [],
   "proibidos": {
     "simbolos": [
       "blDoseOf",
       "blDoseCalc",
       "blRatioOf",
       "blRoundRule",
-      "blLimits",
-      "hypoState",
-      "hypoOpen",
-      "hypoSheet",
-      "hypoCardHTML",
-      "hypoBanner",
-      "hyperBanner",
-      "hypoNativeAck",
-      "heRecord",
-      "estimatedA1c"
+      "blLimits"
     ],
-    "textos": [
-      "Hipoglicemia",
-      "Hiperglicemia",
-      "Consuma 15 g",
-      "siga o protocolo",
-      "24 h da última basal",
-      "Crítico"
-    ]
+    "textos": []
   },
   "neutros": [
     {
@@ -50,272 +28,52 @@
   ],
   "substituicoes": [
     [
-      "'Sem hipoglicemia'",
-      "'Sem medição abaixo da faixa'"
-    ],
-    [
-      "'dias sem hipoglicemia'",
-      "'dias sem medição abaixo da sua faixa'"
-    ],
-    [
-      "'nenhuma glicemia abaixo de 70 mg/dL'",
-      "'nenhuma glicemia abaixo da sua faixa'"
-    ],
-    [
-      "'Jejum até 130'",
-      "'Jejum dentro da faixa'"
-    ],
-    [
-      "'dias com jejum até 130'",
-      "'dias com jejum dentro da sua faixa'"
-    ],
-    [
-      "'glicemias de jejum de até 130 mg/dL'",
-      "'glicemias de jejum dentro da sua faixa'"
-    ],
-    [
-      "'Glicemia até 180'",
-      "'Glicemia dentro da faixa'"
-    ],
-    [
-      "'dias com glicemia até 180'",
-      "'dias com glicemia dentro da sua faixa'"
-    ],
-    [
-      "'todas as glicemias de até 180 mg/dL'",
-      "'todas as glicemias dentro da sua faixa'"
-    ],
-    [
-      "Faixas: &lt; 54 muito baixa · 54–69 baixa · 70–180 dentro da faixa · 181–250 elevada · &gt; 250 muito elevada (mg/dL). Em medições de <b>jejum</b> a faixa normal é 70–130, e acima de 130 é elevada.",
-      "Faixa: os limites são os que você definiu em Metas e referências; o app apenas conta as medições abaixo, dentro e acima dela."
-    ],
-    [
-      "“Episódio” de hipo ou hiperglicemia é uma medição fora do limite (&lt; 70 ou acima da faixa: &gt; 180, ou &gt; 130 em jejum). O app não agrupa medições em eventos.",
-      "Medição fora da faixa é a que fica abaixo ou acima da faixa que você definiu. O app não agrupa medições em eventos."
-    ],
-    [
-      "Medições de jejum usam 70 a 130 mg/dL como faixa normal. Valores entre 131 e 180 classificados como jejum passam a contar como acima da faixa.",
-      "Todas as medições usam a mesma faixa, definida por você."
-    ],
-    [
-      "Em hipoglicemia ou hiperglicemia, siga o <b>seu plano de cuidados individualizado</b>. Emergência: SAMU 192.",
-      "Estes registros não substituem o acompanhamento com a sua equipe de saúde."
-    ],
-    [
-      "Hipoglicemia (&lt; 70)",
-      "Abaixo da sua faixa"
-    ],
-    [
-      "Hiperglicemia (acima da faixa)",
-      "Acima da sua faixa"
-    ],
-    [
-      "Hipoglicemia (< 70 mg/dL)",
-      "Abaixo da sua faixa"
-    ],
-    [
-      "Hiperglicemia (acima de 180; jejum acima de 130)",
-      "Acima da sua faixa"
-    ],
-    [
-      "Nenhuma medição abaixo de 70 mg/dL no período.",
-      "Nenhuma medição abaixo da sua faixa no período."
-    ],
-    [
-      "Medições abaixo de 70 mg/dL",
-      "Medições abaixo da sua faixa"
-    ],
-    [
-      "Medições acima da faixa (180; jejum 130)",
-      "Medições acima da sua faixa"
-    ],
-    [
-      "Hipoglicemia e hiperglicemia",
-      "Medições abaixo e acima da faixa"
-    ],
-    [
-      "Hipoglicemias",
-      "Medições abaixo da faixa"
-    ],
-    [
-      "Hiperglicemias",
-      "Medições acima da faixa"
-    ],
-    [
-      "Hipoglicemia",
-      "Abaixo da faixa"
-    ],
-    [
-      "Hiperglicemia",
-      "Acima da faixa"
-    ],
-    [
-      "abaixo de 70 mg/dL",
-      "abaixo da sua faixa"
-    ],
-    [
-      "Medições abaixo de 70",
-      "Medições abaixo da faixa"
-    ],
-    [
-      "abaixo de 70 · ",
-      "abaixo da faixa · "
-    ],
-    [
-      "'Abaixo de 70'",
-      "'Abaixo da faixa'"
-    ],
-    [
-      "'< 70'",
-      "'Abaixo da faixa'"
-    ],
-    [
-      "Medições &lt; 70",
-      "Medições abaixo da faixa"
-    ],
-    [
-      "(acima de 250 mg/dL)",
-      "(acima da faixa)"
-    ],
-    [
-      "média muito elevada",
-      "média acima da faixa"
-    ],
-    [
-      "Reavaliação de hipoglicemia",
-      "Reavaliação"
-    ],
-    [
-      "Hemoglobina glicada, exames e hipoglicemia",
-      "Hemoglobina glicada e exames"
-    ],
-    [
-      "hipoglicemias e ≈",
-      "medições abaixo da faixa e ≈"
-    ],
-    [
-      "Episódios de hipoglicemia",
-      "Episódios abaixo da faixa"
-    ],
-    [
-      "critical: 'Crítico'",
-      "critical: 'Fora da faixa'"
-    ],
-    [
-      "estado crítico",
-      "fora da faixa"
-    ],
-    [
-      "Metas gerais",
-      "Minha faixa"
-    ],
-    [
-      "Adultos com diabetes tipo 1 ou tipo 2",
-      "Faixa definida por você"
-    ],
-    [
-      "Protocolo de hipoglicemia: som e vibração",
-      "Som e vibração dos alertas"
-    ],
-    [
-      "som e vibração da hipoglicemia",
-      "som e vibração dos alertas"
-    ],
-    [
-      "Som e vibração da hipoglicemia",
-      "Som e vibração dos alertas"
-    ],
-    [
-      "Desligar este aviso da hipoglicemia? Você pode deixar de perceber uma glicemia baixa. O aviso visual continua.",
-      "Desligar este aviso?"
-    ],
-    [
-      "Em emergência, ligue 192 (SAMU).",
-      ""
-    ],
-    [
-      "Em emergência, ligue 192 (SAMU)",
-      ""
-    ],
-    [
-      "Dentro da faixa (70–180; jejum 70–130)",
-      "Dentro da faixa"
-    ],
-    [
-      "Medições em jejum usam 70 a 130 mg/dL como faixa normal. ",
-      "Todas as medições usam a mesma faixa, definida por você. "
-    ],
-    [
-      "Medições < 70",
-      "Medições abaixo da faixa"
-    ],
-    [
-      "a faixa de hipoglicemia",
-      "a faixa de medição baixa"
-    ],
-    [
-      "a faixa de glicemia muito alta",
-      "a faixa de medição alta"
-    ],
-    [
-      "Faixa horária com mais hipoglicemias",
-      "Faixa horária com mais medições abaixo da faixa"
-    ],
-    [
-      "Alertas críticos sempre mostram o halo.",
-      "Os alertas importantes sempre mostram o halo."
-    ],
-    [
-      "Alertas críticos e de hipoglicemia nunca são filtrados.",
-      "Alertas importantes nunca são filtrados."
-    ],
-    [
-      "Protocolo de hipoglicemia, al",
-      "Alertas, al"
-    ],
-    [
-      "Alertas, lembretes e o protocolo de hipoglicemia seguem gratuitos.",
-      "Alertas e lembretes seguem gratuitos."
-    ],
-    [
-      "O aviso visual e o protocolo de hipoglicemia continuam sempre.",
-      "O aviso visual continua sempre."
-    ],
-    [
-      "Episódio de hipoglicemia",
-      "Episódio abaixo da faixa"
-    ],
-    [
-      "Controle glicêmico, variabilidade, hipoglicemia e hiperglicemia,",
-      "Resumo das medições, variabilidade, medições abaixo e acima da faixa,"
-    ],
-    [
-      "com a frequência de hipoglicemias e hiperglicemias.",
-      "com a frequência de cada uma."
-    ],
-    [
-      " (hipoglicemia). Quanto menor, melhor. É o indicador mais ligado ao risco imediato.",
-      " ."
-    ],
-    [
-      "Protocolo de hipoglicemia, alertas e lembretes",
-      "Alertas e lembretes"
-    ],
-    [
-      "sintomas graves, procurar atendimento (SAMU 192)",
-      "qualquer dúvida clínica, procurar atendimento"
-    ],
-    [
-      "procurar atendimento (SAMU 192)",
-      "procurar atendimento"
-    ],
-    [
-      "Idosos ou maior risco de hipoglicemia",
-      "Faixa mais flexível"
-    ],
-    [
       "t: 'Cálculo de bolus', q: 'Explique como este cálculo foi feito.'",
       "t: 'Alimentos', q: 'Explique como este cálculo foi feito.'"
+    ],
+    [
+      "Estimada · últimos 90 dias",
+      "eA1c (HbA1c estimada) · últimos 90 dias"
+    ],
+    [
+      "Hemoglobina glicada · estimativa",
+      "HbA1c estimada (eA1c)"
+    ],
+    [
+      "Estimativa aproximada. Não é exame de laboratório e não é o GMI (estimativa de sensor contínuo).",
+      "eA1c: HbA1c estimada pela média das glicemias capilares dos últimos 90 dias. Não é o GMI (que depende de sensor contínuo) e não substitui o exame de laboratório."
+    ],
+    [
+      "Sem estimativa: precisa de 30 medições em 20 dias diferentes.",
+      "Sem estimativa: precisa de 30 medições em 20 dias diferentes, cobrindo 4 semanas e 3 períodos do dia."
+    ],
+    [
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias.",
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias, cobrindo 4 semanas e 3 períodos do dia."
+    ],
+    [
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias (há",
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias, cobrindo 4 semanas e 3 períodos do dia (há"
+    ],
+    [
+      "{ k: 'vlow', sym: '▼▼', txt: 'Muito baixa' }",
+      "{ k: 'vlow', sym: '▼▼', txt: 'Hipoglicemia nível 2' }"
+    ],
+    [
+      "{ k: 'low', sym: '▼', txt: 'Baixa' }",
+      "{ k: 'low', sym: '▼', txt: 'Hipoglicemia nível 1' }"
+    ],
+    [
+      "name: 'Muito baixa' }",
+      "name: 'Hipoglicemia nível 2' }"
+    ],
+    [
+      "name: 'Baixa' }",
+      "name: 'Hipoglicemia nível 1' }"
+    ],
+    [
+      "hipo: 'Reavaliação de hipoglicemia', fora:",
+      "hipo: 'Reavaliação de hipoglicemia', hipo3: 'Hipoglicemia nível 3 (precisei de ajuda de outra pessoa)', fora:"
     ]
   ]
 }

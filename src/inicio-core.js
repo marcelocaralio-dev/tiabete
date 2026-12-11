@@ -18,8 +18,8 @@ const IN_IND = [
   { k: 'faixa', t: 'Dentro da faixa', d: 'Percentual das medições dentro da faixa-alvo.' },
   { k: 'hipo', t: 'Hipoglicemias', d: 'Medições abaixo de 70 mg/dL no período.' },
   { k: 'hiper', t: 'Acima da faixa', d: 'Medições acima da faixa-alvo no período.' },
-  { k: 'comp', t: 'Comparação com o período anterior', d: 'Variação percentual da média.' }/* @clinico:inicio */,
-  { k: 'hba', t: 'HbA1c estimada', d: 'Estimativa de HbA1c dos últimos 90 dias.' }/* @clinico:fim */
+  { k: 'comp', t: 'Comparação com o período anterior', d: 'Variação percentual da média.' },
+  { k: 'hba', t: 'HbA1c estimada', d: 'Estimativa de HbA1c dos últimos 90 dias.' }
 ];
 /* Indicadores que aparecem na instalação padrão (os demais começam ocultos, em "Cards disponíveis"). */
 const IN_IND_DEF = ['media', 'tend', 'var', 'faixa'];
@@ -37,7 +37,7 @@ const IN_TOP = [
 const IN_CARDS = [
   ...IN_TOP,
   { k: 'hoje', t: 'Evolução do dia', d: 'Medições do dia em gráfico e linha do tempo.' },
-/* @clinico:inicio */  { k: 'hba', t: 'Hemoglobina glicada (estimativa)', d: 'HbA1c estimada a partir dos últimos 90 dias.' },/* @clinico:fim */
+  { k: 'hba', t: 'Hemoglobina glicada (estimativa)', d: 'HbA1c estimada a partir dos últimos 90 dias.' },
   { k: 'evo', t: 'Evolução da glicemia', d: 'Gráfico resumido das medições do período.' },
   { k: 'trat', t: 'Meu tratamento', d: 'Resumo de insulina e medicamentos.' },
   { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude das medições.' },
@@ -218,7 +218,7 @@ function inIndicator(k, m, extra) {
     case 'hipo': return m.n ? { k, t: 'Abaixo de ' + INC.LIM.low, v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Abaixo de ' + INC.LIM.low, 'sem medições');
     case 'hiper': return m.n ? { k, t: 'Acima da faixa', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Acima da faixa', 'sem medições');
     case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Comparação', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Comparação', 'período anterior com poucas medições');
-/* @clinico:inicio */    case 'hba': return m.hba && m.hba.ok ? { k, t: 'HbA1c est.', v: '≈ ' + f1(m.hba.value), u: '%', sub: 'estimativa de 90 dias', tone: m.hba.tone || null, pm: 'hba' } : none('HbA1c est.', 'estimativa indisponível');/* @clinico:fim */
+    case 'hba': return m.hba && m.hba.ok ? { k, t: 'HbA1c est.', v: '≈ ' + f1(m.hba.value), u: '%', sub: 'estimativa de 90 dias', tone: m.hba.tone || null, pm: 'hba' } : none('HbA1c est.', 'estimativa indisponível');
   }
   return none(k);
 }
