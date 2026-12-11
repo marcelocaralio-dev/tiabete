@@ -28,10 +28,6 @@
   ],
   "substituicoes": [
     [
-      "t: 'Cálculo de bolus', q: 'Explique como este cálculo foi feito.'",
-      "t: 'Alimentos', q: 'Explique como este cálculo foi feito.'"
-    ],
-    [
       "Estimada · últimos 90 dias",
       "eA1c (HbA1c estimada) · últimos 90 dias"
     ],
@@ -74,6 +70,42 @@
     [
       "hipo: 'Reavaliação de hipoglicemia', fora:",
       "hipo: 'Reavaliação de hipoglicemia', hipo3: 'Hipoglicemia nível 3 (precisei de ajuda de outra pessoa)', fora:"
+    ],
+    [
+      "O <b>cálculo inteligente de bolus</b> depende da integração com a IA: ela identifica os alimentos que você descreve e estima os carboidratos.",
+      "O <b>preenchimento de alimentos por IA</b> depende da integração com a IA: ela identifica os alimentos que você descreve e sugere os valores nutricionais."
+    ],
+    [
+      "O cálculo inteligente depende da IA. Sem ela, cadastre os alimentos à mão.",
+      "O preenchimento dos alimentos por IA depende da IA. Sem ela, cadastre os alimentos à mão."
+    ],
+    [
+      "Descreva a refeição. A IA calcula.",
+      "Descreva a refeição. A IA identifica os alimentos."
+    ],
+    [
+      "Alimento novo? A IA calcula.",
+      "Alimento novo? A IA preenche os valores."
+    ],
+    [
+      "A IA adiciona os alimentos e estima os carboidratos.",
+      "A IA adiciona os alimentos e sugere os valores nutricionais."
+    ],
+    [
+      "'Calcular e salvar'",
+      "'Preencher e salvar'"
+    ],
+    [
+      "bolus: 'Cálculos não substituem o seu médico. Não mude doses por conta própria.'",
+      "bolus: 'Os valores nutricionais são apoio ao registro e não substituem o seu médico.'"
+    ],
+    [
+      "O cálculo de bolus apenas faz a conta com a razão que você definiu com a sua equipe de saúde, sem considerar a glicemia atual. ",
+      ""
+    ],
+    [
+      "Cálculos e estimativas (bolus, HbA1c estimada, médias)",
+      "Cálculos e estimativas (HbA1c estimada, médias)"
     ]
   ]
 }

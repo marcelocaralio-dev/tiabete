@@ -1597,7 +1597,7 @@ async function drvBackup(manual) {
       let pid = await drvFolder(), now = new Date(), name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
       const suffix = fp ? fp.slice(0, 8) : String(now.getSeconds()).padStart(2, '0');
       name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${suffix}.json`;
-      const mk = fid => drvCall('create_file', { title: name, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: fid, appProperties: fp ? { gluxoFingerprint: fp } : undefined });
+      const mk = fid => drvCall('create_file', { title: name, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: fid, appProperties: fp ? { gluxoFingerprint: fp/* @publico:, gluxoOrigem: 'registro' */ } : undefined });
       let up;
       try { up = await mk(pid); }
       catch (e) { if (e && e.code === 'tool_error') { S.drv.folderId = null; pid = await drvFolder(); up = await mk(pid); } else throw e; }

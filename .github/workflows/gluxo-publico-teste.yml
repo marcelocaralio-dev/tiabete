@@ -61,6 +61,13 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Controle obrigatório - build oficial idêntico à linha de base
+        run: |
+          set -e
+          node tests/oficial-igual.js
+          node tests/publico-ea1c.js
+          rm -rf www
+
       - name: Identidade de teste (appId e nome)
         run: node scripts/gluxo-publico.js identidade
 
@@ -72,8 +79,10 @@ jobs:
 
       - name: Isolar retornos por link no bundle e no manifesto
         run: |
+          set -e
           node scripts/gluxo-publico.js verificar-bundle
-          node tests/publico-simbolos.js --informativo
+          node tests/publico-simbolos.js
+          node tests/publico-ia-backup.js
           node scripts/gluxo-publico.js bundle
           npx cap sync android
           node scripts/gluxo-publico.js manifesto

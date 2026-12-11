@@ -15,7 +15,7 @@ const AIC_POS_END = ['painel', 'bolus', 'esquemas', 'insulinas', 'insrem'];
 function aicAreaOf(route) {
   switch (route) {
     case 'painel': return 'inicio'; case 'historico': return 'historico'; case 'metricas': case 'metrica': return 'metricas'; case 'analise': return 'analise';
-    case 'bolus': return S.blUi && S.blUi.area === 'alimentos' ? 'alimentos' : 'bolus';
+    case 'bolus': return /* @clinico:inicio */S.blUi && S.blUi.area === 'alimentos' ? 'alimentos' : 'bolus'/* @clinico:fim *//* @publico:'alimentos' */;
     case 'esquemas': case 'insulinas': case 'insrem': return 'tratamento'; case 'linhatempo': return 'linhatempo'; case 'exames': return 'exames'; case 'relatorios': case 'relpers': return 'relatorios';
   } return null;
 }
