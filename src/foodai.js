@@ -19,7 +19,7 @@ function faiFromCache(e, key) {
   if (r) { faiApply(e, r); return true; } return false;
 }
 function faiRefresh() {
-  if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh();
+/* @clinico:inicio */  if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh();/* @clinico:fim */
   else if (document.getElementById('bl-fai')) faiLibSync();
 }
 function faiSchedule(key, q) {
@@ -125,7 +125,7 @@ const faiHint = () => { const st = typeof aiState === 'function' ? aiState() : '
 /* ---- ações ---- */
 function faiUse(id, ctx) {
   const fo = blFood(id); if (!fo) return;
-  if (ctx === 'flow') { blfPick.q = ''; const i = document.getElementById('blf-s'); if (i) i.value = ''; blfZoneRefresh(); blfFoodSheet(id); return; }
+/* @clinico:inicio */  if (ctx === 'flow') { blfPick.q = ''; const i = document.getElementById('blf-s'); if (i) i.value = ''; blfZoneRefresh(); blfFoodSheet(id); return; }/* @clinico:fim */
   const U = S.blUi; U.fopen = U.fopen || {}; U.fopen[id] = true; (U.go = U.go || {})[fo.fav ? 'fav' : blGrpOf(fo)] = true;
   blFoodsRefresh();
   setTimeout(() => { const el = document.querySelector('#bl-flist [data-fid="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
@@ -138,9 +138,9 @@ function faiAdd(key, ctx, use) {
   const fo = faiBuildFood(res, root, id, Date.now(), !!FAI.chk[key]);
   if (FAI.fav[key]) fo.fav = true;
   S.bl.foods.push(fo); blSave(); delete FAI.fav[key]; delete FAI.chk[key];
-  if (ctx === 'flow' && use) { blfPick.q = ''; const i = document.getElementById('blf-s'); if (i) i.value = ''; blfZoneRefresh(); blfFoodSheet(fo.id); toast(`${fo.name} adicionado à biblioteca.`); return; }
+/* @clinico:inicio */  if (ctx === 'flow' && use) { blfPick.q = ''; const i = document.getElementById('blf-s'); if (i) i.value = ''; blfZoneRefresh(); blfFoodSheet(fo.id); toast(`${fo.name} adicionado à biblioteca.`); return; }/* @clinico:fim */
   toast(`${fo.name} adicionado à biblioteca.`);
-  if (ctx === 'flow') { blfZoneRefresh(); return; }
+/* @clinico:inicio */  if (ctx === 'flow') { blfZoneRefresh(); return; }/* @clinico:fim */
   const U = S.blUi; U.fopen = U.fopen || {}; U.fopen[fo.id] = true; (U.go = U.go || {})[fo.fav ? 'fav' : blGrpOf(fo)] = true;
   blFoodsRefresh();
   setTimeout(() => { const el = document.querySelector('#bl-flist [data-fid="' + fo.id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
@@ -163,7 +163,7 @@ document.addEventListener('click', ev => {
   if (a === 'use') { faiUse(b.dataset.id, ctx); return; }
   if (a === 'manual') {
     const name = b.dataset.name || '';
-    if (ctx === 'flow') { blfNewSheet(name); return; }
+/* @clinico:inicio */    if (ctx === 'flow') { blfNewSheet(name); return; }/* @clinico:fim */
     (S.blUi.go = S.blUi.go || {}).__new = true; const g = document.getElementById('bl-newgrp'), i = document.getElementById('bl-nf-name');
     if (g) { g.open = true; g.scrollIntoView({ block: 'start', behavior: 'smooth' }); } if (i) { i.value = name; setTimeout(() => i.focus({ preventScroll: true }), 250); }
   }
@@ -249,7 +249,7 @@ function faiPhotoCard(ctx) {
 /* continua pelo caminho normal da busca: biblioteca local → biblioteca nutricional → IA (só se nada existir) */
 function faiPhotoSearch(opt) {
   const P = FAI.photo; if (!P || !P.res) return; const q = faiIdQuery(P.res, opt || '');
-  if (P.ctx === 'flow') { if (typeof blfPick === 'object') blfPick.q = q; const i = document.getElementById('blf-s'); if (i) i.value = q; if (typeof blfZoneRefresh === 'function') blfZoneRefresh(); }
+/* @clinico:inicio */  if (P.ctx === 'flow') { if (typeof blfPick === 'object') blfPick.q = q; const i = document.getElementById('blf-s'); if (i) i.value = q; if (typeof blfZoneRefresh === 'function') blfZoneRefresh(); }/* @clinico:fim */
   else { if (S.blUi) S.blUi.fq = q; const i = document.getElementById('bl-fs'); if (i) i.value = q; if (typeof blApplyFlt === 'function') blApplyFlt(); }
   FAI.photo = null; faiPhotoPaint();
 }

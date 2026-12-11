@@ -33,7 +33,18 @@ const rd0 = rd; rd = (...p) => exclP(p.join('/')) ? '' : rd0(...p);
 let ordemFinal = order.filter(f => !exclP(f));
 if (PUBLICO && CFGP.neutro && fs.existsSync(path.join(root, CFGP.neutro.arquivo))) { const i = ordemFinal.indexOf(CFGP.neutro.depoisDe); ordemFinal.splice(i < 0 ? ordemFinal.length : i + 1, 0, CFGP.neutro.arquivo); }
 let js = ordemFinal.map(f => rd(f)).join('\n');
-if (PUBLICO) js = js.replace(/\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g, '');   /* trechos clínicos marcados dentro de arquivos que permanecem */
+if (PUBLICO) {
+  /* Símbolos de nível superior que o pacote público perde (arquivos excluídos + trechos marcados): o teste tests/publico-simbolos.js confere que nada que ficou ainda os chama. */
+  const defsDe = txt => { const s = new Set(); let m; const re = /^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/gm; while ((m = re.exec(txt))) s.add(m[1] || m[2]); return s; };
+  const rem = new Set();
+  order.filter(f => exclP(f) && f.endsWith('.js')).forEach(f => defsDe(rd0(f)).forEach(n => rem.add(n)));
+  const todo = ordemFinal.map(f => rd(f)).join('\n'); let mm; const reM = /\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g;
+  while ((mm = reM.exec(todo))) defsDe(mm[0].replace(/^\/\*[^]*?\*\/\s*/, '')).forEach(n => rem.add(n));
+  fs.writeFileSync(path.join(root, '.publico-removidos.json'), JSON.stringify([...rem].filter(n => n.length > 3).sort()));
+  js = js.replace(/\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g, '');
+  js = js.replace(/\/\* @publico:([\s\S]*?)\*\//g, '$1');   /* comentário @publico:TEXTO vira TEXTO só no pacote público (substituto de um trecho clínico removido) */
+  fs.writeFileSync(path.join(root, '.publico-fonte.js'), js);   /* só para depuração local (ignorado pelo git) */
+}   /* trechos clínicos marcados dentro de arquivos que permanecem */
 /* Logotipo oficial GLUXO (assets/brand/web-logo-completo.png) embutido como data URI, uma única vez. */
 js = js.replace('%%GX_LOGO_FULL%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-logo-completo.png')).toString('base64')).replace('%%GX_DROP%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-gota.png')).toString('base64'));
 /* Fotografia de fundo da tela de entrada (native/login.js). */
