@@ -9,7 +9,7 @@ try { git(['cat-file', '-e', REF + '^{commit}']); } catch (e) { try { git(['fetc
 const tira = s => s.replace(/\$\{''\/\* @publico:[^*]*\*\/\}/g, '').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '');
 const PUBLICOS = ['scripts/build-web.js', 'scripts/gluxo-publico.js'];   /* únicos arquivos de scripts/ alterados na Etapa 2 (só mudam o modo público) */
 /* 1) Arquivos que entram no APK oficial e NÃO podem ter mudado desde 0e1db2a */
-const fixos = ['capacitor.config.json', 'package.json', 'package-lock.json', 'android.yml', '.github/workflows/android.yml', 'assets', 'config/google-client-id.txt', 'config/license-api.txt', 'config/license-public-key.json']
+const fixos = ['capacitor.config.json', 'package.json', 'package-lock.json', 'android.yml', 'assets', 'config/google-client-id.txt', 'config/license-api.txt', 'config/license-public-key.json']
   .concat(fs.readdirSync(path.join(root, 'scripts')).map(f => 'scripts/' + f).filter(f => !PUBLICOS.includes(f)))
   .filter(f => { try { git(['cat-file', '-e', REF + ':' + f]); return true; } catch (e) { return false; } });
 const mudou = fixos.filter(f => git(['diff', '--name-only', REF, '--', f]).trim());
@@ -18,10 +18,13 @@ ok(fixos.length > 5 && !mudou.length, 'insumos Android do oficial idênticos a '
 ['native/native.js', 'native/drive.js'].forEach(f => ok(tira(fs.readFileSync(path.join(root, f), 'utf8')) === git(['show', REF + ':' + f]), f + ' sem marcadores é idêntico ao original (alterações só ativas no pacote público)'));
 /* 3) O workflow oficial não aciona nada do modo público */
 const wf = fs.readFileSync(path.join(root, '.github/workflows/android.yml'), 'utf8');
+/* único acréscimo autorizado ao workflow oficial (integração): gerar e disponibilizar a PWA no fim; o restante (assinatura, testes, APK) é idêntico ao original */
+const PWA = /\n      - name: Gerar PWA\n[\s\S]*$/;
+ok(wf.replace(PWA, '') === git(['show', REF + ':.github/workflows/android.yml']).replace(/\n+$/, '') + '\n' || wf.replace(PWA, '').replace(/\n+$/, '') === git(['show', REF + ':.github/workflows/android.yml']).replace(/\n+$/, ''), 'workflow "APK Android" idêntico ao original, exceto o passo final da PWA');
 ok(!/GLUXO_PUBLICO|gluxo-publico|--public/.test(wf), 'workflow "APK Android" não usa o modo público');
 /* 4) Lista de tudo que a Etapa 2 alterou fora de src/tests/config (para documentação) */
 const alt = git(['diff', '--name-only', REF, '--', '.', ':!src', ':!tests', ':!config']).trim().split('\n').filter(Boolean);
 console.log('Alterados fora de src/tests/config: ' + alt.join(', '));
-ok(alt.every(f => PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/gluxo-publico-teste.yml', '.gitignore']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
+ok(alt.every(f => PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.gitignore']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
 console.log('ESCOPO: arquivos-fonte e bundle web. O APK oficial NÃO foi compilado nem comparado.');
 process.exit(falhas ? 1 : 0);
