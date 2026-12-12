@@ -476,24 +476,39 @@ async function userSync(req, deps) {
   const b = await readJson(req, 400000); if (!b) return err(400, 'bad_request');
   const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
   const items = Array.isArray(b.items) ? b.items : []; if (items.length > ucore.CPS_MAX_ITEMS) return err(400, 'too_many_items');
-  const applied = [], conflicts = [], rejected = [], seen = new Set(), view = r => ({ id: r.id, rev: r.rev, d: JSON.parse(r.data) });
+  const applied = [], conflicts = [], rejected = [], seen = new Set();
+  const view = r => ({ id: r.id, rev: r.rev, del: r.deleted ? 1 : 0, d: r.deleted ? null : JSON.parse(r.data), ut: r.ut || 0 });
+  /* versão que sai de cena (substituída ou recusada) vai para o histórico; só as 8 mais recentes por item são mantidas */
+  const hist = async (id, rev, deleted, data, ut, dev, cid, why) => {
+    await run(db, 'INSERT INTO user_sync_hist(sub,id,rev,deleted,data,ut,by_dev,cid,why,at) VALUES(?,?,?,?,?,?,?,?,?,?)', d.sub, id, rev, deleted ? 1 : 0, data, ut || 0, dev || null, cid || null, why, now);
+    await run(db, 'DELETE FROM user_sync_hist WHERE sub=? AND id=? AND n NOT IN (SELECT n FROM user_sync_hist WHERE sub=? AND id=? ORDER BY n DESC LIMIT 8)', d.sub, id, d.sub, id);
+  };
   for (const it of items) {
     if (!it || typeof it !== 'object' || !ucore.CPS_ID_OK(it.id) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 40), why: 'formato' }); continue; }
     seen.add(it.id);
-    const c = ucore.cpsClean(it.id, it.d); if (c === undefined || c === null) { rejected.push({ id: it.id, why: 'dados' }); continue; }
-    const data = JSON.stringify(c); if (data.length > (it.id === 'perfil' ? ucore.CPS_MAX_PERFIL : ucore.CPS_MAX_PREF)) { rejected.push({ id: it.id, why: 'tamanho' }); continue; }
-    const row = await one(db, 'SELECT id,rev,data FROM user_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
-    if (it.base !== cur) { conflicts.push(view(row)); continue; }
+    const del = it.del ? 1 : 0; let data = 'null';
+    if (!del) { const c = ucore.cpsClean(it.id, it.d); if (c === undefined || c === null) { rejected.push({ id: it.id, why: 'dados' }); continue; } data = JSON.stringify(c); if (data.length > (it.id === 'perfil' ? ucore.CPS_MAX_PERFIL : ucore.CPS_MAX_PREF)) { rejected.push({ id: it.id, why: 'tamanho' }); continue; } }
+    const cid = typeof it.cid === 'string' && /^[\w-]{1,40}$/.test(it.cid) ? it.cid : null;
+    const ut = Number.isFinite(it.ut) && it.ut > 0 ? Math.min(Math.floor(it.ut), now) : now;   /* relógio do aparelho nunca passa do relógio do servidor */
+    const row = await one(db, 'SELECT id,rev,deleted,data,ut,cid,by_dev FROM user_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
+    if (row && cid && row.cid === cid && row.by_dev === d.id) { applied.push({ id: it.id, rev: row.rev, dup: 1 }); continue; }   /* reenvio da mesma alteração (resposta se perdeu): já aplicada */
+    let write = it.base === cur, resolved = 0;
+    if (!write && row && it.base < cur) {   /* edições concorrentes: o servidor decide de forma determinística e guarda a perdedora */
+      if (ucore.cpsWins({ ut, dev: d.id }, { ut: row.ut || 0, dev: row.by_dev })) { write = true; resolved = 1; }
+      else { await hist(it.id, it.base, del, data, ut, d.id, cid, 'stale'); conflicts.push(view(row)); continue; }
+    }
+    if (!write) { if (row) conflicts.push(view(row)); else rejected.push({ id: it.id, why: 'base' }); continue; }
     if (!row) {
       const n = await one(db, 'SELECT COUNT(*) AS n FROM user_sync WHERE sub=?', d.sub); if (n.n >= ucore.CPS_MAX_ROWS) { rejected.push({ id: it.id, why: 'limite' }); continue; }
-      await run(db, 'INSERT OR IGNORE INTO user_sync(sub,id,rev,seq,data,updated_at,by_dev) VALUES(?,?,1,(SELECT COALESCE(MAX(seq),0)+1 FROM user_sync WHERE sub=?),?,?,?)', d.sub, it.id, d.sub, data, now, d.id);
+      await run(db, 'INSERT OR IGNORE INTO user_sync(sub,id,rev,seq,data,updated_at,by_dev,deleted,ut,cid) VALUES(?,?,1,(SELECT COALESCE(MAX(seq),0)+1 FROM user_sync WHERE sub=?),?,?,?,?,?,?)', d.sub, it.id, d.sub, data, now, d.id, del, ut, cid);
     } else {
-      await run(db, 'UPDATE user_sync SET rev=rev+1, seq=(SELECT COALESCE(MAX(seq),0)+1 FROM user_sync WHERE sub=?), data=?, updated_at=?, by_dev=? WHERE sub=? AND id=? AND rev=?', d.sub, data, now, d.id, d.sub, it.id, cur);
+      await hist(it.id, row.rev, row.deleted, row.data, row.ut, row.by_dev, row.cid, 'superseded');
+      await run(db, 'UPDATE user_sync SET rev=rev+1, seq=(SELECT COALESCE(MAX(seq),0)+1 FROM user_sync WHERE sub=?), data=?, updated_at=?, by_dev=?, deleted=?, ut=?, cid=? WHERE sub=? AND id=? AND rev=?', d.sub, data, now, d.id, del, ut, cid, d.sub, it.id, cur);
     }
-    const after = await one(db, 'SELECT id,rev,data,by_dev FROM user_sync WHERE sub=? AND id=?', d.sub, it.id);
-    if (after && after.rev === cur + 1 && after.by_dev === d.id) applied.push({ id: it.id, rev: after.rev }); else if (after) conflicts.push(view(after)); else rejected.push({ id: it.id, why: 'erro' });
+    const after = await one(db, 'SELECT id,rev,deleted,data,ut,by_dev FROM user_sync WHERE sub=? AND id=?', d.sub, it.id);
+    if (after && after.rev === cur + 1 && after.by_dev === d.id) applied.push({ id: it.id, rev: after.rev, ...(resolved ? { resolved: 1 } : {}) }); else if (after) conflicts.push(view(after)); else rejected.push({ id: it.id, why: 'erro' });
   }
-  const full = since === 0, rows = await all(db, `SELECT id,rev,seq,data FROM user_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
+  const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data,ut FROM user_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM user_sync WHERE sub=?', d.sub);
   return json({ sub: d.sub, seq: top.s, applied, conflicts, rejected, changes: rows.map(r => ({ ...view(r), seq: r.seq })) });
 }
