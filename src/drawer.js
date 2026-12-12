@@ -15,15 +15,15 @@ const DR_IC = {
 };
 const drIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${DR_IC[k] || DR_IC.dot}</svg>`;
 const DR = { open: false, more: false, last: null };
-const DR_MAIN = [['painel', 'Início', 'home'], ['historico', 'Histórico', 'list'], ['analise', 'Análise', 'chart'], ['perfil', 'Meu perfil', 'user'], ['bolus', 'Cálculo de bolus', 'calc'], ['esquemas', 'Meu tratamento', 'pill'], ['hba1c', 'Hemoglobina glicada', 'drop'], ['backup', 'Cópia de segurança', 'cloud']];
+const DR_MAIN = [['painel', 'Início', 'home'], ['historico', 'Histórico', 'list'], ['analise', 'Análise', 'chart'], ['perfil', 'Meu perfil', 'user'], ['bolus', /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, 'calc'], ['esquemas', 'Meu tratamento', 'pill'], ['hba1c', 'Hemoglobina glicada', 'drop'], ['backup', 'Cópia de segurança', 'cloud']];
 
 /* três números do topo do menu: [valor, unidade ou vazio, rótulo]. Médias e estimativa usam as mesmas janelas e contas do resto do app (30 dias corridos e 90 dias; HbA1c só com dados suficientes). */
 function drMetrics() {
   const rs = S.records.filter(r => !isEx(r)), n = rs.length, now = Date.now();
   const win = d => inRange(rs, startOfDay(addDays(now, -(d - 1))), endOfDay(now)).filter(r => Number.isFinite(r.glucose));
   const m30 = win(30), mean = m30.length ? Math.round(m30.reduce((s, r) => s + r.glucose, 0) / m30.length) : null;
-  const m90 = win(90), days = new Set(m90.map(r => r.date)).size;
-  const a1c = m90.length >= 30 && days >= 20 ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;
+  const m90 = /* @publico:pubEstAmostra( */win(90)/* @publico:) */, days = new Set(m90.map(r => r.date)).size;
+  const a1c = m90.length >= 30 && days >= 20/* @publico: && pubEstDistrib(m90) */ ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;
   return [
     [n ? String(n) : '—', '', 'Medições'],
     [a1c == null ? '—' : '≈ ' + fn(a1c, 1), a1c == null ? '' : '%', 'HbA1c estimada'],

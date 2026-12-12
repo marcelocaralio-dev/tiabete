@@ -1,6 +1,6 @@
 // Monta www/index.html (um único arquivo) a partir de src/ + native/native.js, com fontes locais (@fontsource).
 const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), rd = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
+const root = path.join(__dirname, '..'); let rd = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
 const order = ['src/brand-assets.js', 'native/ai-core.js', 'src/logic.js', 'src/histcal-core.js', 'src/hypoepisode-core.js', 'src/alertstate-core.js', 'src/lembretes-core.js', 'src/tratamento-core.js', 'src/timeline-core.js', 'src/ds.js', 'src/cards.js', 'src/xlsx.js', 'src/charts.js', 'src/app.js', 'src/report.js', 'src/exams.js', 'src/examhist-core.js', 'src/examhist.js', 'src/extras.js', 'src/hypoepisode.js', 'src/foodname-core.js', 'src/foodai-core.js', 'src/foodlib-core.js', 'src/foodsync-core.js', 'src/bolusfoods.js', 'src/bolus.js', 'src/refcomp.js', 'src/bolusflow.js', 'src/histcal.js', 'src/foodai.js', 'src/foodlib.js', 'src/bolusconfig.js', 'src/bolusareas.js', 'src/plan.js', 'src/tratamento.js', 'src/insrem-core.js', 'src/insrem.js', 'src/timeline.js', 'src/inshist-core.js', 'src/inshist.js', 'src/alertas.js', 'src/alertcenter.js', 'src/central-alertas.js', 'src/alertmig-core.js', 'src/alertmig.js', 'src/inicio-core.js', 'src/modos-core.js', 'src/homebase-core.js', 'src/homebase.js', 'src/experience.js', 'src/navx.js', 'src/experience3.js', 'src/painel2.js', 'src/inicio.js', 'src/organizacao-core.js', 'src/organizacao.js', 'src/contexto-core.js', 'src/contexto.js', 'src/gxhub-data.js', 'src/gxhub.js', 'src/modos.js', 'src/refeicoes-core.js', 'src/analise-core.js', 'src/analise.js', 'src/recorrencia-core.js', 'src/recorrencia.js', 'src/comparacao-core.js', 'src/comparacao.js', 'src/correlacao-core.js', 'src/correlacao.js', 'src/descobertas-core.js', 'src/descobertas.js', 'src/aictx-core.js', 'src/aictx.js', 'src/refeicoes.js', 'src/metricas.js', 'src/relatorios-core.js', 'src/relatorios.js', 'src/conquistas2.js', 'src/prontidao.js', 'src/iastatus.js', 'src/ambient.js', 'src/glucoform.js', 'src/buttons.js', 'src/drawer.js', 'src/secure.js', 'src/licensecore.js', 'src/license.js', 'src/foodsync.js', 'src/premium.js', 'src/premiumlock.js', 'native/native.js', 'native/insrem-native.js', 'native/ai-ui.js', 'native/drive.js', 'native/login.js', 'native/migrate.js', 'src/uipicker.js', 'src/relogio-core.js', 'src/relogio.js', 'src/ptr.js', 'src/readmore.js', 'src/iconset.js', 'src/overlayguard.js', 'src/saudacao.js', 'src/persist.js', 'src/init.js'];
 /* ID do cliente Google (OAuth) para o backup no Drive: arquivo config/google-client-id.txt (não é segredo). Se não existir, o app pede para colar na tela. */
 let gid = ''; try { gid = rd('config', 'google-client-id.txt').trim().split(/\s+/)[0] || ''; } catch (e) { }
@@ -24,7 +24,29 @@ const APK_TEXT = [
   [/ao Claude/g, 'à IA'], [/do Claude/g, 'da IA'], [/pelo Claude/g, 'pela IA'], [/O Claude/g, 'A IA'], [/o Claude/g, 'a IA'],
   [/<h2 class="sec">Versão web<\/h2><div class="card"><p class="hint" style="margin:0">[^<]*<\/p><\/div>/, '<h2 class="sec">Aplicativo Android</h2><div class="card"><p class="hint" style="margin:0">Aplicativo instalável do GLUXO. Os dados ficam só neste aparelho (banco local). Recursos opcionais: IA com a sua própria chave (Mais → Inteligência artificial) e cópia de segurança no seu Google Drive (Mais → Cópia de segurança). Ambos só enviam dados quando você pede.</p></div>'],
 ];
-let js = order.map(f => rd(f)).join('\n');
+/* ---- Build PÚBLICO (--public): mesmo código-fonte, sem os módulos clínicos listados em config/build-publico.json. Sem a opção, nada abaixo muda o build oficial. ---- */
+const PUBLICO = process.argv.includes('--public') || process.env.GLUXO_PUBLICO === '1';
+let CFGP = { excluirJs: [], excluirCss: [], neutro: null };
+if (PUBLICO) { CFGP = Object.assign(CFGP, JSON.parse(rd('config', 'build-publico.json'))); }
+const exclP = f => PUBLICO && (CFGP.excluirJs.includes(f) || CFGP.excluirCss.includes(f));
+const rd0 = rd; rd = (...p) => exclP(p.join('/')) ? '' : rd0(...p);
+let ordemFinal = order.filter(f => !exclP(f));
+(PUBLICO ? (CFGP.neutros || []) : []).forEach(n => { if (!fs.existsSync(path.join(root, n.arquivo))) return; const i = ordemFinal.indexOf(n.depoisDe || n.antesDe); const pos = i < 0 ? ordemFinal.length : (n.depoisDe ? i + 1 : i); ordemFinal.splice(pos, 0, n.arquivo); });
+let js = ordemFinal.map(f => rd(f)).join('\n');
+if (PUBLICO) {
+  /* Símbolos de nível superior que o pacote público perde (arquivos excluídos + trechos marcados): o teste tests/publico-simbolos.js confere que nada que ficou ainda os chama. */
+  const defsDe = txt => { const s = new Set(); let m; const re = /^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/gm; while ((m = re.exec(txt))) s.add(m[1] || m[2]); return s; };
+  const rem = new Set();
+  order.filter(f => exclP(f) && f.endsWith('.js')).forEach(f => defsDe(rd0(f)).forEach(n => rem.add(n)));
+  const todo = ordemFinal.map(f => rd(f)).join('\n'); let mm; const reM = /\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g;
+  while ((mm = reM.exec(todo))) defsDe(mm[0].replace(/^\/\*[^]*?\*\/\s*/, '')).forEach(n => rem.add(n));
+  fs.writeFileSync(path.join(root, '.publico-removidos.json'), JSON.stringify([...rem].filter(n => n.length > 3).sort()));
+  js = js.replace(/\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g, '');
+  js = js.replace(/\/\* @publico:([\s\S]*?)\*\//g, '$1');
+  /* substituições de vocabulário só do pacote público (config/build-publico.json → substituicoes: [[de, para], …], na ordem) */
+  (CFGP.substituicoes || []).forEach(([de, para]) => { js = js.split(de).join(para); });   /* comentário @publico:TEXTO vira TEXTO só no pacote público (substituto de um trecho clínico removido) */
+  fs.writeFileSync(path.join(root, '.publico-fonte.js'), js);   /* só para depuração local (ignorado pelo git) */
+}   /* trechos clínicos marcados dentro de arquivos que permanecem */
 /* Logotipo oficial GLUXO (assets/brand/web-logo-completo.png) embutido como data URI, uma única vez. */
 js = js.replace('%%GX_LOGO_FULL%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-logo-completo.png')).toString('base64')).replace('%%GX_DROP%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-gota.png')).toString('base64'));
 /* Fotografia de fundo da tela de entrada (native/login.js). */
@@ -33,6 +55,7 @@ for (const [a, b] of APK_TEXT) js = js.replace(a, b);
 /* Data/hora da compilação (horário de Brasília) para a tela Sobre */
 const BR = new Date(Date.now() - 3 * 3600e3), p2 = n => String(n).padStart(2, '0');
 js = js.replace('__BUILD_DATE__', `${p2(BR.getUTCDate())}/${p2(BR.getUTCMonth() + 1)}/${BR.getUTCFullYear()} ${p2(BR.getUTCHours())}:${p2(BR.getUTCMinutes())}`);
+if (PUBLICO) js = 'window.GLUXO_VERSAO = "publica";\n' + js;
 js = 'window.TB_PUBLIC = true;\nwindow.TB_GOOGLE_CLIENT_ID = ' + JSON.stringify(gid) + ';\nwindow.TB_DEV_MODE = ' + (DEV ? 'true' : 'false') + ';\n' + (TEST && !TEST_STD ? 'window.TB_DEFAULT_MODE = "experience";\n' : '') + 'window.TB_LICENSE_API = ' + JSON.stringify(lapi) + ';\nwindow.TB_LICENSE_PUBKEY = ' + JSON.stringify(lpub) + ';\n' + js;
 const fonts = [['unbounded', 'Unbounded', [500, 700]], ['manrope', 'Manrope', [400, 500, 600, 700, 800]], ['jetbrains-mono', 'JetBrains Mono', [400, 500]]];
 const out = path.join(root, 'www'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'fonts'), { recursive: true });

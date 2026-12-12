@@ -15,7 +15,7 @@ const AIC_POS_END = ['painel', 'bolus', 'esquemas', 'insulinas', 'insrem'];
 function aicAreaOf(route) {
   switch (route) {
     case 'painel': return 'inicio'; case 'historico': return 'historico'; case 'metricas': case 'metrica': return 'metricas'; case 'analise': return 'analise';
-    case 'bolus': return S.blUi && S.blUi.area === 'alimentos' ? 'alimentos' : 'bolus';
+    case 'bolus': return /* @clinico:inicio */S.blUi && S.blUi.area === 'alimentos' ? 'alimentos' : 'bolus'/* @clinico:fim *//* @publico:'alimentos' */;
     case 'esquemas': case 'insulinas': case 'insrem': return 'tratamento'; case 'linhatempo': return 'linhatempo'; case 'exames': return 'exames'; case 'relatorios': case 'relpers': return 'relatorios';
   } return null;
 }
@@ -83,6 +83,7 @@ function aicBuild(id) {
       case 'alimentos': case 'bolus': {
         const f = S.blUi && S.blUi.flow, meal = f && f.meal, t = meal ? blSum(meal) : null, rows = t ? t.rows : [];
         const item = c => ({ alimento: aicClean(c.f.name, 80), quantidade: c.q, base_cadastro: c.f.basis === 'g' ? '100 g' : 'por unidade', carboidratos_g: aicFx(c.carb), fibras_g: aicFx(c.fib || c.fiber), carboidratos_liquidos_g: aicFx(c.net), proteinas_g: aicFx(c.prot), gorduras_g: aicFx(c.fat), calorias_kcal: aicFx(c.kcal, 0), estimado: !!c.f.est, valores_invalidos_ou_ausentes: !!c.inv });
+/* @clinico:inicio */
         if (id === 'bolus') {
           if (!meal || !rows.length) return aicEmpty(id, 'Monte uma refeição com alimentos no cálculo de bolus para eu explicar como o resultado foi obtido.');
           const cd = blDoseOf(t, meal), rr = blRoundRule(), lim = blLimits(meal, (blM()[meal] || []));
@@ -90,6 +91,7 @@ function aicBuild(id) {
             calculos: { itens: rows.map(item), total_carboidratos_g: aicFx(t.carb), total_fibras_g: aicFx(t.fiber), carboidratos_liquidos_g: aicFx(t.net), razao_insulina_carboidrato_cadastrada: cd.ratio, origem_da_razao: blRatioSrc(meal) === 'periodo' ? 'razão do período' : blRatioSrc(meal) === 'geral' ? 'razão geral' : 'não configurada', resultado_matematico_exato: cd.exact, regra_de_arredondamento_do_usuario: rr, resultado_ajustado_pela_regra: cd.adjusted, motivo_sem_resultado: cd.why ? BL_WHY[cd.why] : null, formula: 'carboidratos líquidos ÷ razão cadastrada' } });
           c.fatos = [`Refeição com ${rows.length} alimento(s); carboidratos líquidos ${aicBr(t.net)} g.`, cd.ratio != null ? `Razão cadastrada: 1:${aicBr(cd.ratio)}.` : 'Razão insulina/carboidrato não configurada.', cd.exact != null ? `Resultado matemático do aplicativo: ${aicBr(cd.exact, 2)} (carboidratos líquidos ÷ razão). Não é recomendação.` : `Sem resultado: ${cd.why ? BL_WHY[cd.why] : 'dados incompletos'}.`]; return c;
         }
+/* @clinico:fim */
         const foods = (S.bl.foods || []).slice(0, 15).map(x => ({ alimento: aicClean(x.name, 80), base_cadastro: x.basis === 'g' ? '100 g' : 'por unidade', carboidratos_g: x.carb == null || x.carb === '' ? null : x.carb, fibras_g: x.fiber == null || x.fiber === '' ? null : x.fiber, proteinas_g: x.prot == null || x.prot === '' ? null : x.prot, gorduras_g: x.fat == null || x.fat === '' ? null : x.fat, calorias_kcal: x.kcal == null || x.kcal === '' ? null : x.kcal, estimado: !!x.est }));
         const meals = blMeals().slice(-6).map(m => ({ data: fmtDate(m.date), hora: m.time, refeicao: blMeal(m.meal) ? blMeal(m.meal).name : m.meal, carboidratos_g: aicFx(m.carb), fibras_g: aicFx(m.fiber), liquidos_g: aicFx(m.net), proteinas_g: aicFx(m.prot), gorduras_g: aicFx(m.fat), calorias_kcal: aicFx(m.kcal, 0) }));
         if (!rows.length && !foods.length) return aicEmpty(id, 'Não há alimentos cadastrados para explicar.');

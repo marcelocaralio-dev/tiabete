@@ -21,12 +21,12 @@ function trProx(time) {
   return m > -90 ? `Passou há ${-m} min` : `Passou há ${Math.floor(-m / 60)} h ${pad(-m % 60)} min`;
 }
 /* Condição de registro definida pela pessoa para esta insulina (nenhuma regra fixa do app). Usa a glicemia de hoje da refeição correspondente; sem refeição definida, a mais recente. */
-function trGate(s) {
+/* @clinico:inicio */function trGate(s) {
   if (!plGateOn(s.it)) return null;
   const a = mkTs(isoDate(new Date()), '00:00'), rs = inRange(S.records, a, endOfDay(a)).filter(r => !r.noTime && !isEx(r)) /* dado de exemplo nunca libera a trava */, meal = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' }[s.kind];
   const m = meal ? rs.filter(r => r.meal === meal && (r.context === 'antes' || r.context === 'jejum')) : [], g = (m.length ? m : rs).slice(-1)[0] || null;
   return { min: s.it.gate.min, g, open: !!(g && g.glucose >= s.it.gate.min) };
-}
+}/* @clinico:fim *//* @publico:function trGate() { return null; } */
 function trCard(s, recs, first) {
   const it = s.it, k = s.key, rec = recs[recs.length - 1], sk = skipped(k) && !rec, gt = trGate(s), locked = !rec && !!gt && !gt.open;
   const idAttr = first[s.kind] === s.key && (s.kind === 'basal' || s.kind === 'dinner') ? (s.kind === 'basal' ? 'ins-basal' : 'ins-r-dinner') : 'tc-' + it.id + (s.time ? '-' + s.time.replace(':', '') : '');
@@ -118,7 +118,7 @@ document.addEventListener('click', async e => {
   if (act === 'tr-now' || act === 'tr-more') {
     if (trBusy) return; insRoll(); const s = slot(); if (!s) return;
     if (act === 'tr-more') { delete S.ud[trItemKey(s.it)]; S.ud[trItemKey(s.it)] = ''; /* nova aplicação: pede a quantidade de novo */ el.closest('.tc').outerHTML = trCard(s, [], {}); uipScan(); return; }
-    { const gt = trGate(s); if (gt && !gt.open && !trToday().as[s.key].length) { toast('Bloqueada pela condição definida em Meu tratamento: glicemia de hoje a partir de ' + gt.min + ' mg/dL.'); return; } }
+/* @clinico:inicio */    { const gt = trGate(s); if (gt && !gt.open && !trToday().as[s.key].length) { toast('Bloqueada pela condição definida em Meu tratamento: glicemia de hoje a partir de ' + gt.min + ' mg/dL.'); return; } }/* @clinico:fim */
     const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { toast('Escolha as unidades (UI) antes de confirmar.'); return; }
     if (s.kind === 'basal' && S.ins.basalTs && Date.now() - S.ins.basalTs < H24 - 3600e3 && trBasalAsk !== s.key) { trBasalAsk = s.key; el.textContent = 'Confirmar nova dose'; toast('A última basal tem menos de 23 h. Toque de novo para confirmar.'); setTimeout(() => { trBasalAsk = ''; }, 6000); return; }
     trBusy = true; try { trBasalAsk = ''; await trRegister(s, Date.now(), u); render(); toast('Aplicação registrada: ' + (s.it.name || 'insulina') + ' · ' + fU(u) + '.'); } finally { trBusy = false; }
