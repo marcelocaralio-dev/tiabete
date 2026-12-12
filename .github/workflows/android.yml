@@ -81,3 +81,13 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: GLUXO*.apk
+
+      - name: Gerar PWA
+        run: npm run build:pwa
+
+      - name: Disponibilizar PWA
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLUXO-pwa-run${{ github.run_number }}
+          path: pwa/
+          if-no-files-found: error
