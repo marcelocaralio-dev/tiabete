@@ -93,6 +93,7 @@ jobs:
           node tests/publico-ia-backup.js
           node tests/publico-hipo.js
           node tests/publico-est90.js
+          node tests/publico-alimentos.js
           node scripts/gluxo-publico.js bundle
           npx cap sync android
           node scripts/gluxo-publico.js manifesto

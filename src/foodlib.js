@@ -44,7 +44,7 @@ function flEnsure() {
   return FL.loading;
 }
 function flRefreshUi() {
-/* @clinico:inicio */  try { if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh(); } catch (e) { }/* @clinico:fim */
+  try { if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh(); } catch (e) { }
   try { if (typeof faiLibSync === 'function') faiLibSync(); } catch (e) { }
 }
 /* alimentos do catálogo que ainda não estão na biblioteca (mesmo id de origem ou mesmo nome ficam de fora: nada duplica) */
@@ -56,9 +56,7 @@ function flFind(q, limit) {
   return flSearch(FL.idx, q, { limit: limit || 12, skip: r => have.has(r.id) || nm.has(blNm(r.name)) || nm.has(flKey(r.name)) });
 }
 const flSrcTxt = r => (r.src && r.src.ref ? r.src.ref : '') + (r.prep ? ' · ' + r.prep : '');
-/* @clinico:inicio */
 const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(r.name)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>100 g · ${esc(flSrcTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
-/* @clinico:fim */
 const flLibHtml = list => `<div class="fai" role="status"><p class="fai-st">Na biblioteca nutricional</p><p class="fai-sub">Toque para trazer o alimento para a sua biblioteca.</p><div class="blf-fl2">${list.map(r => `<button type="button" class="blf-fr" data-fl-pick="${esc(r.id)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>100 g · ${esc(flSrcTxt(r))}</small></span></button>`).join('')}</div></div>`;
 
 /* ---- cópia para a biblioteca do usuário: id local derivado do id da fonte, então copiar de novo nunca duplica ---- */

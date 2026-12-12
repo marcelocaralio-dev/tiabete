@@ -41,6 +41,10 @@
     {
       "arquivo": "src/publico-neutro-final.js",
       "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "src/alimentos-pub.js",
+      "antesDe": "src/init.js"
     }
   ],
   "substituicoes": [
@@ -175,6 +179,18 @@
     [
       ", ['hypo', 'Protocolo de hipoglicemia', 'Reavaliar a cada 15 minutos até voltar a 70 mg/dL ou mais', 'hypo-open']",
       ""
+    ],
+    [
+      "${blAppTag(m)}<span class=\"tag\">tot. ",
+      "<span class=\"tag\">Registro nutricional</span>${m.app ? blAppTag(m) : ''}<span class=\"tag\">tot. "
+    ],
+    [
+      "'refeicao refeicoes feita carboidratos liquidos bolus calculado'",
+      "'refeicao refeicoes registro nutricional carboidratos liquidos'"
+    ],
+    [
+      ": x.app ? 'sem aplicacao' : 'sem aplicacao informada aplicacao nao registrada'",
+      ": ''"
     ]
   ]
 }

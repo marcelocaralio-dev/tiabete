@@ -184,10 +184,11 @@ function blAppRead(p) {
   if (tm && !/^\d{2}:\d{2}$/.test(tm)) return { err: 'Horário da aplicação inválido.' };
   return { app: { st: 'sim', u, it: $('#' + p + '-it').value.trim().slice(0, 40), tm } };
 }
+/* @clinico:inicio */
 function mealLogForm(m, id) {
   const now = new Date(), mm = m || {}, d = m ? m.date : blDate(), tm = m ? m.time : (d === isoDate(now) ? HM(now.getTime()) : '12:00'), mid = m ? m.meal : id, meal = blMeal(mid);
   const net = m ? m.net : blSum(mid).net;
-  return `<h2>${m ? 'Editar registro' : 'Refeição feita'}</h2><p class="hint" style="margin:0 0 12px">${esc(meal ? meal.name : '')} · <b class="num">${blN(net)} g</b> de carboidratos líquidos${/* @clinico:inicio */(() => { if (m) return blLogCalc(m) ? ' · bolus calculado ' + blLogShort(m) + ' (referência, não é insulina aplicada)' : ''; const cd = blOn(mid) && blRule(mid) ? blDoseOf(blSum(mid), mid) : null; return cd && cd.exact != null ? ' · bolus calculado ' + blXtxt(cd.exact) + ' Ui (referência, não é insulina aplicada)' : ''; })()/* @clinico:fim *//* @publico:'' */}. Os alimentos e o resultado guardados não mudam.</p>
+  return `<h2>${m ? 'Editar registro' : 'Refeição feita'}</h2><p class="hint" style="margin:0 0 12px">${esc(meal ? meal.name : '')} · <b class="num">${blN(net)} g</b> de carboidratos líquidos${(() => { if (m) return blLogCalc(m) ? ' · bolus calculado ' + blLogShort(m) + ' (referência, não é insulina aplicada)' : ''; const cd = blOn(mid) && blRule(mid) ? blDoseOf(blSum(mid), mid) : null; return cd && cd.exact != null ? ' · bolus calculado ' + blXtxt(cd.exact) + ' Ui (referência, não é insulina aplicada)' : ''; })()/* @publico:'' */}. Os alimentos e o resultado guardados não mudam.</p>
     <form id="mlog-form" data-id="${m ? m.id : ''}" data-meal="${mid}" novalidate><div class="form-grid">
     <div class="field"><label class="fl" for="ml-dt">Data</label><input class="in" type="date" id="ml-dt" value="${d}" max="${isoDate(now)}" ${m ? '' : 'disabled'}></div>
     <div class="field"><label class="fl" for="ml-tm">Horário</label><input class="in" type="time" id="ml-tm" value="${tm}" ${m ? '' : 'autofocus'}></div></div>
@@ -195,6 +196,7 @@ function mealLogForm(m, id) {
     <details class="mc-det" style="margin-top:10px"${m && m.app ? ' open' : ''}><summary>Insulina aplicada (opcional)</summary><p class="hint" style="margin:8px 0">Preencha só se quiser registrar o que você aplicou. O resultado do cálculo nunca vira quantidade aplicada: sem informação, a refeição fica como "sem aplicação informada".</p><div class="form-grid">${blAppFields('ml', m && m.app)}</div></details>
     <p class="err" id="mlog-err" role="alert"></p><div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">${m ? 'Salvar' : 'Adicionar ao histórico'}</button>${m ? `<button class="btn full" type="button" data-act="mlog-del-ask" data-id="${m.id}">Excluir registro</button>` : ''}<button class="btn full" type="button" data-act="close">Cancelar</button></div></form>`;
 }
+/* @clinico:fim */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
   if (a === 'mlog-edit') { const m = blMeals().find(x => x.id === el.dataset.id); if (m) openSheet(mealLogForm(m)); }
@@ -210,6 +212,7 @@ function blMealAdd(id, dt, tm, ts, app, t) {
   const rec = { id: uid(), ts, date: dt, time: tm, meal: id, net: t.net, carb: t.carb, fiber: t.fiber, prot: t.prot, fat: t.fat, kcal: t.kcal, ui: null, calcTs: cd && cd.exact != null ? Date.now() : null, ex: cd ? cd.exact : null, adj: cd ? cd.adjusted : null, rnd: cd && cd.exact != null ? cd.rule : null, ratio: cd && cd.exact != null ? cd.ratio : null, ...(app ? { app } : {}), ...mcLogFoods(id), ...mcLogExtra(id) }; /* razão só quando houve cálculo; alimentos como estavam no momento do registro */
   blMeals().push(rec); return rec;
 }
+/* @clinico:inicio */
 document.addEventListener('submit', e => {
   if (e.target.id !== 'mlog-form') return; e.preventDefault();
   const f = e.target, tm = $('#ml-tm').value, old = f.dataset.id ? blMeals().find(x => x.id === f.dataset.id) : null, dt = $('#ml-dt').value || (old ? '' : blDate());
@@ -227,6 +230,7 @@ document.addEventListener('submit', e => {
   }
   blSave(); closeSheet(); render(); toast(f.dataset.id ? 'Registro atualizado.' : 'Refeição adicionada ao histórico.');
 });
+/* @clinico:fim */
 
 /* detalhes nutricionais (só apresentação: c vem de blCalc, no item, ou de blSum, no total de uma refeição).
    Com f/it = detalhe de um alimento (o líquido já está na linha); sem eles = total compacto, usado na aba Dia. */
