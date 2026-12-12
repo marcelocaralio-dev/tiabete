@@ -42,6 +42,23 @@ const vals = [0, -5, 5, 5000, NaN, Infinity, '120', null, undefined].map((g, i) 
 assert.strictEqual(ctx.pubEstAvalia(com(vals)).n, base.length, 'valores inválidos excluídos'); console.log('OK: valores de glicemia inválidos excluídos'); ok++;
 assert.strictEqual(ctx.pubEstAvalia(com([null, undefined, 3, 'x'])).n, base.length, 'entradas não-objeto ignoradas'); ok++;
 const ex = ctx.pubEstAvalia(base.slice(0, 29).concat([{ date: day(60), time: '10:00', glucose: 100, source: 'exemplo' }])); assert.strictEqual(ex.ok, false); console.log('OK: exemplo não conta; dados insuficientes mesmo com lixo'); ok++;
+/* ---- amostra única: o que passa na validação é exatamente o que alimenta quantidade, média e eA1c ---- */
+const gl = i => 100 + (i % 7) * 10, limpa = base.map((x, i) => Object.assign({}, x, { id: 'v' + i, glucose: gl(i) }));
+const media = a => a.reduce((t, x) => t + x.glucose, 0) / a.length, a1c = m => (m + 46.7) / 28.7;
+const sujos = [].concat(limpa.slice(0, 10).map(x => Object.assign({}, x, { id: 'dup' + x.id })),   /* mesmo id? não: cópias por data+hora+valor */
+  limpa.slice(0, 5).map(x => Object.assign({}, x, { id: x.id })),                                  /* mesmo id */
+  [{ id: 'ex1', date: day(3), time: '10:15', glucose: 900, source: 'exemplo' }, { id: 'ex2', date: day(4), time: '10:16', glucose: 900, example: true }],
+  [{ id: 'iv1', date: day(3), time: '10:17', glucose: 5000 }, { id: 'iv2', date: day(3), time: '10:18', glucose: 0 }, { id: 'iv3', date: day(3), time: '10:19', glucose: NaN }],
+  [{ id: 'dt1', date: '2026-02-30', time: '10:20', glucose: 999 }, { id: 'dt2', date: 'xx', time: '10:21', glucose: 999 }]);
+const am = ctx.pubEstAmostra(limpa.concat(sujos)), av = ctx.pubEstAvalia(limpa.concat(sujos));
+assert.strictEqual(am.length, av.n, 'amostra e avaliação têm o mesmo n'); assert.strictEqual(am.length, limpa.length, 'só os registros válidos e únicos entram');
+assert.strictEqual(media(am), media(limpa), 'duplicado, exemplo, valor inválido e data inválida não influenciam a média');
+assert.strictEqual(a1c(media(am)), a1c(media(limpa)), 'eA1c idêntica à calculada só com os válidos');
+assert.strictEqual(ctx.pubEstDistrib(am), ctx.pubEstDistrib(limpa.concat(sujos)), 'a mesma amostra aprova a elegibilidade'); console.log('OK: amostra única (média e eA1c sem influência de excluídos)'); ok++;
+assert.strictEqual(ctx.pubEstAvalia(am).ok, true); ok++;
+/* ---- nível 1: a partir de 54 e abaixo de 70, inclusive decimais ---- */
+const c1 = ctx.pubHipoNiveisContagem([69.9, 69.99, 70, 70.1, 54, 53.9, 53.99, 54.0, 69].map(g => rec(g)));
+assert.deepStrictEqual([c1.n1, c1.n2], [5, 2], 'nível 1 = [54, 70); nível 2 = < 54 (decimais)'); console.log('OK: nível 1 a partir de 54 e abaixo de 70 (decimais)'); ok++;
 /* ---- pubHoraOk: só HH:mm integral ---- */
 ['00:00', '0:00', '8:05', '08:30', '09:45', '23:59'].forEach(h => assert.strictEqual(ctx.pubHoraOk(h), true, 'válido: ' + h));
 ['24:00', '23:60', '12:99', '08:30abc', '09:45:99', '09:45:00', '08:3', '8:5', 'abc', '', ' 08:30', '08:30 ', '08-30', '-1:30', '008:30', null, undefined, 830, {}].forEach(h => assert.strictEqual(ctx.pubHoraOk(h), false, 'inválido: ' + JSON.stringify(h)));

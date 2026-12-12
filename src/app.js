@@ -329,7 +329,7 @@ function todayBlock() {
   return h + `</div>`;
 }
 function est90() {
-  const r = inRange(S.records, startOfDay(addDays(Date.now(), -89)), endOfDay(Date.now())), st = stats(r), days = new Set(r.map(x => x.date)).size;
+  const r = /* @publico:pubEstAmostra( */inRange(S.records, startOfDay(addDays(Date.now(), -89)), endOfDay(Date.now()))/* @publico:) */, st = stats(r), days = new Set(r.map(x => x.date)).size;
   return { st, days, ok: st.n >= 30 && days >= 20/* @publico: && pubEstDistrib(r) */, value: st.n ? estimatedA1c(st.mean) : null };
 }
 function hbaCard() {

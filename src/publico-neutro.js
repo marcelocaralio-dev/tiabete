@@ -20,10 +20,12 @@ function pubEstValidos(r) {
     if (!x || x.source === 'exemplo' || x.example === true || typeof x.glucose !== 'number' || !isFinite(x.glucose) || x.glucose < lo || x.glucose > hi || !pubDataOk(x.date)) return;
     const hora = !x.noTime && pubHoraOk(x.time), k = x.date + '|' + (hora ? x.time : '') + '|' + x.glucose;
     if ((x.id != null && ids.has(x.id)) || (hora && ch.has(k))) return;
-    if (x.id != null) ids.add(x.id); if (hora) ch.add(k); out.push({ date: x.date, hora, time: x.time });
+    if (x.id != null) ids.add(x.id); if (hora) ch.add(k); out.push({ date: x.date, hora, time: x.time, rec: x });
   });
   return out;
 }
+/* Amostra única da eA1c: os mesmos registros válidos usados na elegibilidade alimentam a quantidade, a média e a estimativa (excluídos não influenciam o resultado). */
+const pubEstAmostra = r => pubEstValidos(r).map(v => v.rec);
 function pubEstAvalia(r) {
   const v = pubEstValidos(r), n = v.length, ds = v.map(x => x.date).sort(), days = new Set(ds).size;
   const span = ds.length ? Math.round((new Date(ds[ds.length - 1] + 'T12:00:00Z') - new Date(ds[0] + 'T12:00:00Z')) / 86400000) + 1 : 0;
@@ -40,7 +42,7 @@ function pubEstFalta() {
   try { const r = inRange(S.records, startOfDay(addDays(Date.now(), -89)), endOfDay(Date.now())), a = pubEstAvalia(r); return a.ok ? '' : ' <b>O que falta:</b> ' + a.falta.join('; ') + '.'; } catch (e) { return ''; }
 }
 
-/* Níveis de hipoglicemia (consenso internacional): nível 1 = 54 a 69 mg/dL; nível 2 = abaixo de 54; nível 3 = evento grave que exigiu a ajuda de outra pessoa,
+/* Níveis de hipoglicemia (consenso internacional): nível 1 = a partir de 54 e abaixo de 70 mg/dL; nível 2 = abaixo de 54; nível 3 = evento grave que exigiu a ajuda de outra pessoa,
    qualquer que seja o valor (marcação "hipo3" feita pela pessoa no registro). Só conta e descreve; não recomenda conduta. */
 /* Regra do evento de nível 3 (contagem descritiva, não é diagnóstico nem classificação de gravidade): considera só registros marcados "hipo3" pela pessoa, qualquer que seja a glicemia.
    Ordenados por horário, o primeiro registro abre um evento e os seguintes até 12 h DEPOIS DELE (janela fixa, sem encadeamento) pertencem ao mesmo evento; o próximo registro depois disso abre outro evento.
@@ -55,7 +57,7 @@ function pubHipoNiveisContagem(cur) {
 }
 function pubHipoNiveis(M) {
   const c = pubHipoNiveisContagem((M && M.cur) || []);
-  return `<h3 class="an-sub">Níveis de hipoglicemia · ${esc(M.rl)}</h3><div class="an-split"><div class="an-chip ${c.n1 ? 'alert' : ''}">Nível 1 (54–69 mg/dL): <b>${c.n1}</b> medições</div><div class="an-chip ${c.n2 ? 'alert' : ''}">Nível 2 (abaixo de 54): <b>${c.n2}</b> medições</div><div class="an-chip ${c.n3 ? 'alert' : ''}">Nível 3 (grave, com ajuda de outra pessoa): <b>${c.n3}</b> ${c.n3 === 1 ? 'evento' : 'eventos'}</div></div>${anNote(`Os níveis 1 e 2 contam medições. O nível 3 depende de informação fornecida por você e da sua marcação manual (não é diagnóstico nem classificação automática) e conta eventos: registros marcados dentro de 12 horas a partir do primeiro valem como um só evento, qualquer que seja a glicemia.${c.n3sem ? ' ' + c.n3sem + ' registro(s) marcado(s) sem horário válido foram contados isoladamente.' : ''}`)}`;
+  return `<h3 class="an-sub">Níveis de hipoglicemia · ${esc(M.rl)}</h3><div class="an-split"><div class="an-chip ${c.n1 ? 'alert' : ''}">Nível 1 (a partir de 54 e abaixo de 70 mg/dL): <b>${c.n1}</b> medições</div><div class="an-chip ${c.n2 ? 'alert' : ''}">Nível 2 (abaixo de 54): <b>${c.n2}</b> medições</div><div class="an-chip ${c.n3 ? 'alert' : ''}">Nível 3 (marcado por você: precisei de ajuda de outra pessoa): <b>${c.n3}</b> ${c.n3 === 1 ? 'agrupamento' : 'agrupamentos'} de registros</div></div>${anNote(`Os níveis 1 e 2 contam medições. O nível 3 depende de informação fornecida por você e da sua marcação manual (não é diagnóstico nem classificação automática) e a contagem é de agrupamentos de registros marcados manualmente, não uma determinação automática de episódios clínicos: pela janela operacional de contagem, registros marcados dentro de 12 horas a partir do primeiro entram no mesmo agrupamento, qualquer que seja a glicemia.${c.n3sem ? ' ' + c.n3sem + ' registro(s) marcado(s) sem horário válido foram contados isoladamente.' : ''}`)}`;
 }
 
 /* Origem da cópia de segurança: o app público grava origem "registro" no arquivo (campo novo e opcional; o formato principal não muda). Cópias antigas ou do app oficial não têm o campo.

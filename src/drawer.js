@@ -22,7 +22,7 @@ function drMetrics() {
   const rs = S.records.filter(r => !isEx(r)), n = rs.length, now = Date.now();
   const win = d => inRange(rs, startOfDay(addDays(now, -(d - 1))), endOfDay(now)).filter(r => Number.isFinite(r.glucose));
   const m30 = win(30), mean = m30.length ? Math.round(m30.reduce((s, r) => s + r.glucose, 0) / m30.length) : null;
-  const m90 = win(90), days = new Set(m90.map(r => r.date)).size;
+  const m90 = /* @publico:pubEstAmostra( */win(90)/* @publico:) */, days = new Set(m90.map(r => r.date)).size;
   const a1c = m90.length >= 30 && days >= 20/* @publico: && pubEstDistrib(m90) */ ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;
   return [
     [n ? String(n) : '—', '', 'Medições'],

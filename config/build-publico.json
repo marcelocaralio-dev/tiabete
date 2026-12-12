@@ -28,7 +28,9 @@
       "Hora de medir novamente",
       "Reavaliar em",
       "Próxima medição",
-      "após 15 g de carboidrato"
+      "após 15 g de carboidrato",
+      "cronômetro",
+      "54–69"
     ]
   },
   "neutros": [
@@ -161,6 +163,14 @@
     [
       "'Minutos para medir de novo: valor inválido corrigido.'",
       "'Configuração antiga de alerta: valor inválido corrigido.'"
+    ],
+    [
+      ", sem esperar o cronômetro.</p><p>Siga o plano de hipoglicemia combinado com seu médico.</p><p class=\"dim\">O cronômetro é só um apoio: não substitui a orientação do seu médico nem deve atrasar o tratamento.</p>",
+      ".</p><p>Siga o plano de hipoglicemia combinado com seu médico.</p>"
+    ],
+    [
+      "54–69 baixa",
+      "a partir de 54 e abaixo de 70 baixa"
     ]
   ]
 }
