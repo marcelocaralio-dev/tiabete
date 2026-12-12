@@ -22,6 +22,15 @@ jobs:
     steps:
       - name: Baixar código
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # histórico completo: confere a origem na main e o teste de integridade compara com o commit original 0e1db2a
+
+      - name: Conferir que a origem é a main
+        run: |
+          set -e
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::O commit $GITHUB_SHA não pertence à main. O APK oficial só é compilado a partir da main."; exit 1; }
+          echo "Commit de origem (main): $GITHUB_SHA"
 
       - name: Configurar Node.js
         uses: actions/setup-node@v7
@@ -40,8 +49,23 @@ jobs:
       - name: Executar testes
         run: npm test
 
-      - name: Preparar projeto Android
+      - name: Controle de identidade e assinatura do oficial (insumos Android idênticos ao commit original)
+        run: node tests/oficial-android-integridade.js
+
+      # O APK Oficial e o APK TESTE usam o MESMO bundle web em modo PÚBLICO. O modo é ativado de forma explícita aqui (GLUXO_PUBLICO=1)
+      # e vale para build:web, android:prepare (cap sync) e para a PWA; nenhuma etapa depois desta recompila o bundle em modo convencional.
+      - name: Preparar projeto Android (bundle web em modo público)
+        env:
+          GLUXO_PUBLICO: "1"
         run: npm run android:prepare
+
+      - name: Conferir bundle público, exclusões clínicas e identificador oficial
+        run: |
+          set -e
+          node scripts/gluxo-build-publico.js congelar dist-evidencias
+          node scripts/gluxo-build-publico.js equivalencia dist-evidencias
+          cmp www/index.html android/app/src/main/assets/public/index.html
+          grep -F 'applicationId "app.tiabete.glicose"' android/app/build.gradle
 
       - name: APK assinado (release)
         if: ${{ env.KS_B64 != '' }}
@@ -70,11 +94,36 @@ jobs:
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GLUXO-debug-run${{ github.run_number }}.apk"
 
+      - name: Verificar o APK gerado (identificador, assinatura e bundle público dentro do APK)
+        run: |
+          set -e
+          APK="$(ls GLUXO*.apk | head -1)"
+          BT="$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)"
+          "$BT/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -E "^package: " "$RUNNER_TEMP/badging.txt"
+          grep -q "^package: name='app.tiabete.glicose' " "$RUNNER_TEMP/badging.txt" || { echo "::error::Identificador Android do APK oficial mudou."; exit 1; }
+          "$BT/apksigner" verify --print-certs "$APK" | tee dist-evidencias/assinatura-oficial.txt | head -3
+          sha256sum "$APK" | tee dist-evidencias/apk-oficial.sha256
+          node scripts/gluxo-build-publico.js verificar-apk "$APK" oficial dist-evidencias
+          {
+            echo "GLUXO OFICIAL — resumo da compilação"
+            echo "Execução (run): ${GITHUB_RUN_NUMBER} — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "Identificador Android: app.tiabete.glicose"
+          } > dist-evidencias/build-info-oficial.txt
+          node scripts/gluxo-build-publico.js origem dist-evidencias/build-info-oficial.txt
+
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v7
         with:
           name: GLUXO-apk-run${{ github.run_number }}
           path: GLUXO*.apk
+
+      - name: Disponibilizar evidências da compilação
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLUXO-evidencias-run${{ github.run_number }}
+          path: dist-evidencias/
+          if-no-files-found: error
 
       - name: Publicar na página de Releases
         if: startsWith(github.ref, 'refs/tags/v')
@@ -82,8 +131,13 @@ jobs:
         with:
           files: GLUXO*.apk
 
-      - name: Gerar PWA
-        run: npm run build:pwa
+      - name: Gerar PWA (mesmo bundle público)
+        env:
+          GLUXO_PUBLICO: "1"
+        run: |
+          set -e
+          npm run build:pwa
+          grep -q 'window.GLUXO_VERSAO = "publica"' pwa/index.html || { echo "::error::A PWA não foi gerada em modo público."; exit 1; }
 
       - name: Disponibilizar PWA
         uses: actions/upload-artifact@v7
