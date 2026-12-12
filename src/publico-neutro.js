@@ -13,7 +13,7 @@ const blhPortion = i => i.ul ? fn(i.q, 4) + ' ' + i.ul : mcPortion(i);
 /* Registro válido para a eA1c: glicemia numérica entre GLU_MIN e GLU_MAX, data real (AAAA-MM-DD), não é exemplo e não é duplicado (mesmo id, ou mesma data + hora + valor). Hora inválida ou ausente
    mantém a medição na contagem e na cobertura de dias, mas ela não entra na distribuição por períodos do dia. Estes critérios são operacionais e não afirmam precisão clínica. */
 const pubDataOk = d => { if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + 'T12:00:00Z'); return !isNaN(t) && t.toISOString().slice(0, 10) === d; };
-const pubHoraOk = h => { const m = typeof h === 'string' && h.match(/^(\d{1,2}):(\d{2})/); return !!m && +m[1] < 24 && +m[2] < 60; };
+const pubHoraOk = h => { const m = typeof h === 'string' && h.match(/^(\d{1,2}):(\d{2})$/); return !!m && +m[1] < 24 && +m[2] < 60; };
 function pubEstValidos(r) {
   const lo = typeof GLU_MIN === 'number' ? GLU_MIN : 10, hi = typeof GLU_MAX === 'number' ? GLU_MAX : 1000, ids = new Set(), ch = new Set(), out = [];
   (r || []).forEach(x => {

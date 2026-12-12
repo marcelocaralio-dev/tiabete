@@ -42,6 +42,12 @@ const vals = [0, -5, 5, 5000, NaN, Infinity, '120', null, undefined].map((g, i) 
 assert.strictEqual(ctx.pubEstAvalia(com(vals)).n, base.length, 'valores inválidos excluídos'); console.log('OK: valores de glicemia inválidos excluídos'); ok++;
 assert.strictEqual(ctx.pubEstAvalia(com([null, undefined, 3, 'x'])).n, base.length, 'entradas não-objeto ignoradas'); ok++;
 const ex = ctx.pubEstAvalia(base.slice(0, 29).concat([{ date: day(60), time: '10:00', glucose: 100, source: 'exemplo' }])); assert.strictEqual(ex.ok, false); console.log('OK: exemplo não conta; dados insuficientes mesmo com lixo'); ok++;
+/* ---- pubHoraOk: só HH:mm integral ---- */
+['00:00', '0:00', '8:05', '08:30', '09:45', '23:59'].forEach(h => assert.strictEqual(ctx.pubHoraOk(h), true, 'válido: ' + h));
+['24:00', '23:60', '12:99', '08:30abc', '09:45:99', '09:45:00', '08:3', '8:5', 'abc', '', ' 08:30', '08:30 ', '08-30', '-1:30', '008:30', null, undefined, 830, {}].forEach(h => assert.strictEqual(ctx.pubHoraOk(h), false, 'inválido: ' + JSON.stringify(h)));
+console.log('OK: pubHoraOk aceita só HH:mm válido (sem caracteres residuais)'); ok++;
+const resid = mk(seq(20, 2), [8]).map((x, i) => Object.assign({}, x, { time: i % 2 ? '08:30abc' : '09:45:99' })), rr = ctx.pubEstAvalia(resid);
+assert.ok(rr.n >= 30 && rr.days >= 20 && rr.per === 0 && !rr.ok, 'horário com resíduo: conta medição e dia, não entra nos períodos'); console.log('OK: horário com resíduo conta como medição e dia, mas fora dos períodos'); ok++;
 /* ---- nível 3: regra de janela fixa de 12 h a partir do primeiro registro ---- */
 const H = 3600e3, T0 = Date.UTC(2026, 0, 10, 8), m3 = (ts, g) => ({ glucose: g === undefined ? 100 : g, marks: ['hipo3'], ts });
 const n3 = a => ctx.pubHipoNiveisContagem(a).n3;
