@@ -1,0 +1,200 @@
+{
+  "_leia": "Configuração do build PÚBLICO (node scripts/build-web.js --public). O build oficial NÃO lê este arquivo. Etapa 2, fase 1: ainda nada é excluído.",
+  "excluirJs": [
+    "src/bolusflow.js",
+    "src/bolusconfig.js",
+    "src/bolusareas.js"
+  ],
+  "excluirCss": [],
+  "proibidos": {
+    "simbolos": [
+      "blDoseOf",
+      "blDoseCalc",
+      "blRatioOf",
+      "blRoundRule",
+      "blLimits"
+    ],
+    "textos": [
+      "Consuma 15 g",
+      "O que fazer agora",
+      "Como tratar",
+      "3 colheres de açúcar",
+      "150 ml de suco",
+      "Meça de novo em",
+      "Meça novamente",
+      "GLUXO · medir de novo",
+      "Reavalie no intervalo",
+      "Intervalo de reavaliação",
+      "Hora de medir novamente",
+      "Reavaliar em",
+      "Próxima medição",
+      "após 15 g de carboidrato",
+      "cronômetro",
+      "54–69"
+    ]
+  },
+  "neutros": [
+    {
+      "arquivo": "src/publico-neutro.js",
+      "depoisDe": "src/logic.js"
+    },
+    {
+      "arquivo": "src/publico-neutro-final.js",
+      "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "src/alimentos-pub.js",
+      "antesDe": "src/init.js"
+    }
+  ],
+  "substituicoes": [
+    [
+      "Estimada · últimos 90 dias",
+      "eA1c (HbA1c estimada) · últimos 90 dias"
+    ],
+    [
+      "Hemoglobina glicada · estimativa",
+      "HbA1c estimada (eA1c)"
+    ],
+    [
+      "Estimativa aproximada. Não é exame de laboratório e não é o GMI (estimativa de sensor contínuo).",
+      "eA1c: HbA1c estimada pela média das glicemias capilares dos últimos 90 dias. Não é o GMI (que depende de sensor contínuo) e não substitui o exame de laboratório."
+    ],
+    [
+      "Sem estimativa: precisa de 30 medições em 20 dias diferentes.",
+      "Sem estimativa: precisa de 30 medições em 20 dias diferentes, cobrindo 4 semanas e 3 períodos do dia."
+    ],
+    [
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias.",
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias, cobrindo 4 semanas e 3 períodos do dia."
+    ],
+    [
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias (há",
+      "precisa de 30 medições em 20 dias diferentes nos últimos 90 dias, cobrindo 4 semanas e 3 períodos do dia (há"
+    ],
+    [
+      "{ k: 'vlow', sym: '▼▼', txt: 'Muito baixa' }",
+      "{ k: 'vlow', sym: '▼▼', txt: 'Hipoglicemia nível 2' }"
+    ],
+    [
+      "{ k: 'low', sym: '▼', txt: 'Baixa' }",
+      "{ k: 'low', sym: '▼', txt: 'Hipoglicemia nível 1' }"
+    ],
+    [
+      "name: 'Muito baixa' }",
+      "name: 'Hipoglicemia nível 2' }"
+    ],
+    [
+      "name: 'Baixa' }",
+      "name: 'Hipoglicemia nível 1' }"
+    ],
+    [
+      "hipo: 'Reavaliação de hipoglicemia', fora:",
+      "hipo: 'Reavaliação de hipoglicemia', hipo3: 'Hipoglicemia nível 3 (precisei de ajuda de outra pessoa)', fora:"
+    ],
+    [
+      "O <b>cálculo inteligente de bolus</b> depende da integração com a IA: ela identifica os alimentos que você descreve e estima os carboidratos.",
+      "O <b>preenchimento de alimentos por IA</b> depende da integração com a IA: ela identifica os alimentos que você descreve e sugere os valores nutricionais."
+    ],
+    [
+      "O cálculo inteligente depende da IA. Sem ela, cadastre os alimentos à mão.",
+      "O preenchimento dos alimentos por IA depende da IA. Sem ela, cadastre os alimentos à mão."
+    ],
+    [
+      "Descreva a refeição. A IA calcula.",
+      "Descreva a refeição. A IA identifica os alimentos."
+    ],
+    [
+      "Alimento novo? A IA calcula.",
+      "Alimento novo? A IA preenche os valores."
+    ],
+    [
+      "A IA adiciona os alimentos e estima os carboidratos.",
+      "A IA adiciona os alimentos e sugere os valores nutricionais."
+    ],
+    [
+      "'Calcular e salvar'",
+      "'Preencher e salvar'"
+    ],
+    [
+      "bolus: 'Cálculos não substituem o seu médico. Não mude doses por conta própria.'",
+      "bolus: 'Os valores nutricionais são apoio ao registro e não substituem o seu médico.'"
+    ],
+    [
+      "O cálculo de bolus apenas faz a conta com a razão que você definiu com a sua equipe de saúde, sem considerar a glicemia atual. ",
+      ""
+    ],
+    [
+      "Cálculos e estimativas (bolus, HbA1c estimada, médias)",
+      "Cálculos e estimativas (HbA1c estimada, médias)"
+    ],
+    [
+      "\n    + apRow('hypo', c.hypo, 'Medir de novo depois de uma hipoglicemia', 'Depois de uma medição abaixo de 70 mg/dL, avisa para medir novamente. Segue o protocolo de hipoglicemia; não indica doses.', `<select class=\"in al-sel\" data-k=\"hypoMin\" aria-label=\"Minutos para medir de novo\">${apOpts([10, 15, 20], c.hypoMin, x => x + ' min depois')}</select>`)",
+      ""
+    ],
+    [
+      ", hypo: 'a reavaliação depois de uma hipoglicemia'",
+      ""
+    ],
+    [
+      " A reavaliação depois de uma hipoglicemia continua tocando, se o Android permitir.",
+      ""
+    ],
+    [
+      ", e a reavaliação depois de uma hipoglicemia continua tocando no celular",
+      ""
+    ],
+    [
+      "toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`)",
+      "toast('Medição registrada.')"
+    ],
+    [
+      "[['que', 'O que é'], ['tratar', 'Como tratar'], ['orient', 'Orientações']]",
+      "[['que', 'O que é'], ['orient', 'Orientações']]"
+    ],
+    [
+      "placeholder=\"Ex.: após 15 g de carboidrato\"",
+      "placeholder=\"Ex.: sintomas ou contexto\""
+    ],
+    [
+      "<i class=\"hyb-sep\" aria-hidden=\"true\"></i><span class=\"hyb-c\">${hyIc('watch', 22)}<span class=\"hyb-t num\" data-hy-clock>${st.protocol ? hypoClock(st) : '—'}</span></span>",
+      ""
+    ],
+    [
+      "hipo: 'Reavaliação de hipoglicemia',",
+      "hipo: 'Episódio de hipoglicemia',"
+    ],
+    [
+      "'Minutos para medir de novo: valor inválido corrigido.'",
+      "'Configuração antiga de alerta: valor inválido corrigido.'"
+    ],
+    [
+      ", sem esperar o cronômetro.</p><p>Siga o plano de hipoglicemia combinado com seu médico.</p><p class=\"dim\">O cronômetro é só um apoio: não substitui a orientação do seu médico nem deve atrasar o tratamento.</p>",
+      ".</p><p>Siga o plano de hipoglicemia combinado com seu médico.</p>"
+    ],
+    [
+      "54–69 baixa",
+      "a partir de 54 e abaixo de 70 baixa"
+    ],
+    [
+      ", ['hypo', 'Protocolo de hipoglicemia', 'Reavaliar a cada 15 minutos até voltar a 70 mg/dL ou mais', 'hypo-open']",
+      ""
+    ],
+    [
+      "${blAppTag(m)}<span class=\"tag\">tot. ",
+      "<span class=\"tag\">Registro nutricional</span>${m.app ? blAppTag(m) : ''}<span class=\"tag\">tot. "
+    ],
+    [
+      "'refeicao refeicoes feita carboidratos liquidos bolus calculado'",
+      "'refeicao refeicoes registro nutricional carboidratos liquidos'"
+    ],
+    [
+      ": x.app ? 'sem aplicacao' : 'sem aplicacao informada aplicacao nao registrada'",
+      ": ''"
+    ],
+    [
+      "<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>",
+      "${pubTmrHTML()}<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>"
+    ]
+  ]
+}

@@ -111,8 +111,10 @@ function heEvText(e) {
 function heViewHTML(ep) {
   const act = ep.state === 'active', end = act ? Date.now() : ep.closedTs || ep.ms[ep.ms.length - 1].ts;
   const ms = ep.ms.slice().sort((x, y) => x.ts - y.ts), min = Math.min(...ms.map(m => m.glucose));
-  const ev = ep.events.slice().sort((a, b) => a.ts - b.ts), st = act && typeof hypoState === 'function' ? hypoState() : null, mins = Number(alCfg().hypoMin) || 15;
+  const ev = ep.events.slice().sort((a, b) => a.ts - b.ts), st = act && typeof hypoState === 'function' ? hypoState() : null, mins = Number(alCfg().hypoMin) || 15;/* @publico:const pend = ''; */
+/* @clinico:inicio */
   const pend = st && st.protocol ? `<li class="tl-i next"><i class="tl-d" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${heTm(st.last.ts + HYPO_STEP())}</span><b>Próxima medição</b></div><span class="dim tl-s">Reavaliar em ${mins} minutos</span></div></li>` : '';
+/* @clinico:fim */
   return `<h2 class="hr-t"><span>${hyIc('list', 26)}</span>Ver episódio</h2><h3 class="hp-st">Episódio de Hipoglicemia</h3>
   <span class="he-st${act ? '' : ' end'}">${act ? 'Em andamento' : esc(HE_REASON[ep.closeReason] || 'Encerrado')}</span>
   <ol class="tl">${ms.map((m, i) => `<li class="tl-i"><i class="tl-d ${m.glucose < LIM.low ? 'lo' : 'ok'}" aria-hidden="true"></i><div class="tl-b"><div class="tl-r"><span class="num tl-t">${esc(m.time || heTm(m.ts))}</span><b class="num">${f0(m.glucose)} mg/dL</b>${badge(m.glucose)}</div>${i === 0 ? '<span class="dim tl-s">Início do episódio</span>' : ''}</div></li>`).join('')}${pend}</ol>

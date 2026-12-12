@@ -565,7 +565,9 @@ document.addEventListener('change', e => { if (e.target.id !== 'ia-m') return; c
 
 
 /* ---------- Alerta e protocolo de hipoglicemia (< 70 mg/dL) ---------- */
+/* @clinico:inicio */
 const HYPO_STEP = () => Math.max(5, Math.min(60, Number(alCfg().hypoMin) || 15)) * 60e3; // mesma configuração usada pelo alerta nativo
+/* @clinico:fim */
 S.hypoOff = {};
 try {
   const saved = JSON.parse(localStorage.getItem('tb-hypo-off') || '{}') || {}, cutoff = Date.now() - 30 * DAY;
@@ -574,20 +576,26 @@ try {
 function hypoState() { return typeof heHypoState === 'function' ? heHypoState() : null; }
 /* Cronômetro: o tempo restante vem sempre da data/hora real da última medição (ts), nunca de um contador em memória.
    Por isso continua certo ao minimizar, bloquear a tela, fechar e reabrir o app. */
+/* @clinico:inicio */
 const HYPO_MSG = 'Hora de medir novamente sua glicemia!';
 function hypoLeft(st) { return st && st.protocol ? st.last.ts + HYPO_STEP() - Date.now() : Infinity; }
 function hypoDue(st) { return hypoLeft(st) <= 0; }
 function hypoClock(st) { const m = Math.max(0, Math.ceil(hypoLeft(st) / 1000)); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
 function hypoNextTxt(st) { return hypoDue(st) ? '<b>⏱ ' + HYPO_MSG + '</b>' : 'Próxima medição em <b class="num">' + hypoClock(st) + '</b>'; }
+/* @clinico:fim */
+/* @clinico:inicio */
 function hypoBanner() {
   if (!alCfg().bHypo) return '';
   const st = hypoState(); if (!st || S.hypoOff[st.id]) return '';
   const g = st.last.glucose;
   return `<div class="banner hypo" role="alert"><div><b>${g >= LIM.low ? '⚠ Acompanhamento de hipoglicemia' : '⚠ Hipoglicemia'}:</b> <b class="num">${f0(g)}</b> mg/dL às ${st.last.time}${g < LIM.vlow ? ' · muito baixa' : ''}.<div style="margin-top:4px" data-hy-next>${st.protocol ? hypoNextTxt(st) : 'Aguardando confirmação da recuperação'}</div><div style="margin-top:2px;opacity:.95">${st.protocol ? `Reavalie no intervalo configurado (${alCfg().hypoMin} min) enquanto a glicemia estiver abaixo de ${LIM.low} mg/dL.` : `A medição já voltou a ${LIM.low} mg/dL ou mais. O episódio permanece salvo até sua confirmação.`}</div></div><div class="hy-btns"><button class="btn sm" data-act="hypo-open">Abrir protocolo</button><button class="btn sm ghost" data-act="hypo-off">Dispensar</button></div></div>`;
 }
+/* @clinico:fim */
 /* ---------- Tela de hipoglicemia ativa (cartão da Início e conteúdo do protocolo) ----------
    Só apresentação: tempo restante, intervalo, limites e registros vêm das mesmas funções de antes (hypoState, hypoLeft, HYPO_STEP, alCfg().hypoMin). */
+/* @clinico:inicio */
 const HY_INTS = [5, 10, 15, 20, 30];
+/* @clinico:fim */
 const HY_IC = {
   warn: '<path d="M12 3.2 2.6 20h18.8L12 3.2z"/><path d="M12 10v4.6M12 17.6h.01"/>',
   pulse: '<path d="M2.5 12.5h4l2.2-6 4.2 12 2.4-6h6.2"/>',
@@ -602,7 +610,10 @@ const HY_IC = {
   chev: '<path d="M9 6l6 6-6 6"/>'
 };
 const hyIc = (k, z) => `<svg viewBox="0 0 24 24" width="${z || 24}" height="${z || 24}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HY_IC[k] || ''}</svg>`;
+/* @clinico:inicio */
 const hypoRingPct = st => Math.max(0, Math.min(100, Math.round(100 * hypoLeft(st) / HYPO_STEP())));
+/* @clinico:fim */
+/* @clinico:inicio */
 function hypoCardHTML(st) {
   const g = st.last.glucose, act = !!st.protocol, due = act && hypoDue(st), n = st.ep.length, mins = Number(alCfg().hypoMin) || 15, rec = g >= LIM.low;
   /* relógio grande à esquerda (mostrador com anel); com glicemia ≥ 70 o mostrador vira confirmação e o cartão inteiro fica verde */
@@ -627,6 +638,7 @@ function hypoCardHTML(st) {
       <button type="button" class="hc-a" data-he="discard">${hyIc('ok', 30)}<span>Encerrar episódio</span></button>
     </div></section>`;
 }
+/* @clinico:fim */
 /* Registrar glicemia: valor e observação opcional; usa o mesmo envio (e as mesmas validações) do formulário do protocolo. */
 function hypoRegDialog() {
   if (typeof heDialog !== 'function') return; const st = hypoState();
@@ -644,7 +656,9 @@ const hypoRegClose = () => { const o = document.getElementById('hy-reg'); if (o)
 /* Ver protocolo: abas com os textos que o app já usava (e o resumo do que é a hipoglicemia). */
 const HY_TABS = [['que', 'O que é'], ['tratar', 'Como tratar'], ['orient', 'Orientações']];
 function hypoProtoBody(k) {
+/* @clinico:inicio */
   if (k === 'tratar') return `<h4>Como tratar</h4><p>Consuma 15 g de carboidrato de ação rápida.</p><p class="dim">Exemplos: 3 colheres de açúcar, 150 ml de suco comum, 1 sachê de mel ou 3 balas de glicose.</p><p>Enquanto a glicemia permanecer abaixo de ${LIM.low} mg/dL, reavalie no intervalo configurado (${alCfg().hypoMin} min).</p>`;
+/* @clinico:fim */
   if (k === 'orient') return `<h4>Orientações</h4><p><b>Emergência:</b> com confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192), sem esperar o cronômetro.</p><p>Siga o plano de hipoglicemia combinado com seu médico.</p><p class="dim">O cronômetro é só um apoio: não substitui a orientação do seu médico nem deve atrasar o tratamento.</p>`;
   return `<h4>O que é Hipoglicemia?</h4><p>É a queda da glicose no sangue, geralmente abaixo de ${LIM.low} mg/dL, podendo causar sintomas como tremor, suor, fome, tontura e confusão.</p>`;
 }
@@ -654,6 +668,7 @@ function hypoProtoDialog(k) {
     <div class="hp-tabs" role="tablist">${HY_TABS.map(t => `<button type="button" role="tab" class="hp-tab${t[0] === k ? ' on' : ''}" data-hp-tab="${t[0]}" aria-selected="${t[0] === k}">${t[1]}</button>`).join('')}</div>
     <div class="hp-body" id="hp-body" role="tabpanel">${hypoProtoBody(k)}</div><button type="button" class="btn full" data-he="proto-x" style="margin-top:14px">Fechar</button>`);
 }
+/* @clinico:inicio */
 function hypoSheet(conf) {
   const st = hypoState();
   if (st) { const okm = conf ? `<div class="hy-ok" role="status">✓ Registrado às <b class="num">${conf.time}</b>: <b class="num">${f0(conf.g)}</b> mg/dL (medição ${conf.n}).${conf.low ? ` O próximo intervalo é de ${alCfg().hypoMin} minutos.` : ''}</div>` : ''; return `<div id="hypo-sheet">${okm}${hypoCardHTML(st)}<button class="btn full" type="button" data-act="close" style="margin-top:12px">Fechar</button></div>`; }
@@ -675,6 +690,7 @@ function hypoSheet(conf) {
   <p class="hint" style="margin:10px 0 0">Enquanto a glicemia permanecer abaixo de ${LIM.low} mg/dL, reavalie no intervalo configurado (${alCfg().hypoMin} min) e siga o plano de hipoglicemia combinado com seu médico.</p>
   ${list}${st ? '<button class="btn danger full" type="button" data-he="discard" style="margin-top:14px">Encerrar episódio manualmente</button>' : ''}<button class="btn full" type="button" data-act="close" style="margin-top:${st ? 8 : 14}px">Fechar</button>`;
 }
+/* @clinico:fim */
 /* Atualiza o card aberto sem fechá-lo (o card continua na tela depois de cada medição). */
 function hypoRefresh(conf) {
   try { heRefresh(); } catch (e) { }
@@ -687,6 +703,7 @@ function hypoRefresh(conf) {
 function hypoOpen() { if (document.getElementById('rec-form')) glHypoOver(); else openSheet(hypoSheet()); }
 function hypoClose() { const o = document.getElementById('gl-over'); if (o) o.remove(); else closeSheet(); }
 async function hypoAfterSave(rec) { if (!rec || typeof heOnSaved !== 'function') return; const k = await heOnSaved(rec); if (k === 'start' || k === 'attach') setTimeout(hypoOpen, 150); else if (k === 'recovery') heAskRecovery(rec); }
+/* @clinico:inicio */
 /* Intervalo de reavaliação: grava na mesma configuração dos Alertas (minutos para medir de novo) e reagenda o aviso do aparelho. */
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-hy-int]'); if (!b) return; const m = +b.dataset.hyInt; if (!HY_INTS.includes(m)) return;
@@ -694,6 +711,7 @@ document.addEventListener('click', async e => {
   try { if (typeof hypoSyncNow === 'function') hypoSyncNow(); } catch (x) { }
   try { render(); } catch (x) { } hypoRefresh(); hypoTick(); toast(`Intervalo de reavaliação: ${m} min.`);
 });
+/* @clinico:fim */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-hp-tab]'); if (!t) return; const k = t.dataset.hpTab, body = document.getElementById('hp-body'); if (!body) return;
   document.querySelectorAll('.hp-tab').forEach(x => { const on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); body.innerHTML = hypoProtoBody(k);
@@ -715,6 +733,7 @@ function hypoBeep() {
 }
 const hypoAlertGet = () => { try { return localStorage.getItem('tb-hypo-alert') || ''; } catch (e) { return ''; } };
 /* Um único alerta por contagem (chave = id da última medição). Se o app estava fechado, o alerta aparece ao voltar. */
+/* @clinico:inicio */
 function hypoWatch() {
   const st = hypoState(); if (!st || !st.protocol || !hypoDue(st)) return;
   if (document.visibilityState === 'hidden' || (typeof SEC !== 'undefined' && SEC.locked) || document.getElementById('lk') || document.getElementById('tb-gate') || document.getElementById('tb-splash')) return;
@@ -724,6 +743,8 @@ function hypoWatch() {
   if (!document.getElementById('hypo-form')) hypoOpen();
   try { if (typeof hypoNativeAck === 'function') hypoNativeAck(); } catch (e) { } // a notificação do sistema da mesma contagem não repete
 }
+/* @clinico:fim */
+/* @clinico:inicio */
 function hypoTick() {
   const st = hypoState(); if (!st) return; const activeProtocol = !!st.protocol, due = activeProtocol && hypoDue(st);
   document.querySelectorAll('[data-hy-next]').forEach(n => { n.innerHTML = activeProtocol ? hypoNextTxt(st) : 'Aguardando confirmação da recuperação'; });
@@ -738,6 +759,7 @@ function hypoTick() {
   document.querySelectorAll('.hyb').forEach(x => x.classList.toggle('due', due));
   hypoWatch();
 }
+/* @clinico:fim */
 setInterval(hypoTick, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hypoTick(); });
 window.addEventListener('focus', hypoTick); window.addEventListener('pageshow', hypoTick);
@@ -1597,7 +1619,7 @@ async function drvBackup(manual) {
       let pid = await drvFolder(), now = new Date(), name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
       const suffix = fp ? fp.slice(0, 8) : String(now.getSeconds()).padStart(2, '0');
       name = `gluxo-backup-${isoDate(now)}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${suffix}.json`;
-      const mk = fid => drvCall('create_file', { title: name, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: fid, appProperties: fp ? { gluxoFingerprint: fp } : undefined });
+      const mk = fid => drvCall('create_file', { title: name, textContent: body, contentMimeType: 'application/json', disableConversionToGoogleType: true, parentId: fid, appProperties: fp ? { gluxoFingerprint: fp/* @publico:, gluxoOrigem: 'registro' */ } : undefined });
       let up;
       try { up = await mk(pid); }
       catch (e) { if (e && e.code === 'tool_error') { S.drv.folderId = null; pid = await drvFolder(); up = await mk(pid); } else throw e; }
