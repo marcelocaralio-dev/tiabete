@@ -1,7 +1,8 @@
 /* GLUXO · API de licenciamento (Cloudflare Worker + D1). Autoridade final do direito premium.
-   Não recebe nem guarda dados de saúde. A biblioteca de alimentos (etapa 2) guarda só nome e valores nutricionais dos alimentos da conta. Tudo que depende de tempo usa o relógio DESTE servidor. */
+   Não recebe nem guarda dados de saúde (registros, glicemias, tratamento). O perfil pessoal e as preferências visuais da conta (0008) ficam em user_sync, só ids da lista fechada de src/contasync-core.js. A biblioteca de alimentos (etapa 2) guarda só nome e valores nutricionais dos alimentos da conta. Tudo que depende de tempo usa o relógio DESTE servidor. */
 import core from '../../src/licensecore.js';
 import fcore from '../../src/foodsync-core.js';
+import ucore from '../../src/contasync-core.js';
 const { LIC_GRACE_MS, LIC_GRACE_LIFETIME_MS, licComputeState, licTrialEnd, licSign, licEarliest, LIC_TRIAL_MS } = core;
 const MAX_DEVICES = 2, ABUSE_WINDOW = 24 * 3600e3, ABUSE_MAX_NEW = 6;
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -467,6 +468,35 @@ async function foodSync(req, deps) {
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM food_sync WHERE sub=?', d.sub);
   return json({ seq: more ? page[page.length - 1].seq : top.s, more, applied, conflicts, rejected, changes: page.map(r => ({ ...view(r), seq: r.seq })) });
 }
+/* Perfil e preferências da conta (migração 0008). Só ids da lista fechada de src/contasync-core.js; o servidor valida tudo de novo e nunca aceita dado clínico.
+   Controle otimista por rev: gravação com base diferente da versão atual NÃO sobrescreve, devolve a versão atual para o aparelho decidir. Autorização: aparelho vinculado à conta (segredo do aparelho); o e-mail nunca é prova de acesso. */
+async function userSync(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
+  if (await limited(deps, 'usync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 400000); if (!b) return err(400, 'bad_request');
+  const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
+  const items = Array.isArray(b.items) ? b.items : []; if (items.length > ucore.CPS_MAX_ITEMS) return err(400, 'too_many_items');
+  const applied = [], conflicts = [], rejected = [], seen = new Set(), view = r => ({ id: r.id, rev: r.rev, d: JSON.parse(r.data) });
+  for (const it of items) {
+    if (!it || typeof it !== 'object' || !ucore.CPS_ID_OK(it.id) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 40), why: 'formato' }); continue; }
+    seen.add(it.id);
+    const c = ucore.cpsClean(it.id, it.d); if (c === undefined || c === null) { rejected.push({ id: it.id, why: 'dados' }); continue; }
+    const data = JSON.stringify(c); if (data.length > (it.id === 'perfil' ? ucore.CPS_MAX_PERFIL : ucore.CPS_MAX_PREF)) { rejected.push({ id: it.id, why: 'tamanho' }); continue; }
+    const row = await one(db, 'SELECT id,rev,data FROM user_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
+    if (it.base !== cur) { conflicts.push(view(row)); continue; }
+    if (!row) {
+      const n = await one(db, 'SELECT COUNT(*) AS n FROM user_sync WHERE sub=?', d.sub); if (n.n >= ucore.CPS_MAX_ROWS) { rejected.push({ id: it.id, why: 'limite' }); continue; }
+      await run(db, 'INSERT OR IGNORE INTO user_sync(sub,id,rev,seq,data,updated_at,by_dev) VALUES(?,?,1,(SELECT COALESCE(MAX(seq),0)+1 FROM user_sync WHERE sub=?),?,?,?)', d.sub, it.id, d.sub, data, now, d.id);
+    } else {
+      await run(db, 'UPDATE user_sync SET rev=rev+1, seq=(SELECT COALESCE(MAX(seq),0)+1 FROM user_sync WHERE sub=?), data=?, updated_at=?, by_dev=? WHERE sub=? AND id=? AND rev=?', d.sub, data, now, d.id, d.sub, it.id, cur);
+    }
+    const after = await one(db, 'SELECT id,rev,data,by_dev FROM user_sync WHERE sub=? AND id=?', d.sub, it.id);
+    if (after && after.rev === cur + 1 && after.by_dev === d.id) applied.push({ id: it.id, rev: after.rev }); else if (after) conflicts.push(view(after)); else rejected.push({ id: it.id, why: 'erro' });
+  }
+  const full = since === 0, rows = await all(db, `SELECT id,rev,seq,data FROM user_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
+  const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM user_sync WHERE sub=?', d.sub);
+  return json({ sub: d.sub, seq: top.s, applied, conflicts, rejected, changes: rows.map(r => ({ ...view(r), seq: r.seq })) });
+}
 /* Catálogo oficial: dados públicos de composição de alimentos (TACO, com o crédito ao NEPA/UNICAMP mantido em cada registro; USDA FoodData Central, CC0). Leitura incremental por versão, com limite de frequência por IP. */
 async function foodCatalog(req, deps) {
   if (await limited(deps, 'fcat:' + ipOf(req), 120, 3600e3)) return err(429, 'rate_limited');
@@ -492,6 +522,7 @@ export function createApp(base) {
         if (p === '/v1/order') return await createOrder(req, deps);
         if (p === '/v1/foods/sync') return await foodSync(req, deps);
         if (p === '/v1/foods/catalog') return await foodCatalog(req, deps);
+        if (p === '/v1/user/sync') return await userSync(req, deps);
         if (p === '/v1/mp/webhook') return await webhook(req, deps);
       }
       if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);

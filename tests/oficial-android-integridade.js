@@ -25,6 +25,6 @@ ok(!/GLUXO_PUBLICO|gluxo-publico|--public/.test(wf), 'workflow "APK Android" nã
 /* 4) Lista de tudo que a Etapa 2 alterou fora de src/tests/config (para documentação) */
 const alt = git(['diff', '--name-only', REF, '--', '.', ':!src', ':!tests', ':!config']).trim().split('\n').filter(Boolean);
 console.log('Alterados fora de src/tests/config: ' + alt.join(', '));
-ok(alt.every(f => PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.gitignore']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
+ok(alt.every(f => PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
 console.log('ESCOPO: arquivos-fonte e bundle web. O APK oficial NÃO foi compilado nem comparado.');
 process.exit(falhas ? 1 : 0);

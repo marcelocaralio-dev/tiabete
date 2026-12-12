@@ -45,6 +45,14 @@
     {
       "arquivo": "src/alimentos-pub.js",
       "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "src/contasync-core.js",
+      "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "src/contasync-pub.js",
+      "antesDe": "src/init.js"
     }
   ],
   "substituicoes": [
@@ -199,6 +207,26 @@
     [
       "appProperties: fp ? { gluxoFingerprint: fp } : undefined",
       "appProperties: fp ? { gluxoFingerprint: fp, gluxoOrigem: 'registro' } : undefined"
+    ],
+    [
+      "photo: PF_PHOTO_OK(p.photo) ? p.photo : '' });",
+      "photo: PF_PHOTO_OK(p.photo) ? p.photo : '', ...cpsPfExtra(p) });"
+    ],
+    [
+      "<div class=\"field\"><label class=\"fl\" for=\"pf-team\">",
+      "${cpsPfFields(p)}<div class=\"field\"><label class=\"fl\" for=\"pf-team\">"
+    ],
+    [
+      "team: v('pf-team') })",
+      "team: v('pf-team'), ...cpsPfRead() })"
+    ],
+    [
+      "Ficam só neste aparelho e na sua cópia. Aparecem",
+      "Ficam neste aparelho e na sua cópia. Com a conta Google conectada, nome, foto, nascimento, altura, peso e as personalizações do app também são sincronizados entre seus aparelhos; dados de saúde, tratamento e registros não. Aparecem"
+    ],
+    [
+      "${gp && gp.email ? pfKv('Conta Google', esc(gp.email)) : ''}",
+      "${gp && gp.email ? pfKv('Conta Google', esc(gp.email)) : ''}${cpsKv()}"
     ]
   ]
 }
