@@ -46,3 +46,43 @@ function pubOrigemTxt(x) {
   const o = x && x.origem, nome = { registro: 'GLUXO Registro (versão pública)', oficial: 'GLUXO oficial', teste: 'GLUXO de testes' }[o];
   return ' <b>Origem da cópia:</b> ' + (nome || 'não identificada (GLUXO oficial ou versão anterior)') + '. Você pode restaurar entre as versões; nada é apagado sem a sua confirmação.';
 }
+
+/* ---------- Hipoglicemia no app público: classificação, alerta visual, episódio, histórico e encaminhamento de emergência. Sem cronômetro, intervalo de reavaliação, aviso automático de nova medição ou orientação de tratamento. ---------- */
+function hypoWatch() { }
+function hypoTick() { }
+function hypoBanner() {
+  if (!alCfg().bHypo) return '';
+  const st = hypoState(); if (!st || S.hypoOff[st.id]) return '';
+  const g = st.last.glucose;
+  return `<div class="banner hypo" role="alert"><div><b>${g >= LIM.low ? '⚠ Acompanhamento de hipoglicemia' : '⚠ Hipoglicemia'}:</b> <b class="num">${f0(g)}</b> mg/dL às ${st.last.time}${g < LIM.vlow ? ' · muito baixa' : ''}.<div style="margin-top:4px">${st.protocol ? 'Siga o plano combinado com seu médico.' : 'Aguardando confirmação da recuperação'}</div><div style="margin-top:2px;opacity:.95">${st.protocol ? '' : `A medição já voltou a ${LIM.low} mg/dL ou mais. O episódio permanece salvo até sua confirmação.`}</div></div><div class="hy-btns"><button class="btn sm" data-act="hypo-open">Abrir</button><button class="btn sm ghost" data-act="hypo-off">Dispensar</button></div></div>`;
+}
+function hypoCardHTML(st) {
+  const g = st.last.glucose, act = !!st.protocol, n = st.ep.length, rec = g >= LIM.low;
+  const dial = act ? '' : `<div class="hc-tm done"><svg class="hc-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="prg" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100 100"/></svg><span class="hc-dc"><span class="hc-ck">${hyIc('ok', 44)}</span><span class="hc-tl">Confirmar recuperação</span></span></div>`;
+  return `<section class="hc${rec ? ' ok' : ''}" aria-label="Hipoglicemia ativa">
+    <header class="hc-h"><span class="hc-ht">${hyIc('warn', 30)}<b>Hipoglicemia</b></span><span class="hc-pill">${hyIc('pulse', 20)}EPISÓDIO ATIVO</span></header>
+    <div class="hc-p">
+      ${dial}
+      <div class="hc-g"><span class="hc-gk">Última medição</span><span class="hc-n num">${f0(g)}<small>mg/dL</small></span><span class="hc-gl">às <span class="num">${esc(st.last.time || '—')}</span></span>${badge(g, st.last.context)}</div>
+    </div>
+    ${act ? '' : `<div class="hc-wait"><b>Aguardando confirmação</b><span>A glicemia voltou a ${LIM.low} mg/dL ou mais. Confirme a recuperação ou continue registrando.</span></div>`}
+    <div class="hc-tx"><span class="hc-txi">${hyIc('book', 40)}</span><div><b>Orientação</b><p>Siga o plano de hipoglicemia combinado com seu médico.</p></div></div>
+    <div class="hc-em" role="note"><span class="hc-emi">${hyIc('alarm', 36)}</span><p><b>Emergência:</b> se houver confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192).</p></div>
+    <div class="hc-ac">
+      <button type="button" class="hc-a main" data-he="reg">${hyIc('plus', 34)}<span>Registrar glicemia</span></button>
+      <button type="button" class="hc-a" data-he="proto">${hyIc('book', 30)}<span>Ver orientações</span></button>
+      <button type="button" class="hc-a" data-he="view-act">${hyIc('list', 30)}<span>Ver episódio</span><small>(${n} ${n === 1 ? 'medição' : 'medições'})</small></button>
+      <button type="button" class="hc-a" data-he="discard">${hyIc('ok', 30)}<span>Encerrar episódio</span></button>
+    </div></section>`;
+}
+function hypoSheet(conf) {
+  const st = hypoState();
+  if (st) { const okm = conf ? `<div class="hy-ok" role="status">✓ Registrado às <b class="num">${conf.time}</b>: <b class="num">${f0(conf.g)}</b> mg/dL (medição ${conf.n}).</div>` : ''; return `<div id="hypo-sheet">${okm}${hypoCardHTML(st)}<button class="btn full" type="button" data-act="close" style="margin-top:12px">Fechar</button></div>`; }
+  return `<h2>Registro de hipoglicemia</h2><p class="hint" style="margin:0 0 8px">Nenhum episódio ativo. Digite abaixo o resultado da glicemia.</p>
+  <form id="hypo-form" class="hy-reg" novalidate>
+    <div class="hy-line"><input class="in hy-in" id="hy-g" inputmode="decimal" autocomplete="off" placeholder="mg/dL" aria-label="Resultado da glicemia em mg/dL"><button class="btn pri hy-go" type="submit">Registrar agora</button></div>
+    <p class="err" id="hy-err" role="alert" style="min-height:18px;margin:6px 0 0"></p>
+  </form>
+  <div class="hy-warn"><b>Emergência:</b> com confusão intensa, convulsão, desmaio ou dificuldade para engolir, peça ajuda agora (SAMU 192). Siga o plano de hipoglicemia combinado com seu médico.</div>
+  <button class="btn full" type="button" data-act="close" style="margin-top:14px">Fechar</button>`;
+}

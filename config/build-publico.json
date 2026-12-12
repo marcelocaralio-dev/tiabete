@@ -14,7 +14,22 @@
       "blRoundRule",
       "blLimits"
     ],
-    "textos": []
+    "textos": [
+      "Consuma 15 g",
+      "O que fazer agora",
+      "Como tratar",
+      "3 colheres de açúcar",
+      "150 ml de suco",
+      "Meça de novo em",
+      "Meça novamente",
+      "GLUXO · medir de novo",
+      "Reavalie no intervalo",
+      "Intervalo de reavaliação",
+      "Hora de medir novamente",
+      "Reavaliar em",
+      "Próxima medição",
+      "após 15 g de carboidrato"
+    ]
   },
   "neutros": [
     {
@@ -106,6 +121,38 @@
     [
       "Cálculos e estimativas (bolus, HbA1c estimada, médias)",
       "Cálculos e estimativas (HbA1c estimada, médias)"
+    ],
+    [
+      "\n    + apRow('hypo', c.hypo, 'Medir de novo depois de uma hipoglicemia', 'Depois de uma medição abaixo de 70 mg/dL, avisa para medir novamente. Segue o protocolo de hipoglicemia; não indica doses.', `<select class=\"in al-sel\" data-k=\"hypoMin\" aria-label=\"Minutos para medir de novo\">${apOpts([10, 15, 20], c.hypoMin, x => x + ' min depois')}</select>`)",
+      ""
+    ],
+    [
+      ", hypo: 'a reavaliação depois de uma hipoglicemia'",
+      ""
+    ],
+    [
+      " A reavaliação depois de uma hipoglicemia continua tocando, se o Android permitir.",
+      ""
+    ],
+    [
+      ", e a reavaliação depois de uma hipoglicemia continua tocando no celular",
+      ""
+    ],
+    [
+      "toast(`Medição registrada. Meça de novo em ${alCfg().hypoMin} min.`)",
+      "toast('Medição registrada.')"
+    ],
+    [
+      "[['que', 'O que é'], ['tratar', 'Como tratar'], ['orient', 'Orientações']]",
+      "[['que', 'O que é'], ['orient', 'Orientações']]"
+    ],
+    [
+      "placeholder=\"Ex.: após 15 g de carboidrato\"",
+      "placeholder=\"Ex.: sintomas ou contexto\""
+    ],
+    [
+      "<i class=\"hyb-sep\" aria-hidden=\"true\"></i><span class=\"hyb-c\">${hyIc('watch', 22)}<span class=\"hyb-t num\" data-hy-clock>${st.protocol ? hypoClock(st) : '—'}</span></span>",
+      ""
     ]
   ]
 }

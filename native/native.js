@@ -175,7 +175,8 @@ if (NATIVE) {
   }
   window.tbRemResync = () => setTimeout(remResync, 400); /* chamado quando os lembretes de insulina mudam (evita avisar a basal duas vezes) */
   /* Reavaliação após hipoglicemia: enquanto a última medição do episódio estiver abaixo do limite, agenda o intervalo configurado. */
-  const HYPO_IN = id => id === HYPO_ID;
+  const HYPO_IN = id => id === HYPO_ID;/* @publico:async function hypoSync() { } */
+/* @clinico:inicio */
   async function hypoSync() {
     const ln = LN(); if (!ln || !cfgOk()) return;
     try {
@@ -188,6 +189,7 @@ if (NATIVE) {
       await reconcile('hypo', HYPO_IN, [{ id: HYPO_ID, title: 'GLUXO · medir de novo', body: 'Passaram ' + c.hypoMin + ' minutos da glicemia baixa. Meça novamente e siga o protocolo do seu médico. Emergência: 192 (SAMU).', channelId: 'hipo', schedule: { at: new Date(at), allowWhileIdle: true } }], granted);
     } catch (e) { console.error(e); }
   }
+/* @clinico:fim */
   window.hypoSyncNow = hypoSync;
   /* O alerta do cronômetro já apareceu dentro do app: tira a notificação do sistema da mesma contagem para não repetir. */
   window.hypoNativeAck = async function () { const ln = LN(); if (!ln) return; try { await ln.cancel({ notifications: [{ id: HYPO_ID }] }); await ln.removeDeliveredNotifications({ notifications: [{ id: HYPO_ID }] }); } catch (e) { } };
