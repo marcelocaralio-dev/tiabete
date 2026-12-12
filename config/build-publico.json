@@ -191,6 +191,10 @@
     [
       ": x.app ? 'sem aplicacao' : 'sem aplicacao informada aplicacao nao registrada'",
       ": ''"
+    ],
+    [
+      "<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>",
+      "${pubTmrHTML()}<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>"
     ]
   ]
 }
