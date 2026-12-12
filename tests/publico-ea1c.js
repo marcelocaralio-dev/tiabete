@@ -24,4 +24,35 @@ const nv = ctx.pubHipoNiveisContagem([rec(60), rec(54), rec(53), rec(100, ['hipo
 assert.deepStrictEqual([nv.n1, nv.n2], [2, 2]); console.log('OK: níveis 1 e 2'); ok++;
 const g = ctx.pubHipoNiveisContagem([rec(100, ['hipo3'], 1000), rec(45, ['hipo3'], 1000 + 3600e3), rec(110, ['hipo3'], 1000 + 20 * 3600e3), rec(50, ['hipo3'], 1000 + 24 * 3600e3 + 1)]);
 assert.strictEqual(g.n3, 2, 'nível 3: registros do mesmo evento (até 12 h) contam uma vez; independe do valor'); console.log('OK: nível 3 por evento, independente do valor'); ok++;
+
+/* ---- validação dos registros (duplicados, horários, datas e valores inválidos) ---- */
+const base = mk(seq(20, 2), [2, 8, 14, 20]);   /* 40 medições válidas em 20 dias, 4 períodos, 39 dias de cobertura */
+const com = extra => base.concat(extra);
+assert.strictEqual(ctx.pubEstAvalia(base).ok, true, 'base válida');
+const dup = base.slice(0, 15).map(x => Object.assign({}, x));   /* cópias exatas (mesma data, hora e valor) */
+assert.strictEqual(ctx.pubEstAvalia(com(dup)).n, base.length, 'duplicados (data+hora+valor) não são contados'); console.log('OK: registros duplicados excluídos'); ok++;
+const comId = base.slice(0, 5).map((x, i) => Object.assign({}, x, { id: 'a' + i })), comId2 = comId.map(x => Object.assign({}, x, { time: '23:59', glucose: 99 }));
+assert.strictEqual(ctx.pubEstAvalia(comId.concat(comId2)).n, 5, 'mesmo id não é contado duas vezes'); console.log('OK: mesmo id excluído'); ok++;
+const raros = mk(seq(20, 2), [8]).map((x, i) => Object.assign({}, x, { time: ['25:00', '', 'ab', '12:99', null][i % 5], glucose: 100 + i }));
+const ar = ctx.pubEstAvalia(raros); assert.ok(ar.n >= 30 && ar.per === 0 && !ar.ok && ar.falta.some(f => /3 períodos/.test(f)), 'horários inválidos não entram na distribuição'); console.log('OK: horários inválidos ficam fora da distribuição (contam como medição e dia)'); ok++;
+const semHora = base.map(x => Object.assign({}, x, { noTime: true })); assert.strictEqual(ctx.pubEstAvalia(semHora).ok, false, 'noTime não conta para períodos'); console.log('OK: registro sem horário não conta para períodos'); ok++;
+const datas = [{ date: '2026-02-30', time: '08:00', glucose: 100 }, { date: 'abc', time: '08:00', glucose: 100 }, { date: '', time: '08:00', glucose: 100 }, { date: null, time: '08:00', glucose: 100 }, { date: '2026-13-01', time: '08:00', glucose: 100 }];
+assert.strictEqual(ctx.pubEstAvalia(com(datas)).n, base.length, 'datas inconsistentes excluídas'); console.log('OK: datas inconsistentes excluídas'); ok++;
+const vals = [0, -5, 5, 5000, NaN, Infinity, '120', null, undefined].map((g, i) => ({ date: day(i), time: '09:' + String(10 + i), glucose: g }));
+assert.strictEqual(ctx.pubEstAvalia(com(vals)).n, base.length, 'valores inválidos excluídos'); console.log('OK: valores de glicemia inválidos excluídos'); ok++;
+assert.strictEqual(ctx.pubEstAvalia(com([null, undefined, 3, 'x'])).n, base.length, 'entradas não-objeto ignoradas'); ok++;
+const ex = ctx.pubEstAvalia(base.slice(0, 29).concat([{ date: day(60), time: '10:00', glucose: 100, source: 'exemplo' }])); assert.strictEqual(ex.ok, false); console.log('OK: exemplo não conta; dados insuficientes mesmo com lixo'); ok++;
+/* ---- nível 3: regra de janela fixa de 12 h a partir do primeiro registro ---- */
+const H = 3600e3, T0 = Date.UTC(2026, 0, 10, 8), m3 = (ts, g) => ({ glucose: g === undefined ? 100 : g, marks: ['hipo3'], ts });
+const n3 = a => ctx.pubHipoNiveisContagem(a).n3;
+assert.strictEqual(n3([m3(T0), m3(T0 + 6 * H)]), 1, 'dois registros a menos de 12 h = 1 evento'); ok++;
+assert.strictEqual(n3([m3(T0), m3(T0 + 13 * H)]), 2, 'dois registros a mais de 12 h = 2 eventos'); ok++;
+assert.strictEqual(n3([m3(T0), m3(T0 + 8 * H), m3(T0 + 16 * H), m3(T0 + 24 * H)]), 2, 'encadeamento: a janela conta do primeiro registro (0,8 | 16,24 => 2 eventos)'); ok++;
+assert.strictEqual(n3([m3(T0), m3(T0 + 12 * H)]), 1, 'exatamente 12 h ainda é o mesmo evento'); ok++;
+const sh = ctx.pubHipoNiveisContagem([m3(0), m3(null), m3(undefined), m3(NaN), m3(T0)]); assert.strictEqual(sh.n3, 5, 'sem horário válido: cada um isolado'); assert.strictEqual(sh.n3sem, 4); ok++;
+assert.strictEqual(n3([m3(T0, 40), m3(T0 + H, 150), m3(T0 + 2 * H, 95)]), 1, 'valores diferentes no mesmo evento: independente da glicemia'); ok++;
+assert.strictEqual(n3([m3(T0, 150), m3(T0 + 24 * H, 45), m3(T0 + 48 * H, 100)]), 3, 'eventos em dias diferentes'); ok++;
+assert.strictEqual(n3([m3(T0 + 20 * H), m3(T0), m3(T0 + 5 * H)]), 2, 'ordem de entrada não importa'); ok++;
+assert.strictEqual(ctx.pubHipoNiveisContagem([{ glucose: 150, marks: [], ts: T0 }]).n3, 0, 'sem marcação não há nível 3, mesmo com valor alto/baixo'); ok++;
+assert.strictEqual(ctx.pubHipoNiveisContagem([{ glucose: 40, marks: [], ts: T0 }]).n3, 0, 'glicemia baixa sozinha não gera nível 3 automático'); console.log('OK: nível 3 (janela fixa, sem encadeamento, sem horário, independente do valor)'); ok++;
 console.log('Total:', ok, 'verificações');

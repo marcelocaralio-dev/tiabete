@@ -32,6 +32,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: etapa1-separacao-clinica
+          fetch-depth: 0   # histórico completo: o teste de integridade compara com o commit original 0e1db2a
 
       - name: Identificar a compilação e conferir a independência da main
         run: |
@@ -64,7 +65,8 @@ jobs:
       - name: Controle obrigatório - build oficial idêntico à linha de base
         run: |
           set -e
-          node tests/oficial-igual.js
+          node tests/oficial-igual.js              # bundle web oficial == linha de base (NÃO compara o APK)
+          node tests/oficial-android-integridade.js   # insumos Android do oficial == commit original 0e1db2a
           node tests/publico-ea1c.js
           rm -rf www
 
@@ -77,12 +79,19 @@ jobs:
       - name: Preparar projeto Android
         run: npm run android:prepare
 
+      - name: Preparar navegador para o teste de hipoglicemia
+        run: |
+          set -e
+          npm install --no-save --no-package-lock playwright-core@1.49.1
+          google-chrome --version
+
       - name: Isolar retornos por link no bundle e no manifesto
         run: |
           set -e
           node scripts/gluxo-publico.js verificar-bundle
           node tests/publico-simbolos.js
           node tests/publico-ia-backup.js
+          node tests/publico-hipo.js
           node scripts/gluxo-publico.js bundle
           npx cap sync android
           node scripts/gluxo-publico.js manifesto
@@ -152,7 +161,7 @@ jobs:
             echo ""
             echo "- Resultado: **${{ job.status }}**"
             echo "- Branch: \`${GITHUB_REF_NAME}\` · commit \`${GITHUB_SHA::7}\` · execução #${GITHUB_RUN_NUMBER}"
-            echo "- Teste de símbolos proibidos: informativo nesta fase (ver o log do passo de isolamento)"
+            echo "- Controles obrigatórios de isolamento (a compilação só ocorre se todos passarem): igualdade do bundle web oficial e dos insumos Android com o commit original, símbolos proibidos, eA1c e nível 3, IA e backup, hipoglicemia (ver o log)"
             echo "- Pacote Android: \`app.tiabete.gluxo.registro\` (oficial: \`app.tiabete.glicose\`; teste: \`app.tiabete.glicose.teste\`) — instala em paralelo e não atualiza nenhum dos dois"
             echo "- main (oficial) no momento: \`${GLUXO_MAIN_SHA:-n/d}\` — este workflow não escreve nela"
             echo "- APK: artefato \`GLUXO-PUBLICO-TESTE-apk-run${GITHUB_RUN_NUMBER}\`"

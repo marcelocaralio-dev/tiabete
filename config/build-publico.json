@@ -153,6 +153,14 @@
     [
       "<i class=\"hyb-sep\" aria-hidden=\"true\"></i><span class=\"hyb-c\">${hyIc('watch', 22)}<span class=\"hyb-t num\" data-hy-clock>${st.protocol ? hypoClock(st) : '—'}</span></span>",
       ""
+    ],
+    [
+      "hipo: 'Reavaliação de hipoglicemia',",
+      "hipo: 'Episódio de hipoglicemia',"
+    ],
+    [
+      "'Minutos para medir de novo: valor inválido corrigido.'",
+      "'Configuração antiga de alerta: valor inválido corrigido.'"
     ]
   ]
 }
