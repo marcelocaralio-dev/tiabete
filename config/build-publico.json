@@ -195,6 +195,10 @@
     [
       "<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>",
       "${pubTmrHTML()}<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>"
+    ],
+    [
+      "appProperties: fp ? { gluxoFingerprint: fp } : undefined",
+      "appProperties: fp ? { gluxoFingerprint: fp, gluxoOrigem: 'registro' } : undefined"
     ]
   ]
 }

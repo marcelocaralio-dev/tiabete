@@ -153,7 +153,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
           const check = await api(`${API}/files?q=${encodeURIComponent(q)}&pageSize=1&fields=${encodeURIComponent('files(id,name,size,createdTime)')}`, { method: 'GET' });
           const found = check.data && Array.isArray(check.data.files) ? check.data.files[0] : null;
           if (found && found.id) return { id: found.id, name: found.name, size: found.size == null ? null : +found.size, createdTime: found.createdTime, reused: true };
-          meta.appProperties = { gluxoFingerprint: fp, gluxoBackup: '1'/* @publico:, gluxoOrigem: String(input.appProperties.gluxoOrigem || '').slice(0, 20) */ };
+          meta.appProperties = { gluxoFingerprint: fp, gluxoBackup: '1' };/* @publico: meta.appProperties.gluxoOrigem = String(input.appProperties.gluxoOrigem || '').slice(0, 20); */
         }
         const bd = 'tb' + rnd(12);
         const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${json(meta)}\r\n--${bd}\r\nContent-Type: ${input.contentMimeType || 'application/json'}\r\n\r\n${input.textContent || ''}\r\n--${bd}--`;
