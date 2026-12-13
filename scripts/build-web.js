@@ -22,7 +22,7 @@ const APK_TEXT = [
   [/ao Claude da sua conta/g, 'ao provedor de IA que você configurou (Mais → Inteligência artificial)'],
   [/Leitura comparativa do Claude/g, 'Leitura comparativa da IA'],
   [/ao Claude/g, 'à IA'], [/do Claude/g, 'da IA'], [/pelo Claude/g, 'pela IA'], [/O Claude/g, 'A IA'], [/o Claude/g, 'a IA'],
-  [/<h2 class="sec">Versão web<\/h2><div class="card"><p class="hint" style="margin:0">[^<]*<\/p><\/div>/, '<h2 class="sec">Aplicativo Android</h2><div class="card"><p class="hint" style="margin:0">Aplicativo instalável do GLUXO. Os dados ficam só neste aparelho (banco local). Recursos opcionais: IA com a sua própria chave (Mais → Inteligência artificial) e cópia de segurança no seu Google Drive (Mais → Cópia de segurança). Ambos só enviam dados quando você pede.</p></div>'],
+  [/<h2 class="sec">Versão web<\/h2><div class="card"><p class="hint" style="margin:0">[^<]*<\/p><\/div>/, '<h2 class="sec">Aplicativo Android</h2><div class="card"><p class="hint" style="margin:0">Aplicativo instalável do GLUXO. Os registros ficam no banco local deste aparelho. Recursos opcionais: IA com a sua própria chave (Mais → Inteligência artificial) e cópia de segurança no seu Google Drive (Mais → Cópia de segurança). Com conta Google, licença, perfil e alimentos passam pelo servidor do GLUXO.</p></div>'],
 ];
 /* ---- Build PÚBLICO (--public): mesmo código-fonte, sem os módulos clínicos listados em config/build-publico.json. Sem a opção, nada abaixo muda o build oficial. ---- */
 const PUBLICO = process.argv.includes('--public') || process.env.GLUXO_PUBLICO === '1';

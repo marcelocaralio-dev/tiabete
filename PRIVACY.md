@@ -1,53 +1,75 @@
 # Política de privacidade do GLUXO
 
-**Resumo: o GLUXO não coleta, não envia e não vende nenhum dado seu.**
+Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 13 de dezembro de 2026.
 
-## Onde ficam os dados
-Medições, insulina, exames, alimentos, preferências e demais informações ficam **apenas no armazenamento local do seu aparelho** (banco de dados do app). Não existe conta, servidor do projeto, análise de uso, rastreadores ou anúncios.
+**Resumo:** os registros de saúde (glicemias, insulina, exames, refeições e tratamento) ficam no seu aparelho. Existe um servidor do GLUXO, que recebe dados de conta, licença, teste gratuito, perfil, preferências e a sua biblioteca de alimentos, conforme descrito abaixo. Não há anúncios nem rastreadores de publicidade, e não vendemos dados.
 
-## O que o app não faz
-- Não usa a internet para enviar seus dados.
-- Não pede nem guarda sua localização.
-- Não pede acesso a contatos, câmera ou microfone.
-- O backup automático do Android/Google está **desativado** para o app, para que dados de saúde não saiam do aparelho sem você decidir.
+## 1. O que fica só no aparelho
+Medições de glicemia, aplicações de insulina, exames, HbA1c, refeições, tratamento, razões, lembretes e alertas, eventos e observações, tipo de diabetes, equipe de saúde, PIN e chave de IA. Esses dados não são enviados ao servidor do GLUXO. Eles só saem do aparelho quando você usa o Google Drive, a IA ou exporta/compartilha um arquivo (itens 5 e 6). O backup automático do Android está desativado para o app.
 
-## Permissões
-- **Notificações:** só para lembretes e avisos que você ativar em Mais → Alertas e notificações.
-- **Compartilhar arquivos:** quando você exporta backup, PDF, Excel ou CSV, o Android abre a tela de compartilhamento e **você** escolhe o destino.
+## 2. O que o servidor do GLUXO recebe
+O servidor roda na Cloudflare (Workers e banco D1).
 
-## Seus arquivos de backup
-Os arquivos que você exporta contêm seus dados de saúde sem criptografia. Guarde-os em local seguro e pense antes de enviá-los a terceiros ou a serviços na nuvem.
+### Ao entrar com Google (opcional)
+| Dado | Para que serve |
+|---|---|
+| Identificador da conta Google, e-mail e nome | criar a conta e autenticar |
+| Identificador aleatório do aparelho, modelo do aparelho e datas de uso | limite de 2 aparelhos |
+| Início do teste, licença, preço pago, pedidos e identificadores de pagamento | licenciamento |
+| Eventos técnicos (aparelho adicionado ou removido, pedido, licença) | segurança e suporte |
+| Perfil: nome, foto, data de nascimento, sexo, altura, peso e histórico de peso (só o que você preencher) | sincronizar entre seus aparelhos |
+| Preferências de aparência e de organização das telas | sincronizar entre seus aparelhos |
+| Biblioteca de alimentos: nomes, valores nutricionais e marcações (favorito, refeição) | sincronizar entre seus aparelhos |
 
-## Apagar tudo
-Desinstalar o app ou limpar os dados dele nas configurações do Android remove todas as informações do aparelho. Backups exportados por você continuam existindo onde foram salvos.
+Com a conta conectada, a sincronização de perfil, preferências e alimentos é **automática**. Para não usar, continue sem conta. O servidor guarda até 8 versões anteriores de cada item do perfil, para não perder edições feitas em dois aparelhos.
 
-## Crianças
-O app não tem recursos voltados a crianças nem coleta dados. Responsáveis devem acompanhar o uso e o tratamento com a equipe de saúde.
+### Com ou sem conta (teste gratuito de 14 dias)
+Identificador aleatório da instalação, hash de um segredo aleatório, datas do teste e um identificador pseudonimizado do aparelho: o app lê o `ANDROID_ID`, envia por HTTPS, e o servidor o transforma em HMAC-SHA256 e descarta o valor original. Serve somente para não conceder o teste mais de uma vez no mesmo aparelho.
 
-## Mudanças
-Alterações nesta política aparecem neste arquivo, com a data da versão. Última atualização: novembro de 2026.
+### Dados técnicos de conexão
+Como em qualquer acesso pela internet, o servidor e a Cloudflare recebem o endereço IP. Ele é usado para limitar abusos (registros removidos após 24 horas, nas requisições seguintes) e pode constar nos registros técnicos da Cloudflare. O app também baixa do servidor o catálogo público de alimentos.
 
+## 3. Como funcionam o login, a licença e a sincronização
+- **Login:** feito na página do Google. O servidor confere a assinatura do Google e não recebe a sua senha.
+- **Licença:** o servidor decide o direito ao Premium e o app guarda um comprovante assinado, que vale por um período sem internet.
+- **Sincronização:** depende da conta Google e de conexão. Sair da conta encerra o acesso deste aparelho, mas **não** exclui a conta.
 
-## Recursos opcionais (desligados até você configurar)
+Sem internet e sem conta, o registro e a consulta dos seus dados continuam funcionando.
 
-**IA com chave própria (Mais → Inteligência artificial).** Quando você usa a análise de exames, as perguntas sobre os registros ou o cálculo de carboidratos, o conteúdo necessário é enviado **direto do aparelho ao provedor que você escolheu** (Anthropic, OpenAI, Google, OpenRouter ou outro). O GLUXO não tem servidor e não recebe esses dados. Nada é enviado antes de você marcar a ciência sobre o envio e testar a conexão.
+## 4. Pagamento
+A compra da licença é feita no **Mercado Pago**, que coleta os dados de pagamento na própria página. O servidor envia o valor, a descrição e o número do pedido, e guarda a situação e os identificadores do pagamento. O GLUXO não armazena dados de cartão.
 
-- **O que pode ser enviado, e só quando você usa o recurso:** a sua pergunta e os registros que a IA consultar para respondê-la (glicemias, insulina anotada, etiquetas, observações); o texto ou a foto do exame; os nomes e as quantidades dos alimentos que você pede para estimar.
-- **O que é retirado antes do envio:** do texto de exames saem CPF, e-mail, telefone, CEP e o conteúdo de campos como nome, nascimento, RG, endereço, convênio e prontuário. Nas observações e eventos enviados, saem CPF, e-mail e telefone. Fotos de exame perdem a localização e os dados da câmera (ficam só os pixels e a orientação). O texto digitado em observações e a imagem em si seguem como você os escreveu ou fotografou: não escreva nem fotografe o que não quer enviar.
-- **O que não é enviado:** a lista completa dos seus alimentos cadastrados, o perfil (nome, foto, tipo de diabetes), relatórios e cópias de segurança.
-- **Política do provedor:** depois do envio, o tratamento dos dados segue a política da empresa escolhida. Cada provedor tem a sua; em planos gratuitos alguns usam o conteúdo para melhorar produtos.
-- **A chave:** fica cifrada no aparelho (WebCrypto, chave não exportável), **não entra em cópias de segurança** (arquivo, Google Drive ou relatórios) e nunca aparece em mensagens de erro. A restauração de uma cópia não altera a chave nem a configuração da IA. Só são aceitos endereços https://, sem senha ou parâmetros no endereço.
-- **Remover:** Mais → Inteligência artificial → Desconectar IA apaga chave, provedor, modelo e ciência. "Apagar tudo" e "Esqueci o PIN" também apagam a chave e a configuração da IA.
+## 5. Google Drive (opcional)
+O login pede `openid`, `email`, `profile` e `drive.file` (o app só acessa arquivos que ele mesmo criou). As cópias vão do aparelho direto para o **seu** Drive, na pasta "GLUXO Backups", e podem conter dados de saúde. A cópia só é enviada quando você pede ou liga o backup automático.
 
-**Backup no Google Drive (Mais → Backup e dados).** Login Google (OAuth com PKCE) com a permissão `drive.file`: o app só acessa os arquivos que criou, na pasta "GLUXO Backups" do **seu** Drive. O token fica cifrado no aparelho. Nada é enviado sem você conectar a conta; o backup automático só roda se você ligar.
+## 6. Inteligência artificial (opcional, com a sua chave)
+Desligada até você configurar. O conteúdo vai **direto do aparelho ao provedor que você escolher** (Anthropic, OpenAI, Google, OpenRouter, Mistral, Groq ou outro endereço https), sem passar pelo servidor do GLUXO: a sua pergunta e os registros consultados para respondê-la, o texto ou a foto de um exame, ou os alimentos a estimar. CPF, e-mail e telefone são retirados dos textos; em exames em texto, também campos como nome, nascimento, RG, endereço, convênio e prontuário. Imagens seguem como foram fotografadas. O provedor trata os dados conforme a política dele.
 
-## Licença e teste gratuito (0.34.0)
-Para conceder o teste de 14 dias uma única vez por aparelho (com ou sem conta Google), o servidor de licença guarda: um identificador aleatório da instalação, o hash de um segredo aleatório, as datas UTC de início e fim do teste e um **identificador pseudonimizado do aparelho**.
+## 7. Outros serviços
+- **cdnjs (Cloudflare):** as bibliotecas de PDF são baixadas só quando você gera PDF ou lê um exame em PDF.
+- **Compartilhamento:** quando você exporta backup, PDF, Excel ou CSV, ou compartilha um relatório, você escolhe o destino.
 
-- **Como é feito:** o app lê o `ANDROID_ID` pela API oficial do Android e o envia por HTTPS. No servidor ele é transformado em HMAC-SHA256 com um segredo que só o servidor conhece, e o valor original é descartado: não é gravado no banco, em logs, em mensagens de erro nem devolvido ao app. O app também não o guarda nem o mostra.
-- **Para que serve:** somente reconhecer que este aparelho já recebeu o teste (prevenção a abuso). Não é senha, não autentica ninguém e não é usado para publicidade, rastreamento ou perfil.
-- **Base legal (LGPD, art. 7º, IX):** legítimo interesse do desenvolvedor em evitar o uso repetido do teste gratuito, com coleta mínima e pseudonimização. O texto da política deve ser conferido por quem responde pelo app.
-- **O que não é coletado:** MAC, IMEI, número de série, e-mail (sem login), localização e qualquer dado de saúde. Os dados de saúde nunca saem do aparelho, a não ser pelas cópias que você pede.
-- **Limites:** o `ANDROID_ID` muda após restauração de fábrica, em outro perfil de usuário no mesmo aparelho e se a chave de assinatura do APK mudar. Quem muda de aparelho recebe um novo identificador.
-- **Retenção:** o registro do aparelho é mantido enquanto o serviço existir, porque apagá-lo reabriria o teste. Para pedir a exclusão, fale com o desenvolvedor (Marcelo Gomes Chaves).
-Detalhes técnicos em `docs/PROTECAO-TESTE-ANDROID-ID.md`.
+Cloudflare, Google, Mercado Pago e os provedores de IA podem processar dados fora do Brasil.
+
+## 8. Excluir a conta
+- **No app:** Mais → Perfil → Conta Google → **Excluir conta**.
+- **Sem o app:** https://tiabete-license-api.marcelocaralio.workers.dev/excluir-conta
+
+**São excluídos do servidor:** e-mail, nome e identificador da conta; aparelhos vinculados; licença; perfil, preferências, histórico de peso e versões anteriores; biblioteca de alimentos; eventos da conta; e pedidos não pagos antigos. A licença, inclusive a vitalícia, é perdida.
+
+**São mantidos:**
+- **Pedidos pagos, reembolsados, contestados ou em aberto há menos de 7 dias** (valor, datas, situação e identificadores de pagamento), sem o identificador da conta, por obrigação legal e fiscal e para tratar reembolsos e contestações. A eliminação ao fim do prazo legal não é automática.
+- **Registros do teste gratuito** (identificador de instalação e identificador pseudonimizado do aparelho, datas), sem vínculo com a conta, enquanto o serviço existir, para evitar novo teste no mesmo aparelho.
+- **Marcador de exclusão** (hash do identificador da conta e dos aparelhos, com a data), para que um aparelho antigo não recrie a conta sozinho.
+- O **Mercado Pago** mantém os próprios registros das transações.
+
+Excluir a conta **não apaga** os registros guardados no aparelho (use Cópia de segurança → Apagar dados, ou desinstale o app) nem as cópias no seu Google Drive e arquivos exportados (apague-os onde foram salvos).
+
+## 9. Seus direitos (LGPD)
+Você pode pedir confirmação de tratamento, acesso, correção, portabilidade, eliminação e informação sobre compartilhamento (art. 18). O tratamento se apoia na execução do contrato (conta, licença e sincronização), no cumprimento de obrigação legal (registros financeiros) e no legítimo interesse (prevenção de abuso do teste e segurança).
+
+## 10. Contato
+Questões de privacidade: o contato é informado na página https://tiabete-license-api.marcelocaralio.workers.dev/privacidade
+
+## 11. Crianças e mudanças
+O app não é direcionado a crianças; responsáveis devem acompanhar o uso. Mudanças nesta política são publicadas neste endereço com nova data.

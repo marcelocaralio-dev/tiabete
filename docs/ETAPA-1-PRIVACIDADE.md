@@ -1,0 +1,83 @@
+# Etapa 1: privacidade, transparência e exclusão de conta
+
+**Situação: PARCIALMENTE CONCLUÍDA.** Código e testes prontos para revisão; nada foi implantado.
+
+## A. Diagnóstico inicial
+- Base: `main`, commit `eec1573`. Branch de trabalho: `etapa1-privacidade-exclusao`. Estado inicial limpo.
+- `main` e `gluxo-testes` divergiam (3 commits só na main, 12 só na gluxo-testes); nenhuma foi alterada.
+- Política: `PRIVACY.md`, `README.md` e telas diziam não haver conta, servidor ou envio de dados. Falso.
+- Exclusão de conta: não existia (só logout e remoção de aparelho).
+
+### Fluxos de dados
+| Fluxo | Dados | Armazenamento / destino | Obrigatório? | Como excluir |
+|---|---|---|---|---|
+| Login Google | sub, e-mail, nome | D1 `accounts` (Cloudflare); Google | opcional | exclusão de conta |
+| Aparelhos | id aleatório, modelo, datas, hash do segredo | `devices` | com conta | exclusão / remover aparelho |
+| Teste gratuito | id de instalação, HMAC do ANDROID_ID, datas | `installs`, `trial_devices` | para o teste | retido sem vínculo |
+| Licença e pagamento | preço, pedidos, ids de pagamento | `licenses`, `orders`; Mercado Pago | na compra | licença apagada; pedidos pagos retidos |
+| Perfil e preferências | nome, foto, nascimento, sexo, altura, peso, histórico de peso, preferências | `user_sync`, `user_sync_hist` | automático com conta | exclusão de conta |
+| Biblioteca de alimentos | nomes, nutrientes, marcações | `food_sync` | automático com conta | exclusão de conta |
+| Catálogo oficial | só IP | download de `food_catalog` | automático | não há dado pessoal gravado |
+| Logs e antiabuso | IP, conta/aparelho, eventos | `rate_limits`, `events`, logs da Cloudflare | automático | 24 h / exclusão de conta / retenção da Cloudflare |
+| Drive | cópia com dados de saúde | Drive do usuário | opcional | pelo usuário |
+| IA com chave própria | pergunta, registros, exame (com remoção de identificadores em texto) | provedor escolhido, direto do aparelho | opcional | conforme o provedor |
+| PDF (cdnjs) | IP | cdnjs | ao usar | não se aplica |
+| Local | glicemias, insulina, exames, tratamento etc. | aparelho | sempre | Apagar dados / desinstalar |
+
+## B. Alterações
+- **Rotas novas:** `POST /v1/account/delete`, `GET /excluir-conta`, `GET /privacidade`.
+- **Rotas alteradas:** `/v1/session` e `/v1/refresh` (410 `account_deleted`); `/v1/foods/sync` (base sem registro não gera erro 500); `/v1/foods/sync` e `/v1/user/sync` (corrida com exclusão); webhook (não cria licença para conta excluída); limpeza global de `rate_limits` após 24 h.
+- **Banco:** migração aditiva `0010_account_deletion.sql` (tabela `deleted_accounts`).
+- **App:** `src/contaexclui-pub.js` (botão, confirmação, desvínculo), `src/license.js`, link da política na entrada e em Privacidade, textos corrigidos.
+- **Textos:** `PRIVACY.md` (fonte única; `scripts/gerar-paginas.js` gera a página), `README.md`, `src/app.js`, `src/extras.js`, `native/login.js`, `native/ai-ui.js`, `config/build-publico.json`, `scripts/build-web.js`, `scripts/build-pwa.js`.
+- **Config:** `GOOGLE_WEB_CLIENT_ID` e `PRIVACY_CONTACT` em `worker/wrangler.toml` (vazios).
+- **Testes atualizados de propósito:** hashes travados (test23/24), lista de migrações e tabelas (test13/23/34), lista de arquivos permitidos (oficial-android-integridade).
+
+## C. Exclusão de dados
+| Categoria | Local | Tratamento | Motivo de retenção |
+|---|---|---|---|
+| E-mail, nome, sub | `accounts` | apagado | |
+| Aparelhos e sessões | `devices` | apagado | |
+| Licença (inclusive vitalícia) | `licenses` | apagada | |
+| Perfil, preferências, versões | `user_sync`, `user_sync_hist` | apagado | |
+| Alimentos | `food_sync` | apagado | |
+| Eventos e antiabuso da conta | `events`, `rate_limits` | apagado | |
+| Pedidos falhos ou pendentes há mais de 7 dias, sem pagamento | `orders` | apagado | |
+| Pedidos pagos, reembolsados, contestados, em aberto recente | `orders` | sub trocado por `del_<aleatório>` | fiscal/legal e contestações; prazo a definir; sem expurgo automático |
+| Instalação | `installs` | desvinculada | evitar novo teste |
+| Aparelho pseudonimizado | `trial_devices` | mantido, sem id de instalação | evitar novo teste |
+| Marcador de exclusão | `deleted_accounts` | criado (hashes) | impedir recriação |
+| Webhooks processados | `webhook_log` | mantido (só ids de pedido) | antirrepetição |
+| Preço | `config` | sem dado pessoal | |
+| Registros no aparelho e cópias no Drive | aparelho / Drive | **não apagados** | são do usuário |
+
+## D. Testes (13/12/2026)
+| Verificação | Resultado | Evidência / limite |
+|---|---|---|
+| 1. Autenticação | aprovado | `publico-exclusao.js`, test9/13/34/35/36 (token Google simulado) |
+| 2. Sincronização | aprovado | `publico-exclusao.js`, `publico-contasync.js` |
+| 3. Não excluir outra conta | aprovado | token adulterado, de outro app, antigo, `sub` no corpo |
+| 4. Pedido chega ao servidor | aprovado | Worker real e app no Chromium (rede simulada) |
+| 5. Dados elimináveis removidos | aprovado | SQLite; falha no meio desfaz tudo |
+| 6. Retenção | aprovado | pedidos sem vínculo; controle do teste preservado |
+| 7. Conta excluída não sincroniza | aprovado | 401/410; sem recriação automática; dados antigos recusados |
+| 8. Página externa | aprovado localmente | 360 px, Google simulado; **não testada no ar** |
+| 9. Textos | aprovado | busca automática de frases contraditórias |
+
+Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do APK roda), build de APK/PWA, teste com Google, D1 ou Mercado Pago reais.
+
+## E. Pendências
+1. **Contato de privacidade** (`PRIVACY_CONTACT`): exigido pela política; hoje a página diz "ainda não publicado".
+2. **Cliente OAuth "Aplicativo da Web"** no mesmo projeto Google, com a origem `https://tiabete-license-api.marcelocaralio.workers.dev`, em `GOOGLE_WEB_CLIENT_ID`. Sem isso (e sem contato) a página informa que a solicitação está indisponível: o requisito de exclusão externa **não está atendido**.
+3. **Implantar, nesta ordem:** `wrangler d1 migrations apply tiabete-licenses --remote` (conferir se 0008/0009 já foram aplicadas) e depois `wrangler deploy`, em `worker/`. O app novo só deve ser distribuído depois.
+4. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar.
+5. Versões antigas do app não conseguem recriar uma conta excluída (erro 410): é preciso a versão nova.
+6. Pedidos por e-mail (se o contato for publicado) não têm ferramenta de execução: hoje só a rota com login Google exclui.
+7. **Decisão jurídica:** prazo de retenção e expurgo dos pedidos (inclusive pendentes nunca pagos); bases legais; perda da licença vitalícia na exclusão; retenção do identificador de aparelho; transferência internacional; retenção de logs da Cloudflare.
+8. **Play Console (manual):** URL da política (`/privacidade`), URL de exclusão (`/excluir-conta`), formulário Data Safety.
+
+## Fora do escopo (só registrado)
+- A licença é vendida por Mercado Pago. A política do Google Play exige, em regra, o Google Play Billing para recursos digitais, salvo programas de faturamento alternativo em países elegíveis. Precisa ser resolvido antes de enviar à loja.
+- Declaração de app de saúde, target SDK e permissões (ex.: alarme exato): não avaliados.
+
+Fontes: https://support.google.com/googleplay/android-developer/answer/13327111 e https://support.google.com/googleplay/android-developer/answer/9858738
