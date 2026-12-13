@@ -68,6 +68,7 @@ import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.Scope;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 @CapacitorPlugin(name = "TbGoogleAuth")
 public class TbGoogleAuthPlugin extends Plugin {
@@ -139,7 +140,7 @@ public class TbGoogleAuthPlugin extends Plugin {
     /* Identidade da conta (ID token) pelo Credential Manager. Primeiro a conta já autorizada; se não houver, o seletor "Fazer login com o Google". */
     @PluginMethod
     public void idToken(final PluginCall call) {
-        GetGoogleIdOption known = new GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(true).setServerClientId(WEB_CLIENT_ID).setAutoSelectEnabled(true).build();
+        GetGoogleIdOption known = new GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(true).setServerClientId(WEB_CLIENT_ID).setAutoSelectEnabled(true).setNonce(UUID.randomUUID().toString()).build();
         credential(call, new GetCredentialRequest.Builder().addCredentialOption(known).build(), true);
     }
 
@@ -160,7 +161,7 @@ public class TbGoogleAuthPlugin extends Plugin {
                 @Override
                 public void onError(GetCredentialException e) {
                     if (firstTry && e instanceof NoCredentialException) {
-                        GetSignInWithGoogleOption button = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build();
+                        GetSignInWithGoogleOption button = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).setNonce(UUID.randomUUID().toString()).build();
                         credential(call, new GetCredentialRequest.Builder().addCredentialOption(button).build(), false);
                         return;
                     }

@@ -33,8 +33,10 @@ if (window.TB_PUBLIC && window.TB_HTTP && window.Capacitor && Capacitor.Plugins 
         if (G.idToken && Date.now() - (G.idAt || 0) < 45 * 60000) return G.idToken;
         if (!(await SEC.has('g-refresh'))) { G.conn = false; G.idErr = { code: 'not_connected', msg: 'Entre com a sua conta Google.' }; return null; }
         try {
-          const r = await plugin.idToken();
-          const pl = JSON.parse(atob(String(r.idToken).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          const ler = t => JSON.parse(atob(String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          let r = await plugin.idToken(), pl = ler(r.idToken);
+          /* A exclusão de conta exige identidade emitida há menos de 10 min. Se o Android devolver uma guardada, limpa e pede outra. */
+          if (Date.now() / 1000 - (+pl.iat || 0) > 300) { try { await plugin.clearIdentity(); } catch (e) { } r = await plugin.idToken(); pl = ler(r.idToken); }
           const conta = String((G.profile && G.profile.email) || '').toLowerCase();
           if (!conta || String(pl.email || '').toLowerCase() !== conta) {
             try { await plugin.clearIdentity(); } catch (e) { }
