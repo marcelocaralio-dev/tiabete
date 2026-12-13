@@ -64,6 +64,8 @@ jobs:
             echo "::error::Cadastre o segredo GLUXO_TEST_DEBUG_KEYSTORE com o debug.keystore do desenvolvedor (Base64)."
             exit 1
           fi
+          # Sem isto o Gradle do runner procura a chave em outra pasta e gera uma nova (SHA-1 diferente do cadastrado).
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.android"
           printf '%s' "$GLUXO_TEST_DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | grep -E 'SHA1:|SHA-1:'
@@ -132,6 +134,10 @@ jobs:
           node scripts/gluxo-teste.js verificar-apk "$RUNNER_TEMP/badging.txt"
           node scripts/gluxo-build-publico.js verificar-apk "$GLUXO_APK" teste dist/evidencias
           "$BT/apksigner" verify --print-certs "$GLUXO_APK" | head -3
+          KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | sed -n 's/.*SHA1: *//p' | tr -d ':' | tr 'A-F' 'a-f')"
+          APK_SHA1="$("$BT/apksigner" verify --print-certs "$GLUXO_APK" | sed -n 's/.*certificate SHA-1 digest: *//p' | head -1)"
+          test -n "$KEY_SHA1" && test "$KEY_SHA1" = "$APK_SHA1" || { echo "::error::O APK não foi assinado com a chave de teste cadastrada (SHA-1 do APK: $APK_SHA1)."; exit 1; }
+          echo "Assinatura do APK = chave de teste cadastrada: $APK_SHA1"
           (cd dist && sha256sum "$(basename "$GLUXO_APK")" | tee "$(basename "$GLUXO_APK").sha256")
           node scripts/gluxo-teste.js info dist/build-info.txt
           node scripts/gluxo-build-publico.js origem dist/build-info.txt
