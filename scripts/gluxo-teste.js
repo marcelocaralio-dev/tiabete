@@ -135,6 +135,10 @@ const cmds = {
   autorizacao() {
     const g = P('android', 'app', 'build.gradle'); let t = grade();
     if (!t.includes(AUTH_DEP)) { if (!/dependencies\s*\{/.test(t)) falha('Bloco dependencies não encontrado no Gradle.'); t = t.replace(/dependencies\s*\{/, `dependencies {\n    implementation "${AUTH_DEP}"`); fs.writeFileSync(g, t); }
+    /* play-services-auth 22 exige Android 7 (API 24). Vale só para o APK de teste; o oficial continua com o mínimo do Capacitor. */
+    const v = P('android', 'variables.gradle'), vt = ler(v);
+    if (!/minSdkVersion\s*=\s*\d+/.test(vt)) falha('minSdkVersion não encontrado em variables.gradle.');
+    fs.writeFileSync(v, vt.replace(/minSdkVersion\s*=\s*(\d+)/, (m, n) => 'minSdkVersion = ' + Math.max(24, +n)));
     const dir = P('android', 'app', 'src', 'main', 'java', ...TESTE.split('.')), main = path.join(dir, 'MainActivity.java');
     let j = ler(main);
     if (!j.includes('registerPlugin(TbGoogleAuthPlugin.class)')) {
