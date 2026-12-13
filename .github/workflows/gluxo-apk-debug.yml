@@ -56,10 +56,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Testes automáticos do projeto (informativo)
+      - name: Teste direcionado de exclusão de conta
         id: testes
-        continue-on-error: true
-        run: npm test
+        run: node tests/publico-exclusao.js
 
       - name: Controle de identidade e assinatura do oficial (insumos Android idênticos ao commit original)
         run: node tests/oficial-android-integridade.js
