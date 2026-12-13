@@ -3,6 +3,7 @@
 import core from '../../src/licensecore.js';
 import fcore from '../../src/foodsync-core.js';
 import ucore from '../../src/contasync-core.js';
+import { privacyPage, deletionPage } from './paginas.js';
 const { LIC_GRACE_MS, LIC_GRACE_LIFETIME_MS, licComputeState, licTrialEnd, licSign, licEarliest, LIC_TRIAL_MS } = core;
 const MAX_DEVICES = 2, ABUSE_WINDOW = 24 * 3600e3, ABUSE_MAX_NEW = 6;
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -17,6 +18,7 @@ async function readJson(req, max = 8192) { const t = await req.text(); if (t.len
 async function limited(deps, key, max, windowMs) {
   const db = deps.env.DB, now = deps.now();
   await run(db, 'DELETE FROM rate_limits WHERE k=? AND at<?', key, now - windowMs);
+  await run(db, 'DELETE FROM rate_limits WHERE at<?', now - 24 * 3600e3);   /* os registros com IP/conta/aparelho não ficam além da maior janela usada */
   const c = await one(db, 'SELECT COUNT(*) AS n FROM rate_limits WHERE k=? AND at>=?', key, now - windowMs);
   if (c.n >= max) return true;
   await run(db, 'INSERT INTO rate_limits(k,at) VALUES(?,?)', key, now); return false;
@@ -30,7 +32,7 @@ async function googleKeys(deps, force) {
   if (!force && JW.keys && deps.now() - JW.at < 3600e3) return JW.keys;
   const r = await deps.fetch(JWKS_URL); const j = await r.json(); JW = { at: deps.now(), keys: j.keys || [] }; return JW.keys;
 }
-export async function verifyGoogleIdToken(idToken, deps) {
+export async function verifyGoogleIdToken(idToken, deps, audiences) {
   if (typeof idToken !== 'string' || idToken.length > 4096) throw new Error('token');
   const [h, p, s] = idToken.split('.'); if (!h || !p || !s) throw new Error('token');
   const head = JSON.parse(new TextDecoder().decode(core.licB64d(h))), pay = JSON.parse(new TextDecoder().decode(core.licB64d(p)));
@@ -39,7 +41,8 @@ export async function verifyGoogleIdToken(idToken, deps) {
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, core.licB64d(s), new TextEncoder().encode(h + '.' + p)); if (!ok) throw new Error('sig');
   if (!['https://accounts.google.com', 'accounts.google.com'].includes(pay.iss)) throw new Error('iss');
-  if (!deps.env.GOOGLE_CLIENT_ID || pay.aud !== deps.env.GOOGLE_CLIENT_ID) throw new Error('aud');
+  const auds = (audiences || [deps.env.GOOGLE_CLIENT_ID]).filter(Boolean);
+  if (!auds.includes(pay.aud)) throw new Error('aud');
   if (!(pay.exp * 1000 > deps.now())) throw new Error('exp');
   if (!pay.sub) throw new Error('sub');
   return pay;
@@ -68,6 +71,60 @@ async function deviceAuth(req, deps) {
   const d = await one(deps.env.DB, 'SELECT * FROM devices WHERE id=? AND revoked_at IS NULL', m[1]);
   if (!d || d.secret_hash !== await sha256(m[2])) return null;
   await run(deps.env.DB, 'UPDATE devices SET last_seen=? WHERE id=?', deps.now(), d.id); return d;
+}
+
+/* ---------- Exclusão de conta ---------- */
+const delHash = (kind, v) => sha256(`tb-del-v1|${kind}|${v}`);
+/* null = não excluída. Tolera só a ausência da tabela (Worker publicado antes da migração 0010), para não derrubar o login. */
+async function deletedAt(db, kind, v) {
+  try { const r = await one(db, 'SELECT deleted_at FROM deleted_accounts WHERE h=?', await delHash(kind, v)); return r ? r.deleted_at : null; }
+  catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
+}
+/* A conta foi excluída enquanto a sincronização corria: apaga o que este pedido acabou de gravar. */
+async function revokedMeanwhile(db, d) {
+  if (await deletedAt(db, 's', d.sub) == null) return false;
+  for (const t of ['food_sync', 'user_sync_hist', 'user_sync']) await run(db, `DELETE FROM ${t} WHERE sub=?`, d.sub);
+  return true;
+}
+/* Tudo num único lote (transação no D1): ou a exclusão inteira acontece, ou nada muda.
+   Retidos: pedidos pagos, reembolsados, contestados ou recentes em aberto (registro financeiro), sem o identificador da conta. */
+async function purgeAccount(deps, sub) {
+  const db = deps.env.DB, now = deps.now(), anon = 'del_' + rid(12);
+  const q = (sql, ...a) => db.prepare(sql).bind(...a);
+  const mine = '(SELECT id FROM installs WHERE linked_sub=? UNION SELECT id FROM devices WHERE sub=?)';
+  const keep = "(status IN ('paid','refunded') OR mp_payment_id IS NOT NULL OR chargeback_state IS NOT NULL OR (status='pending' AND created_at>?))";
+  const devs = await all(db, 'SELECT id FROM devices WHERE sub=?', sub), marks = [['s', sub], ...devs.map(x => ['d', x.id])], st = [];
+  for (const [k, v] of marks) st.push(q('INSERT OR REPLACE INTO deleted_accounts(h,deleted_at) VALUES(?,?)', await delHash(k, v), now));
+  st.push(
+    /* o teste já usado continua valendo para a instalação, agora sem vínculo com a pessoa */
+    q(`UPDATE installs SET trial_started_at=MIN(trial_started_at, COALESCE((SELECT trial_started_at FROM accounts WHERE sub=?), trial_started_at)) WHERE id IN ${mine}`, sub, sub, sub),
+    q(`UPDATE trial_devices SET first_install_id=NULL WHERE first_install_id IN ${mine}`, sub, sub),
+    q(`DELETE FROM events WHERE sub=? OR (type='guest_start' AND json_extract(data,'$.inst') IN ${mine})`, sub, sub, sub),
+    q(`DELETE FROM rate_limits WHERE k IN (?,?) OR substr(k, instr(k,':')+1) IN ${mine}`, 'sub:' + sub, 'order:' + sub, sub, sub),
+    q('UPDATE installs SET linked_sub=NULL, linked_at=NULL WHERE linked_sub=?', sub),
+    q('DELETE FROM food_sync WHERE sub=?', sub),
+    q('DELETE FROM user_sync_hist WHERE sub=?', sub),
+    q('DELETE FROM user_sync WHERE sub=?', sub),
+    q('DELETE FROM devices WHERE sub=?', sub),
+    q('DELETE FROM licenses WHERE sub=?', sub),
+    q(`DELETE FROM orders WHERE sub=? AND NOT ${keep}`, sub, now - 7 * 864e5),
+    q('UPDATE orders SET sub=? WHERE sub=?', anon, sub),
+    q('DELETE FROM accounts WHERE sub=?', sub));
+  await db.batch(st);
+}
+/* A identidade vem SÓ do ID token do Google validado aqui; nada que o cliente informe escolhe a conta. Idempotente. */
+const DEL_MAX_AGE = 10 * 60e3;
+async function deleteAccount(req, deps) {
+  if (await limited(deps, 'adel:' + ipOf(req), 10, 10 * 60e3)) return err(429, 'rate_limited');
+  const b = await readJson(req); if (!b) return err(400, 'bad_request');
+  let pay; try { pay = await verifyGoogleIdToken(b.id_token, deps, [deps.env.GOOGLE_CLIENT_ID, deps.env.GOOGLE_WEB_CLIENT_ID]); } catch (e) { return err(401, 'invalid_id_token'); }
+  if (!(deps.now() - (+pay.iat) * 1000 <= DEL_MAX_AGE)) return err(401, 'stale_id_token');
+  if (b.confirm !== 'EXCLUIR') return err(400, 'confirmation_required');
+  const db = deps.env.DB, sub = pay.sub;
+  const found = await one(db, 'SELECT 1 AS x FROM accounts WHERE sub=?', sub);
+  if (!found) return json(await deletedAt(db, 's', sub) != null ? { ok: true, deleted: true, already: true } : { ok: true, deleted: false, found: false });
+  await purgeAccount(deps, sub);
+  return json({ ok: true, deleted: true });
 }
 
 /* ---------- rotas ---------- */
@@ -182,6 +239,11 @@ async function session(req, deps) {
   const devId = String(b.device_id || ''); if (!/^[\w-]{16,64}$/.test(devId)) return err(400, 'bad_device');
   const sub = pay.sub;
   if (await limited(deps, 'sub:' + sub, 30, 10 * 60e3)) return err(429, 'rate_limited');
+  /* Conta excluída: só volta a existir por um login NOVO feito pela pessoa depois da exclusão (recreate + token emitido depois). Renovação automática nunca recria. */
+  const gone = await deletedAt(db, 's', sub), reborn = gone != null && b.recreate === true && (+pay.iat + 1) * 1000 > gone;
+  if (gone != null && !reborn) return err(410, 'account_deleted');
+  if (reborn) await run(db, 'DELETE FROM deleted_accounts WHERE h=?', await delHash('s', sub));
+  if (await deletedAt(db, 'd', devId) != null) await run(db, 'DELETE FROM deleted_accounts WHERE h=?', await delHash('d', devId));
   /* conta: o teste só começa aqui (primeiro acesso autenticado) e nunca é reescrito */
   await run(db, 'INSERT OR IGNORE INTO accounts(sub,email,name,created_at,trial_started_at) VALUES(?,?,?,?,?)', sub, pay.email || null, pay.name || null, now, now);
   await run(db, 'UPDATE accounts SET email=COALESCE(?,email), name=COALESCE(?,name) WHERE sub=?', pay.email || null, pay.name || null, sub);
@@ -203,10 +265,15 @@ async function session(req, deps) {
     await logEv(db, sub, 'device_add', now, { id: devId });
   }
   await reconcile(deps, sub);
+  if (await deletedAt(db, 's', sub) != null) { await purgeAccount(deps, sub); return err(410, 'account_deleted'); }   /* exclusão concluída enquanto este pedido corria */
   return json(Object.assign(await snapshot(deps, sub, devId), { device_secret: secret, devices: await listDevices(db, sub), email: pay.email || null, name: pay.name || null }));
 }
 async function refresh(req, deps) {
-  const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
+  const d = await deviceAuth(req, deps);
+  if (!d) {
+    const m = /^Device ([\w-]+)\./.exec(req.headers.get('authorization') || '');
+    return m && await deletedAt(deps.env.DB, 'd', m[1]) != null ? err(410, 'account_deleted') : err(401, 'device_unauthorized');
+  }
   if (await limited(deps, 'dev:' + d.id, 60, 3600e3)) return err(429, 'rate_limited');
   const rb = await readJson(req).catch(() => null) || {}; await bindAccountDevice(deps, d.sub, rb.device_hint, null);
   await reconcile(deps, d.sub);
@@ -371,6 +438,7 @@ async function applyOrder(deps, mo) {
     const paid = pay ? Math.round(+(pay.paid_amount != null ? pay.paid_amount : pay.amount) * 100) : NaN;
     if (!payId || Math.round(+mo.total_amount * 100) !== o.price_cents || paid !== o.price_cents || mo.currency !== 'BRL' || o.currency !== 'BRL') { await logEv(db, o.sub, 'amount_mismatch', now, { order: o.id, payId }); return 'mismatch'; }
     await run(db, "UPDATE orders SET status='paid', mp_payment_id=?, updated_at=? WHERE id=?", payId, now, o.id); await stamp();
+    if (String(o.sub).startsWith('del_')) return 'account_deleted';
     if (!lic) await run(db, "INSERT OR IGNORE INTO licenses(sub,status,price_cents,currency,order_id,payment_id,activated_at,updated_at) VALUES(?, 'active',?,?,?,?,?,?)", o.sub, o.price_cents, 'BRL', o.id, payId, now, now);
     else if (lic.status !== 'active' && lic.status !== 'revoked') await run(db, "UPDATE licenses SET status='active',price_cents=?,currency='BRL',order_id=?,payment_id=?,activated_at=?,updated_at=? WHERE sub=?", o.price_cents, o.id, payId, now, now, o.sub);
     await logEv(db, o.sub, 'license_active', now, { order: o.id });
@@ -452,7 +520,7 @@ async function foodSync(req, deps) {
     seen.add(it.id); const del = it.del ? 1 : 0; let data = null;
     if (!del) { const c = fcore.fsClean(it.d); if (!c) { rejected.push({ id: it.id, why: 'dados' }); continue; } data = JSON.stringify(c); }
     const row = await one(db, 'SELECT id,rev,deleted,data FROM food_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
-    if (it.base !== cur) { conflicts.push(view(row)); continue; }
+    if (it.base !== cur) { if (row) conflicts.push(view(row)); else rejected.push({ id: it.id, why: 'base' }); continue; }
     if (!row) {
       const n = await one(db, 'SELECT COUNT(*) AS n FROM food_sync WHERE sub=? AND deleted=0', d.sub); if (!del && n.n >= fcore.FS_MAX_FOODS) { rejected.push({ id: it.id, why: 'limite' }); continue; }
       await run(db, 'INSERT OR IGNORE INTO food_sync(sub,id,rev,seq,deleted,data,updated_at,by_dev) VALUES(?,?,1,(SELECT COALESCE(MAX(seq),0)+1 FROM food_sync WHERE sub=?),?,?,?,?)', d.sub, it.id, d.sub, del, data, now, d.id);
@@ -466,6 +534,7 @@ async function foodSync(req, deps) {
   const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data FROM food_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq LIMIT ${FOOD_PAGE + 1}`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const more = rows.length > FOOD_PAGE, page = rows.slice(0, FOOD_PAGE);
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM food_sync WHERE sub=?', d.sub);
+  if (await revokedMeanwhile(db, d)) return err(401, 'device_unauthorized');
   return json({ seq: more ? page[page.length - 1].seq : top.s, more, applied, conflicts, rejected, changes: page.map(r => ({ ...view(r), seq: r.seq })) });
 }
 /* Perfil e preferências da conta (migração 0008). Só ids da lista fechada de src/contasync-core.js; o servidor valida tudo de novo e nunca aceita dado clínico.
@@ -510,6 +579,7 @@ async function userSync(req, deps) {
   }
   const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data,ut FROM user_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM user_sync WHERE sub=?', d.sub);
+  if (await revokedMeanwhile(db, d)) return err(401, 'device_unauthorized');
   return json({ sub: d.sub, seq: top.s, applied, conflicts, rejected, changes: rows.map(r => ({ ...view(r), seq: r.seq })) });
 }
 /* Catálogo oficial: dados públicos de composição de alimentos (TACO, com o crédito ao NEPA/UNICAMP mantido em cada registro; USDA FoodData Central, CC0). Leitura incremental por versão, com limite de frequência por IP. */
@@ -533,6 +603,7 @@ export function createApp(base) {
         if (p === '/v1/guest/start') return await guestStart(req, deps);
         if (p === '/v1/guest/refresh') return await guestRefresh(req, deps);
         if (p === '/v1/logout') return await logout(req, deps);
+        if (p === '/v1/account/delete') return await deleteAccount(req, deps);
         if (p === '/v1/devices/remove') return await removeDevice(req, deps);
         if (p === '/v1/order') return await createOrder(req, deps);
         if (p === '/v1/foods/sync') return await foodSync(req, deps);
@@ -541,6 +612,8 @@ export function createApp(base) {
         if (p === '/v1/mp/webhook') return await webhook(req, deps);
       }
       if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);
+      if (req.method === 'GET' && p === '/privacidade') return privacyPage(env);
+      if (req.method === 'GET' && p === '/excluir-conta') return deletionPage(env);
       if (req.method === 'GET' && p === '/v1/health') return json({ ok: true });
       return err(404, 'not_found');
     } catch (e) {
