@@ -35,6 +35,10 @@
   },
   "neutros": [
     {
+      "arquivo": "native/google-nativo.js",
+      "antesDe": "native/drive.js"
+    },
+    {
       "arquivo": "src/publico-neutro.js",
       "depoisDe": "src/logic.js"
     },

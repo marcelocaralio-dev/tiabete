@@ -28,7 +28,123 @@ const tag = () => {
 const grade = () => ler(P('android', 'app', 'build.gradle'));
 const manifestoF = () => P('android', 'app', 'src', 'main', 'AndroidManifest.xml');
 
+/* Plugin de autorização Google do APK de TESTE (AuthorizationClient). Gravado só aqui: o projeto Android do oficial não o recebe. */
+const AUTH_DEP = 'com.google.android.gms:play-services-auth:22.0.0';
+const AUTH_JAVA = `package app.tiabete.glicose.teste;
+
+import android.accounts.Account;
+import android.app.Activity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.ClearTokenRequest;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.auth.api.identity.RevokeAccessRequest;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.Scope;
+import java.util.Arrays;
+import java.util.List;
+
+@CapacitorPlugin(name = "TbGoogleAuth")
+public class TbGoogleAuthPlugin extends Plugin {
+    private ActivityResultLauncher<IntentSenderRequest> launcher;
+    private PluginCall pending;
+    private String lastToken;
+
+    private static List<Scope> scopes() {
+        return Arrays.asList(new Scope("https://www.googleapis.com/auth/drive.file"), new Scope("openid"), new Scope("email"), new Scope("profile"));
+    }
+
+    @Override
+    public void load() {
+        launcher = getActivity().registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), result -> {
+            PluginCall call = pending;
+            pending = null;
+            if (call == null) return;
+            if (result.getData() == null) { call.reject("Login cancelado.", "cancelled"); return; }
+            try { deliver(call, Identity.getAuthorizationClient(getActivity()).getAuthorizationResultFromIntent(result.getData())); }
+            catch (ApiException e) { fail(call, e); }
+        });
+    }
+
+    @PluginMethod
+    public void authorize(final PluginCall call) {
+        if (Boolean.TRUE.equals(call.getBoolean("force", false)) && lastToken != null) {
+            String old = lastToken;
+            lastToken = null;
+            Identity.getAuthorizationClient(getActivity()).clearToken(ClearTokenRequest.builder().setToken(old).build())
+                .addOnCompleteListener(task -> request(call));
+        } else request(call);
+    }
+
+    private void request(final PluginCall call) {
+        final boolean interactive = Boolean.TRUE.equals(call.getBoolean("interactive", false));
+        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(scopes()).build();
+        Identity.getAuthorizationClient(getActivity()).authorize(req)
+            .addOnSuccessListener(result -> {
+                if (!result.hasResolution()) { deliver(call, result); return; }
+                if (!interactive) { call.reject("Autorização necessária.", "needs_reauth"); return; }
+                if (pending != null) { call.reject("Login em andamento.", "busy"); return; }
+                pending = call;
+                try { launcher.launch(new IntentSenderRequest.Builder(result.getPendingIntent().getIntentSender()).build()); }
+                catch (Exception e) { pending = null; call.reject("Não foi possível abrir o login do Google.", "drv_auth"); }
+            })
+            .addOnFailureListener(e -> fail(call, e));
+    }
+
+    private void deliver(PluginCall call, AuthorizationResult result) {
+        String token = result.getAccessToken();
+        if (token == null) { call.reject("O Google não entregou o token.", "drv_auth"); return; }
+        lastToken = token;
+        JSObject o = new JSObject();
+        o.put("accessToken", token);
+        JSArray granted = new JSArray();
+        for (String s : result.getGrantedScopes()) granted.put(s);
+        o.put("scopes", granted);
+        call.resolve(o);
+    }
+
+    private void fail(PluginCall call, Exception e) {
+        int code = e instanceof ApiException ? ((ApiException) e).getStatusCode() : -1;
+        String kind = code == 16 ? "cancelled" : code == 7 ? "network" : code == 10 ? "config" : "drv_auth";
+        call.reject("código " + code, kind);
+    }
+
+    @PluginMethod
+    public void revoke(final PluginCall call) {
+        String email = call.getString("email");
+        if (email == null || email.isEmpty()) { call.reject("Conta não informada.", "drv_auth"); return; }
+        lastToken = null;
+        RevokeAccessRequest req = RevokeAccessRequest.builder().setAccount(new Account(email, "com.google")).setScopes(scopes()).build();
+        Identity.getAuthorizationClient(getActivity()).revokeAccess(req)
+            .addOnSuccessListener(v -> call.resolve())
+            .addOnFailureListener(e -> fail(call, e));
+    }
+}
+`;
+
 const cmds = {
+  autorizacao() {
+    const g = P('android', 'app', 'build.gradle'); let t = grade();
+    if (!t.includes(AUTH_DEP)) { if (!/dependencies\s*\{/.test(t)) falha('Bloco dependencies não encontrado no Gradle.'); t = t.replace(/dependencies\s*\{/, `dependencies {\n    implementation "${AUTH_DEP}"`); fs.writeFileSync(g, t); }
+    const dir = P('android', 'app', 'src', 'main', 'java', ...TESTE.split('.')), main = path.join(dir, 'MainActivity.java');
+    let j = ler(main);
+    if (!j.includes('registerPlugin(TbGoogleAuthPlugin.class)')) {
+      if (!/super\.onCreate\(savedInstanceState\);/.test(j)) falha('onCreate não encontrado no MainActivity.');
+      j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TbGoogleAuthPlugin.class);\n        super.onCreate(savedInstanceState);'); fs.writeFileSync(main, j);
+    }
+    fs.writeFileSync(path.join(dir, 'TbGoogleAuthPlugin.java'), AUTH_JAVA);
+    if (!ler(P('www', 'index.html')).includes('window.TB_GNATIVE.connect(')) falha('O bundle não chama a autorização nativa.');
+    ok('Autorização Google nativa (AuthorizationClient) adicionada ao APK de teste.');
+  },
   identidade() {
     const f = P('capacitor.config.json'), c = JSON.parse(ler(f));
     if (c.appId !== OFICIAL) falha(`capacitor.config.json já não tem o identificador oficial (${c.appId}). Interrompido por segurança.`);
@@ -113,7 +229,7 @@ const cmds = {
       'Nome exibido: ' + NOME_TESTE + ' (oficial: ' + NOME_OFICIAL + ')',
       'applicationId no Gradle: ' + ((/applicationId\s+["']([^"']+)["']/.exec(g) || [])[1] || 'n/d'),
       'Assinatura: chave de depuração do runner (nunca a chave do GLUXO oficial); instala em paralelo, não atualiza o oficial.',
-      'Login Google/pagamento por link: só funcionam no app oficial (o teste usa outro esquema de link).'
+      'Login Google: autorização nativa do Android (pacote de teste + SHA-1), só Drive. Retorno de pagamento por link usa o esquema de teste.'
     ];
     fs.writeFileSync(path.resolve(arq || 'build-info.txt'), L.join('\n') + '\n'); ok('Resumo gravado.');
   }
