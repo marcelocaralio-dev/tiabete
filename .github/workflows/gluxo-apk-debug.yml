@@ -70,9 +70,10 @@ jobs:
         run: node scripts/gluxo-teste.js icone
 
       # Mesmo modo do APK Oficial: bundle web PÚBLICO, ativado de forma explícita (GLUXO_PUBLICO=1) em build:web, android:prepare (cap sync) e na PWA.
-      - name: Preparar projeto Android (bundle web em modo público)
+      - name: Preparar projeto Android (bundle público e OAuth exclusivo de teste)
         env:
           GLUXO_PUBLICO: "1"
+          GLUXO_TESTE: "1"
         run: npm run android:prepare
 
       - name: Conferir bundle público e exclusões clínicas; provar equivalência com o oficial
@@ -128,9 +129,10 @@ jobs:
           cp .github/workflows/gluxo-apk-debug.yml scripts/gluxo-teste.js scripts/gluxo-build-publico.js scripts/patch-android.js dist/reproducao/
           cp dist/evidencias/impressao-bundle.txt dist/reproducao/
 
-      - name: Gerar PWA de teste (mesmo bundle público)
+      - name: Gerar PWA de teste (mesmo bundle público e OAuth exclusivo)
         env:
           GLUXO_PUBLICO: "1"
+          GLUXO_TESTE: "1"
         run: |
           npm run build:pwa
           grep -q 'window.GLUXO_VERSAO = "publica"' pwa/index.html || { echo "::error::A PWA não foi gerada em modo público."; exit 1; }
