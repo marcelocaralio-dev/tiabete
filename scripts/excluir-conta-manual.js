@@ -3,11 +3,12 @@
 // O SQL sai da mesma função da rota /v1/account/delete (purgeAccount), para as regras de exclusão e retenção não divergirem.
 // Uso e verificação de titularidade: docs/CONFIGURACAO-EXCLUSAO-DE-CONTA.md
 const path = require('path');
+const { pathToFileURL } = require('url');
 const lit = v => v == null ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'";
 async function gerarSql(sub, aparelhos, now) {
   if (!/^[\w-]{3,64}$/.test(sub)) throw new Error('sub inválido');
   if (!aparelhos.every(a => /^[\w-]{8,80}$/.test(a))) throw new Error('id de aparelho inválido');
-  const { purgeAccount } = await import(path.join(__dirname, '..', 'worker', 'src', 'index.js'));
+  const { purgeAccount } = await import(pathToFileURL(path.resolve(__dirname, '..', 'worker', 'src', 'index.js')).href);
   let lote = [];
   const DB = { prepare: sql => ({ bind: (...a) => ({ sql, a, all: async () => ({ results: aparelhos.map(id => ({ id })) }) }) }), batch: async l => { lote = l; } };
   await purgeAccount({ env: { DB }, now: () => now || Date.now() }, sub);
