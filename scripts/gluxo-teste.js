@@ -29,11 +29,27 @@ const grade = () => ler(P('android', 'app', 'build.gradle'));
 const manifestoF = () => P('android', 'app', 'src', 'main', 'AndroidManifest.xml');
 
 /* Plugin de autorização Google do APK de TESTE (AuthorizationClient). Gravado só aqui: o projeto Android do oficial não o recebe. */
-const AUTH_DEP = 'com.google.android.gms:play-services-auth:22.0.0';
+const AUTH_DEPS = ['com.google.android.gms:play-services-auth:22.0.0', 'androidx.credentials:credentials:1.5.0', 'androidx.credentials:credentials-play-services-auth:1.5.0', 'com.google.android.libraries.identity.googleid:googleid:1.1.1'];
 const AUTH_JAVA = `package app.tiabete.glicose.teste;
 
 import android.accounts.Account;
 import android.app.Activity;
+import android.os.CancellationSignal;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.ClearCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -58,6 +74,8 @@ public class TbGoogleAuthPlugin extends Plugin {
     private ActivityResultLauncher<IntentSenderRequest> launcher;
     private PluginCall pending;
     private String lastToken;
+    /* Cliente OAuth "Aplicativo da Web" do mesmo projeto: vira o "aud" do ID token que o servidor valida. */
+    private static final String WEB_CLIENT_ID = "__WEB_CLIENT_ID__";
 
     private static List<Scope> scopes() {
         return Arrays.asList(new Scope("https://www.googleapis.com/auth/drive.file"), new Scope("openid"), new Scope("email"), new Scope("profile"));
@@ -118,6 +136,51 @@ public class TbGoogleAuthPlugin extends Plugin {
         call.reject("código " + code, kind);
     }
 
+    /* Identidade da conta (ID token) pelo Credential Manager. Primeiro a conta já autorizada; se não houver, o seletor "Fazer login com o Google". */
+    @PluginMethod
+    public void idToken(final PluginCall call) {
+        GetGoogleIdOption known = new GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(true).setServerClientId(WEB_CLIENT_ID).setAutoSelectEnabled(true).build();
+        credential(call, new GetCredentialRequest.Builder().addCredentialOption(known).build(), true);
+    }
+
+    private void credential(final PluginCall call, GetCredentialRequest req, final boolean firstTry) {
+        CredentialManager.create(getContext()).getCredentialAsync(getActivity(), req, new CancellationSignal(), ContextCompat.getMainExecutor(getContext()),
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse response) {
+                    Credential c = response.getCredential();
+                    if (!(c instanceof CustomCredential) || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) { call.reject("Credencial inesperada.", "drv_auth"); return; }
+                    try {
+                        JSObject o = new JSObject();
+                        o.put("idToken", GoogleIdTokenCredential.createFrom(((CustomCredential) c).getData()).getIdToken());
+                        call.resolve(o);
+                    } catch (Exception e) { call.reject("Resposta do Google ilegível.", "drv_auth"); }
+                }
+
+                @Override
+                public void onError(GetCredentialException e) {
+                    if (firstTry && e instanceof NoCredentialException) {
+                        GetSignInWithGoogleOption button = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build();
+                        credential(call, new GetCredentialRequest.Builder().addCredentialOption(button).build(), false);
+                        return;
+                    }
+                    call.reject(e.getType(), e instanceof GetCredentialCancellationException ? "cancelled" : "config");
+                }
+            });
+    }
+
+    @PluginMethod
+    public void clearIdentity(final PluginCall call) {
+        CredentialManager.create(getContext()).clearCredentialStateAsync(new ClearCredentialStateRequest(), new CancellationSignal(), ContextCompat.getMainExecutor(getContext()),
+            new CredentialManagerCallback<Void, ClearCredentialException>() {
+                @Override
+                public void onResult(Void v) { call.resolve(); }
+
+                @Override
+                public void onError(ClearCredentialException e) { call.reject(e.getType(), "drv_auth"); }
+            });
+    }
+
     @PluginMethod
     public void revoke(final PluginCall call) {
         String email = call.getString("email");
@@ -134,7 +197,10 @@ public class TbGoogleAuthPlugin extends Plugin {
 const cmds = {
   autorizacao() {
     const g = P('android', 'app', 'build.gradle'); let t = grade();
-    if (!t.includes(AUTH_DEP)) { if (!/dependencies\s*\{/.test(t)) falha('Bloco dependencies não encontrado no Gradle.'); t = t.replace(/dependencies\s*\{/, `dependencies {\n    implementation "${AUTH_DEP}"`); fs.writeFileSync(g, t); }
+    const falta = AUTH_DEPS.filter(d => !t.includes(d));
+    if (falta.length) { if (!/dependencies\s*\{/.test(t)) falha('Bloco dependencies não encontrado no Gradle.'); t = t.replace(/dependencies\s*\{/, `dependencies {\n${falta.map(d => `    implementation "${d}"`).join('\n')}`); fs.writeFileSync(g, t); }
+    const web = (/^GOOGLE_WEB_CLIENT_ID\s*=\s*"([0-9a-z.-]+\.apps\.googleusercontent\.com)"/m.exec(ler(P('worker', 'wrangler.toml'))) || [])[1];
+    if (!web) falha('GOOGLE_WEB_CLIENT_ID não encontrado em worker/wrangler.toml.');
     /* play-services-auth 22 exige Android 7 (API 24). Vale só para o APK de teste; o oficial continua com o mínimo do Capacitor. */
     const v = P('android', 'variables.gradle'), vt = ler(v);
     if (!/minSdkVersion\s*=\s*\d+/.test(vt)) falha('minSdkVersion não encontrado em variables.gradle.');
@@ -145,7 +211,7 @@ const cmds = {
       if (!/super\.onCreate\(savedInstanceState\);/.test(j)) falha('onCreate não encontrado no MainActivity.');
       j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TbGoogleAuthPlugin.class);\n        super.onCreate(savedInstanceState);'); fs.writeFileSync(main, j);
     }
-    fs.writeFileSync(path.join(dir, 'TbGoogleAuthPlugin.java'), AUTH_JAVA);
+    fs.writeFileSync(path.join(dir, 'TbGoogleAuthPlugin.java'), AUTH_JAVA.replace('__WEB_CLIENT_ID__', web));
     if (!ler(P('www', 'index.html')).includes('window.TB_GNATIVE.connect(')) falha('O bundle não chama a autorização nativa.');
     ok('Autorização Google nativa (AuthorizationClient) adicionada ao APK de teste.');
   },
@@ -233,7 +299,7 @@ const cmds = {
       'Nome exibido: ' + NOME_TESTE + ' (oficial: ' + NOME_OFICIAL + ')',
       'applicationId no Gradle: ' + ((/applicationId\s+["']([^"']+)["']/.exec(g) || [])[1] || 'n/d'),
       'Assinatura: chave de depuração do runner (nunca a chave do GLUXO oficial); instala em paralelo, não atualiza o oficial.',
-      'Login Google: autorização nativa do Android (pacote de teste + SHA-1), só Drive. Retorno de pagamento por link usa o esquema de teste.'
+      'Login Google: nativa do Android (pacote de teste + SHA-1); identidade pelo cliente Web do projeto. Retorno de pagamento por link usa o esquema de teste.'
     ];
     fs.writeFileSync(path.resolve(arq || 'build-info.txt'), L.join('\n') + '\n'); ok('Resumo gravado.');
   }

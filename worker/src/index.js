@@ -235,7 +235,8 @@ async function session(req, deps) {
   if (await limited(deps, 'ip:' + ipOf(req), 40, 10 * 60e3)) return err(429, 'rate_limited');
   const b = await readJson(req); if (!b) return err(400, 'bad_request');
   const db = deps.env.DB, now = deps.now();
-  let pay; try { pay = await verifyGoogleIdToken(b.id_token, deps); } catch (e) { return err(401, 'invalid_id_token'); }
+  /* GOOGLE_WEB_CLIENT_ID: o login nativo do Android (Credential Manager) emite o ID token para o cliente Web do mesmo projeto. */
+  let pay; try { pay = await verifyGoogleIdToken(b.id_token, deps, [deps.env.GOOGLE_CLIENT_ID, deps.env.GOOGLE_WEB_CLIENT_ID]); } catch (e) { return err(401, 'invalid_id_token'); }
   const devId = String(b.device_id || ''); if (!/^[\w-]{16,64}$/.test(devId)) return err(400, 'bad_device');
   const sub = pay.sub;
   if (await limited(deps, 'sub:' + sub, 30, 10 * 60e3)) return err(429, 'rate_limited');

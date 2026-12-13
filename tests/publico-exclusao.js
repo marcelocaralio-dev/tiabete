@@ -89,7 +89,8 @@ function d1() {
   T.now += 11 * 60e3;   /* passa o limite de tentativas por IP */
   ok((await del({ id_token: await tok('sub-B', { aud: WEB }), confirm: 'EXCLUIR' })).s === 401, 'sem GOOGLE_WEB_CLIENT_ID o token da web é recusado');
   env.GOOGLE_WEB_CLIENT_ID = WEB;
-  ok((await call('/v1/session', { id_token: await tok('sub-B', { aud: WEB }), device_id: B1 })).s === 401, 'token da web não abre sessão no app');
+  ok((await call('/v1/session', { id_token: await tok('sub-B', { aud: 'outro.apps.googleusercontent.com' }), device_id: B1 })).s === 401, 'token de outro cliente não abre sessão');
+  ok((await call('/v1/session', { id_token: await tok('sub-B', { aud: WEB }), device_id: B1 })).s === 200, 'token do cliente Web (login nativo do Android) abre sessão');
   ok((await del({ id_token: await tok('sub-B', { aud: WEB }), confirm: 'EXCLUIR' })).j.deleted === true, 'token da web exclui a própria conta');
   /* 8. páginas */
   const p0 = await get('/excluir-conta', { GOOGLE_WEB_CLIENT_ID: '' }), p1 = await get('/excluir-conta'), pv = await get('/privacidade');

@@ -242,7 +242,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
        not_connected · needs_reauth (o Google recusou a renovação) · no_id_token · google_error · network. */
   let idFlight = null;
   async function idTokenNow() {
-    await G.ready;/* @publico:if (window.TB_GNATIVE) { G.idToken = null; G.idErr = { code: 'no_id_token', msg: window.TB_GNATIVE.semIdentidade }; return null; } */
+    await G.ready;/* @publico:if (window.TB_GNATIVE) return window.TB_GNATIVE.idToken(G, SEC); */
     if (G.idToken && Date.now() - (G.idAt || 0) < 45 * 60000) return G.idToken;
     let rt = null; try { rt = await SEC.get('g-refresh'); } catch (e) { }
     if (!rt) { G.conn = false; G.idErr = { code: 'not_connected', msg: 'Entre com a sua conta Google para iniciar o teste ou usar a licença.' }; return null; }

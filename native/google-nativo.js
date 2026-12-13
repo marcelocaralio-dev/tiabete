@@ -27,7 +27,22 @@ if (window.TB_PUBLIC && window.TB_HTTP && window.Capacitor && Capacitor.Plugins 
     }
     const guardar = (G, t) => { G.access = t; G.exp = Date.now() + 5 * 60000; };   /* reconsulta o Android a cada 5 min (resposta local) */
     return {
-      semIdentidade: 'No GLUXO TESTE o login Google libera só o Drive. Licença e sincronização pela conta ainda não estão disponíveis nesta versão de teste.',
+      /* ID token para o servidor (licença, sincronização, exclusão). A identidade precisa ser a MESMA conta que liberou o Drive:
+         sem essa conferência, escolher outra conta aqui faria o app agir (inclusive excluir) sobre a conta errada. */
+      async idToken(G, SEC) {
+        if (G.idToken && Date.now() - (G.idAt || 0) < 45 * 60000) return G.idToken;
+        if (!(await SEC.has('g-refresh'))) { G.conn = false; G.idErr = { code: 'not_connected', msg: 'Entre com a sua conta Google.' }; return null; }
+        try {
+          const r = await plugin.idToken();
+          const pl = JSON.parse(atob(String(r.idToken).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          const conta = String((G.profile && G.profile.email) || '').toLowerCase();
+          if (!conta || String(pl.email || '').toLowerCase() !== conta) {
+            try { await plugin.clearIdentity(); } catch (e) { }
+            G.idErr = { code: 'wrong_account', msg: 'Escolha a mesma conta Google conectada ao Drive.' }; return null;
+          }
+          G.idToken = r.idToken; G.idAt = Date.now(); G.idErr = null; return G.idToken;
+        } catch (e) { const t = traduz(e); G.idErr = { code: t.code, msg: t.aiMsg }; return null; }
+      },
       token(G, SEC, force) {
         if (!force && G.access && Date.now() < G.exp) return Promise.resolve(G.access);
         return flight || (flight = (async () => {
@@ -51,6 +66,7 @@ if (window.TB_PUBLIC && window.TB_HTTP && window.Capacitor && Capacitor.Plugins 
       },
       /* Retira a permissão no Google para este app; o próximo login volta a perguntar a conta. Melhor esforço, com limite de tempo. */
       async revoke(G) {
+        try { await plugin.clearIdentity(); } catch (e) { }
         const email = G.profile && G.profile.email; if (!email) return;
         try { await Promise.race([plugin.revoke({ email }), new Promise(ok => setTimeout(ok, 6000))]); } catch (e) { }
       },
