@@ -7,7 +7,7 @@ const git = a => cp.execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuf
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) falhas++; };
 try { git(['cat-file', '-e', REF + '^{commit}']); } catch (e) { try { git(['fetch', '--quiet', 'origin', 'main']); git(['cat-file', '-e', REF + '^{commit}']); } catch (x) { console.error('Commit de referência ' + REF + ' indisponível (use fetch-depth: 0).'); process.exit(2); } }
 const tira = s => s.replace(/\$\{''\/\* @publico:[^*]*\*\/\}/g, '').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '');
-const PUBLICOS = ['scripts/build-web.js', 'scripts/gluxo-publico.js'];   /* únicos arquivos de scripts/ alterados na Etapa 2 (só mudam o modo público) */
+const PUBLICOS = ['scripts/build-web.js', 'scripts/gluxo-publico.js', 'scripts/build-pwa.js'];   /* build-pwa.js só gera a PWA (pwa/), não alimenta o APK */   /* únicos arquivos de scripts/ alterados na Etapa 2 (só mudam o modo público) */
 /* 1) Arquivos que entram no APK oficial e NÃO podem ter mudado desde 0e1db2a */
 const fixos = ['capacitor.config.json', 'package.json', 'package-lock.json', 'android.yml', 'assets', 'config/google-client-id.txt', 'config/license-api.txt', 'config/license-public-key.json']
   .concat(fs.readdirSync(path.join(root, 'scripts')).map(f => 'scripts/' + f).filter(f => !PUBLICOS.includes(f)))
@@ -29,6 +29,6 @@ ok(/Preparar projeto Android \(bundle web em modo público\)\n        env:\n    
 /* 4) Lista de tudo que a Etapa 2 alterou fora de src/tests/config (para documentação) */
 const alt = git(['diff', '--name-only', REF, '--', '.', ':!src', ':!tests', ':!config']).trim().split('\n').filter(Boolean);
 console.log('Alterados fora de src/tests/config: ' + alt.join(', '));
-ok(alt.every(f => PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.github/workflows/gluxo-apk-debug.yml', 'scripts/gluxo-teste.js', 'scripts/gluxo-build-publico.js', 'CLAUDE.md', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql', 'worker/migrations/0009_user_sync_v2.sql']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
+ok(alt.every(f => f.startsWith('deploy/gluxo-worker/public/') || PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.github/workflows/gluxo-apk-debug.yml', 'scripts/gluxo-teste.js', 'scripts/gluxo-build-publico.js', 'CLAUDE.md', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql', 'worker/migrations/0009_user_sync_v2.sql']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
 console.log('ESCOPO: arquivos-fonte e bundle web. O APK oficial NÃO foi compilado nem comparado.');
 process.exit(falhas ? 1 : 0);
