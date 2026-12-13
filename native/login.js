@@ -47,6 +47,7 @@ if (window.TB_PUBLIC && window.TB_DRV && window.TB_SECURE) {
       ${G.msg ? `<p style="color:var(--red-t)" role="alert">${esc(G.msg)}</p>` : ''}
       <div class="gn">${shield}<p style="font-size:13.5px"><b>Com Google:</b> o GLUXO recebe e-mail e nome, vincula a licença e sincroniza perfil (inclusive peso e altura), preferências e alimentos; a cópia no seu Drive é opcional. <b>Sem conta:</b> tudo funciona e os registros ficam só neste aparelho (o servidor recebe um identificador para o teste gratuito); se desinstalar o app, limpar os dados dele ou trocar de celular, só uma cópia exportada por você permite recuperá-los. Você pode entrar com Google depois, sem perder nada.</p></div>
       <button type="button" class="gl" data-act="ct-priv">Política de privacidade</button>
+      <p>Contato de privacidade: gluxoapp@gmail.com</p>
       <div class="gn gd">${info}<p style="font-size:12.5px">O app não substitui acompanhamento médico. Em emergência, ligue 192 (SAMU).</p></div>`;
     fit();
   }

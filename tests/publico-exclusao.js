@@ -22,7 +22,8 @@ function d1() {
   let mpOrder = null;
   const fetchStub = async url => url.includes('oauth2/v3/certs') ? new Response(JSON.stringify({ keys: [gJwk] })) : url.includes('/v1/orders/') && mpOrder ? new Response(JSON.stringify(mpOrder)) : new Response('{}', { status: 500 });
   const { createApp } = await import('../worker/src/index.js');
-  const db = d1(), env = { DB: db, GOOGLE_CLIENT_ID: CID, PUBLIC_URL: 'https://w.test', MP_ACCESS_TOKEN: 't', MP_WEBHOOK_SECRET: 's', DEVICE_HMAC_KEY: 'k'.repeat(32), LICENSE_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', lic.privateKey)) };
+  const toml = rd('worker/wrangler.toml'), OFICIAL = (/^PRIVACY_CONTACT = "([^"]*)"/m.exec(toml) || [])[1];
+  const db = d1(), env = { DB: db, PRIVACY_CONTACT: OFICIAL, GOOGLE_CLIENT_ID: CID, PUBLIC_URL: 'https://w.test', MP_ACCESS_TOKEN: 't', MP_WEBHOOK_SECRET: 's', DEVICE_HMAC_KEY: 'k'.repeat(32), LICENSE_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', lic.privateKey)) };
   const app = createApp({ fetch: fetchStub, now: () => T.now });
   const call = async (p, body, auth, extra) => { const r = await app(new Request('https://w.test' + p, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', 'cf-connecting-ip': '1.1.1.1' }, auth ? { authorization: auth } : {}, extra || {}), body: JSON.stringify(body || {}) }), env); return { s: r.status, j: await r.json() }; };
   const get = async (p, e) => { const r = await app(new Request('https://w.test' + p), Object.assign({}, env, e || {})); return { s: r.status, t: await r.text() }; };
@@ -91,10 +92,19 @@ function d1() {
   ok((await call('/v1/session', { id_token: await tok('sub-B', { aud: WEB }), device_id: B1 })).s === 401, 'token da web não abre sessão no app');
   ok((await del({ id_token: await tok('sub-B', { aud: WEB }), confirm: 'EXCLUIR' })).j.deleted === true, 'token da web exclui a própria conta');
   /* 8. páginas */
-  const p0 = await get('/excluir-conta', { GOOGLE_WEB_CLIENT_ID: '' }), p1 = await get('/excluir-conta', { PRIVACY_CONTACT: 'priv@x.com' }), pv = await get('/privacidade');
-  ok(p0.s === 200 && /indisponível no momento/.test(p0.t) && !/gsi\/client/.test(p0.t.split('<body>')[1]), '8. sem configuração a página diz que a solicitação está indisponível');
-  ok(p1.s === 200 && /data-cid="web\./.test(p1.t) && /\/v1\/account\/delete/.test(p1.t) && /mailto:priv@x\.com/.test(p1.t) && /width=device-width/.test(p1.t) && /GLUXO/.test(p1.t), '8. página configurada: botão, envio ao servidor, contato e layout móvel');
-  ok(pv.s === 200 && /Política de privacidade do GLUXO/.test(pv.t) && /ainda não publicado/.test(pv.t), 'política pública acessível');
+  const p0 = await get('/excluir-conta', { GOOGLE_WEB_CLIENT_ID: '' }), p1 = await get('/excluir-conta'), pv = await get('/privacidade');
+  ok(p0.s === 200 && /solicitar por e-mail/.test(p0.t) && !/gsi\/client/.test(p0.t.split('<body>')[1]), '8. sem o cliente OAuth a página oferece o pedido por e-mail, sem botão do Google');
+  const p2 = await get('/excluir-conta', { GOOGLE_WEB_CLIENT_ID: '', PRIVACY_CONTACT: '' });
+  ok(/indisponível no momento/.test(p2.t), '8. sem OAuth e sem contato a página diz que a solicitação está indisponível');
+  ok(p1.s === 200 && /data-cid="web\./.test(p1.t) && /\/v1\/account\/delete/.test(p1.t) && /mailto:gluxoapp@gmail\.com/.test(p1.t) && /id="who"/.test(p1.t) && /width=device-width/.test(p1.t) && /GLUXO/.test(p1.t), '8. página configurada: botão, envio ao servidor, contato e layout móvel');
+  ok(pv.s === 200 && /Política de privacidade do GLUXO/.test(pv.t) && /mailto:gluxoapp@gmail\.com/.test(pv.t) && !/ainda não publicado/.test(pv.t + p0.t + p1.t), 'política pública acessível, com o contato oficial');
+  ok(OFICIAL === 'gluxoapp@gmail.com' && /gluxoapp@gmail\.com/.test(p0.t), 'contato oficial configurado e presente mesmo sem o cliente OAuth');
+  const fontes = ['PRIVACY.md', 'README.md', 'src/app.js', 'native/login.js', 'src/contaexclui-pub.js', 'worker/wrangler.toml'].map(rd);
+  ok(fontes.every(t => t.includes(OFICIAL)) && !fontes.join().match(/[\w.+-]+@(gmail|hotmail|outlook)\.com/g).some(m => m !== OFICIAL), 'um só endereço de contato em todos os locais');
+  /* pedido por e-mail: o SQL gerado faz o mesmo que a rota */
+  const c1 = 'devC1-aaaaaaaaaaaa', c = await login('sub-C', c1); await call('/v1/foods/sync', { since: 0, items: [{ id: 'f1', base: 0, d: food }] }, c.auth);
+  db.raw.exec(await require('../scripts/excluir-conta-manual.js').gerarSql('sub-C', [c1], T.now));
+  ok(['accounts', 'devices', 'food_sync', 'events'].every(t => count(t, "sub='sub-C'") === 0) && (await call('/v1/refresh', {}, c.auth)).s === 410, 'exclusão manual (pedido por e-mail) aplica as mesmas regras e marcadores');
   /* 9. textos */
   ok(rd('worker/src/privacidade-texto.js') === require('../scripts/gerar-paginas.js').conteudo(), '9. página de privacidade em dia com PRIVACY.md');
   const textos = ['PRIVACY.md', 'README.md', 'src/app.js', 'src/extras.js', 'native/login.js', 'native/ai-ui.js', 'config/build-publico.json', 'scripts/build-pwa.js'].map(rd).join('\n');

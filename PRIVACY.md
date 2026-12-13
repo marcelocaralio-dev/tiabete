@@ -54,6 +54,7 @@ Cloudflare, Google, Mercado Pago e os provedores de IA podem processar dados for
 ## 8. Excluir a conta
 - **No app:** Mais → Perfil → Conta Google → **Excluir conta**.
 - **Sem o app:** https://tiabete-license-api.marcelocaralio.workers.dev/excluir-conta
+- **Por e-mail:** escreva para gluxoapp@gmail.com a partir do endereço da sua conta Google. Confirmamos a titularidade respondendo a esse endereço antes de excluir.
 
 **São excluídos do servidor:** e-mail, nome e identificador da conta; aparelhos vinculados; licença; perfil, preferências, histórico de peso e versões anteriores; biblioteca de alimentos; eventos da conta; e pedidos não pagos antigos. A licença, inclusive a vitalícia, é perdida.
 
@@ -69,7 +70,7 @@ Excluir a conta **não apaga** os registros guardados no aparelho (use Cópia de
 Você pode pedir confirmação de tratamento, acesso, correção, portabilidade, eliminação e informação sobre compartilhamento (art. 18). O tratamento se apoia na execução do contrato (conta, licença e sincronização), no cumprimento de obrigação legal (registros financeiros) e no legítimo interesse (prevenção de abuso do teste e segurança).
 
 ## 10. Contato
-Questões de privacidade: o contato é informado na página https://tiabete-license-api.marcelocaralio.workers.dev/privacidade
+Canal oficial para dúvidas sobre privacidade, proteção de dados (LGPD) e solicitações relacionadas à conta: **gluxoapp@gmail.com**
 
 ## 11. Crianças e mudanças
 O app não é direcionado a crianças; responsáveis devem acompanhar o uso. Mudanças nesta política são publicadas neste endereço com nova data.

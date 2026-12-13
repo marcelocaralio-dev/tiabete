@@ -30,7 +30,10 @@
 - **Banco:** migração aditiva `0010_account_deletion.sql` (tabela `deleted_accounts`).
 - **App:** `src/contaexclui-pub.js` (botão, confirmação, desvínculo), `src/license.js`, link da política na entrada e em Privacidade, textos corrigidos.
 - **Textos:** `PRIVACY.md` (fonte única; `scripts/gerar-paginas.js` gera a página), `README.md`, `src/app.js`, `src/extras.js`, `native/login.js`, `native/ai-ui.js`, `config/build-publico.json`, `scripts/build-web.js`, `scripts/build-pwa.js`.
-- **Config:** `GOOGLE_WEB_CLIENT_ID` e `PRIVACY_CONTACT` em `worker/wrangler.toml` (vazios).
+- **Config:** em `worker/wrangler.toml`, `PRIVACY_CONTACT = gluxoapp@gmail.com`; `GOOGLE_WEB_CLIENT_ID` vazio.
+- **Contato oficial:** política, página externa, telas do app (entrada, Sobre, Privacidade, confirmação e falha da exclusão) e `README.md`.
+- **Página externa:** mostra a conta que será excluída, permite trocar de conta, trata cancelamento, token recusado e servidor sem resposta (20 s).
+- **Pedidos por e-mail:** `scripts/excluir-conta-manual.js` (só imprime o SQL) e procedimento em `docs/CONFIGURACAO-EXCLUSAO-DE-CONTA.md`.
 - **Testes atualizados de propósito:** hashes travados (test23/24), lista de migrações e tabelas (test13/23/34), lista de arquivos permitidos (oficial-android-integridade).
 
 ## C. Exclusão de dados
@@ -61,20 +64,34 @@
 | 5. Dados elimináveis removidos | aprovado | SQLite; falha no meio desfaz tudo |
 | 6. Retenção | aprovado | pedidos sem vínculo; controle do teste preservado |
 | 7. Conta excluída não sincroniza | aprovado | 401/410; sem recriação automática; dados antigos recusados |
-| 8. Página externa | aprovado localmente | 360 px, Google simulado; **não testada no ar** |
+| 8. Página externa | aprovado localmente | 360 px, Google simulado, falha de login, troca de conta, token recusado; **não testada no ar** |
+| Contato oficial | aprovado | um só endereço na política, página e app |
+| Exclusão por e-mail | aprovado | o SQL gerado produz o mesmo resultado da rota, em SQLite |
 | 9. Textos | aprovado | busca automática de frases contraditórias |
 
 Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do APK roda), build de APK/PWA, teste com Google, D1 ou Mercado Pago reais.
 
 ## E. Pendências
-1. **Contato de privacidade** (`PRIVACY_CONTACT`): exigido pela política; hoje a página diz "ainda não publicado".
-2. **Cliente OAuth "Aplicativo da Web"** no mesmo projeto Google, com a origem `https://tiabete-license-api.marcelocaralio.workers.dev`, em `GOOGLE_WEB_CLIENT_ID`. Sem isso (e sem contato) a página informa que a solicitação está indisponível: o requisito de exclusão externa **não está atendido**.
-3. **Implantar, nesta ordem:** `wrangler d1 migrations apply tiabete-licenses --remote` (conferir se 0008/0009 já foram aplicadas) e depois `wrangler deploy`, em `worker/`. O app novo só deve ser distribuído depois.
-4. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar.
-5. Versões antigas do app não conseguem recriar uma conta excluída (erro 410): é preciso a versão nova.
-6. Pedidos por e-mail (se o contato for publicado) não têm ferramenta de execução: hoje só a rota com login Google exclui.
-7. **Decisão jurídica:** prazo de retenção e expurgo dos pedidos (inclusive pendentes nunca pagos); bases legais; perda da licença vitalícia na exclusão; retenção do identificador de aparelho; transferência internacional; retenção de logs da Cloudflare.
-8. **Play Console (manual):** URL da política (`/privacidade`), URL de exclusão (`/excluir-conta`), formulário Data Safety.
+
+### Configuração externa
+1. **Cliente OAuth "Aplicativo da Web"** em `GOOGLE_WEB_CLIENT_ID` (ver `CONFIGURACAO-EXCLUSAO-DE-CONTA.md`). Sem ele a página externa só oferece o pedido por e-mail.
+2. **Implantar** (migrações D1 e depois o Worker) e validar com conta de teste. Só depois distribuir o app novo.
+3. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar.
+4. **Play Console (manual):** URL da política (`/privacidade`), URL de exclusão (`/excluir-conta`), formulário Data Safety.
+5. Confirmar que a caixa `gluxoapp@gmail.com` existe e é acompanhada.
+
+### Comportamentos a conhecer
+- Versões antigas do app não conseguem recriar uma conta excluída (erro 410): é preciso a versão nova.
+- Um aparelho sem internet pode manter o Premium vitalício por até 30 dias após a exclusão (tolerância já existente).
+- Pedido pendente há mais de 7 dias é apagado; se o Mercado Pago o aprovar depois, o webhook não o encontra e o caso precisa ser tratado à mão.
+
+### Decisões do responsável
+- Prazo de retenção e expurgo dos pedidos (inclusive pendentes); hoje não há expurgo automático.
+- Bases legais (LGPD) e revisão jurídica da política.
+- Perda da licença vitalícia na exclusão (implementada assim) e eventual reembolso.
+- Retenção do identificador pseudonimizado do aparelho para o teste gratuito.
+- Tolerância de 30 dias sem internet após exclusão.
+- Transferência internacional e retenção de logs da Cloudflare.
 
 ## Fora do escopo (só registrado)
 - A licença é vendida por Mercado Pago. A política do Google Play exige, em regra, o Google Play Billing para recursos digitais, salvo programas de faturamento alternativo em países elegíveis. Precisa ser resolvido antes de enviar à loja.

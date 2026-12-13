@@ -9,7 +9,7 @@ body{font:16px/1.55 system-ui,sans-serif;background:#08070A;color:#F5F3F4;margin
 a{color:#FF8E98}h1{font-size:24px;line-height:1.25}h2{font-size:19px;margin-top:28px}h3{font-size:16px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #3a353c;padding:8px;text-align:left;vertical-align:top}
 .card{border:1px solid #3a353c;border-radius:12px;padding:16px;margin:20px 0}input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #57515a;background:#141216;color:inherit;width:100%;box-sizing:border-box;margin-top:8px}
-button{background:#B3202E;border:0;font-weight:700}button:disabled{opacity:.45}[hidden]{display:none}</style></head><body>${body}</body></html>`,
+button{background:#B3202E;border:0;font-weight:700}#other{background:#141216;border:1px solid #57515a;font-weight:400}button:disabled{opacity:.45}[hidden]{display:none}</style></head><body>${body}</body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
 const mail = (c, subject) => `<a href="mailto:${esc(c)}?subject=${encodeURIComponent(subject)}">${esc(c)}</a>`;
 
@@ -20,38 +20,49 @@ export function privacyPage(env) {
 
 /* Script da página de exclusão: só mostra "excluída" quando o servidor confirma. */
 const FLOW = `
-var token = '', $ = function (i) { return document.getElementById(i); };
+var token = '', email = '', busy = false, $ = function (i) { return document.getElementById(i); };
 function say(t) { $('msg').textContent = t; }
-function ready() { $('go').disabled = !(token && $('conf').value.trim().toUpperCase() === 'EXCLUIR'); }
-function signed(r) { token = r.credential || ''; $('confirm').hidden = !token; say(token ? 'Conta confirmada pelo Google. Nada foi excluído ainda.' : ''); ready(); }
+function ready() { $('go').disabled = busy || !(token && $('conf').value.trim().toUpperCase() === 'EXCLUIR'); }
+/* só para MOSTRAR qual conta foi escolhida; quem valida o token e decide a conta é o servidor */
+function emailOf(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(decodeURIComponent(escape(atob(p)))).email || ''); } catch (e) { return ''; } }
+function reset() { token = ''; email = ''; $('conf').value = ''; $('confirm').hidden = true; $('gbtn').hidden = false; ready(); }
+function signed(r) {
+  if (busy) return; reset(); token = (r && r.credential) || ''; email = emailOf(token);
+  if (!token || !email) { token = ''; say('Não foi possível identificar a conta no Google. Nada foi excluído. Tente entrar de novo.'); return; }
+  $('who').textContent = email; $('confirm').hidden = false; $('gbtn').hidden = true; say('Conta confirmada pelo Google. Nada foi excluído ainda.'); ready();
+}
 window.addEventListener('load', function () {
   if (!(window.google && google.accounts)) { say('Não foi possível carregar o login do Google. Verifique a conexão ou bloqueadores e recarregue a página.'); return; }
   google.accounts.id.initialize({ client_id: document.body.querySelector('[data-cid]').getAttribute('data-cid'), callback: signed });
   google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', text: 'signin_with', locale: 'pt-BR' });
 });
 $('conf').addEventListener('input', ready);
+$('other').addEventListener('click', function () { if (busy) return; if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); reset(); say('Entre com a conta que deseja excluir. Nada foi excluído.'); });
 $('go').addEventListener('click', function () {
-  $('go').disabled = true; say('Excluindo…');
-  fetch('/v1/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id_token: token, confirm: 'EXCLUIR' }) })
+  if (busy || !token) return; busy = true; ready(); $('other').disabled = true; say('Excluindo…');
+  var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 20000);
+  function end(msg) { clearTimeout(timer); busy = false; $('other').disabled = false; ready(); say(msg); }
+  fetch('/v1/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id_token: token, confirm: 'EXCLUIR' }), signal: ctl.signal })
     .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
     .then(function (r) {
-      if (r.s === 200 && r.j.deleted === true) { $('confirm').hidden = true; $('gbtn').hidden = true; say('Conta excluída. O servidor confirmou a exclusão.'); }
-      else if (r.s === 200) say('Não há conta do GLUXO para este Google. Nada foi excluído.');
-      else if (r.s === 401) { token = ''; $('confirm').hidden = true; say('A confirmação do Google expirou. Entre de novo para continuar. Nada foi excluído.'); }
-      else if (r.s === 429) { say('Muitas tentativas. Aguarde alguns minutos. Nada foi confirmado.'); ready(); }
-      else { say('A exclusão NÃO foi confirmada (erro ' + r.s + '). Tente de novo.'); ready(); }
+      if (r.s === 200 && r.j.deleted === true) { var quem = email; reset(); $('gbtn').hidden = true; end('Conta excluída (' + quem + '). O servidor confirmou a exclusão.'); }
+      else if (r.s === 200) end('Não há conta do GLUXO para ' + email + '. Nada foi excluído.');
+      else if (r.s === 401) { var exp = r.j.error === 'stale_id_token'; reset(); end((exp ? 'A confirmação do Google expirou.' : 'O servidor não aceitou a identificação do Google.') + ' Entre de novo. Nada foi excluído.'); }
+      else if (r.s === 429) end('Muitas tentativas. Aguarde alguns minutos. Nada foi confirmado.');
+      else end('A exclusão NÃO foi confirmada (erro ' + r.s + '). Tente de novo.');
     })
-    .catch(function () { say('Sem resposta do servidor: a exclusão NÃO foi confirmada. Tente de novo.'); ready(); });
+    .catch(function () { end('Sem resposta do servidor: a exclusão NÃO foi confirmada. Tente de novo.'); });
 });`;
 
 export function deletionPage(env) {
   const cid = webClient(env), c = contact(env);
-  const manual = c ? `<p>Se não conseguir usar o botão, envie um e-mail para ${mail(c, 'Excluir minha conta GLUXO')} a partir do endereço da sua conta Google, com o assunto "Excluir minha conta GLUXO". Confirmamos a titularidade respondendo para esse endereço e avisamos quando a exclusão for concluída.</p>` : '';
-  const auto = cid ? `<div class="card" data-cid="${esc(cid)}"><h2 style="margin-top:0">Excluir agora</h2><p>1. Entre com a mesma conta Google usada no GLUXO.<br>2. Digite EXCLUIR e confirme.<br>3. A página mostra a confirmação quando o servidor concluir.</p><div id="gbtn"></div>
-<div id="confirm" hidden><label for="conf">A exclusão é definitiva e inclui a licença. Digite EXCLUIR</label><input id="conf" autocomplete="off" autocapitalize="characters"><button id="go" type="button" disabled>Excluir minha conta</button></div>
+  const manual = c ? `<p>Você também pode solicitar por e-mail: escreva para ${mail(c, 'Excluir minha conta GLUXO')} a partir do endereço da sua conta Google, com o assunto "Excluir minha conta GLUXO". Confirmamos a titularidade respondendo para esse endereço e avisamos quando a exclusão for concluída.</p>` : '';
+  const auto = cid ? `<div class="card" data-cid="${esc(cid)}"><h2 style="margin-top:0">Excluir agora</h2><p>1. Entre com a mesma conta Google usada no GLUXO.<br>2. Digite EXCLUIR e confirme.<br>3. A página mostra a confirmação quando o servidor concluir.</p><p>Se fechar a janela do Google sem entrar, nada é excluído.</p><div id="gbtn"></div>
+<div id="confirm" hidden><p>Conta a excluir: <b id="who"></b></p><button id="other" type="button">Usar outra conta</button><label for="conf">A exclusão é definitiva e inclui a licença. Digite EXCLUIR</label><input id="conf" autocomplete="off" autocapitalize="characters"><button id="go" type="button" disabled>Excluir minha conta</button></div>
 <p id="msg" role="status" aria-live="polite"></p>${manual}</div><script src="https://accounts.google.com/gsi/client"></script><script>${FLOW}</script>`
     : `<div class="card"><h2 style="margin-top:0">Como solicitar</h2>${manual || '<p>A solicitação pela web está <b>indisponível no momento</b>. Use o app: Mais → Perfil → Conta Google → Excluir conta.</p>'}</div>`;
   return page('Excluir conta do GLUXO', `<h1>Excluir a conta do GLUXO</h1><p>Aplicativo <b>GLUXO</b> (controle de glicemia), de Marcelo Gomes Chaves. Esta página funciona sem o app instalado.</p>${auto}
+<h2>Contato</h2><p>Privacidade, proteção de dados e solicitações sobre a conta: ${c ? mail(c, 'GLUXO - privacidade') : 'ainda não publicado.'}</p>
 <h2>O que é excluído</h2><ul><li>E-mail, nome e identificador da conta.</li><li>Aparelhos vinculados e sessões.</li><li>Licença, inclusive a vitalícia.</li><li>Perfil, preferências, histórico de peso e biblioteca de alimentos sincronizados.</li><li>Eventos técnicos da conta e pedidos não pagos antigos.</li></ul>
 <h2>O que é mantido</h2><ul><li>Pedidos pagos, reembolsados, contestados ou recentes em aberto, sem o identificador da conta, por obrigação legal e fiscal.</li><li>Registros do teste gratuito, sem vínculo com a conta, para evitar novo teste no mesmo aparelho.</li><li>Um marcador (hash) da exclusão, para que a conta não seja recriada sozinha.</li></ul>
 <p>Os registros guardados no seu aparelho e as cópias no seu Google Drive não são apagados por esta solicitação.</p><p><a href="/privacidade">Política de privacidade</a></p>`);

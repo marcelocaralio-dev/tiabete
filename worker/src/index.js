@@ -88,7 +88,7 @@ async function revokedMeanwhile(db, d) {
 }
 /* Tudo num único lote (transação no D1): ou a exclusão inteira acontece, ou nada muda.
    Retidos: pedidos pagos, reembolsados, contestados ou recentes em aberto (registro financeiro), sem o identificador da conta. */
-async function purgeAccount(deps, sub) {
+export async function purgeAccount(deps, sub) {
   const db = deps.env.DB, now = deps.now(), anon = 'del_' + rid(12);
   const q = (sql, ...a) => db.prepare(sql).bind(...a);
   const mine = '(SELECT id FROM installs WHERE linked_sub=? UNION SELECT id FROM devices WHERE sub=?)';

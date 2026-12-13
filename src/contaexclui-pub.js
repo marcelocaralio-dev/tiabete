@@ -3,6 +3,7 @@
 (function () {
   if (typeof window === 'undefined' || !window.TB_SECURE) return;
   const SEC = window.TB_SECURE, URLS = { priv: '/privacidade', del: '/excluir-conta' };
+  const MAIL = 'gluxoapp@gmail.com', contato = `<a href="mailto:${MAIL}?subject=GLUXO%20-%20privacidade">${MAIL}</a>`;
   const apiOk = () => typeof LK !== 'undefined' && LK.cfg;
   const signed = () => !!(window.TB_DRV && TB_DRV.signedIn && TB_DRV.signedIn());
   async function contaExcluida() {
@@ -32,6 +33,7 @@
       <p class="hint" style="margin:0 0 10px">Ficam, sem vínculo com a conta: registros de pagamento exigidos por lei e o controle do teste gratuito. Se houver um pagamento em andamento, não o conclua.</p>
       <p class="hint" style="margin:0 0 12px">Os registros <b>neste aparelho</b> e as cópias no seu Drive não são apagados.</p>
       <label class="fl" for="del-t">Digite EXCLUIR para confirmar</label><input class="in" id="del-t" autocomplete="off" autocapitalize="characters" placeholder="EXCLUIR">
+      <p class="hint" style="margin:0 0 12px">Dúvidas e solicitações: ${contato}</p>
       <p class="hint" id="del-msg" role="status" style="margin:10px 0 0"></p>
       <div class="row" style="margin-top:12px"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" id="del-go" data-act="ct-del" disabled>Excluir conta</button></div>`);
   }
@@ -39,7 +41,7 @@
   async function run() {
     const t = document.getElementById('del-t'); if (busy || !t || t.value.trim().toUpperCase() !== 'EXCLUIR') return;
     const btn = document.getElementById('del-go'); busy = true; if (btn) btn.disabled = true; say('Excluindo…');
-    const fail = why => say('A exclusão NÃO foi confirmada. ' + why);
+    const fail = why => say('A exclusão NÃO foi confirmada. ' + why + ' Se persistir, escreva para ' + MAIL + '.');
     try {
       if (window.TB_DRV_STATE) TB_DRV_STATE.idToken = null;   /* o servidor exige confirmação recente do Google */
       const idt = window.TB_DRV && TB_DRV.idToken ? await TB_DRV.idToken() : null;
@@ -62,7 +64,7 @@
     const el = e.target.closest('[data-act="ct-del-ask"],[data-act="ct-del"],[data-act="ct-priv"],[data-act="ct-web-del"]'); if (!el) return;
     const a = el.dataset.act; if (a === 'ct-del-ask') ask(); else if (a === 'ct-del') run(); else open(a === 'ct-priv' ? 'priv' : 'del');
   });
-  window.exclContaCard = () => !apiOk() ? '' : `<h2 class="sec">Conta e política</h2><div class="card"><div class="stack"><button class="btn full" type="button" data-act="ct-priv">Política de privacidade</button>${signed() ? '<button class="btn full" type="button" data-act="ct-del-ask">Excluir conta</button>' : '<button class="btn full" type="button" data-act="ct-web-del">Excluir conta pela internet</button>'}</div></div>`;
+  window.exclContaCard = () => `<h2 class="sec">Conta e política</h2><div class="card"><p class="hint" style="margin:0 0 10px">Privacidade, proteção de dados e solicitações sobre a conta: ${contato}</p>${!apiOk() ? '' : `<div class="stack"><button class="btn full" type="button" data-act="ct-priv">Política de privacidade</button>${signed() ? '<button class="btn full" type="button" data-act="ct-del-ask">Excluir conta</button>' : '<button class="btn full" type="button" data-act="ct-web-del">Excluir conta pela internet</button>'}</div>`}</div>`;
   if (window.TB_DRV && TB_DRV.accountCard) {
     const card = TB_DRV.accountCard;
     TB_DRV.accountCard = () => card() + (apiOk() && signed() ? '<div class="stack" style="margin-top:10px"><button class="btn full" type="button" data-act="ct-del-ask">Excluir conta</button></div>' : '');

@@ -2,7 +2,7 @@
 
 Aplicativo gratuito e de código aberto para acompanhar **glicemia, insulina e hemoglobina glicada**, pensado para quem tem diabetes MODY. Escrito em português do Brasil (mg/dL, datas DD/MM/AAAA).
 
-- **Os registros de saúde ficam no seu aparelho.** A conta Google é opcional e usa um servidor para licença e sincronização de perfil, preferências e alimentos. Sem anúncios. Veja [PRIVACY.md](PRIVACY.md).
+- **Os registros de saúde ficam no seu aparelho.** A conta Google é opcional e usa um servidor para licença e sincronização de perfil, preferências e alimentos. Sem anúncios. Veja [PRIVACY.md](PRIVACY.md). Contato de privacidade: gluxoapp@gmail.com.
 - Funciona sem internet.
 - Instalável no Android (APK) e também como página web de um único arquivo.
 
