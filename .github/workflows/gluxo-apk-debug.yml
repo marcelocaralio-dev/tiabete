@@ -53,6 +53,21 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # Usa a mesma chave debug do desenvolvedor para que a impressão SHA-1
+      # cadastrada no cliente OAuth Android permaneça estável entre execuções.
+      - name: Configurar chave debug estável do GLUXO TESTE
+        env:
+          GLUXO_TEST_DEBUG_KEYSTORE: ${{ secrets.GLUXO_TEST_DEBUG_KEYSTORE }}
+        run: |
+          set -e
+          if [ -z "$GLUXO_TEST_DEBUG_KEYSTORE" ]; then
+            echo "::error::Cadastre o segredo GLUXO_TEST_DEBUG_KEYSTORE com o debug.keystore do desenvolvedor (Base64)."
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$GLUXO_TEST_DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | grep -E 'SHA1:|SHA-1:'
+
       - name: Instalar dependências
         run: npm ci
 
