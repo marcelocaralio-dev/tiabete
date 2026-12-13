@@ -3,7 +3,7 @@
    O token de renovação fica cifrado no aparelho. Os dados vão do aparelho direto ao Drive do usuário. */
 if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
   const SEC = window.TB_SECURE, http = window.TB_HTTP;
-  const REDIRECT = 'app.tiabete.glicose:/oauth2redirect', SCOPE = 'openid email profile https://www.googleapis.com/auth/drive.file';
+  const REDIRECT = (window.TB_GOOGLE_REDIRECT || 'app.tiabete.glicose:/oauth2redirect'), SCOPE = 'openid email profile https://www.googleapis.com/auth/drive.file';
   const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3', TOK = 'https://oauth2.googleapis.com/token';
   const G = { conn: false, profile: null, loaded: false, access: null, exp: 0, pending: null, cid: (window.TB_GOOGLE_CLIENT_ID || '').trim(), baked: !!(window.TB_GOOGLE_CLIENT_ID || '').trim(), busy: false, msg: '' };
   const P = n => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins[n]) || null;
