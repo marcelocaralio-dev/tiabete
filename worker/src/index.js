@@ -75,15 +75,20 @@ async function deviceAuth(req, deps) {
 
 /* ---------- Exclusão de conta ---------- */
 const delHash = (kind, v) => sha256(`tb-del-v1|${kind}|${v}`);
-/* null = não excluída. Tolera só a ausência da tabela (Worker publicado antes da migração 0010), para não derrubar o login. */
-async function deletedAt(db, kind, v) {
-  try { const r = await one(db, 'SELECT deleted_at FROM deleted_accounts WHERE h=?', await delHash(kind, v)); return r ? r.deleted_at : null; }
+/* Tolera só a ausência da tabela (Worker publicado antes da migração 0010), para não derrubar o login. A migração 0011 é obrigatória antes deste Worker. */
+async function delMark(db, kind, v) {
+  try { return await one(db, 'SELECT deleted_at,reborn_at,trial_started_at FROM deleted_accounts WHERE h=?', await delHash(kind, v)); }
   catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
 }
-/* A conta foi excluída enquanto a sincronização corria: apaga o que este pedido acabou de gravar. */
-async function revokedMeanwhile(db, d) {
-  if (await deletedAt(db, 's', d.sub) == null) return false;
-  for (const t of ['food_sync', 'user_sync_hist', 'user_sync']) await run(db, `DELETE FROM ${t} WHERE sub=?`, d.sub);
+/* null = não excluída (nunca foi, ou a pessoa já criou uma conta nova) */
+async function deletedAt(db, kind, v) { const r = await delMark(db, kind, v); return r && r.reborn_at == null ? r.deleted_at : null; }
+/* "Geração" da identidade: 0 = nunca excluída; senão, o instante da última exclusão. Sincronizar exige que o aparelho já a tenha tratado. */
+const genOf = async (db, sub) => { const r = await delMark(db, 's', sub); return r ? r.deleted_at : 0; };
+/* A conta foi excluída enquanto a sincronização corria: apaga o que este pedido acabou de gravar (tudo, ou só o deste aparelho se já há conta nova). */
+async function revokedMeanwhile(db, d, gen) {
+  const r = await delMark(db, 's', d.sub), gone = !!r && r.reborn_at == null;
+  if (!gone && (r ? r.deleted_at : 0) === gen) return false;
+  for (const t of ['food_sync', 'user_sync_hist', 'user_sync']) await run(db, `DELETE FROM ${t} WHERE sub=?${gone ? '' : ' AND by_dev=?'}`, ...(gone ? [d.sub] : [d.sub, d.id]));
   return true;
 }
 /* Tudo num único lote (transação no D1): ou a exclusão inteira acontece, ou nada muda.
@@ -94,7 +99,10 @@ export async function purgeAccount(deps, sub) {
   const mine = '(SELECT id FROM installs WHERE linked_sub=? UNION SELECT id FROM devices WHERE sub=?)';
   const keep = "(status IN ('paid','refunded') OR mp_payment_id IS NOT NULL OR chargeback_state IS NOT NULL OR (status='pending' AND created_at>?))";
   const devs = await all(db, 'SELECT id FROM devices WHERE sub=?', sub), marks = [['s', sub], ...devs.map(x => ['d', x.id])], st = [];
-  for (const [k, v] of marks) st.push(q('INSERT OR REPLACE INTO deleted_accounts(h,deleted_at) VALUES(?,?)', await delHash(k, v), now));
+  /* o marcador da conta guarda o início do teste já usado (o mais antigo); precisa ser lido ANTES de apagar a conta */
+  for (const [k, v] of marks) st.push(q(`INSERT INTO deleted_accounts(h,deleted_at,reborn_at,trial_started_at) VALUES(?,?,NULL,(SELECT trial_started_at FROM accounts WHERE sub=?))
+    ON CONFLICT(h) DO UPDATE SET deleted_at=excluded.deleted_at, reborn_at=NULL,
+    trial_started_at=MIN(COALESCE(deleted_accounts.trial_started_at,excluded.trial_started_at), COALESCE(excluded.trial_started_at,deleted_accounts.trial_started_at))`, await delHash(k, v), now, k === 's' ? sub : null));
   st.push(
     /* o teste já usado continua valendo para a instalação, agora sem vínculo com a pessoa */
     q(`UPDATE installs SET trial_started_at=MIN(trial_started_at, COALESCE((SELECT trial_started_at FROM accounts WHERE sub=?), trial_started_at)) WHERE id IN ${mine}`, sub, sub, sub),
@@ -122,9 +130,9 @@ async function deleteAccount(req, deps) {
   if (b.confirm !== 'EXCLUIR') return err(400, 'confirmation_required');
   const db = deps.env.DB, sub = pay.sub;
   const found = await one(db, 'SELECT 1 AS x FROM accounts WHERE sub=?', sub);
-  if (!found) return json(await deletedAt(db, 's', sub) != null ? { ok: true, deleted: true, already: true } : { ok: true, deleted: false, found: false });
+  if (!found) { const at = await deletedAt(db, 's', sub); return json(at != null ? { ok: true, deleted: true, already: true, gen: at } : { ok: true, deleted: false, found: false }); }
   await purgeAccount(deps, sub);
-  return json({ ok: true, deleted: true });
+  return json({ ok: true, deleted: true, gen: await genOf(db, sub) });
 }
 
 /* ---------- rotas ---------- */
@@ -241,12 +249,13 @@ async function session(req, deps) {
   const sub = pay.sub;
   if (await limited(deps, 'sub:' + sub, 30, 10 * 60e3)) return err(429, 'rate_limited');
   /* Conta excluída: só volta a existir por um login NOVO feito pela pessoa depois da exclusão (recreate + token emitido depois). Renovação automática nunca recria. */
-  const gone = await deletedAt(db, 's', sub), reborn = gone != null && b.recreate === true && (+pay.iat + 1) * 1000 > gone;
-  if (gone != null && !reborn) return err(410, 'account_deleted');
-  if (reborn) await run(db, 'DELETE FROM deleted_accounts WHERE h=?', await delHash('s', sub));
+  const mark = await delMark(db, 's', sub), gone = mark && mark.reborn_at == null ? mark.deleted_at : null, reborn = gone != null && b.recreate === true && (+pay.iat + 1) * 1000 > gone;
+  if (gone != null && !reborn) return err(410, 'account_deleted', { gen: gone });
+  if (reborn) await run(db, 'UPDATE deleted_accounts SET reborn_at=? WHERE h=?', now, await delHash('s', sub));
   if (await deletedAt(db, 'd', devId) != null) await run(db, 'DELETE FROM deleted_accounts WHERE h=?', await delHash('d', devId));
   /* conta: o teste só começa aqui (primeiro acesso autenticado) e nunca é reescrito */
-  await run(db, 'INSERT OR IGNORE INTO accounts(sub,email,name,created_at,trial_started_at) VALUES(?,?,?,?,?)', sub, pay.email || null, pay.name || null, now, now);
+  /* conta recriada depois de uma exclusão: vale o teste que esta identidade já usou, em qualquer aparelho */
+  await run(db, 'INSERT OR IGNORE INTO accounts(sub,email,name,created_at,trial_started_at) VALUES(?,?,?,?,?)', sub, pay.email || null, pay.name || null, now, licEarliest(now, mark && mark.trial_started_at));
   await run(db, 'UPDATE accounts SET email=COALESCE(?,email), name=COALESCE(?,name) WHERE sub=?', pay.email || null, pay.name || null, sub);
   try { await bindInstall(db, sub, b, now); } catch (e) { console.error('bindInstall', String(e && e.message || e).slice(0, 120)); }
   await bindAccountDevice(deps, sub, b.device_hint, b.install_id);
@@ -267,13 +276,14 @@ async function session(req, deps) {
   }
   await reconcile(deps, sub);
   if (await deletedAt(db, 's', sub) != null) { await purgeAccount(deps, sub); return err(410, 'account_deleted'); }   /* exclusão concluída enquanto este pedido corria */
-  return json(Object.assign(await snapshot(deps, sub, devId), { device_secret: secret, devices: await listDevices(db, sub), email: pay.email || null, name: pay.name || null }));
+  return json(Object.assign(await snapshot(deps, sub, devId), { gen: await genOf(db, sub), device_secret: secret, devices: await listDevices(db, sub), email: pay.email || null, name: pay.name || null }));
 }
 async function refresh(req, deps) {
   const d = await deviceAuth(req, deps);
   if (!d) {
     const m = /^Device ([\w-]+)\./.exec(req.headers.get('authorization') || '');
-    return m && await deletedAt(deps.env.DB, 'd', m[1]) != null ? err(410, 'account_deleted') : err(401, 'device_unauthorized');
+    const at = m ? await deletedAt(deps.env.DB, 'd', m[1]) : null;
+    return at != null ? err(410, 'account_deleted', { gen: at }) : err(401, 'device_unauthorized');
   }
   if (await limited(deps, 'dev:' + d.id, 60, 3600e3)) return err(429, 'rate_limited');
   const rb = await readJson(req).catch(() => null) || {}; await bindAccountDevice(deps, d.sub, rb.device_hint, null);
@@ -512,6 +522,7 @@ async function foodSync(req, deps) {
   const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
   if (await limited(deps, 'fsync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
   const b = await readJson(req, 300000); if (!b) return err(400, 'bad_request');
+  const gen = await genOf(deps.env.DB, d.sub); if ((b.gen || 0) !== gen) return err(409, 'stale_generation', { gen, sub: d.sub });   /* nada é lido nem gravado */
   const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
   const items = Array.isArray(b.items) ? b.items : []; if (items.length > fcore.FS_MAX_ITEMS) return err(400, 'too_many_items');
   const applied = [], conflicts = [], rejected = [], seen = new Set();
@@ -535,7 +546,7 @@ async function foodSync(req, deps) {
   const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data FROM food_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq LIMIT ${FOOD_PAGE + 1}`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const more = rows.length > FOOD_PAGE, page = rows.slice(0, FOOD_PAGE);
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM food_sync WHERE sub=?', d.sub);
-  if (await revokedMeanwhile(db, d)) return err(401, 'device_unauthorized');
+  if (await revokedMeanwhile(db, d, gen)) return err(401, 'device_unauthorized');
   return json({ seq: more ? page[page.length - 1].seq : top.s, more, applied, conflicts, rejected, changes: page.map(r => ({ ...view(r), seq: r.seq })) });
 }
 /* Perfil e preferências da conta (migração 0008). Só ids da lista fechada de src/contasync-core.js; o servidor valida tudo de novo e nunca aceita dado clínico.
@@ -544,6 +555,7 @@ async function userSync(req, deps) {
   const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
   if (await limited(deps, 'usync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
   const b = await readJson(req, 400000); if (!b) return err(400, 'bad_request');
+  const gen = await genOf(deps.env.DB, d.sub); if ((b.gen || 0) !== gen) return err(409, 'stale_generation', { gen, sub: d.sub });   /* nada é lido nem gravado */
   const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
   const items = Array.isArray(b.items) ? b.items : []; if (items.length > ucore.CPS_MAX_ITEMS) return err(400, 'too_many_items');
   const applied = [], conflicts = [], rejected = [], seen = new Set();
@@ -580,7 +592,7 @@ async function userSync(req, deps) {
   }
   const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data,ut FROM user_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM user_sync WHERE sub=?', d.sub);
-  if (await revokedMeanwhile(db, d)) return err(401, 'device_unauthorized');
+  if (await revokedMeanwhile(db, d, gen)) return err(401, 'device_unauthorized');
   return json({ sub: d.sub, seq: top.s, applied, conflicts, rejected, changes: rows.map(r => ({ ...view(r), seq: r.seq })) });
 }
 /* Catálogo oficial: dados públicos de composição de alimentos (TACO, com o crédito ao NEPA/UNICAMP mantido em cada registro; USDA FoodData Central, CC0). Leitura incremental por versão, com limite de frequência por IP. */

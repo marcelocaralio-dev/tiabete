@@ -38,6 +38,7 @@ function cpsPfRead() {
 /* ---- o que o aparelho tem agora (somente a lista fechada). O perfil é lido CAMPO A CAMPO (p:<campo>): cada campo tem versão e exclusão próprias ---- */
 async function cpsLocal() {
   const m = {}, pf = S.profile ? cpsCleanPerfil(S.profile) : null; if (pf) CPS_PF.forEach(f => { if (pf[f] !== undefined) m['p:' + f] = pf[f]; });
+  if (m['p:wtHist'] && window.TB_CONTA) { const w = TB_CONTA.pesos(m['p:wtHist']); if (w.length) m['p:wtHist'] = w; else delete m['p:wtHist']; }
   let meta = []; try { meta = await Store.all('meta'); } catch (e) { }
   for (const id of CPS_META) { const r = meta.find(x => x.id === id); if (r && r.value !== undefined) { const c = cpsCleanPref('m:' + id, r.value); if (c !== undefined) m['m:' + id] = c; } }
   for (const k of CPS_LS) { try { const v = localStorage.getItem(k); if (v != null) { const c = cpsCleanPref('l:' + k, v); if (c !== undefined) m['l:' + k] = c; } } catch (e) { } }
@@ -47,7 +48,7 @@ async function cpsLocal() {
 async function cpsApplyOne(id, v) {
   CP.quiet++;
   try {
-    if (id.startsWith('p:')) { const f = id.slice(2), cur = S.profile ? { ...S.profile } : {}; S.profile = pfClean({ ...cur, [f]: v }); try { await pfSave(); } catch (e) { } }
+    if (id.startsWith('p:')) { const f = id.slice(2), cur = S.profile ? { ...S.profile } : {}; if (f === 'wtHist' && window.TB_CONTA) v = cpsUnionWt(v, TB_CONTA.pesosRetidos(cur.wtHist)); S.profile = pfClean({ ...cur, [f]: v }); try { await pfSave(); } catch (e) { } }
     else if (id.startsWith('m:')) await Store.put('meta', { id: id.slice(2), value: v });
     else { try { localStorage.setItem(id.slice(2), v); } catch (e) { } }
   } finally { CP.quiet--; }
@@ -96,8 +97,11 @@ async function cpsDetect() {
 function cpsMarkDel(id) { if (CP.quiet || !CPS_ID_OK(id)) return; CP.del[id] = 1; cpsLater(3000); }
 /* ---- um ciclo de comunicação ---- */
 async function cpsPost(body, auth) {
+  if (window.TB_CONTA) body = { ...body, gen: TB_CONTA.gen() };
   const r = await window.TB_HTTP(LK.api + '/v1/user/sync', { method: 'POST', headers: { 'content-type': 'application/json', authorization: auth }, body, timeout: 25000 });
   if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
+  /* a identidade teve uma conta excluída e este aparelho ainda não tratou: trata (fora deste envio) e só depois sincroniza */
+  if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(() => { CP.nextTry = 0; cpsLater(1000); }), 0);
   if (r.status !== 200 || !r.data || typeof r.data !== 'object' || !Array.isArray(r.data.changes) || typeof r.data.sub !== 'string' || !r.data.sub) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
   return r.data;
 }

@@ -81,6 +81,13 @@ Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do AP
 
 **Google Play (a decidir pelo responsável):** a política exige excluir os dados do usuário associados à conta e não traz regra específica para dados guardados só no aparelho. O formulário Data safety trata como coleta só o que sai do aparelho. A leitura de que os registros clínicos locais independem da conta é uma interpretação, não uma aprovação do Google. Dados enviados ao Drive ou à IA por iniciativa do usuário precisam ser declarados conforme o formulário.
 
+## D3. Proteção no servidor (14/12/2026)
+
+- Migração `0011_deletion_lineage.sql` (aditiva, **não aplicada** no D1 remoto): o marcador da conta deixa de ser apagado na recriação.
+- Instalação nova com cópia antiga e aparelho que volta depois de offline não reenviam nada; o teste gratuito não recomeça para o mesmo Google.
+- Substitui os limites (1), (3) e (4) de D2. Alimentos antigos que ficam no aparelho não voltam a sincronizar, nem como favoritos.
+- Limites: (a) o servidor não distingue dado antigo de novo, a retenção é feita pelo app; (b) cópia antiga restaurada em instalação nova e enviada a **outra** conta Google não é reconhecida; (c) o marcador não tem prazo de expiração: definir com orientação jurídica.
+
 ## E. Pendências
 
 ### Configuração externa

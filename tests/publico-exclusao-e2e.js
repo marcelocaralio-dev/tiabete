@@ -17,7 +17,7 @@ function d1() {
   const lic = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const g = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   const gJwk = Object.assign(await crypto.subtle.exportKey('jwk', g.publicKey), { kid: 'k1', alg: 'RS256', use: 'sig' });
-  const CID = 'app.apps.googleusercontent.com', SUB = 'sub-teste';
+  const CID = 'app.apps.googleusercontent.com'; let SUB = 'sub-teste';
   const idTok = async () => { const t = Math.floor(Date.now() / 1000), h = b64u(enc(JSON.stringify({ alg: 'RS256', kid: 'k1' }))), p = b64u(enc(JSON.stringify({ iss: 'https://accounts.google.com', aud: CID, sub: SUB, email: 'teste@x.com', name: 'Teste', iat: t, exp: t + 3000 }))); return `${h}.${p}.${b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', g.privateKey, enc(h + '.' + p)))}`; };
   const db = d1(), env = { DB: db, GOOGLE_CLIENT_ID: CID, PUBLIC_URL: 'https://w.test', MP_ACCESS_TOKEN: 't', MP_WEBHOOK_SECRET: 's', DEVICE_HMAC_KEY: 'k'.repeat(32), LICENSE_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', lic.privateKey)) };
   const { createApp } = await import('../worker/src/index.js');
@@ -153,6 +153,54 @@ function d1() {
   await A.reload(); await A.limpo();
   ok(!(await local(A)).pf.length, 'ao reabrir, a limpeza é retomada e concluída');
   await A.login(); await A.sync(); ok(cloud().accounts === 1 && cloud().user_sync === 0 && cloud().food_sync === 0, 'novo login depois da interrupção: conta vazia ' + JSON.stringify(cloud()));
+
+  /* ================= C: cópia antiga em INSTALAÇÃO NOVA (sem nada no aparelho que lembre a exclusão) ================= */
+  const vazio = () => { const c = cloud(); return c.user_sync === 0 && c.food_sync === 0 && c.user_sync_hist === 0; };
+  const restaura = (d, t) => d.ev(async x => { S.rest = await bkValidate(JSON.parse(x)); await restoreBackup(true); }, t);
+  for (const ordem of ['antes do login', 'depois do login']) {
+    const N = await device('N ' + ordem); await N.open();
+    if (ordem === 'antes do login') { await restaura(N, copiaAntiga); await N.reload(); await N.login(); }
+    else { await N.login(); await N.sync(); await restaura(N, copiaAntiga); }
+    await N.sync(); await N.reload(); await N.sync(); await N.reload(); await N.sync();
+    const ln = await local(N), registros = await N.ev(async () => (await Store.all('records')).map(x => x.id + ':' + x.glucose).join());
+    ok(ln.pf.includes('name') && ln.foods.join() === 'fsolto,fusado' && registros === 'r1:110', `C (restaura ${ordem}): a cópia volta ao aparelho, com os registros clínicos`);
+    ok(vazio(), `C (restaura ${ordem}): nada da cópia é enviado à conta nova ` + JSON.stringify([q('SELECT id FROM user_sync WHERE sub=?', SUB).map(x => x.id), q('SELECT id FROM food_sync WHERE sub=?', SUB).map(x => x.id)]));
+    if (ordem === 'antes do login') {
+      /* ação da própria pessoa: peso novo vai sozinho, sem o histórico antigo; marcar o alimento antigo não o envia */
+      await N.ev(async () => { const h = (S.profile.wtHist || []).concat({ d: '2026-12-13', kg: 68 }); S.profile = pfClean({ ...S.profile, weight: 68, wtHist: h }); await pfSave(); S.bl.foods.find(f => f.id === 'fusado').fav = true; await Store.put('meta', { id: 'bolus', value: S.bl }); });
+      await N.sync();
+      const linhas = Object.fromEntries(q('SELECT id,data FROM user_sync WHERE sub=?', SUB).map(x => [x.id, JSON.parse(x.data)]));
+      ok(Object.keys(linhas).sort().join() === 'p:weight,p:wtHist' && JSON.stringify(linhas['p:wtHist']) === '[{"d":"2026-12-13","kg":68}]' && count('food_sync') === 0, 'C: peso novo não leva o histórico antigo; alimento antigo não sobe ao ser marcado ' + JSON.stringify(linhas));
+      ok((await N.ev(() => S.profile.wtHist.length)) >= 2, 'C: o histórico de peso continua inteiro no aparelho');
+      db.raw.prepare('DELETE FROM user_sync WHERE sub=?').run(SUB); db.raw.prepare('DELETE FROM user_sync_hist WHERE sub=?').run(SUB);
+    }
+  }
+
+  /* ================= D: aparelho offline com alterações pendentes durante a exclusão ================= */
+  SUB = 'sub-offline';
+  const O = await device('O'), P = await device('P');
+  await O.open(); await O.login(); await O.sync();
+  await O.ev(async () => { S.profile = pfClean({ name: 'Antigo Offline', height: 170 }); await pfSave(); S.bl.foods.push({ id: 'fsolto', name: 'Suco antigo', basis: 'g', unit: 'g', gpu: 0, kcal: 1, carb: 1, prot: 0, fat: 0, fiber: 0, est: false, usr: true, fav: true }); await Store.put('meta', { id: 'bolus', value: S.bl }); await Store.put('records', { id: 'ro', ts: Date.now(), date: '2026-12-02', time: '09:00', glucose: 99 }); });
+  await O.sync(); await O.reload(); await O.sync();
+  await P.open(); await P.login(); await P.sync(); await P.reload(); await P.sync();
+  ok(cloud().user_sync >= 2 && count('food_sync') > 0, 'D: preparo com dois aparelhos sincronizados');
+  await O.ev(async () => { window.__off = true; await Store.put('meta', { id: 'theme', value: 'dark' }); S.profile = pfClean({ ...S.profile, name: 'Pendente Offline' }); await pfSave(); S.bl.foods.push({ id: 'fsolto2', name: 'Pendente', basis: 'g', unit: 'g', gpu: 0, kcal: 1, carb: 1, prot: 0, fat: 0, fiber: 0, est: false, usr: true }); await Store.put('meta', { id: 'bolus', value: S.bl }); });
+  await O.sync();
+  const clO = await clinico(O);
+  ok(await O.ev(() => !!Object.keys(CP.pend).length), 'D: aparelho offline tem filas pendentes');
+  await P.ev(() => go('privacidade')); await P.p.click('[data-act="ct-del-ask"]'); await P.p.fill('#del-t', 'EXCLUIR'); await P.p.click('#del-go'); await P.p.waitForFunction(() => [...document.querySelectorAll('h2')].some(h => h.textContent === 'Conta excluída'), null, { timeout: 15000 });
+  await P.p.click('[data-act="ct-ok"]'); await P.reload(); await P.login(); await P.sync();
+  ok(cloud().accounts === 1 && vazio(), 'D: conta nova criada no outro aparelho, vazia');
+  /* pior caso: volta a ter internet e a pessoa entra de novo com o Google direto, sem passar pela recusa 410 */
+  const antigoSegredo = await O.ev(() => TB_SECURE.get('lic-secret'));
+  await O.ev(async () => { window.__off = false; await licSession(); });   /* o mesmo caminho do botão de entrar com o Google */
+  ok(await O.ev(async s => (await TB_SECURE.get('lic-secret')) !== s, antigoSegredo), 'D: o aparelho offline ganhou uma credencial válida na conta nova (pior caso)');
+  await O.sync(); await O.reload(); await O.sync(); await O.reload(); await O.sync();
+  ok(vazio(), 'D: filas e dados antigos do aparelho offline não chegam à conta nova ' + JSON.stringify(cloud()));
+  const lo = await local(O); ok(!lo.pf.length && lo.theme !== 'dark' && !lo.foods.includes('fsolto') && await clinico(O) === clO, 'D: o aparelho offline apaga as cópias da conta antiga e mantém os registros ' + JSON.stringify(lo));
+
+  /* ================= F: biblioteca ================= */
+  ok(q('SELECT COUNT(*) AS n FROM food_catalog')[0].n === 1 && q('SELECT COUNT(*) AS n FROM food_sync WHERE sub=?', SUB)[0].n === 0, 'F: catálogo oficial intacto e nenhum alimento antigo ou de fábrica na conta nova');
 
   ok(!errs.length, 'sem erros de página ' + errs.join(' | '));
   await b.close(); console.log(fail ? `publico-exclusao-e2e: ${fail} FALHA(S) em ${n}` : `publico-exclusao-e2e ok (${n} verificações)`); process.exit(fail ? 1 : 0);

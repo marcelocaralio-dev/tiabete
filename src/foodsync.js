@@ -136,7 +136,8 @@ function fsItems() {
 }
 async function fsSyncOnce(auth, now) {
   fsScan(); const { items, sent } = fsItems(); let changedLocal = false;
-  const r = await fsPost('/v1/foods/sync', { since: FS.seq, items }, auth);
+  const r = await fsPost('/v1/foods/sync', { since: FS.seq, items, gen: window.TB_CONTA ? TB_CONTA.gen() : 0 }, auth);
+  if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(() => { FS.nextTry = 0; fsLater(1000); }), 0);
   if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
   if (r.status !== 200 || !r.data || typeof r.data !== 'object' || !Array.isArray(r.data.changes)) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
   const j = r.data;

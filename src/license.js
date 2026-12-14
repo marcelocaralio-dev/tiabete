@@ -135,7 +135,7 @@ async function licGuestRun() {
 }
 /* nested = chamada de dentro de outra operação (ex.: compra) que já marcou LK.busy */
 /* conta excluída (aqui, em outro aparelho ou pela internet): desfaz o vínculo deste aparelho sem apagar os registros */
-async function licAccountGone() { try { if (window.TB_CONTA) { await TB_CONTA.contaExcluida(); TB_CONTA.aviso('Esta conta foi excluída'); } else await licSignOut(); } catch (e) { } LK.msg = 'Esta conta foi excluída. Os registros clínicos deste aparelho continuam aqui.'; }
+async function licAccountGone(gen) { try { if (window.TB_CONTA) { await TB_CONTA.contaExcluida(gen); TB_CONTA.aviso('Esta conta foi excluída'); } else await licSignOut(); } catch (e) { } LK.msg = 'Esta conta foi excluída. Os registros clínicos deste aparelho continuam aqui.'; }
 async function licSession(replaceId, nested) {
   if (!LK.cfg || (LK.busy && !nested)) return false; const own = !nested; if (own) LK.busy = true; LK.msg = ''; let okk = false;
   try {
@@ -146,8 +146,11 @@ async function licSession(replaceId, nested) {
     try { const h = await licDeviceHint(); if (h) inst.device_hint = h; } catch (e) { }
     try { if (window.TB_CONTA && await TB_CONTA.recriar()) inst.recreate = true; } catch (e) { }
     const r = await licCall('/v1/session', { ...inst, id_token: idt, device_id: await licDevId(), device_name: (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || 'Aparelho', replace_device_id: replaceId || undefined });
-    if (r.status === 200) { await licSave(r.data); okk = true; try { if (window.TB_CONTA) await TB_CONTA.sessaoOk(); } catch (e) { } }
-    else if (r.status === 410) await licAccountGone();
+    if (r.status === 200) {
+      if (window.TB_CONTA && r.data && r.data.gen) { const pl = await licVerify(r.data.token, LK.pub); if (pl) await TB_CONTA.geracao(pl.sub, r.data.gen); }   /* antes de guardar o segredo, que é o que libera a sincronização */
+      await licSave(r.data); okk = true; try { if (window.TB_CONTA) await TB_CONTA.sessaoOk(); } catch (e) { }
+    }
+    else if (r.status === 410) await licAccountGone(r.data && r.data.gen);
     else if (r.status === 409 && r.data && r.data.error === 'device_limit') { LK.conflict = r.data.devices || []; LK.msg = 'Esta licença já está em 2 aparelhos. Escolha qual deles deixar de usar.'; }
     else if (r.status === 429) LK.msg = 'Muitas tentativas ou trocas de aparelho em pouco tempo. Tente de novo mais tarde.';
     else if (r.status === 401) LK.msg = 'O servidor não aceitou a sua conta Google agora (erro 401). Saia e entre de novo com o Google.';
@@ -171,7 +174,7 @@ async function licRefreshRun(force) {
     if (a) {
       const hint = await licDeviceHint(), r = await licCall('/v1/refresh', hint ? { device_hint: hint } : {}, a);
       if (r.status === 200) { await licSave(r.data); done = true; }
-      else if (r.status === 410) await licAccountGone();
+      else if (r.status === 410) await licAccountGone(r.data && r.data.gen);
       else if (r.status === 401) { LK.busy = false; done = await licSession(undefined, false); LK.busy = true; if (!done && !LK.msg) LK.msg = 'O servidor não reconheceu este aparelho. Entre com o Google de novo.'; }
       else if (r.status === 429) LK.msg = 'Muitas consultas em pouco tempo. Tente de novo mais tarde.';
       else LK.msg = 'O servidor de licenças não respondeu direito (erro ' + r.status + '). A licença guardada continua valendo.';

@@ -13,6 +13,10 @@ Nada deste documento foi executado. Implantação e publicação dependem de aut
 
 A exclusão pela página, por e-mail ou por outro aparelho chega ao app como 410 `account_deleted` na próxima consulta. O app então apaga as cópias do que era sincronizado (perfil, preferências, alimentos pessoais sem uso em registros), mantém os registros clínicos e marca o que ficou para nunca ser reenviado sozinho (`conta-excl`, no cofre do app; `src/contaexclui-pub.js`). Se o app for fechado no meio, a limpeza recomeça na abertura e nada sincroniza antes disso.
 
+O marcador no servidor (`deleted_accounts`, migrações 0010 e 0011) guarda a "geração" da identidade: sincronização sem a geração atual recebe 409 e nada é gravado. Também guarda o início do teste já usado, que a conta nova herda.
+
+**Ordem obrigatória de publicação:** 0010, depois 0011, depois o Worker, depois o app. Sem a 0011, o Worker novo responde erro no login. Versões antigas do app não sincronizam em conta recriada.
+
 ## 2. Configuração no Google Cloud
 
 Tipo de credencial: **ID do cliente OAuth → Aplicativo da Web**. O cliente que o app já usa (`GOOGLE_CLIENT_ID`) não serve para a página.
@@ -47,7 +51,7 @@ Referência: https://developers.google.com/identity/gsi/web/guides/get-google-ap
 ## 4. Ordem de implantação (quando autorizada)
 
 Em `worker/`:
-1. `npx wrangler d1 migrations list tiabete-licenses --remote` — conferir o que falta aplicar (0008, 0009, 0010).
+1. `npx wrangler d1 migrations list tiabete-licenses --remote` — conferir o que falta aplicar (0008, 0009, 0010, 0011).
 2. `npx wrangler d1 migrations apply tiabete-licenses --remote`.
 3. `npx wrangler deploy`.
 4. Abrir `/privacidade` e `/excluir-conta` e excluir uma **conta de teste**, nunca uma real: login, confirmação, mensagem final e, no app com essa conta, desvínculo.

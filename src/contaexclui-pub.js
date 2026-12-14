@@ -11,18 +11,27 @@
   const apiOk = () => typeof LK !== 'undefined' && LK.cfg;
   const signed = () => !!(window.TB_DRV && TB_DRV.signedIn && TB_DRV.signedIn());
   const FRESCO = 10 * 60e3, KEY = 'conta-excl';
-  /* { at: quando a exclusão foi conhecida, job: limpeza pendente, reter: restauração antiga a segurar, cps: {id: impressão}, fs: {id: marcas} } */
-  let M = null, lendo = null, limpando = null, restaurando = 0;
-  const load = () => M ? Promise.resolve(M) : lendo || (lendo = (async () => { let v = null; try { v = await SEC.getCfg(KEY); } catch (e) { } M = M || { at: 0, job: null, reter: false, cps: {}, fs: {}, ...(v && typeof v === 'object' ? v : {}) }; lendo = null; return M; })());
+  /* { at: quando uma exclusão foi conhecida, gens: {identidade: geração tratada}, job: limpeza pendente, reter: restauração a segurar,
+       cps: {id: impressão}, fs: {id: 1}, wt: {"data|peso": 1} } */
+  let M = null, lendo = null, limpando = null, restaurando = 0, tratando = null;
+  const vazio = () => ({ at: 0, gens: {}, job: null, reter: false, cps: {}, fs: {}, wt: {} });
+  const load = () => M ? Promise.resolve(M) : lendo || (lendo = (async () => { let v = null; try { v = await SEC.getCfg(KEY); } catch (e) { } M = M || { ...vazio(), ...(v && typeof v === 'object' ? v : {}) }; lendo = null; return M; })());
   const save = async () => { try { await SEC.setCfg(KEY, M); } catch (e) { console.error(e); } };
-  const marcas = f => JSON.stringify([!!f.fav, f.meals || [], f.pr || {}]);
+  const idH = sub => typeof cpsH === 'function' ? cpsH(sub) : String(sub);
+  const contaAtual = () => (typeof LK !== 'undefined' && LK.payload && LK.payload.sub) || '';
+  /* geração que este aparelho já tratou para a conta em uso: vai em todo pedido de sincronização; o servidor recusa se estiver atrasada */
+  const gen = () => (M && M.gens[idH(contaAtual())]) || 0;
   /* valor antigo de perfil/preferência: não é enviado. Alterado pela pessoa = dado novo, deixa de ser segurado. */
   function segura(id, h) { if (!M || M.cps[id] === undefined) return false; if (M.cps[id] === h) return true; solta(id); return false; }
   function solta(id) { if (M && M.cps[id] !== undefined) { delete M.cps[id]; save(); } }
-  /* alimento antigo: só volta a sincronizar se a pessoa o marcar de novo (favorito ou refeição) */
-  function seguraAlimento(f) { if (!M || !f || M.fs[f.id] === undefined) return false; if (M.fs[f.id] === marcas(f)) return true; soltaAlimento(f.id); return false; }
+  /* alimento antigo: fica só no aparelho (nenhuma marcação automática o libera). Para sincronizar, a pessoa cria uma cópia dele. */
+  const seguraAlimento = f => !!(M && f && M.fs[f.id] !== undefined);
   function soltaAlimento(id) { if (M && M.fs[id] !== undefined) { delete M.fs[id]; save(); } }
-  const bloqueado = async () => { await load(); return !!(limpando || restaurando || M.job || M.reter); };
+  /* histórico de peso: os lançamentos antigos ficam no aparelho e nunca vão junto com um peso novo */
+  const chaveWt = e => e.d + '|' + e.kg;
+  const pesos = l => Array.isArray(l) ? l.filter(e => !(M && M.wt[chaveWt(e)])) : l;
+  const pesosRetidos = l => (Array.isArray(l) ? l : []).filter(e => M && M.wt[chaveWt(e)]);
+  const bloqueado = async () => { await load(); return !!(limpando || restaurando || tratando || M.job || M.reter); };
 
   /* os dados do aparelho já foram lidos do banco? (limpar antes disso gravaria o estado vazio por cima) */
   async function pronto() { for (let i = 0; i < 300; i++) { if (!Store.persistent || (S.adReady && (typeof blReady === 'undefined' || blReady))) return true; await new Promise(ok => setTimeout(ok, 100)); } return false; }
@@ -45,10 +54,17 @@
     (S.bl.meals || []).forEach(m => lista(m && m.its));
     return u;
   }
+  /* marca o que há no aparelho e não é da nuvem, para não ser enviado. tudo = a conta foi excluída: nem o que já estava sincronizado volta */
+  async function segurarPerfil(tudo) {
+    const local = await cpsLocal();
+    Object.keys(local).forEach(id => { const h = cpsHash(id, local[id]), B = CP.base[id]; if (id !== 'p:wtHist' && (tudo || !B || B.h !== h)) M.cps[id] = h; });
+    const hist = (S.profile && S.profile.wtHist) || [], B = CP.base['p:wtHist'];
+    if (tudo || !B || B.h !== cpsHash('p:wtHist', local['p:wtHist'] || [])) hist.forEach(e => { M.wt[chaveWt(e)] = 1; });
+  }
   async function expurgarPerfil(job) {
     if (typeof cpsUnlink !== 'function') return;
     await cpsLoad();
-    const local = await cpsLocal(); Object.keys(local).forEach(id => { M.cps[id] = cpsHash(id, local[id]); }); await save();
+    await segurarPerfil(true); await save();
     if (job.sub) {   /* este aparelho sincronizava: a cópia local do perfil e das preferências sai junto */
       await Store.del('meta', CP_ARQ + cpsH(job.sub));
       await cpsClearScope();
@@ -67,43 +83,59 @@
       S.bl.foods = S.bl.foods.filter(f => !(meus.has(f.id) && !usados.has(f.id) && !fabrica.has(f.id)));
       S.bl.foods.forEach(f => { if (meus.has(f.id)) { f.fav = false; if (!fabrica.has(f.id)) { f.meals = []; f.pr = {}; } } });   /* marcações pessoais saem; o cadastro usado pelos registros fica */
       FS.base = {};
-      S.bl.foods.forEach(f => { if (fsSyncable(f) || meus.has(f.id)) M.fs[f.id] = marcas(f); });
+      S.bl.foods.forEach(f => { if (fsSyncable(f) || meus.has(f.id)) M.fs[f.id] = 1; });
       await save(); await Store.put('meta', { id: 'bolus', value: S.bl });
     }
     FS.base = {}; FS.stamp = {}; FS.bad = {}; FS.seq = 0; FS.conf = []; FS.last = 0; FS.st = 'conta'; FL.queue = []; await fsSave(); await fsQSave();
   }
-  /* idempotente: pode ser repetida depois de o app ter sido fechado no meio */
-  async function limpar() {
+  /* idempotente: pode ser repetida depois de o app ter sido fechado no meio. manter = a pessoa já está numa conta nova (não encerra a sessão) */
+  async function limpar(novaGen, manter) {
     await load(); M.at = M.at || Date.now();
     if (!M.job) {   /* anota ANTES de mexer em qualquer coisa o que este aparelho sincronizava */
       let sub = '', fs = false;
       try { if (typeof cpsLoad === 'function') { await cpsLoad(); sub = CP.sub; } } catch (e) { }
       try { if (typeof FS !== 'undefined') { await fsLoad(); fs = !!(Object.keys(FS.base).length || FS.last); } } catch (e) { }
-      M.at = Date.now(); M.job = { sub, fs };
+      M.at = Date.now(); M.job = { sub, fs, manter: !!manter, gen: novaGen || 0, quem: sub || contaAtual() };
     }
     await save();
-    await esqueceCredenciais();
+    if (!M.job.manter) await esqueceCredenciais();
     if (await pronto()) {
       await parar();
-      try { await expurgarPerfil(M.job); await expurgarAlimentos(M.job); M.job = null; await save(); } catch (e) { console.error(e); }   /* falhou: fica pendente, nada sincroniza e tenta na próxima abertura */
+      try {
+        await expurgarPerfil(M.job); await expurgarAlimentos(M.job);
+        if (M.job.gen && M.job.quem) M.gens[idH(M.job.quem)] = M.job.gen;
+        M.job = null; await save();
+      } catch (e) { console.error(e); }   /* falhou: fica pendente, nada sincroniza e tenta na próxima abertura */
     }
-    try { window.dispatchEvent(new CustomEvent('tb-auth', { detail: { type: 'disconnected' } })); } catch (e) { }
+    if (!manter) { try { window.dispatchEvent(new CustomEvent('tb-auth', { detail: { type: 'disconnected' } })); } catch (e) { } }
     try { render(); } catch (e) { }
     return !M.job;
   }
-  const contaExcluida = () => limpando || (limpando = limpar().finally(() => { limpando = null; }));
-  /* cópia anterior à exclusão voltou para o aparelho (restaurar, juntar ou desfazer): os valores dela não vão sozinhos para a conta nova */
+  const contaExcluida = (novaGen, manter) => limpando || (limpando = limpar(novaGen, manter).finally(() => { limpando = null; }));
+  /* restauração (ou instalação nova) depois de uma exclusão: os valores que vieram não vão sozinhos para a conta nova */
   async function reter() {
-    if (!(await pronto())) return;
-    if (typeof cpsLocal === 'function') { await cpsLoad(); const l = await cpsLocal(); Object.keys(l).forEach(id => { const h = cpsHash(id, l[id]); if (!CP.base[id] || CP.base[id].h !== h) M.cps[id] = h; }); }
-    if (typeof FS !== 'undefined' && S.bl && Array.isArray(S.bl.foods)) { await fsLoad(); S.bl.foods.forEach(f => { delete M.fs[f.id]; const d = fsPack(f), b = FS.base[f.id]; if (d && fsSyncable(f) && !(b && !b.del && b.h === fsHash(d))) M.fs[f.id] = marcas(f); }); }
-    M.reter = false; await save();
+    if (!(await pronto())) return false;
+    if (typeof cpsLocal === 'function') { await cpsLoad(); await segurarPerfil(); }
+    if (typeof FS !== 'undefined' && S.bl && Array.isArray(S.bl.foods)) { await fsLoad(); S.bl.foods.forEach(f => { const d = fsPack(f), b = FS.base[f.id]; if (d && !(b && !b.del && b.h === fsHash(d)) && (M.fs[f.id] !== undefined || fsSyncable(f))) M.fs[f.id] = 1; else delete M.fs[f.id]; }); }
+    M.reter = false; await save(); return true;
   }
-  const anterior = quando => !!(M && M.at) && !(Date.parse(quando || '') > M.at);
+  /* o servidor informou que esta identidade teve uma conta excluída (login, ou sincronização recusada). Trata ANTES de qualquer envio. */
+  async function tratarGeracao(sub, g) {
+    await load(); if (!sub || !(g > (M.gens[idH(sub)] || 0))) return;
+    await pronto(); await parar();
+    let era = false; try { await cpsLoad(); era = CP.sub === sub; } catch (e) { }
+    try { await Store.del('meta', CP_ARQ + cpsH(sub)); } catch (e) { }   /* arquivo local da conta excluída nunca é recarregado */
+    M.at = Date.now();
+    if (era) { await contaExcluida(g, true); return; }   /* aparelho que sincronizava a conta excluída (estava sem internet ou fechado) */
+    M.reter = true; await save();   /* instalação nova ou outro histórico: nada do que já está aqui sobe sozinho */
+    try { FS.base = {}; FS.seq = 0; FL.queue = []; await fsSave(); await fsQSave(); CP.pend = {}; CP.del = {}; } catch (e) { }
+    if (await reter()) { M.gens[idH(sub)] = g; await save(); }
+  }
+  const geracao = (sub, g) => tratando || (tratando = tratarGeracao(sub, g).catch(e => console.error(e)).finally(() => { tratando = null; }));
   if (typeof restoreBackup === 'function') {
     const orig = restoreBackup;
     restoreBackup = async function (replace) {
-      await load(); if (!(S.rest && anterior(S.rest.exportedAt))) return orig.apply(this, arguments);
+      await load(); if (!M.at) return orig.apply(this, arguments);   /* qualquer cópia, sem confiar na data do aparelho que a gerou */
       restaurando++; M.reter = true; await save(); await parar();
       try { return await orig.apply(this, arguments); }
       finally { try { if (!Store.frozen) await reter(); } finally { restaurando--; } }
@@ -112,24 +144,23 @@
   if (typeof rsUndo === 'function') {
     const orig = rsUndo;
     rsUndo = async function () {
-      await load(); let op = null; try { op = await rsOp(); } catch (e) { }
-      if (!(M.at && op && op.at < M.at)) return orig.apply(this, arguments);
+      await load(); if (!M.at) return orig.apply(this, arguments);
       M.reter = true; await save(); await parar();
       try { return await orig.apply(this, arguments); } finally { if (!Store.frozen) await reter(); }
     };
   }
   /* abertura: retoma o que ficou pela metade */
-  setTimeout(() => load().then(async () => { if (M.job) await contaExcluida(); if (M.reter) await reter(); }).catch(e => console.error(e)), 0);
+  setTimeout(() => load().then(async () => { if (M.job) await contaExcluida(0, M.job.manter); if (M.reter) await reter(); }).catch(e => console.error(e)), 0);
   const ficou = 'Glicemias, aplicações de insulina, exames, refeições, tratamento e relatórios continuam neste aparelho.';
   function aviso(titulo) {
     openSheet(`<h2>${titulo}</h2><p style="margin:0 0 10px">O servidor confirmou a exclusão da conta e dos dados sincronizados. ${M && M.job ? 'A limpeza das cópias neste aparelho termina na próxima abertura.' : 'As cópias deles neste aparelho (perfil, preferências e alimentos pessoais que nenhum registro usa) também saíram.'}</p>
       <p class="hint" style="margin:0 0 10px">${ficou} Os alimentos usados neles também ficam, sem voltar para a nuvem.</p>
-      <p class="hint" style="margin:0 0 12px">Cópias no seu Google Drive e arquivos exportados não foram apagados.</p><button class="btn pri full" type="button" data-act="ct-ok">Entendi</button>`);
+      <p class="hint" style="margin:0 0 12px">Cópias no seu Google Drive, arquivos exportados e dados enviados a provedores de IA não foram apagados.</p><button class="btn pri full" type="button" data-act="ct-ok">Entendi</button>`);
   }
   window.TB_CONTA = {
     async recriar() { try { const t = await SEC.getCfg('g-fresh'); return typeof t === 'number' && Date.now() - t < FRESCO; } catch (e) { return false; } },
     async sessaoOk() { try { await SEC.setCfg('g-fresh', false); } catch (e) { } },
-    contaExcluida, aviso, bloqueado, segura, solta, seguraAlimento, soltaAlimento
+    contaExcluida, aviso, bloqueado, gen, geracao, segura, solta, seguraAlimento, soltaAlimento, pesos, pesosRetidos
   };
   /* só um login feito pela pessoa, há pouco, permite criar a conta de novo depois de uma exclusão */
   window.addEventListener('tb-auth', ev => { if (ev && ev.detail && ev.detail.type === 'connected') SEC.setCfg('g-fresh', Date.now()).catch(() => { }); });
@@ -139,9 +170,9 @@
     openSheet(`<h2>Excluir a conta?</h2><p style="margin:0 0 10px">A exclusão é <b>definitiva</b>. Do servidor saem a conta (e-mail e nome), os aparelhos, a <b>licença, inclusive a vitalícia</b>, e o perfil, as preferências, o histórico de peso e os alimentos sincronizados.</p>
       <p style="margin:0 0 10px">Neste aparelho também saem as cópias do que era sincronizado: perfil (nome, foto, nascimento, sexo, altura, peso e histórico de peso), preferências de aparência e organização e alimentos pessoais que nenhum registro usa.</p>
       <p class="hint" style="margin:0 0 10px"><b>Ficam neste aparelho:</b> glicemias, insulina, exames, refeições, tratamento, relatórios e os alimentos usados neles.</p>
-      <p class="hint" style="margin:0 0 10px">Você pode entrar de novo com o mesmo Google: começa uma conta nova, sem os dados excluídos. Nada é recuperado nem reenviado.</p>
+      <p class="hint" style="margin:0 0 10px">Você pode entrar de novo com o mesmo Google: começa uma conta nova, sem os dados excluídos. Nada é recuperado nem reenviado, e o teste gratuito já usado não recomeça. Os alimentos que ficarem aqui não voltam a sincronizar.</p>
       <p class="hint" style="margin:0 0 10px">No servidor ficam, sem vínculo com a conta: pagamentos exigidos por lei, o controle do teste gratuito e um marcador da exclusão. Se houver um pagamento em andamento, não o conclua.</p>
-      <p class="hint" style="margin:0 0 12px">Cópias no seu Google Drive e arquivos exportados não são apagados: apague-os onde foram salvos.</p>
+      <p class="hint" style="margin:0 0 12px">Cópias no seu Google Drive, arquivos exportados e o que você enviou a um provedor de IA não são apagados: apague-os (ou peça a exclusão) onde estão.</p>
       <label class="fl" for="del-t">Digite EXCLUIR para confirmar</label><input class="in" id="del-t" autocomplete="off" autocapitalize="characters" placeholder="EXCLUIR">
       <p class="hint" style="margin:0 0 12px">Dúvidas e solicitações: ${contato}</p>
       <p class="hint" id="del-msg" role="status" style="margin:10px 0 0"></p>
@@ -158,7 +189,7 @@
       if (!idt) { fail('Não foi possível confirmar a sua conta Google. Entre de novo ou use a página na internet.'); return; }
       const r = await window.TB_HTTP(LK.api + '/v1/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: { id_token: idt, confirm: 'EXCLUIR' }, timeout: 20000 });
       if (r.status === 200 && r.data && r.data.deleted === true) {
-        await contaExcluida();
+        await contaExcluida(r.data.gen);
         aviso('Conta excluída');
       } else if (r.status === 200) say('Não há conta no servidor para este Google. Nada foi excluído.');
       else fail('Erro ' + r.status + '. Tente de novo.');

@@ -83,7 +83,9 @@ function d1() {
   T.now += 60000;
   const re = await login('sub-A', A1, { recreate: true });
   ok(re.r.s === 200 && re.r.j.status === 'trial_active' && q("SELECT trial_started_at AS t FROM accounts WHERE sub='sub-A'")[0].t <= trialBefore, 'login novo cria conta limpa sem reiniciar o teste');
-  const stale = await call('/v1/foods/sync', { since: 0, items: [{ id: 'f1', base: 1, d: food }] }, re.auth), stale2 = await call('/v1/user/sync', { since: 0, items: [{ id: 'p:weight', base: 2, d: 71 }] }, re.auth);
+  const semGen = await call('/v1/foods/sync', { since: 0, items: [{ id: 'f1', base: 0, d: food }] }, re.auth), semGen2 = await call('/v1/user/sync', { since: 0, items: [{ id: 'p:weight', base: 0, d: 71 }] }, re.auth), gen = re.r.j.gen;
+  ok(gen > 0 && semGen.s === 409 && semGen2.s === 409 && semGen.j.gen === gen && semGen2.j.sub === 'sub-A' && count('food_sync', "sub='sub-A'") === 0 && count('user_sync', "sub='sub-A'") === 0, '7. conta recriada: quem não tratou a exclusão não grava nada');
+  const stale = await call('/v1/foods/sync', { since: 0, gen, items: [{ id: 'f1', base: 1, d: food }] }, re.auth), stale2 = await call('/v1/user/sync', { since: 0, gen, items: [{ id: 'p:weight', base: 2, d: 71 }] }, re.auth);
   ok(stale.s === 200 && stale.j.rejected.length === 1 && stale2.j.rejected.length === 1 && count('food_sync', "sub='sub-A'") === 0 && count('user_sync', "sub='sub-A'") === 0, '7. envio baseado em dados antigos não os recria');
   /* página web usa o cliente OAuth da Web */
   T.now += 11 * 60e3;   /* passa o limite de tentativas por IP */
@@ -107,6 +109,21 @@ function d1() {
   const c1 = 'devC1-aaaaaaaaaaaa', c = await login('sub-C', c1); await call('/v1/foods/sync', { since: 0, items: [{ id: 'f1', base: 0, d: food }] }, c.auth);
   db.raw.exec(await require('../scripts/excluir-conta-manual.js').gerarSql('sub-C', [c1], T.now));
   ok(['accounts', 'devices', 'food_sync', 'events'].every(t => count(t, "sub='sub-C'") === 0) && (await call('/v1/refresh', {}, c.auth)).s === 410, 'exclusão manual (pedido por e-mail) aplica as mesmas regras e marcadores');
+  /* E. teste gratuito: excluir e recriar nunca reinicia, em nenhum aparelho (o outro aparelho tem identificadores diferentes) */
+  const inicio = sub => q('SELECT trial_started_at AS t FROM accounts WHERE sub=?', sub)[0].t;
+  const E1 = 'devE1-aaaaaaaaaaaa', e1 = await login('sub-E', E1), t0 = inicio('sub-E');
+  T.now += 3 * 864e5; ok((await del({ id_token: await tok('sub-E'), confirm: 'EXCLUIR' })).j.deleted === true, 'E: conta excluída no 3º dia do teste');
+  const marca = q('SELECT * FROM deleted_accounts WHERE h=?', nc.createHash('sha256').update('tb-del-v1|s|sub-E').digest('hex'));
+  ok(marca.length === 1 && marca[0].trial_started_at === t0 && Object.keys(marca[0]).join() === 'h,deleted_at,reborn_at,trial_started_at' && /^[0-9a-f]{64}$/.test(marca[0].h) && !/sub-E/.test(JSON.stringify(marca)), 'E: o registro retido tem só hash e datas');
+  T.now += 60000; const E2 = 'devE2-bbbbbbbbbbbb', e2 = await login('sub-E', E2, { recreate: true });
+  ok(e2.r.s === 200 && inicio('sub-E') === t0 && e2.r.j.trial_ends_at === t0 + 14 * 864e5 && e2.r.j.licensed_price_cents === null, 'E: conta recriada em outro aparelho mantém o fim do teste original e não herda licença');
+  T.now += 20 * 864e5; await del({ id_token: await tok('sub-E'), confirm: 'EXCLUIR' }); T.now += 60000;
+  const e3 = await login('sub-E', 'devE3-cccccccccccc', { recreate: true });
+  ok(e3.r.s === 200 && e3.r.j.status === 'trial_expired' && inicio('sub-E') === t0, 'E: segunda exclusão e recriação: teste continua encerrado');
+  const eA = await login('sub-E', 'devE4-dddddddddddd'); ok(eA.r.s === 200 && inicio('sub-E') === t0 && eA.r.j.gen === e3.r.j.gen && eA.r.j.gen > 0, 'E: outros aparelhos entram na mesma conta, com a mesma geração');
+  const novo = await login('sub-F', 'devF1-ffffffffffff'); ok(novo.r.j.status === 'trial_active' && novo.r.j.gen === 0, 'E: conta que nunca foi excluída segue normal');
+  await login('sub-G', 'devG1-gggggggggggg'); const tg = inicio('sub-G'); db.raw.exec(await require('../scripts/excluir-conta-manual.js').gerarSql('sub-G', ['devG1-gggggggggggg'], T.now));
+  T.now += 60000; await login('sub-G', 'devG2-hhhhhhhhhhhh', { recreate: true }); ok(inicio('sub-G') === tg, 'E: a exclusão manual (e-mail) também preserva o teste usado');
   /* 9. textos */
   ok(rd('worker/src/privacidade-texto.js') === require('../scripts/gerar-paginas.js').conteudo(), '9. página de privacidade em dia com PRIVACY.md');
   const textos = ['PRIVACY.md', 'README.md', 'src/app.js', 'src/extras.js', 'native/login.js', 'native/ai-ui.js', 'config/build-publico.json', 'scripts/build-pwa.js'].map(rd).join('\n');

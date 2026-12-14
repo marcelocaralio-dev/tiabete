@@ -1,6 +1,6 @@
 # Política de privacidade do GLUXO
 
-Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 13 de dezembro de 2026.
+Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 14 de dezembro de 2026.
 
 **Resumo:** os registros de saúde (glicemias, insulina, exames, refeições e tratamento) ficam no seu aparelho. Existe um servidor do GLUXO, que recebe dados de conta, licença, teste gratuito, perfil, preferências e a sua biblioteca de alimentos, conforme descrito abaixo. Não há anúncios nem rastreadores de publicidade, e não vendemos dados.
 
@@ -24,7 +24,7 @@ O servidor roda na Cloudflare (Workers e banco D1).
 Com a conta conectada, a sincronização de perfil, preferências e alimentos é **automática**. Para não usar, continue sem conta. O servidor guarda até 8 versões anteriores de cada item do perfil, para não perder edições feitas em dois aparelhos.
 
 ### Com ou sem conta (teste gratuito de 14 dias)
-Identificador aleatório da instalação, hash de um segredo aleatório, datas do teste e um identificador pseudonimizado do aparelho: o app lê o `ANDROID_ID`, envia por HTTPS, e o servidor o transforma em HMAC-SHA256 e descarta o valor original. Serve somente para não conceder o teste mais de uma vez no mesmo aparelho.
+Identificador aleatório da instalação, hash de um segredo aleatório, datas do teste e um identificador pseudonimizado do aparelho: o app lê o `ANDROID_ID`, envia por HTTPS, e o servidor o transforma em HMAC-SHA256 e descarta o valor original. Serve somente para não conceder o teste mais de uma vez no mesmo aparelho. Para não conceder de novo à mesma conta Google depois de uma exclusão, veja o marcador de exclusão (item 8).
 
 ### Dados técnicos de conexão
 Como em qualquer acesso pela internet, o servidor e a Cloudflare recebem o endereço IP. Ele é usado para limitar abusos (registros removidos após 24 horas, nas requisições seguintes) e pode constar nos registros técnicos da Cloudflare. O app também baixa do servidor o catálogo público de alimentos.
@@ -32,7 +32,8 @@ Como em qualquer acesso pela internet, o servidor e a Cloudflare recebem o ender
 ## 3. Como funcionam o login, a licença e a sincronização
 - **Login:** feito na página do Google. O servidor confere a assinatura do Google e não recebe a sua senha.
 - **Licença:** o servidor decide o direito ao Premium e o app guarda um comprovante assinado, que vale por um período sem internet.
-- **Sincronização:** depende da conta Google e de conexão. Sair da conta encerra o acesso deste aparelho, mas **não** exclui a conta.
+- **Sincronização:** depende da conta Google e de conexão.
+- **Sair da conta Google (desconectar):** encerra o acesso e a sincronização neste aparelho e, depois de você confirmar, apaga os dados do app neste aparelho. **Não** exclui a conta nem o que está guardado no servidor. Para isso, use **Excluir conta** (item 8).
 
 Sem internet e sem conta, o registro e a consulta dos seus dados continuam funcionando.
 
@@ -64,17 +65,22 @@ Cloudflare, Google, Mercado Pago e os provedores de IA podem processar dados for
 
 Um aparelho que não voltar a abrir o app ou não tiver internet mantém as suas cópias até lá.
 
-**Entrar de novo** com o mesmo Google cria uma conta nova: sem o perfil, as preferências, os alimentos e a licença anteriores. Nada é recuperado.
+**Entrar de novo** com o mesmo Google cria uma conta nova: sem o perfil, as preferências, os alimentos e a licença anteriores. Nada é recuperado, e o teste gratuito já usado não recomeça, em nenhum aparelho.
+
+Depois de uma exclusão, o servidor não aceita sincronização de um aparelho que ainda não a tenha tratado. Ao tratá-la, o app não envia o que já estava no aparelho (inclusive o que vier de uma cópia restaurada): só o que você criar ou alterar depois. Os alimentos antigos que ficaram no aparelho não voltam a sincronizar; para isso, cadastre-os de novo.
 
 **São mantidos no servidor:**
 - **Pedidos pagos, reembolsados, contestados ou em aberto há menos de 7 dias** (valor, datas, situação e identificadores de pagamento), sem o identificador da conta, por obrigação legal e fiscal e para tratar reembolsos e contestações. A eliminação ao fim do prazo legal não é automática.
 - **Registros do teste gratuito** (identificador de instalação e identificador pseudonimizado do aparelho, datas), sem vínculo com a conta, enquanto o serviço existir, para evitar novo teste no mesmo aparelho.
-- **Marcador de exclusão** (hash do identificador da conta e dos aparelhos, com a data), para que um aparelho antigo não recrie a conta sozinho. É removido quando você mesmo cria uma conta nova (o da conta) ou volta a entrar naquele aparelho (o do aparelho); caso contrário, é mantido enquanto o serviço existir.
+- **Marcador de exclusão da conta:** um hash do identificador da conta Google, a data da exclusão, a data em que você criou uma conta nova (se criou) e a data de início do teste gratuito já usado. Sem e-mail, nome ou outro dado. Serve para um aparelho antigo não recriar a conta nem reenviar dados excluídos e para o teste não recomeçar. É um dado pseudonimizado, mantido enquanto o serviço existir, porque aparelhos e cópias antigas podem reaparecer a qualquer momento.
+- **Marcador dos aparelhos excluídos** (hash do identificador, com a data), para que sejam avisados. É removido quando você volta a entrar naquele aparelho; caso contrário, é mantido enquanto o serviço existir.
 - O **Mercado Pago** mantém os próprios registros das transações.
 
 **Para apagar também os registros do aparelho:** desinstale o app ou limpe os dados dele nas configurações do Android (na versão web, limpe os dados do site). A opção Cópia de segurança → Apagar dados remove medições, HbA1c, esquemas, exames, eventos, registros de insulina e a chave de IA, mas não as refeições, o tratamento e o perfil.
 
-Excluir a conta **não apaga** as cópias no seu Google Drive (pasta "GLUXO Backups") nem arquivos exportados ou compartilhados: apague-os onde foram salvos. Se você restaurar uma cópia antiga, os dados voltam para o aparelho, mas não são enviados sozinhos à conta nova.
+Excluir a conta **não apaga** as cópias no seu Google Drive (pasta "GLUXO Backups") nem arquivos exportados ou compartilhados: apague-os onde foram salvos (no Drive, a pasta "GLUXO Backups", e esvazie a lixeira). Se você restaurar uma cópia antiga, os dados voltam para o aparelho, mas não são enviados sozinhos à conta nova.
+
+Excluir a conta também **não apaga** o que você enviou a um provedor de inteligência artificial (item 6): o GLUXO não tem acesso a esses dados depois do envio. Peça a exclusão ao provedor, conforme a política dele.
 
 ## 9. Seus direitos (LGPD)
 Você pode pedir confirmação de tratamento, acesso, correção, portabilidade, eliminação e informação sobre compartilhamento (art. 18). O tratamento se apoia na execução do contrato (conta, licença e sincronização), no cumprimento de obrigação legal (registros financeiros) e no legítimo interesse (prevenção de abuso do teste e segurança).
