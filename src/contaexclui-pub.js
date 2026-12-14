@@ -18,7 +18,7 @@
   const load = () => M ? Promise.resolve(M) : lendo || (lendo = (async () => { let v = null; try { v = await SEC.getCfg(KEY); } catch (e) { } M = M || { ...vazio(), ...(v && typeof v === 'object' ? v : {}) }; lendo = null; return M; })());
   const save = async () => { try { await SEC.setCfg(KEY, M); } catch (e) { console.error(e); } };
   const idH = sub => typeof cpsH === 'function' ? cpsH(sub) : String(sub);
-  const contaAtual = () => (typeof LK !== 'undefined' && LK.payload && LK.payload.sub) || '';
+  const contaAtual = () => (typeof LK !== 'undefined' && LK.payload && LK.payload.sub) || (typeof CP !== 'undefined' && CP.sub) || '';
   /* geração que este aparelho já tratou para a conta em uso: vai em todo pedido de sincronização; o servidor recusa se estiver atrasada */
   const gen = () => (M && M.gens[idH(contaAtual())]) || 0;
   /* valor antigo de perfil/preferência: não é enviado. Alterado pela pessoa = dado novo, deixa de ser segurado. */
@@ -121,15 +121,16 @@
   }
   /* o servidor informou que esta identidade teve uma conta excluída (login, ou sincronização recusada). Trata ANTES de qualquer envio. */
   async function tratarGeracao(sub, g) {
-    await load(); if (!sub || !(g > (M.gens[idH(sub)] || 0))) return;
+    await load(); if (!sub || !(g > (M.gens[idH(sub)] || 0))) return false;   /* nada novo: quem chamou espera o intervalo normal, sem repetir em seguida */
     await pronto(); await parar();
     let era = false; try { await cpsLoad(); era = CP.sub === sub; } catch (e) { }
     try { await Store.del('meta', CP_ARQ + cpsH(sub)); } catch (e) { }   /* arquivo local da conta excluída nunca é recarregado */
     M.at = Date.now();
-    if (era) { await contaExcluida(g, true); return; }   /* aparelho que sincronizava a conta excluída (estava sem internet ou fechado) */
+    if (era) { await contaExcluida(g, true); return true; }   /* aparelho que sincronizava a conta excluída (estava sem internet ou fechado) */
     M.reter = true; await save();   /* instalação nova ou outro histórico: nada do que já está aqui sobe sozinho */
     try { FS.base = {}; FS.seq = 0; FL.queue = []; await fsSave(); await fsQSave(); CP.pend = {}; CP.del = {}; } catch (e) { }
     if (await reter()) { M.gens[idH(sub)] = g; await save(); }
+    return true;
   }
   const geracao = (sub, g) => tratando || (tratando = tratarGeracao(sub, g).catch(e => console.error(e)).finally(() => { tratando = null; }));
   if (typeof restoreBackup === 'function') {

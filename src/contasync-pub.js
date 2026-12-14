@@ -101,7 +101,7 @@ async function cpsPost(body, auth) {
   const r = await window.TB_HTTP(LK.api + '/v1/user/sync', { method: 'POST', headers: { 'content-type': 'application/json', authorization: auth }, body, timeout: 25000 });
   if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
   /* a identidade teve uma conta excluída e este aparelho ainda não tratou: trata (fora deste envio) e só depois sincroniza */
-  if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(() => { CP.nextTry = 0; cpsLater(1000); }), 0);
+  if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(tratou => { if (tratou) { CP.nextTry = 0; cpsLater(1000); } }), 0);
   if (r.status !== 200 || !r.data || typeof r.data !== 'object' || !Array.isArray(r.data.changes) || typeof r.data.sub !== 'string' || !r.data.sub) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
   return r.data;
 }
