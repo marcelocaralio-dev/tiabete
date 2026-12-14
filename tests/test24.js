@@ -12,5 +12,5 @@ ok(/permWatch/.test(nat) && /tbPermWatch/.test(nat), 'permissão de notificaçõ
 ok(/masterP/.test(core) && /dbp = null/.test(core), 'cofre: chave mestra única e reabertura após falha');
 ok(/'tb-lock'/.test(ps) && /'tb-pnl'/.test(ps) && /pagehide/.test(ps), 'persist.js copia ajustes do localStorage para o banco e grava ao sair');
 ok(/'src\/persist\.js', 'src\/init\.js'/.test(R('scripts/build-web.js')), 'persist.js carrega logo antes de init.js');
-for (const [f, h] of Object.entries({ 'src/license.js': 'a48dd0ff93f9b16a5b1ff9f636cb40cc', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': '9f7e160a6aea0608beee8274b05b9bd9' })) ok(md5(f) === h, 'módulo de licença intacto: ' + f);
+for (const [f, h] of Object.entries({ 'src/license.js': '1e0030dc80021d50d45a330d5a683197', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': '9f7e160a6aea0608beee8274b05b9bd9' })) ok(md5(f) === h, 'módulo de licença intacto: ' + f);
 console.log(fail ? 'test24 FALHOU (' + fail + ')' : 'test24 ok (' + n + ' verificações)'); process.exit(fail ? 1 : 0);

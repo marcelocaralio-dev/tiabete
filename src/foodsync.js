@@ -34,7 +34,8 @@ function fsFactory() {
 }
 const fsPristine = f => { const h = fsFactory().get(f.id), d = fsPack(f); return h != null && !!d && fsHashC(d) === h && !f.fav; };
 const fsViewOnly = f => !!f.pv && !f.lu && !f.fav && !(f.meals && f.meals.length) && !flModified(f);
-function fsSyncable(f) { return !!f && typeof f.id === 'string' && FS_ID_RE.test(f.id) && !fsViewOnly(f) && (!!FS.base[f.id] || !fsFactory().has(f.id) || !fsPristine(f)); }
+const fsHeld = f => !!(window.TB_CONTA && TB_CONTA.seguraAlimento && TB_CONTA.seguraAlimento(f));   /* ficou de uma conta excluída: não vai para a nuvem */
+function fsSyncable(f) { return !!f && typeof f.id === 'string' && FS_ID_RE.test(f.id) && !fsViewOnly(f) && !fsHeld(f) && (!!FS.base[f.id] || !fsFactory().has(f.id) || !fsPristine(f)); }
 
 /* ---- detecção de mudanças: compara cada alimento com a última versão sincronizada (cobre todas as telas que editam, sem depender de cada uma) ---- */
 function fsScan() {
@@ -73,7 +74,7 @@ function fsAdopt(id, d) {
   const f = blFood(id), nf = { id, ...d, meals: d.meals || [], pr: d.pr || {} }; if (f && f.lu) nf.lu = f.lu;
   if (f) { Object.keys(f).forEach(k => delete f[k]); Object.assign(f, nf); } else S.bl.foods.push(nf);
   try { const tgt = blFood(id); if (tgt && fnApplyFood(tgt)) { tgt.ut = tgt.ut || Date.now(); } } catch (e) { } /* nome recebido de outro aparelho passa pela mesma rotina */
-  FS.stamp[id] = fsHashC(d);
+  FS.stamp[id] = fsHashC(d); if (window.TB_CONTA && TB_CONTA.soltaAlimento) TB_CONTA.soltaAlimento(id);
 }
 function fsRemoveLocal(id) {
   S.bl.foods = S.bl.foods.filter(f => f.id !== id); const today = blToday();
@@ -106,6 +107,7 @@ function fsApplyChange(ch, now) {
   const id = ch.id, b = FS.base[id]; if (!FS_ID_RE.test(String(id)) || !(ch.rev > 0)) return false; if (b && b.rev >= ch.rev) return false;
   const lf = blFood(id), qd = (FL.queue || []).some(x => x.id === id && x.op === 'delete');
   if (ch.del) {
+    if (lf && fsHeld(lf)) { FS.base[id] = { rev: ch.rev, del: 1 }; fsDropQ(id); return false; }
     if (!lf) { FS.base[id] = { rev: ch.rev, del: 1 }; fsDropQ(id); return false; }
     const ld = fsSyncable(lf) ? fsPack(lf) : null, changed = ld ? (b && !b.del ? fsHash(ld) !== b.h : !fsPristine(lf)) : false;
     if (!changed) { fsRemoveLocal(id); FS.base[id] = { rev: ch.rev, del: 1 }; fsDropQ(id); return true; }
@@ -180,6 +182,7 @@ function fsRun(why) {
     try {
       if (!LK.cfg || !Store.persistent || !Store.metaOk) { FS.st = 'idle'; return; }
       if (!LK.loaded) { fsLater(5000); return; }
+      if (window.TB_CONTA && await TB_CONTA.bloqueado()) { FS.st = 'conta'; return; }
       await fsLoad(); fsScan();
       const auth = await fsAccount(); if (!auth) { FS.st = 'conta'; return; }
       if (!fsNet()) { FS.st = 'off'; return; }

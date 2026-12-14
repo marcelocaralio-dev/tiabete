@@ -9,6 +9,10 @@ Nada deste documento foi executado. Implantação e publicação dependem de aut
 - Cancelar ou falhar o login não envia nada. Erro, servidor fora do ar ou mais de 20 segundos sem resposta aparecem como "NÃO foi confirmada". "Conta excluída" só aparece com `deleted: true` do servidor.
 - Sem `GOOGLE_WEB_CLIENT_ID`, a página não mostra o botão e oferece apenas o pedido por e-mail.
 
+## Efeito no aparelho
+
+A exclusão pela página, por e-mail ou por outro aparelho chega ao app como 410 `account_deleted` na próxima consulta. O app então apaga as cópias do que era sincronizado (perfil, preferências, alimentos pessoais sem uso em registros), mantém os registros clínicos e marca o que ficou para nunca ser reenviado sozinho (`conta-excl`, no cofre do app; `src/contaexclui-pub.js`). Se o app for fechado no meio, a limpeza recomeça na abertura e nada sincroniza antes disso.
+
 ## 2. Configuração no Google Cloud
 
 Tipo de credencial: **ID do cliente OAuth → Aplicativo da Web**. O cliente que o app já usa (`GOOGLE_CLIENT_ID`) não serve para a página.

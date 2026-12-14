@@ -135,7 +135,7 @@ async function licGuestRun() {
 }
 /* nested = chamada de dentro de outra operação (ex.: compra) que já marcou LK.busy */
 /* conta excluída (aqui, em outro aparelho ou pela internet): desfaz o vínculo deste aparelho sem apagar os registros */
-async function licAccountGone() { try { if (window.TB_CONTA) await TB_CONTA.contaExcluida(); else await licSignOut(); } catch (e) { } LK.msg = 'Esta conta foi excluída. Os registros deste aparelho continuam aqui.'; }
+async function licAccountGone() { try { if (window.TB_CONTA) { await TB_CONTA.contaExcluida(); TB_CONTA.aviso('Esta conta foi excluída'); } else await licSignOut(); } catch (e) { } LK.msg = 'Esta conta foi excluída. Os registros clínicos deste aparelho continuam aqui.'; }
 async function licSession(replaceId, nested) {
   if (!LK.cfg || (LK.busy && !nested)) return false; const own = !nested; if (own) LK.busy = true; LK.msg = ''; let okk = false;
   try {

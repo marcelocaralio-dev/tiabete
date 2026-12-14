@@ -71,6 +71,16 @@
 
 Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do APK roda), build de APK/PWA, teste com Google, D1 ou Mercado Pago reais.
 
+## D2. Correção do reenvio após novo login (13/12/2026)
+
+**Defeito:** a exclusão só zerava as bases de sincronização; na conta nova, a "primeira vinculação" reenviava perfil, preferências e alimentos que continuavam no aparelho. Reproduzido no app público contra o Worker real em SQLite.
+
+**Correção:** limpeza local persistente e retomável, marcador que impede o envio de valores antigos (também após restaurar ou desfazer cópia anterior à exclusão) e `recreate` válido só por 10 minutos após o login. Sem mudança de rota ou migração. Teste: `tests/publico-exclusao-e2e.js` (28 verificações).
+
+**Limites conhecidos:** (1) instalação nova, sem o marcador, que restaure uma cópia antiga e entre com o Google envia os dados restaurados; (2) alimentos usados em registros ou listas continuam no aparelho; (3) no histórico de peso restaurado de cópia antiga, registrar um peso novo envia o histórico inteiro; (4) alimento antigo mantido só volta a sincronizar se a pessoa o marcar de novo como favorito ou de refeição.
+
+**Google Play (a decidir pelo responsável):** a política exige excluir os dados do usuário associados à conta e não traz regra específica para dados guardados só no aparelho. O formulário Data safety trata como coleta só o que sai do aparelho. A leitura de que os registros clínicos locais independem da conta é uma interpretação, não uma aprovação do Google. Dados enviados ao Drive ou à IA por iniciativa do usuário precisam ser declarados conforme o formulário.
+
 ## E. Pendências
 
 ### Configuração externa

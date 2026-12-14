@@ -102,6 +102,7 @@ function d1() {
   ok(OFICIAL === 'gluxoapp@gmail.com' && /gluxoapp@gmail\.com/.test(p0.t), 'contato oficial configurado e presente mesmo sem o cliente OAuth');
   const fontes = ['PRIVACY.md', 'README.md', 'src/app.js', 'native/login.js', 'src/contaexclui-pub.js', 'worker/wrangler.toml'].map(rd);
   ok(fontes.every(t => t.includes(OFICIAL)) && !fontes.join().match(/[\w.+-]+@(gmail|hotmail|outlook)\.com/g).some(m => m !== OFICIAL), 'um só endereço de contato em todos os locais');
+  ok(/sem os dados excluídos/.test(p1.t) && /continuam no aparelho/.test(p1.t) && /Google Drive/.test(p1.t) && /Entrar de novo/.test(pv.t) && /não é reenviado sozinho/.test(pv.t), 'página externa e política descrevem o aparelho, o novo login e o Drive');
   /* pedido por e-mail: o SQL gerado faz o mesmo que a rota */
   const c1 = 'devC1-aaaaaaaaaaaa', c = await login('sub-C', c1); await call('/v1/foods/sync', { since: 0, items: [{ id: 'f1', base: 0, d: food }] }, c.auth);
   db.raw.exec(await require('../scripts/excluir-conta-manual.js').gerarSql('sub-C', [c1], T.now));

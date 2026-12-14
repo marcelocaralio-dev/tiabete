@@ -78,6 +78,7 @@ async function cpsDetect() {
     for (const id of Object.keys(local)) {
       const B = CP.base[id], h = cpsHash(id, local[id]);
       if (B && B.h === h) { if (CP.pend[id]) { delete CP.pend[id]; ch = true; } if (CP.del[id]) { delete CP.del[id]; ch = true; } continue; }
+      if (window.TB_CONTA && TB_CONTA.segura(id, h)) { if (CP.pend[id]) { delete CP.pend[id]; ch = true; } continue; }   /* valor de uma conta excluída */
       if (CP.del[id]) { delete CP.del[id]; ch = true; }
       const p = CP.pend[id]; if (!p || p.h !== h || p.del) { CP.pend[id] = { ut: now, cid: cpsCid(), h }; ch = true; }
     }
@@ -109,7 +110,8 @@ async function cpsTake(ch, local, st) {
     const c = cpsCleanPerfil(ch.d) || {}; for (const f of CPS_PF) { const k = 'p:' + f; if (c[f] !== undefined && local[k] === undefined && !CP.base[k] && !CP.pend[k]) { await cpsApplyOne(k, c[f]); local[k] = c[f]; st.applied++; } } return;
   }
   if (!CPS_ID_OK(id) || CP.pend[id]) return;
-  const L = local[id], B = CP.base[id];
+  let L = local[id]; const B = CP.base[id];
+  if (L !== undefined && window.TB_CONTA && TB_CONTA.segura(id, cpsHash(id, L))) { TB_CONTA.solta(id); L = undefined; }   /* o dado da conta nova substitui o antigo que ficou aqui */
   if (ch.del) {
     if (L !== undefined) { await cpsRemoveOne(id); delete local[id]; st.applied++; }
     CP.base[id] = { rev: ch.rev, h: CPS_DEL }; delete CP.del[id]; return;
@@ -126,7 +128,7 @@ async function cpsOnce(auth, st) {
     await cpsDetect(); const local = await cpsLocal(), items = [], sent = {};
     const send = (id, o) => { if (items.length < CPS_MAX_ITEMS) { items.push({ id, base: CP.base[id] ? CP.base[id].rev : 0, ...o }); sent[id] = o.del ? undefined : local[id]; } };
     for (const id of Object.keys(CP.pend)) { const p = CP.pend[id]; if (p.del) send(id, { del: 1, ut: p.ut, cid: p.cid }); else if (local[id] !== undefined) send(id, { d: local[id], ut: p.ut, cid: p.cid }); }
-    for (const id of Object.keys(local)) { const B = CP.base[id]; if (!CP.pend[id] && (!B || cpsHash(id, local[id]) !== B.h)) send(id, { d: local[id] }); } /* aparelho que já tinha valor antes de vincular */
+    for (const id of Object.keys(local)) { const B = CP.base[id]; const h = cpsHash(id, local[id]); if (!CP.pend[id] && (!B || h !== B.h) && !(window.TB_CONTA && TB_CONTA.segura(id, h))) send(id, { d: local[id] }); } /* aparelho que já tinha valor antes de vincular */
     r = await cpsPost({ since: CP.seq, items }, auth);
     if (CP.sub && r.sub !== CP.sub) return { switched: r };
     const sentH = {}; items.forEach(it => { sentH[it.id] = it.del ? CPS_DEL : cpsHash(it.id, sent[it.id]); });
@@ -153,6 +155,7 @@ async function cpsRun(why) {
     try {
       if (!(typeof LK !== 'undefined' && LK.cfg) || !Store.persistent || !Store.metaOk) { CP.st = 'idle'; return; }
       if (!LK.loaded) { cpsLater(5000); return; }
+      if (window.TB_CONTA && await TB_CONTA.bloqueado()) { CP.st = 'conta'; return; }
       await cpsLoad();
       let acct = false; try { acct = await licHasAccount(); } catch (e) { } /* sem conta (inclusive depois de sair): não sincroniza, não apaga nada */
       const auth = acct ? await licAuth() : null; if (!auth) { CP.st = 'conta'; return; }

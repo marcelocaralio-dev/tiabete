@@ -58,13 +58,23 @@ Cloudflare, Google, Mercado Pago e os provedores de IA podem processar dados for
 
 **São excluídos do servidor:** e-mail, nome e identificador da conta; aparelhos vinculados; licença; perfil, preferências, histórico de peso e versões anteriores; biblioteca de alimentos; eventos da conta; e pedidos não pagos antigos. A licença, inclusive a vitalícia, é perdida.
 
-**São mantidos:**
+**No aparelho em que o GLUXO está instalado**, ao excluir pelo app, ou na próxima vez que o app conectar depois de uma exclusão feita pela internet, por e-mail ou em outro aparelho:
+- **saem:** a sessão e o vínculo com a conta e as cópias do que era sincronizado (nome, foto, data de nascimento, sexo, altura, peso, histórico de peso, preferências de aparência e organização e os alimentos pessoais que nenhum registro ou lista usa);
+- **ficam, sem alteração:** glicemias, aplicações de insulina, exames, HbA1c, refeições, tratamento, relatórios, observações e os demais registros clínicos, que não são enviados ao servidor do GLUXO, além dos alimentos usados nas refeições e listas. O que fica não é reenviado sozinho a uma conta nova.
+
+Um aparelho que não voltar a abrir o app ou não tiver internet mantém as suas cópias até lá.
+
+**Entrar de novo** com o mesmo Google cria uma conta nova: sem o perfil, as preferências, os alimentos e a licença anteriores. Nada é recuperado.
+
+**São mantidos no servidor:**
 - **Pedidos pagos, reembolsados, contestados ou em aberto há menos de 7 dias** (valor, datas, situação e identificadores de pagamento), sem o identificador da conta, por obrigação legal e fiscal e para tratar reembolsos e contestações. A eliminação ao fim do prazo legal não é automática.
 - **Registros do teste gratuito** (identificador de instalação e identificador pseudonimizado do aparelho, datas), sem vínculo com a conta, enquanto o serviço existir, para evitar novo teste no mesmo aparelho.
-- **Marcador de exclusão** (hash do identificador da conta e dos aparelhos, com a data), para que um aparelho antigo não recrie a conta sozinho.
+- **Marcador de exclusão** (hash do identificador da conta e dos aparelhos, com a data), para que um aparelho antigo não recrie a conta sozinho. É removido quando você mesmo cria uma conta nova (o da conta) ou volta a entrar naquele aparelho (o do aparelho); caso contrário, é mantido enquanto o serviço existir.
 - O **Mercado Pago** mantém os próprios registros das transações.
 
-Excluir a conta **não apaga** os registros guardados no aparelho (use Cópia de segurança → Apagar dados, ou desinstale o app) nem as cópias no seu Google Drive e arquivos exportados (apague-os onde foram salvos).
+**Para apagar também os registros do aparelho:** desinstale o app ou limpe os dados dele nas configurações do Android (na versão web, limpe os dados do site). A opção Cópia de segurança → Apagar dados remove medições, HbA1c, esquemas, exames, eventos, registros de insulina e a chave de IA, mas não as refeições, o tratamento e o perfil.
+
+Excluir a conta **não apaga** as cópias no seu Google Drive (pasta "GLUXO Backups") nem arquivos exportados ou compartilhados: apague-os onde foram salvos. Se você restaurar uma cópia antiga, os dados voltam para o aparelho, mas não são enviados sozinhos à conta nova.
 
 ## 9. Seus direitos (LGPD)
 Você pode pedir confirmação de tratamento, acesso, correção, portabilidade, eliminação e informação sobre compartilhamento (art. 18). O tratamento se apoia na execução do contrato (conta, licença e sincronização), no cumprimento de obrigação legal (registros financeiros) e no legítimo interesse (prevenção de abuso do teste e segurança).

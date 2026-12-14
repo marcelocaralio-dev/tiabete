@@ -65,5 +65,7 @@ export function deletionPage(env) {
 <h2>Contato</h2><p>Privacidade, proteção de dados e solicitações sobre a conta: ${c ? mail(c, 'GLUXO - privacidade') : 'ainda não publicado.'}</p>
 <h2>O que é excluído</h2><ul><li>E-mail, nome e identificador da conta.</li><li>Aparelhos vinculados e sessões.</li><li>Licença, inclusive a vitalícia.</li><li>Perfil, preferências, histórico de peso e biblioteca de alimentos sincronizados.</li><li>Eventos técnicos da conta e pedidos não pagos antigos.</li></ul>
 <h2>O que é mantido</h2><ul><li>Pedidos pagos, reembolsados, contestados ou recentes em aberto, sem o identificador da conta, por obrigação legal e fiscal.</li><li>Registros do teste gratuito, sem vínculo com a conta, para evitar novo teste no mesmo aparelho.</li><li>Um marcador (hash) da exclusão, para que a conta não seja recriada sozinha.</li></ul>
-<p>Os registros guardados no seu aparelho e as cópias no seu Google Drive não são apagados por esta solicitação.</p><p><a href="/privacidade">Política de privacidade</a></p>`);
+<h2>No aparelho</h2><p>Na próxima vez que o app conectar, ele encerra a sessão e apaga as cópias do que era sincronizado (perfil, preferências e alimentos pessoais que nenhum registro usa). Glicemias, insulina, exames, refeições, tratamento, relatórios e os alimentos usados neles <b>continuam no aparelho</b>. Para apagá-los também, desinstale o app ou limpe os dados dele.</p>
+<h2>Entrar de novo</h2><p>Você pode usar o mesmo Google: será uma conta nova, sem os dados excluídos e sem a licença anterior. Nada é recuperado.</p>
+<p>As cópias no seu Google Drive e os arquivos exportados não são apagados por esta solicitação: apague-os onde foram salvos.</p><p><a href="/privacidade">Política de privacidade</a></p>`);
 }
