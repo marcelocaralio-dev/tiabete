@@ -1,0 +1,32 @@
+# GLUXO Registro | Texto preliminar para Google Play
+
+> Rascunho sujeito à revisão depois da remoção dos alertas automáticos de hipoglicemia e validação do APK final.
+
+## Nome
+GLUXO Registro
+
+## Descrição curta
+Registre glicemias e organize seu histórico pessoal de acompanhamento do diabetes.
+
+## Descrição completa
+O GLUXO Registro ajuda você a registrar manualmente medições de glicemia e organizar informações pessoais relacionadas ao acompanhamento do diabetes.
+
+Recursos:
+- Registro e consulta do histórico de glicemias.
+- Visualização de gráficos, médias e tendências dos registros.
+- Organização de exames e informações pessoais.
+- Registro de refeições e consulta de informações nutricionais.
+- Lembretes configurados pelo próprio usuário.
+- Exportação e cópia de segurança, quando escolhidas pelo usuário.
+- Recursos opcionais de conta e sincronização de perfil, preferências e biblioteca de alimentos.
+
+Os registros clínicos principais são armazenados localmente no aparelho. Recursos opcionais, como backup no Google Drive, sincronização de perfil e uso de inteligência artificial com provedor escolhido pelo usuário, podem transmitir os dados necessários a esses serviços. Consulte a Política de Privacidade para conhecer os detalhes.
+
+**Aviso importante:** O GLUXO Registro não é um dispositivo médico e não diagnostica, trata, cura ou previne qualquer condição médica. O aplicativo não substitui orientação, diagnóstico ou tratamento por profissional de saúde. Não use estimativas ou registros do aplicativo para decidir ou alterar doses de medicamentos ou insulina. Para orientações médicas, diagnóstico ou tratamento, consulte um profissional de saúde.
+
+## Observação de publicação
+Não publicar esta descrição antes de:
+1. Remover/neutralizar a identificação e os alertas automáticos de hipoglicemia da versão pública, conforme o escopo acordado.
+2. Conferir que a descrição corresponde exatamente ao APK/AAB submetido.
+3. Confirmar as URLs públicas de privacidade e exclusão de conta.
+4. Preencher Data Safety e Health apps declaration com base no build final e nos serviços opcionais efetivamente ativos.
