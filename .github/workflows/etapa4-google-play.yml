@@ -1,0 +1,51 @@
+name: GLUXO | Etapa 4 - Conformidade Google Play
+on:
+  push:
+    branches:
+      - etapa4-google-play-conformidade
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gluxo-etapa4-conformidade
+  cancel-in-progress: false
+jobs:
+  audit:
+    name: Validar divulgação, privacidade e bundle público
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: etapa4-google-play-conformidade
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Testes direcionados de privacidade e exclusão
+        run: |
+          set -e
+          node tests/test13.js
+          node tests/test14.js
+          node tests/publico-exclusao.js
+      - name: Gerar bundle público
+        env:
+          GLUXO_PUBLICO: "1"
+        run: npm run build:web
+      - name: Validar conteúdo público e requisitos documentais
+        run: |
+          set -e
+          node tests/publico-simbolos.js
+          node tests/google-play-conformidade.js
+      - name: Registrar limitações conhecidas
+        if: always()
+        run: |
+          {
+            echo "## GLUXO - Etapa 4"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Bundle: público"
+            echo "- Escopo: testes direcionados; sem regressão completa"
+            echo "- A aprovação automatizada não substitui a declaração de saúde, Data Safety, revisão legal/regulatória ou testes Android reais no Play Console."
+          } >> "$GITHUB_STEP_SUMMARY"
