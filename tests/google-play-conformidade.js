@@ -1,0 +1,21 @@
+// Verificações direcionadas de conformidade Google Play para o build público.
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+let fail = 0, n = 0;
+const ok = (v, m) => { n++; console.log((v ? 'OK    ' : 'FALHA ') + m); if (!v) fail++; };
+const disclaimer = 'não é um dispositivo médico e não diagnostica, trata, cura ou previne qualquer condição médica';
+const source = read('src/publico-neutro-final.js');
+const privacy = read('PRIVACY.md');
+const patch = read('scripts/patch-android.js');
+const htmlPath = path.join(root, 'www', 'index.html');
+const html = fs.existsSync(htmlPath) ? fs.readFileSync(htmlPath, 'utf8').toLowerCase() : '';
+ok(source.toLowerCase().includes(disclaimer), 'build público contém divulgação explícita de que não é dispositivo médico');
+ok(html.includes(disclaimer), 'divulgação está presente no bundle público compilado');
+ok(privacy.includes('https://tiabete-license-api.marcelocaralio.workers.dev/excluir-conta'), 'política informa recurso externo de exclusão de conta');
+ok(privacy.includes('gluxoapp@gmail.com'), 'política informa contato de privacidade');
+ok(patch.includes('android.permission.POST_NOTIFICATIONS'), 'permissão de notificações declarada para lembretes');
+ok(patch.includes('android.permission.SCHEDULE_EXACT_ALARM') && !patch.includes('android.permission.USE_EXACT_ALARM'), 'usa SCHEDULE_EXACT_ALARM, não a permissão restrita USE_EXACT_ALARM');
+console.log(`${n - fail}/${n} verificações aprovadas.`);
+process.exit(fail ? 1 : 0);
