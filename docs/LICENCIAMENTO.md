@@ -5,7 +5,7 @@
 ## Como funciona (resumo)
 - **Gratuito para sempre:** registros de glicemia e insulina, históricos, edição, Início, Hemoglobina glicada, Meu tratamento, hipoglicemia, alertas, perfil, segurança, backup e restauração, Drive, exportação Excel/CSV.
 - **Premium** (teste de 14 dias ou licença vitalícia): cálculo de bolus, Padrões, Exames, Análise, relatório em PDF e IA. A lista está em `LIC_PREMIUM` (`src/license.js`). A **Central de Métricas Glicêmicas** (`metricas`) também está nela, mas é exclusiva da licença vitalícia (`LIC_LIFETIME`): o teste de 14 dias não a libera.
-- **Teste:** 336 horas a partir do primeiro login com Google, contadas pelo relógio do **servidor**. Não reinicia ao reinstalar ou trocar de aparelho.
+- **Teste:** 336 horas a partir do primeiro login com Google, contadas pelo relógio do **servidor**. Não reinicia ao reinstalar, trocar de aparelho ou excluir e recriar a conta com o mesmo Google: o marcador de exclusão preserva o início do teste já utilizado.
 - **Licença vitalícia:** R$ 29,90 (preço no banco; mudar vale só para vendas novas). Até 2 aparelhos; trocar é gratuito.
 - **Offline:** o app guarda um token assinado e confere a assinatura com a chave pública. Vale 7 dias sem internet no teste e 30 dias na licença vitalícia. Depois disso só o premium pausa; o gratuito nunca para.
 - **Produção x desenvolvimento:** o build normal é **produção**: sem servidor configurado, o premium fica **bloqueado** (o gratuito segue normal). O modo de desenvolvimento só existe com `npm run build:web:dev` e **nunca** deve ser publicado.
@@ -40,7 +40,7 @@ Recursos já existentes na sua conta (não crie outros): Worker **`tiabete-licen
 
 ## Passo 3. Rodar as migrations no banco `tiabete-licenses`
 - **Quando:** só depois de preencher o `database_id`, e quando você decidir. Isto altera o banco remoto.
-- **O que fazer:** na pasta `worker`: `wrangler d1 migrations apply tiabete-licenses --remote` (responda `y`). Aplica `0001_init.sql` (contas, licenças, pedidos, aparelhos, preço) `0002_security.sql` (anti-repetição e limite de frequência) `0003_orders_api.sql` (guarda o id da Order do Mercado Pago) e `0004_chargebacks.sql` (estado da contestação e data da última atualização aplicada). Ambas só adicionam colunas/índice, não apagam nada.
+- **O que fazer:** antes de alterar o banco remoto, confira `wrangler d1 migrations list tiabete-licenses --remote`. Quando houver autorização expressa para implantar, use `wrangler d1 migrations apply tiabete-licenses --remote` (responda `y` somente após revisar a lista). O comando aplica **todas as migrações pendentes** de `worker/migrations/`, em ordem, não apenas as quatro iniciais. A implementação atual de exclusão e proveniência também depende das migrações `0010`, `0011` e `0012` (incluindo `prov_keys`); confirme que todas as migrações anteriores exigidas pelo banco também estão aplicadas. Esta documentação não autoriza executar a operação remota.
 - **Como verificar:** `wrangler d1 execute tiabete-licenses --remote --command "SELECT key,value FROM config"` deve listar `price_cents = 2990` e `currency = BRL`.
 - **Mudar o preço de novas vendas:** `wrangler d1 execute tiabete-licenses --remote --command "UPDATE config SET value='3490' WHERE key='price_cents'"`. Licenças já vendidas não mudam. Não há tela de administração pública; só quem está logado na sua conta Cloudflare muda o preço.
 
