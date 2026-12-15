@@ -1,0 +1,177 @@
+name: GLUXO | Etapa 3 - Android Google Play
+# Pipeline da migração Capacitor 8: API 36, APK de site, AAB de Play e PWA pública.
+
+on:
+  push:
+    branches:
+      - etapa3-google-play-android
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gluxo-etapa3-android
+  cancel-in-progress: false
+
+env:
+  KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+  KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+  KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+
+jobs:
+  build:
+    name: Migrar Capacitor, validar e gerar APK, AAB e PWA
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Baixar código da branch da Etapa 3
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Conferir branch e origem
+        run: |
+          set -e
+          test "$GITHUB_REF" = "refs/heads/etapa3-google-play-android"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --no-tags origin etapa1-privacidade-exclusao
+          git merge-base --is-ancestor origin/etapa1-privacidade-exclusao HEAD
+          echo "Origem validada: etapa1-privacidade-exclusao"
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Atualizar lockfile do Capacitor 8 e registrá-lo na branch
+        run: |
+          set -e
+          npm install --package-lock-only --ignore-scripts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Atualiza lockfile para Capacitor 8"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Instalar dependências reproduzíveis
+        run: npm ci
+
+      - name: Testes direcionados de privacidade, exclusão e licença
+        run: |
+          set -e
+          node tests/test13.js
+          node tests/test14.js
+          node tests/publico-exclusao.js
+          node tests/oficial-android-integridade.js
+
+      - name: Preparar Android com bundle público
+        env:
+          GLUXO_PUBLICO: "1"
+        run: npm run android:prepare
+
+      - name: Verificar identidade, API 36 e bundle público
+        run: |
+          set -e
+          node scripts/gluxo-build-publico.js congelar dist-evidencias
+          node scripts/gluxo-build-publico.js equivalencia dist-evidencias
+          echo "=== android/variables.gradle ==="
+          cat android/variables.gradle
+          echo "=== applicationId ==="
+          grep -n 'applicationId' android/app/build.gradle
+          echo "=== permissões efetivas ==="
+          grep -n 'uses-permission' android/app/src/main/AndroidManifest.xml
+          grep -F 'applicationId "app.tiabete.glicose"' android/app/build.gradle
+          grep -Eq 'compileSdkVersion[[:space:]]*=[[:space:]]*36' android/variables.gradle
+          grep -Eq 'targetSdkVersion[[:space:]]*=[[:space:]]*36' android/variables.gradle
+          grep -F 'android.permission.SCHEDULE_EXACT_ALARM' android/app/src/main/AndroidManifest.xml
+          grep -F 'android.permission.POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml
+
+      - name: Exigir chave de upload para gerar artefatos de publicação
+        run: |
+          test -n "$KS_B64" || { echo "::error::Segredo KEYSTORE_BASE64 ausente."; exit 1; }
+          test -n "$KS_ALIAS" || { echo "::error::Segredo KEY_ALIAS ausente."; exit 1; }
+          test -n "$KS_PASS" || { echo "::error::Segredo KEYSTORE_PASSWORD ausente."; exit 1; }
+
+      - name: Compilar APK Release e Android App Bundle
+        run: |
+          set -e
+          cd android
+          ./gradlew --no-daemon clean assembleRelease bundleRelease
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s app/build/outputs/bundle/release/app-release.aab
+
+      - name: Assinar APK e AAB com a chave de upload
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks.jks"
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/ks.jks" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --out "$GITHUB_WORKSPACE/GLUXO-run${{ github.run_number }}.apk" "$RUNNER_TEMP/aligned.apk"
+          jarsigner -keystore "$RUNNER_TEMP/ks.jks" -storepass "$KS_PASS" -keypass "$KS_PASS" -signedjar "$GITHUB_WORKSPACE/GLUXO-run${{ github.run_number }}.aab" android/app/build/outputs/bundle/release/app-release.aab "$KS_ALIAS"
+          "$BT/apksigner" verify --verbose --print-certs "GLUXO-run${{ github.run_number }}.apk" > dist-evidencias/assinatura-apk.txt
+          jarsigner -verify -verbose -certs "GLUXO-run${{ github.run_number }}.aab" > dist-evidencias/assinatura-aab.txt
+          unzip -tq "GLUXO-run${{ github.run_number }}.aab"
+
+      - name: Verificar APK e conteúdo público do AAB
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/aapt" dump badging "GLUXO-run${{ github.run_number }}.apk" > dist-evidencias/apk-badging.txt
+          grep -F "package: name='app.tiabete.glicose'" dist-evidencias/apk-badging.txt
+          grep -F "targetSdkVersion:'36'" dist-evidencias/apk-badging.txt
+          node scripts/gluxo-build-publico.js verificar-apk "GLUXO-run${{ github.run_number }}.apk" oficial dist-evidencias
+          unzip -p "GLUXO-run${{ github.run_number }}.aab" base/assets/public/index.html > dist-evidencias/aab-index.html
+          test -s dist-evidencias/aab-index.html
+          node tests/publico-simbolos.js --arquivo=dist-evidencias/aab-index.html
+          node - <<'NODE'
+          const fs = require('fs');
+          const a = fs.readFileSync('dist-evidencias/aab-index.html','utf8');
+          const b = fs.readFileSync('www/index.html','utf8');
+          if (a !== b) { console.error('Bundle dentro do AAB diverge do www público.'); process.exit(1); }
+          console.log('Bundle do AAB corresponde exatamente ao www público.');
+          NODE
+
+      - name: Gerar PWA pública
+        env:
+          GLUXO_PUBLICO: "1"
+        run: |
+          set -e
+          npm run build:pwa
+          grep -q 'window.GLUXO_VERSAO = "publica"' pwa/index.html
+          test -s pwa/manifest.webmanifest
+
+      - name: Disponibilizar APK, AAB e PWA
+        uses: actions/upload-artifact@v7
+        with:
+          name: GLUXO-etapa3-run${{ github.run_number }}
+          path: |
+            GLUXO-run${{ github.run_number }}.apk
+            GLUXO-run${{ github.run_number }}.aab
+            pwa/
+            dist-evidencias/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "## GLUXO - Etapa 3 Android"
+            echo ""
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Commit de origem: $GITHUB_SHA"
+            echo "- Capacitor: 8.7.1"
+            echo "- Android target/compile SDK: 36"
+            echo "- Artefatos: APK Release + AAB assinado + PWA pública"
+            echo "- Testes: somente validações direcionadas, sem regressão completa"
+          } >> "$GITHUB_STEP_SUMMARY"
