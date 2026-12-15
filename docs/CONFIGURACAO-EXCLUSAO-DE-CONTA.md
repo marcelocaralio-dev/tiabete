@@ -59,7 +59,11 @@ Em `worker/`:
 2. Aplicar as migrações pendentes com `npx wrangler d1 migrations apply tiabete-licenses --remote`. Confirmar no histórico que 0010, 0011 e 0012 foram aplicadas, nessa ordem. **Não executar sem autorização expressa do responsável.**
 3. `npx wrangler deploy` para publicar o Worker somente depois de confirmar as migrações.
 4. Abrir `/privacidade` e `/excluir-conta` e executar os testes com uma **conta Google de teste**, nunca uma conta real: login, confirmação, mensagem final e, no app, desvínculo. Validar também o registro da chave em `prov_keys`, assinatura de sincronização e rejeição de manifesto de outra conta, de geração antiga ou adulterado.
-5. Somente depois das validações, distribuir o app e a PWA novos.
+5. Somente depois das validações, distribuir o app novo e, por último, publicar a PWA atualizada.
+
+**Testes obrigatórios antes da publicação (não executados):** Android real; login com Google real; exclusão e recriação da conta; D1 real; registro e revogação de chaves em `prov_keys` (a exclusão da conta e a remoção de um aparelho apagam as chaves); restauração de backups antigos; tentativas de sincronização com outra conta; falhas de rede durante exclusão e logout.
+
+**Limites que não devem ser prometidos:** a assinatura prova que o envio veio de um aparelho autorizado da conta, não que o conteúdo é verdadeiro; a chave privada fica no banco local do app, sem proteção comprovada pelo Android Keystore.
 
 A página `/excluir-conta` é montada dinamicamente por `worker/src/paginas.js`; não existe um HTML independente para editar. A política `/privacidade` é gerada de `PRIVACY.md` por `scripts/gerar-paginas.js`.
 

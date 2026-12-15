@@ -1,6 +1,6 @@
 # Política de privacidade do GLUXO
 
-Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 14 de dezembro de 2026.
+Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 15 de dezembro de 2026.
 
 **Resumo:** os registros de saúde (glicemias, insulina, exames, refeições e tratamento) ficam no seu aparelho. Existe um servidor do GLUXO, que recebe dados de conta, licença, teste gratuito, perfil, preferências e a sua biblioteca de alimentos, conforme descrito abaixo. Não há anúncios nem rastreadores de publicidade, e não vendemos dados.
 
@@ -20,6 +20,7 @@ O servidor roda na Cloudflare (Workers e banco D1).
 | Perfil: nome, foto, data de nascimento, sexo, altura, peso e histórico de peso (só o que você preencher) | sincronizar entre seus aparelhos |
 | Preferências de aparência e de organização das telas | sincronizar entre seus aparelhos |
 | Biblioteca de alimentos: nomes, valores nutricionais e marcações (favorito, refeição) | sincronizar entre seus aparelhos |
+| Chave pública de assinatura de cada aparelho (a privada nunca sai dele) | comprovar que cada envio e cada cópia vêm de um aparelho autorizado da conta |
 
 Com a conta conectada, a sincronização de perfil, preferências e alimentos é **automática**. Para não usar, continue sem conta. O servidor guarda até 8 versões anteriores de cada item do perfil, para não perder edições feitas em dois aparelhos.
 
@@ -57,7 +58,7 @@ Cloudflare, Google, Mercado Pago e os provedores de IA podem processar dados for
 - **Sem o app:** https://tiabete-license-api.marcelocaralio.workers.dev/excluir-conta
 - **Por e-mail:** escreva para gluxoapp@gmail.com a partir do endereço da sua conta Google. Confirmamos a titularidade respondendo a esse endereço antes de excluir.
 
-**São excluídos do servidor:** e-mail, nome e identificador da conta; aparelhos vinculados; licença; perfil, preferências, histórico de peso e versões anteriores; biblioteca de alimentos; eventos da conta; e pedidos não pagos antigos. A licença, inclusive a vitalícia, é perdida.
+**São excluídos do servidor:** e-mail, nome e identificador da conta; aparelhos vinculados e suas chaves públicas de assinatura; licença; perfil, preferências, histórico de peso e versões anteriores; biblioteca de alimentos; eventos da conta; e pedidos não pagos antigos. A licença, inclusive a vitalícia, é perdida.
 
 **No aparelho em que o GLUXO está instalado**, ao excluir pelo app, ou na próxima vez que o app conectar depois de uma exclusão feita pela internet, por e-mail ou em outro aparelho:
 - **saem:** a sessão e o vínculo com a conta e as cópias do que era sincronizado (nome, foto, data de nascimento, sexo, altura, peso, histórico de peso, preferências de aparência e organização e os alimentos pessoais que nenhum registro ou lista usa);
@@ -80,7 +81,7 @@ Depois de uma exclusão, o servidor não aceita sincronização de um aparelho q
 
 Excluir a conta **não apaga** as cópias no seu Google Drive (pasta "GLUXO Backups") nem arquivos exportados ou compartilhados: apague-os onde foram salvos (no Drive, a pasta "GLUXO Backups", e esvazie a lixeira). Se você restaurar uma cópia antiga, os dados voltam para o aparelho, mas não são enviados sozinhos à conta nova.
 
-**Cópias de segurança e contas diferentes.** Uma cópia feita com a conta conectada leva um comprovante de origem: um código calculado a partir do identificador da conta Google (sem e-mail) e uma assinatura criada por uma chave deste aparelho, guardada nele. Ao restaurar, o que não tiver comprovante válido (cópias antigas, feitas sem conta, de outra conta ou editadas) permanece **somente no aparelho**: não é enviado a nenhuma conta e a confirmação do usuário não muda isso. O que tiver comprovante só é enviado depois que o servidor confirmar que ele pertence à conta em uso e que a conta não foi excluída desde então. Se outra conta Google entrar no mesmo aparelho, o perfil, as preferências, os alimentos e as pendências da conta anterior não são enviados a ela.
+**Cópias de segurança e contas diferentes.** Uma cópia feita com a conta conectada leva um comprovante de origem: um código calculado a partir do identificador da conta Google (sem e-mail) e uma assinatura criada por uma chave deste aparelho, guardada nele. Ao restaurar, o que não tiver comprovante válido (cópias antigas, feitas sem conta, de outra conta ou editadas) permanece **somente no aparelho**: não é enviado a nenhuma conta e a confirmação do usuário não muda isso. O que tiver comprovante só é enviado depois que o servidor confirmar que ele pertence à conta em uso e que a conta não foi excluída desde então. Não existe envio manual desses dados para uma conta. Se outra conta Google entrar no mesmo aparelho, o perfil, as preferências, os alimentos e as pendências da conta anterior não são enviados a ela. Excluir a conta apaga as chaves da conta no servidor e no aparelho, e invalida cópias e envios assinados antes. O comprovante mostra que o envio veio de um aparelho autorizado da conta, não que o conteúdo é verdadeiro. A chave privada fica no armazenamento do app e ainda não há comprovação de proteção pelo Android Keystore.
 
 Excluir a conta também **não apaga** o que você enviou a um provedor de inteligência artificial (item 6): o GLUXO não tem acesso a esses dados depois do envio. Peça a exclusão ao provedor, conforme a política dele.
 

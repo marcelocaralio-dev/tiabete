@@ -77,11 +77,11 @@ Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do AP
 
 **Correção:** limpeza local persistente e retomável, marcador que impede o envio de valores antigos (também após restaurar ou desfazer cópia anterior à exclusão) e `recreate` válido só por 10 minutos após o login. Sem mudança de rota ou migração. Teste: `tests/publico-exclusao-e2e.js` (28 verificações).
 
-**Limites conhecidos:** (1) instalação nova, sem o marcador, que restaure uma cópia antiga e entre com o Google envia os dados restaurados; (2) alimentos usados em registros ou listas continuam no aparelho; (3) no histórico de peso restaurado de cópia antiga, registrar um peso novo envia o histórico inteiro; (4) alimento antigo mantido só volta a sincronizar se a pessoa o marcar de novo como favorito ou de refeição.
+**Limites conhecidos (D2, em parte superados por D3 e D4):** (1) instalação nova, sem o marcador, que restaure uma cópia antiga e entre com o Google envia os dados restaurados; (2) alimentos usados em registros ou listas continuam no aparelho; (3) no histórico de peso restaurado de cópia antiga, registrar um peso novo envia o histórico inteiro; (4) alimento antigo mantido só volta a sincronizar se a pessoa o marcar de novo como favorito ou de refeição.
 
 **Google Play (a decidir pelo responsável):** a política exige excluir os dados do usuário associados à conta e não traz regra específica para dados guardados só no aparelho. O formulário Data safety trata como coleta só o que sai do aparelho. A leitura de que os registros clínicos locais independem da conta é uma interpretação, não uma aprovação do Google. Dados enviados ao Drive ou à IA por iniciativa do usuário precisam ser declarados conforme o formulário.
 
-## D3. Proteção no servidor (14/12/2026)
+## D3. Proteção no servidor (14/12/2026) — limites (a) e (b) superados pelo D4
 
 - Migração `0011_deletion_lineage.sql` (aditiva, **não aplicada** no D1 remoto): o marcador da conta deixa de ser apagado na recriação.
 - Instalação nova com cópia antiga e aparelho que volta depois de offline não reenviam nada; o teste gratuito não recomeça para o mesmo Google.
@@ -104,6 +104,8 @@ Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do AP
 
 **Limites honestos:** (1) um aparelho comprometido (chave extraída do banco do app em aparelho com acesso root) pode assinar dados falsos da própria conta; a chave não sai do aparelho por exportação, mas o servidor não sabe se o conteúdo é verdadeiro, só que veio de um aparelho autorizado da conta; (2) dados de cópias antigas (sem manifesto) nunca são aceitos: quem só tem cópia antiga mantém os dados no aparelho e precisa digitá-los de novo; (3) no navegador a chave não exportável fica no IndexedDB do próprio site, sem proteção de hardware; no Android, a mesma (a proteção por Keystore não foi implementada nem testada); (4) sem internet no primeiro uso, ainda não há chave: nada é enviado até a primeira conexão; (5) alimentos de fábrica editados continuam gerando cópias de conflito entre aparelhos (comportamento anterior, sem vazamento entre contas).
 
+Ao remover um aparelho (`/v1/devices/remove`), as chaves dele também são apagadas. O script `excluir-conta-manual.js` usa `purgeAccount`, que apaga `prov_keys`. A exclusão no aparelho apaga a chave local da conta; a saída da conta ("Sair") não foi verificada quanto à chave e não é afirmada aqui.
+
 Substitui o D4 anterior (origem declarada sem assinatura, transferência por confirmação) e os limites de D3.
 
 ## E. Pendências
@@ -111,7 +113,11 @@ Substitui o D4 anterior (origem declarada sem assinatura, transferência por con
 ### Configuração externa
 1. **Cliente OAuth "Aplicativo da Web"** em `GOOGLE_WEB_CLIENT_ID` (ver `CONFIGURACAO-EXCLUSAO-DE-CONTA.md`). Sem ele a página externa só oferece o pedido por e-mail.
 2. **Implantar** (migrações D1 (0010, 0011 e 0012) e depois o Worker, que agora inclui `/v1/user/key` e `/v1/user/verify`) e validar com conta de teste. Só depois distribuir o app novo.
-3. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar.
+3. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar e publicar por último.
+
+**Ordem de publicação:** migrações 0010, 0011 e 0012, Worker, app, PWA.
+
+**Testes obrigatórios antes de publicar (nada disso foi feito):** Android real; login com Google real; exclusão e recriação da conta; D1 real; registro e revogação de chaves (`prov_keys`); restauração de backups antigos; tentativas de sincronização de outra conta; falhas de rede durante exclusão e logout (só a restauração sem internet foi testada em simulação).
 4. **Play Console (manual):** URL da política (`/privacidade`), URL de exclusão (`/excluir-conta`), formulário Data Safety.
 5. Confirmar que a caixa `gluxoapp@gmail.com` existe e é acompanhada.
 
