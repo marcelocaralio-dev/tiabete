@@ -13,9 +13,13 @@ Nada deste documento foi executado. Implantação e publicação dependem de aut
 
 A exclusão pela página, por e-mail ou por outro aparelho chega ao app como 410 `account_deleted` na próxima consulta. O app então apaga as cópias do que era sincronizado (perfil, preferências, alimentos pessoais sem uso em registros), mantém os registros clínicos e marca o que ficou para nunca ser reenviado sozinho (`conta-excl`, no cofre do app; `src/contaexclui-pub.js`). Se o app for fechado no meio, a limpeza recomeça na abertura e nada sincroniza antes disso.
 
-O marcador no servidor (`deleted_accounts`, migrações 0010 e 0011) guarda a "geração" da identidade: sincronização sem a geração atual recebe 409 e nada é gravado. Também guarda o início do teste já usado, que a conta nova herda.
+O marcador no servidor (`deleted_accounts`, migrações 0010 e 0011) guarda a "geração" da identidade: sincronização sem a geração atual recebe 409 e nada é gravado. Também guarda o início do teste já usado, que a conta nova herda. A migração 0012 cria `prov_keys`, que registra as chaves públicas usadas para verificar a origem dos envios e dos manifestos de backup.
 
-**Ordem obrigatória de publicação:** 0010, depois 0011, depois o Worker, depois o app. Sem a 0011, o Worker novo responde erro no login. Versões antigas do app não sincronizam em conta recriada.
+Cada aparelho gera uma chave ECDSA P-256 por conta. A chave privada fica no banco local do app; somente a chave pública é registrada no servidor. Envios de perfil, preferências e alimentos precisam de assinatura válida e contador crescente. Um backup só pode liberar itens para sincronização quando seu manifesto assinado corresponder à conta autenticada, à geração atual e a uma chave registrada. A exclusão apaga as chaves da conta, invalidando os comprovantes anteriores.
+
+Backups antigos, editados, sem manifesto, de outra conta, criados sem conta ou anteriores à exclusão podem ser restaurados apenas localmente: seus dados ficam no aparelho e nunca são enviados ao servidor, mesmo após confirmação do usuário. Não há transferência manual entre contas.
+
+**Ordem obrigatória de publicação:** aplicar as migrações pendentes na ordem, garantindo 0010, depois 0011 e depois 0012; em seguida publicar o Worker e só então distribuir o app e a PWA novos. A 0011 é necessária para a linhagem da exclusão e a 0012 para a verificação de origem. Não publicar o Worker antes dessas migrações. Versões antigas do app não conseguem usar a nova comprovação de origem.
 
 ## 2. Configuração no Google Cloud
 
@@ -44,19 +48,20 @@ Referência: https://developers.google.com/identity/gsi/web/guides/get-google-ap
 | Variável | Situação | Uso |
 |---|---|---|
 | `GOOGLE_CLIENT_ID` | já preenchida; não alterar | tokens do app |
-| `GOOGLE_WEB_CLIENT_ID` | **vazia** | tokens e botão da página |
+| `GOOGLE_WEB_CLIENT_ID` | preenchida no arquivo versionado; implantação não validada | tokens e botão da página |
 | `PRIVACY_CONTACT` | `gluxoapp@gmail.com` | política e página |
 | `PUBLIC_URL` | já preenchida | endereço do Worker |
 
 ## 4. Ordem de implantação (quando autorizada)
 
 Em `worker/`:
-1. `npx wrangler d1 migrations list tiabete-licenses --remote` — conferir o que falta aplicar (0008, 0009, 0010, 0011).
-2. `npx wrangler d1 migrations apply tiabete-licenses --remote`.
-3. `npx wrangler deploy`.
-4. Abrir `/privacidade` e `/excluir-conta` e excluir uma **conta de teste**, nunca uma real: login, confirmação, mensagem final e, no app com essa conta, desvínculo.
+1. `npx wrangler d1 migrations list tiabete-licenses --remote` — conferir o histórico e as pendências. As migrações necessárias para esta implementação incluem 0010, 0011 e 0012; confira também as anteriores exigidas pelo banco (incluindo 0008 e 0009, quando ainda pendentes).
+2. Aplicar as migrações pendentes com `npx wrangler d1 migrations apply tiabete-licenses --remote`. Confirmar no histórico que 0010, 0011 e 0012 foram aplicadas, nessa ordem. **Não executar sem autorização expressa do responsável.**
+3. `npx wrangler deploy` para publicar o Worker somente depois de confirmar as migrações.
+4. Abrir `/privacidade` e `/excluir-conta` e executar os testes com uma **conta Google de teste**, nunca uma conta real: login, confirmação, mensagem final e, no app, desvínculo. Validar também o registro da chave em `prov_keys`, assinatura de sincronização e rejeição de manifesto de outra conta, de geração antiga ou adulterado.
+5. Somente depois das validações, distribuir o app e a PWA novos.
 
-Só depois distribuir o app e a PWA novos.
+A página `/excluir-conta` é montada dinamicamente por `worker/src/paginas.js`; não existe um HTML independente para editar. A política `/privacidade` é gerada de `PRIVACY.md` por `scripts/gerar-paginas.js`.
 
 ## 5. Pedido de exclusão por e-mail
 
