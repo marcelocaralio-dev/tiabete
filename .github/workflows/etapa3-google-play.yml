@@ -128,7 +128,7 @@ jobs:
           node tests/publico-simbolos.js --arquivo=dist-evidencias/aab-index.html
           node - <<'NODE'
           const fs = require('fs'), crypto = require('crypto');
-          const norm = s => s.replace(/\\b\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}\\b/g, '<data-de-compilacao>');
+          const norm = s => s.replace(/\b\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\b/g, '<data-de-compilacao>');
           const a = norm(fs.readFileSync('dist-evidencias/aab-index.html','utf8'));
           const b = norm(fs.readFileSync('www/index.html','utf8'));
           if (a !== b) { console.error('Bundle dentro do AAB diverge do www público.'); process.exit(1); }
