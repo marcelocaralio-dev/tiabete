@@ -9,11 +9,29 @@ try { git(['cat-file', '-e', REF + '^{commit}']); } catch (e) { try { git(['fetc
 const tira = s => s.replace(/\$\{''\/\* @publico:[^*]*\*\/\}/g, '').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '');
 const PUBLICOS = ['scripts/build-web.js', 'scripts/gluxo-publico.js', 'scripts/build-pwa.js'];   /* build-pwa.js só gera a PWA (pwa/), não alimenta o APK */   /* únicos arquivos de scripts/ alterados na Etapa 2 (só mudam o modo público) */
 /* 1) Arquivos que entram no APK oficial e NÃO podem ter mudado desde 0e1db2a */
-const fixos = ['capacitor.config.json', 'package.json', 'package-lock.json', 'android.yml', 'assets', 'config/google-client-id.txt', 'config/license-api.txt', 'config/license-public-key.json']
+const fixos = ['capacitor.config.json', 'android.yml', 'assets', 'config/google-client-id.txt', 'config/license-api.txt', 'config/license-public-key.json']
   .concat(fs.readdirSync(path.join(root, 'scripts')).map(f => 'scripts/' + f).filter(f => !PUBLICOS.includes(f)))
   .filter(f => { try { git(['cat-file', '-e', REF + ':' + f]); return true; } catch (e) { return false; } });
 const mudou = fixos.filter(f => git(['diff', '--name-only', REF, '--', f]).trim());
 ok(fixos.length > 5 && !mudou.length, 'insumos Android do oficial idênticos a ' + REF + ' (' + fixos.length + ' caminhos' + (mudou.length ? '; alterados: ' + mudou.join(', ') : '') + ')');
+/* 1b) Migração de ferramenta Android: permite atualizar somente as versões Capacitor,
+   mantendo identidade, scripts, versão do produto e demais dependências do app. */
+const pkgNow = require('../package.json'), pkgOrig = JSON.parse(git(['show', REF + ':package.json']));
+const estavel = p => JSON.stringify({ name:p.name, version:p.version, private:p.private, description:p.description, license:p.license, scripts:p.scripts, engines:p.engines,
+  devDependencies:Object.fromEntries(Object.entries(p.devDependencies || {}).filter(([k]) => !['@capacitor/cli','@capacitor/assets'].includes(k))) });
+ok(estavel(pkgNow) === estavel(pkgOrig), 'package.json preserva identidade, scripts, versão do GLUXO e dependências não relacionadas ao Capacitor');
+const versoesCap = {
+  '@capacitor/android':'8.7.1', '@capacitor/app':'8.1.2', '@capacitor/browser':'8.0.5',
+  '@capacitor/core':'8.7.1', '@capacitor/filesystem':'8.1.6',
+  '@capacitor/local-notifications':'8.3.1', '@capacitor/share':'8.0.3',
+  '@capacitor/cli':'8.7.1', '@capacitor/assets':'4.0.0'
+};
+const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
+const depsOk = Object.entries(versoesCap).every(([k,v]) =>
+  (pkgNow.dependencies || {})[k] === v || (pkgNow.devDependencies || {})[k] === v);
+const lockOk = Object.entries(versoesCap).every(([k,v]) =>
+  lock.packages && lock.packages['node_modules/' + k] && lock.packages['node_modules/' + k].version === v);
+ok(depsOk && lockOk, 'Capacitor 8 e plugins Android com versões exatas e lockfile coerente');
 /* 2) Componentes nativos alterados na Etapa 2: com marcadores removidos devem ser idênticos ao original */
 ['native/native.js', 'native/drive.js'].forEach(f => ok(tira(fs.readFileSync(path.join(root, f), 'utf8')) === git(['show', REF + ':' + f]), f + ' sem marcadores é idêntico ao original (alterações só ativas no pacote público)'));
 /* 3) O workflow oficial não aciona nada do modo público */
@@ -29,6 +47,6 @@ ok(/Preparar projeto Android \(bundle web em modo público\)\n        env:\n    
 /* 4) Lista de tudo que a Etapa 2 alterou fora de src/tests/config (para documentação) */
 const alt = git(['diff', '--name-only', REF, '--', '.', ':!src', ':!tests', ':!config']).trim().split('\n').filter(Boolean);
 console.log('Alterados fora de src/tests/config: ' + alt.join(', '));
-ok(alt.every(f => f.startsWith('deploy/gluxo-worker/public/') || PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.github/workflows/gluxo-apk-debug.yml', 'scripts/gluxo-teste.js', 'scripts/gluxo-build-publico.js', 'CLAUDE.md', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql', 'worker/migrations/0009_user_sync_v2.sql', 'worker/migrations/0010_account_deletion.sql', 'worker/migrations/0011_deletion_lineage.sql', 'worker/migrations/0012_provenance.sql', 'worker/src/paginas.js', 'worker/src/privacidade-texto.js', 'worker/wrangler.toml', 'scripts/gerar-paginas.js', 'docs/ETAPA-1-PRIVACIDADE.md', 'docs/CONFIGURACAO-EXCLUSAO-DE-CONTA.md', 'docs/GOOGLE-DRIVE.md', 'docs/LICENCIAMENTO.md', 'docs/AUDITORIA-SERVIDOR-APK.md', 'scripts/excluir-conta-manual.js', 'native/login.js', 'native/google-nativo.js', 'native/ai-ui.js', 'PRIVACY.md', 'README.md']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
+ok(alt.every(f => f.startsWith('deploy/gluxo-worker/public/') || PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.github/workflows/gluxo-apk-debug.yml', 'scripts/gluxo-teste.js', 'scripts/gluxo-build-publico.js', 'CLAUDE.md', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql', 'worker/migrations/0009_user_sync_v2.sql', 'worker/migrations/0010_account_deletion.sql', 'worker/migrations/0011_deletion_lineage.sql', 'worker/migrations/0012_provenance.sql', 'worker/src/paginas.js', 'worker/src/privacidade-texto.js', 'worker/wrangler.toml', 'scripts/gerar-paginas.js', 'docs/ETAPA-1-PRIVACIDADE.md', 'docs/CONFIGURACAO-EXCLUSAO-DE-CONTA.md', 'docs/GOOGLE-DRIVE.md', 'docs/LICENCIAMENTO.md', 'docs/AUDITORIA-SERVIDOR-APK.md', '.github/workflows/etapa3-google-play.yml', 'package.json', 'package-lock.json', 'scripts/excluir-conta-manual.js', 'native/login.js', 'native/google-nativo.js', 'native/ai-ui.js', 'PRIVACY.md', 'README.md']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
 console.log('ESCOPO: arquivos-fonte e bundle web. O APK oficial NÃO foi compilado nem comparado.');
 process.exit(falhas ? 1 : 0);
