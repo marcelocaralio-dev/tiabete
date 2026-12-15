@@ -148,7 +148,7 @@ async function licSession(replaceId, nested) {
     const r = await licCall('/v1/session', { ...inst, id_token: idt, device_id: await licDevId(), device_name: (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || 'Aparelho', replace_device_id: replaceId || undefined });
     if (r.status === 200) {
       if (window.TB_CONTA && r.data && r.data.gen) { const pl = await licVerify(r.data.token, LK.pub); if (pl) await TB_CONTA.geracao(pl.sub, r.data.gen); }   /* antes de guardar o segredo, que é o que libera a sincronização */
-      await licSave(r.data); okk = true; try { if (window.TB_CONTA) { await TB_CONTA.sessaoOk(); if (typeof FS !== 'undefined' && FS.run) await FS.run; await TB_CONTA.trocarConta(); } } catch (e) { }
+      await licSave(r.data); okk = true; try { if (window.TB_CONTA) { await TB_CONTA.sessaoOk(); if (typeof FS !== 'undefined' && FS.run) await FS.run; await TB_CONTA.trocarConta(); } if (window.TB_PROV) await TB_PROV.chave(); } catch (e) { }
     }
     else if (r.status === 410) await licAccountGone(r.data && r.data.gen);
     else if (r.status === 409 && r.data && r.data.error === 'device_limit') { LK.conflict = r.data.devices || []; LK.msg = 'Esta licença já está em 2 aparelhos. Escolha qual deles deixar de usar.'; }

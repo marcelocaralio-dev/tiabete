@@ -2,6 +2,7 @@
    Não recebe nem guarda dados de saúde (registros, glicemias, tratamento). O perfil pessoal e as preferências visuais da conta (0008) ficam em user_sync, só ids da lista fechada de src/contasync-core.js. A biblioteca de alimentos (etapa 2) guarda só nome e valores nutricionais dos alimentos da conta. Tudo que depende de tempo usa o relógio DESTE servidor. */
 import core from '../../src/licensecore.js';
 import fcore from '../../src/foodsync-core.js';
+import pv from '../../src/prov-core.js';
 import ucore from '../../src/contasync-core.js';
 import { privacyPage, deletionPage } from './paginas.js';
 const { LIC_GRACE_MS, LIC_GRACE_LIFETIME_MS, licComputeState, licTrialEnd, licSign, licEarliest, LIC_TRIAL_MS } = core;
@@ -110,6 +111,7 @@ export async function purgeAccount(deps, sub) {
     q(`DELETE FROM events WHERE sub=? OR (type='guest_start' AND json_extract(data,'$.inst') IN ${mine})`, sub, sub, sub),
     q(`DELETE FROM rate_limits WHERE k IN (?,?) OR substr(k, instr(k,':')+1) IN ${mine}`, 'sub:' + sub, 'order:' + sub, sub, sub),
     q('UPDATE installs SET linked_sub=NULL, linked_at=NULL WHERE linked_sub=?', sub),
+    q('DELETE FROM prov_keys WHERE sub=?', sub),
     q('DELETE FROM food_sync WHERE sub=?', sub),
     q('DELETE FROM user_sync_hist WHERE sub=?', sub),
     q('DELETE FROM user_sync WHERE sub=?', sub),
@@ -303,6 +305,7 @@ async function removeDevice(req, deps) {
   const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
   const b = await readJson(req); if (!b) return err(400, 'bad_request');
   await run(deps.env.DB, 'UPDATE devices SET revoked_at=? WHERE id=? AND sub=? AND revoked_at IS NULL', deps.now(), String(b.id || '').slice(0, 64), d.sub);
+  await run(deps.env.DB, 'DELETE FROM prov_keys WHERE sub=? AND device_id=?', d.sub, String(b.id || '').slice(0, 64));   /* aparelho removido pela pessoa: os comprovantes dele deixam de valer */
   await logEv(deps.env.DB, d.sub, 'device_remove', deps.now(), { id: String(b.id || '').slice(0, 64) });
   return json({ devices: await listDevices(deps.env.DB, d.sub) });
 }
@@ -527,11 +530,13 @@ async function foodSync(req, deps) {
   const items = Array.isArray(b.items) ? b.items : []; if (items.length > fcore.FS_MAX_ITEMS) return err(400, 'too_many_items');
   const applied = [], conflicts = [], rejected = [], seen = new Set();
   const view = r => ({ id: r.id, rev: r.rev, del: r.deleted ? 1 : 0, d: r.deleted || !r.data ? null : JSON.parse(r.data) });
+  const semOrigem = await pvEnvelope(db, d, gen, '/v1/foods/sync', b, items, 'last_food'); if (semOrigem) return semOrigem;
   for (const it of items) {
     if (!it || typeof it !== 'object' || !fcore.FS_ID_RE.test(String(it.id || '')) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 64), why: 'item' }); continue; }
     seen.add(it.id); const del = it.del ? 1 : 0; let data = null;
     if (!del) { const c = fcore.fsClean(it.d); if (!c) { rejected.push({ id: it.id, why: 'dados' }); continue; } data = JSON.stringify(c); }
-    const row = await one(db, 'SELECT id,rev,deleted,data FROM food_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
+    const row = await one(db, 'SELECT id,rev,deleted,data,updated_at FROM food_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
+    if (it.imp && row && row.updated_at > it.imp) { conflicts.push(view(row)); continue; }   /* versão de uma cópia mais antiga que a da nuvem */
     if (it.base !== cur) { if (row) conflicts.push(view(row)); else rejected.push({ id: it.id, why: 'base' }); continue; }
     if (!row) {
       const n = await one(db, 'SELECT COUNT(*) AS n FROM food_sync WHERE sub=? AND deleted=0', d.sub); if (!del && n.n >= fcore.FS_MAX_FOODS) { rejected.push({ id: it.id, why: 'limite' }); continue; }
@@ -551,15 +556,49 @@ async function foodSync(req, deps) {
 }
 /* Perfil e preferências da conta (migração 0008). Só ids da lista fechada de src/contasync-core.js; o servidor valida tudo de novo e nunca aceita dado clínico.
    Controle otimista por rev: gravação com base diferente da versão atual NÃO sobrescreve, devolve a versão atual para o aparelho decidir. Autorização: aparelho vinculado à conta (segredo do aparelho); o e-mail nunca é prova de acesso. */
-/* Transferência de dados de uma cópia: o aparelho pergunta se as contas de origem (só a impressão delas) foram excluídas. A impressão vem do cliente e
-   NÃO prova propriedade: serve apenas para recusar o que se sabe excluído. Quem grava continua sendo só a conta do próprio aparelho. */
-async function lineage(req, deps) {
+/* ---------- Comprovação de origem ----------
+   Cada aparelho autorizado registra a chave PÚBLICA com que assina. Todo envio com itens precisa da assinatura da chave daquele aparelho, daquela conta e da geração
+   atual, com contador crescente. O manifesto de uma cópia só vale para a conta que o assinou; a exclusão apaga as chaves e com elas todo comprovante anterior.
+   O servidor nunca acredita na conta declarada no corpo ou no arquivo: confere com a conta do aparelho autenticado. */
+const PV_B64 = /^[\w-]+$/, PV_KEYS = 40;
+const pvBytes = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pvOk(pub, msg, sig) {
+  if (typeof sig !== 'string' || sig.length > 100 || !PV_B64.test(sig)) return false;
+  try { const k = await crypto.subtle.importKey('jwk', JSON.parse(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, pvBytes(sig), new TextEncoder().encode(msg)); }
+  catch (e) { return false; }
+}
+/* null = pode gravar; senão, a resposta de recusa (nada é gravado) */
+async function pvEnvelope(db, d, gen, path, b, items, col) {
+  if (!items.length) return null;
+  const p = b.prov; if (!p || typeof p !== 'object') return err(403, 'prov_required');
+  if (typeof p.k !== 'string' || p.k.length > 40 || !Number.isSafeInteger(p.n) || p.n <= 0) return err(403, 'prov_invalid');
+  const row = await one(db, 'SELECT pub FROM prov_keys WHERE kid=? AND sub=? AND device_id=?', p.k, d.sub, d.id);
+  if (!row || !await pvOk(row.pub, pv.pvSync(path, await delHash('s', d.sub), gen, p.k, p.n, items), p.s)) return err(403, 'prov_invalid');
+  if (!await one(db, `UPDATE prov_keys SET ${col}=? WHERE kid=? AND ${col}<? RETURNING kid`, p.n, p.k, p.n)) return err(409, 'prov_replay');
+  return null;
+}
+async function provKey(req, deps) {
   const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
-  if (await limited(deps, 'lineage:' + d.id, 30, 3600e3)) return err(429, 'rate_limited');
-  const b = await readJson(req, 4000); if (!b || !Array.isArray(b.origens) || b.origens.length > 20) return err(400, 'bad_request');
-  const excluidas = {};
-  for (const h of b.origens) { if (typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h)) return err(400, 'bad_request'); const r = await one(deps.env.DB, 'SELECT deleted_at FROM deleted_accounts WHERE h=?', h); if (r) excluidas[h] = r.deleted_at; }
-  return json({ ok: true, excluidas });
+  if (await limited(deps, 'pkey:' + d.id, 30, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 2000); if (!b || typeof b.x !== 'string' || typeof b.y !== 'string' || !PV_B64.test(b.x) || !PV_B64.test(b.y) || b.x.length !== 43 || b.y.length !== 43) return err(400, 'bad_request');
+  const db = deps.env.DB, gen = await genOf(db, d.sub); if ((b.gen || 0) !== gen) return err(409, 'stale_generation', { gen, sub: d.sub });
+  const pub = JSON.stringify({ kty: 'EC', crv: 'P-256', x: b.x, y: b.y });
+  try { await crypto.subtle.importKey('jwk', JSON.parse(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); } catch (e) { return err(400, 'bad_request'); }
+  const had = await one(db, 'SELECT kid FROM prov_keys WHERE sub=? AND device_id=? AND pub=?', d.sub, d.id, pub); if (had) return json({ ok: true, kid: had.kid });
+  const kid = 'pk_' + rid(12);
+  await run(db, 'INSERT INTO prov_keys(kid,sub,device_id,pub,created_at) VALUES(?,?,?,?,?)', kid, d.sub, d.id, pub, deps.now());
+  await run(db, `DELETE FROM prov_keys WHERE sub=? AND kid NOT IN (SELECT kid FROM prov_keys WHERE sub=? ORDER BY created_at DESC LIMIT ${PV_KEYS})`, d.sub, d.sub);
+  return json({ ok: true, kid });
+}
+/* O manifesto de uma cópia é desta conta, desta geração, e foi assinado por um aparelho que ela autorizou? */
+async function provVerify(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
+  if (await limited(deps, 'pver:' + d.id, 60, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 400000), m = b && b.m; if (!m || typeof m !== 'object' || !m.items || typeof m.items !== 'object') return err(400, 'bad_request');
+  const db = deps.env.DB, gen = await genOf(db, d.sub);
+  if (m.v !== 1 || m.g !== gen || m.c !== await delHash('s', d.sub) || typeof m.k !== 'string' || m.k.length > 40) return json({ ok: false });
+  const row = await one(db, 'SELECT pub FROM prov_keys WHERE kid=? AND sub=?', m.k, d.sub);
+  return json({ ok: !!row && await pvOk(row.pub, pv.pvMan(m), m.s) });
 }
 
 async function userSync(req, deps) {
@@ -576,6 +615,7 @@ async function userSync(req, deps) {
     await run(db, 'INSERT INTO user_sync_hist(sub,id,rev,deleted,data,ut,by_dev,cid,why,at) VALUES(?,?,?,?,?,?,?,?,?,?)', d.sub, id, rev, deleted ? 1 : 0, data, ut || 0, dev || null, cid || null, why, now);
     await run(db, 'DELETE FROM user_sync_hist WHERE sub=? AND id=? AND n NOT IN (SELECT n FROM user_sync_hist WHERE sub=? AND id=? ORDER BY n DESC LIMIT 8)', d.sub, id, d.sub, id);
   };
+  const semOrigem = await pvEnvelope(db, d, gen, '/v1/user/sync', b, items, 'last_user'); if (semOrigem) return semOrigem;
   for (const it of items) {
     if (!it || typeof it !== 'object' || !ucore.CPS_ID_OK(it.id) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 40), why: 'formato' }); continue; }
     seen.add(it.id);
@@ -585,6 +625,7 @@ async function userSync(req, deps) {
     const ut = Number.isFinite(it.ut) && it.ut > 0 ? Math.min(Math.floor(it.ut), now) : now;   /* relógio do aparelho nunca passa do relógio do servidor */
     const row = await one(db, 'SELECT id,rev,deleted,data,ut,cid,by_dev FROM user_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
     if (row && cid && row.cid === cid && row.by_dev === d.id) { applied.push({ id: it.id, rev: row.rev, dup: 1 }); continue; }   /* reenvio da mesma alteração (resposta se perdeu): já aplicada */
+    if (it.imp && row && (row.ut || 0) > it.imp) { conflicts.push(view(row)); continue; }   /* versão de uma cópia mais antiga que a da nuvem */
     let write = it.base === cur, resolved = 0;
     if (!write && row && it.base < cur) {   /* edições concorrentes: o servidor decide de forma determinística e guarda a perdedora */
       if (ucore.cpsWins({ ut, dev: d.id }, { ut: row.ut || 0, dev: row.by_dev })) { write = true; resolved = 1; }
@@ -633,7 +674,8 @@ export function createApp(base) {
         if (p === '/v1/foods/sync') return await foodSync(req, deps);
         if (p === '/v1/foods/catalog') return await foodCatalog(req, deps);
         if (p === '/v1/user/sync') return await userSync(req, deps);
-        if (p === '/v1/user/lineage') return await lineage(req, deps);
+        if (p === '/v1/user/key') return await provKey(req, deps);
+        if (p === '/v1/user/verify') return await provVerify(req, deps);
         if (p === '/v1/mp/webhook') return await webhook(req, deps);
       }
       if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);

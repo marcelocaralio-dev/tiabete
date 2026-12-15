@@ -99,8 +99,10 @@ function cpsMarkDel(id) { if (CP.quiet || !CPS_ID_OK(id)) return; CP.del[id] = 1
 /* ---- um ciclo de comunicação ---- */
 async function cpsPost(body, auth) {
   if (window.TB_CONTA) body = { ...body, gen: TB_CONTA.gen() };
+  if (window.TB_PROV && body.items.length) body = { ...body, prov: await TB_PROV.assinar('/v1/user/sync', body) };   /* todo envio vai assinado pelo aparelho */
   const r = await window.TB_HTTP(LK.api + '/v1/user/sync', { method: 'POST', headers: { 'content-type': 'application/json', authorization: auth }, body, timeout: 25000 });
   if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
+  if (window.TB_PROV && r.data && /^prov_/.test(r.data.error || '')) await TB_PROV.recusada();   /* chave desconhecida ou contador antigo: registra outra na próxima tentativa */
   /* a identidade teve uma conta excluída e este aparelho ainda não tratou: trata (fora deste envio) e só depois sincroniza */
   if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(tratou => { if (tratou) { CP.nextTry = 0; cpsLater(1000); } }), 0);
   if (r.status !== 200 || !r.data || typeof r.data !== 'object' || !Array.isArray(r.data.changes) || typeof r.data.sub !== 'string' || !r.data.sub) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
@@ -131,7 +133,7 @@ async function cpsOnce(auth, st) {
   let r = null;
   for (let i = 0; i < 4; i++) {
     await cpsDetect(); const local = await cpsLocal(), items = [], sent = {};
-    const send = (id, o) => { if (items.length < CPS_MAX_ITEMS) { items.push({ id, base: CP.base[id] ? CP.base[id].rev : 0, ...o }); sent[id] = o.del ? undefined : local[id]; } };
+    const send = (id, o) => { if (items.length < CPS_MAX_ITEMS) { const v = !o.del && window.TB_CONTA && TB_CONTA.importado(id, cpsHash(id, local[id])); if (v) o = { ...o, ut: v, imp: v }; items.push({ id, base: CP.base[id] ? CP.base[id].rev : 0, ...o }); sent[id] = o.del ? undefined : local[id]; } };
     for (const id of Object.keys(CP.pend)) { const p = CP.pend[id]; if (p.del) send(id, { del: 1, ut: p.ut, cid: p.cid }); else if (local[id] !== undefined && !(window.TB_CONTA && TB_CONTA.segura(id, cpsHash(id, local[id])))) send(id, { d: local[id], ut: p.ut, cid: p.cid }); }
     for (const id of Object.keys(local)) { const B = CP.base[id]; const h = cpsHash(id, local[id]); if (!CP.pend[id] && (!B || h !== B.h) && !(window.TB_CONTA && TB_CONTA.segura(id, h))) send(id, { d: local[id] }); } /* aparelho que já tinha valor antes de vincular */
     r = await cpsPost({ since: CP.seq, items }, auth);
@@ -166,6 +168,7 @@ async function cpsRun(why) {
       const auth = acct ? await licAuth() : null; if (!auth) { CP.st = 'conta'; return; }
       if (!cpsNet()) { CP.st = 'off'; return; }
       CP.st = 'sync'; cpsPaint(); const st = { applied: 0, conflicts: 0 }; let fresh = false;
+      if (window.TB_CONTA) await TB_CONTA.conferir();   /* itens de cópias: o servidor confere a origem antes */
       /* 1) identifica a conta SEM enviar nada */
       let hello = await cpsPost({ since: CP.sub ? CP.seq : 0, items: [] }, auth); const sub = hello.sub;
       if (CP.sub && CP.sub !== sub && typeof FS !== 'undefined') { await fsLoad(); if (!FS.sub && Object.keys(FS.base).length) { FS.sub = CP.sub; await fsSave(); } }

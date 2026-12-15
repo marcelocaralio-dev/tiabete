@@ -132,13 +132,17 @@ function fsItems() {
     if (e.op === 'delete' && !f) { if (!b && !fsFactory().has(id)) { fsDropQ(id); continue; } if (b && b.del) { fsDropQ(id); continue; } items.push({ id, base: b ? b.rev : 0, del: 1 }); sent[id] = { del: 1 }; continue; }
     if (!f || !fsSyncable(f)) { fsDropQ(id); continue; } const d = fsPack(f); if (!d) { fsDropQ(id); continue; }
     if (b && !b.del && b.h === fsHash(d)) { fsDropQ(id); continue; }
-    items.push({ id, base: b ? b.rev : 0, d }); sent[id] = { d };
+    const imp = window.TB_CONTA && TB_CONTA.importado ? TB_CONTA.importado('f:' + id, fsHash(d)) : 0;
+    items.push({ id, base: b ? b.rev : 0, d, ...(imp ? { imp } : {}) }); sent[id] = { d, imp };
   }
   return { items, sent };
 }
 async function fsSyncOnce(auth, now) {
   fsScan(); const { items, sent } = fsItems(); let changedLocal = false;
-  const r = await fsPost('/v1/foods/sync', { since: FS.seq, items, gen: window.TB_CONTA ? TB_CONTA.gen() : 0 }, auth);
+  const corpo = { since: FS.seq, items, gen: window.TB_CONTA ? TB_CONTA.gen() : 0 };
+  if (window.TB_PROV && items.length) corpo.prov = await TB_PROV.assinar('/v1/foods/sync', corpo);
+  const r = await fsPost('/v1/foods/sync', corpo, auth);
+  if (window.TB_PROV && r.data && /^prov_/.test(r.data.error || '')) await TB_PROV.recusada();
   if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(tratou => { if (tratou) { FS.nextTry = 0; fsLater(1000); } }), 0);
   if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
   if (r.status !== 200 || !r.data || typeof r.data !== 'object' || !Array.isArray(r.data.changes)) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
@@ -149,6 +153,7 @@ async function fsSyncOnce(auth, now) {
     const s = sent[c.id]; if (!s || !(c.rev > 0)) return;
     if (c.del) { const lf = blFood(c.id); if (s.del || !lf) { FS.base[c.id] = { rev: c.rev, del: 1 }; fsDropQ(c.id); } else { FS.base[c.id] = { rev: c.rev, del: 1 }; fsLog(c.id, 'edicao-x-exclusao'); } return; }
     const rd = fsClean(c.d); if (!rd) { fsDropQ(c.id); return; }
+    if (s.imp) { fsAdopt(c.id, rd); FS.base[c.id] = fsBase(c.rev, rd); fsDropQ(c.id); changedLocal = true; return; }   /* cópia mais antiga que a nuvem: vale a nuvem */
     const res = fsResolve(c.id, rd, c.rev, now, !!s.del); if (res !== 'same') changedLocal = true;
   });
   (j.changes || []).forEach(ch => { if (fsApplyChange(ch, now)) changedLocal = true; else if (blFood(ch.id)) { /* conteúdo igual ou mantido */ } });
@@ -191,6 +196,7 @@ function fsRun(why) {
       if (window.TB_CONTA && TB_CONTA.trocarConta) await TB_CONTA.trocarConta();   /* outra conta neste aparelho: cada uma com os seus alimentos e a sua fila */
       if (!fsNet()) { FS.st = 'off'; return; }
       FS.st = 'sync'; fsPaint(); const now = Date.now();
+      if (window.TB_CONTA && TB_CONTA.conferir) await TB_CONTA.conferir();
       for (let i = 0; i < 6; i++) { const r = await fsSyncOnce(auth, Date.now()); if (!r.more && !r.again && !fsScan() && !(FL.queue || []).length) break; if (!r.more && !r.again && i >= 3) break; }
       FS.last = Date.now(); FS.fail = 0; await fsSave();
       try { await fsCatalog(now); } catch (e) { /* o catálogo oficial é opcional: falha aqui não afeta a biblioteca da pessoa */ }

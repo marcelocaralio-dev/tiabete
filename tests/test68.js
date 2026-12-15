@@ -37,7 +37,8 @@ function d1() {
   const db = d1(), env = { DB: db, GOOGLE_CLIENT_ID: CID, PUBLIC_URL: 'https://w.test', MP_ACCESS_TOKEN: 't', MP_WEBHOOK_SECRET: 's', LICENSE_PRIVATE_JWK: JSON.stringify(privJwk) };
   const app = createApp({ fetch: fetchStub, now: () => T.now });
   const NET = { down: false, drop: 0 };
-  const call = async (p, body, auth) => {
+  const assina = require('./_assina.js')(app, env, db);
+  const call = async (p, body, auth) => { body = await assina(p, body, auth);
     if (NET.down) throw Object.assign(new Error('net'), { net: true });
     const r = await app(new Request('https://w.test' + p, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', 'cf-connecting-ip': '1.1.1.1' }, auth ? { authorization: auth } : {}), body: JSON.stringify(body || {}) }), env);
     if (NET.drop > 0) { NET.drop--; throw Object.assign(new Error('net'), { net: true }); }   /* o servidor gravou, mas a resposta se perdeu */

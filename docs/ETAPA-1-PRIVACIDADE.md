@@ -88,32 +88,29 @@ Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do AP
 - Substitui os limites (1), (3) e (4) de D2. Alimentos antigos que ficam no aparelho não voltam a sincronizar, nem como favoritos.
 - Limites: (a) o servidor não distingue dado antigo de novo, a retenção é feita pelo app; (b) cópia antiga restaurada em instalação nova e enviada a **outra** conta Google não é reconhecida; (c) o marcador não tem prazo de expiração: definir com orientação jurídica.
 
-## D4. Propriedade dos dados entre contas (14/12/2026)
+## D4. Origem verificável dos dados (15/12/2026)
 
-**Problemas reproduzidos no código de 456d1e7:** (1) cópia restaurada ia para qualquer conta; (2) a biblioteca de alimentos não tinha dono; (3) "desfazer" trazia dados de outra conta; (4) cópia de outra conta podia substituir o histórico de peso na nuvem; (5) a sincronização de perfil lia o estado antes de o banco abrir, guardava-o vazio e tratava cada reabertura como "primeira vinculação".
+**Arquitetura.** Cada aparelho gera, por conta, uma chave ECDSA P-256 **não exportável** (guardada no banco do app) e registra só a parte pública no servidor (`POST /v1/user/key`, tabela `prov_keys`, migração `0012`, **não aplicada** no D1 remoto). Toda sincronização com itens (`/v1/user/sync`, `/v1/foods/sync`) leva uma assinatura sobre: rota, impressão da conta, geração, chave, contador crescente e os itens. O servidor refaz a conta a partir da credencial do aparelho (nunca do corpo), confere a assinatura com a chave daquela conta e aparelho, e recusa contador repetido (`prov_replay`), ausência de assinatura (`prov_required`) ou assinatura inválida (`prov_invalid`) sem gravar nada.
 
-**Correção:** origem na cópia (`dono`), retenção por item (conta excluída, cópia de outra origem, outra conta do aparelho), dono e arquivo por conta para alimentos, leitura do estado só com o banco aberto, transferência com a palavra ENVIAR e rota `POST /v1/user/lineage` (sem migração nova).
+**Cópias.** O arquivo leva um manifesto assinado: impressão da conta, geração, chave, data e o resumo (SHA-256) de cada item da conta. Pode ser criado **sem internet**, pois usa a chave já registrada. Ao restaurar, o app retém o que mudou. Um item só é liberado depois de `POST /v1/user/verify`: o servidor confere que o manifesto é da conta em uso, da geração atual e assinado por uma chave registrada. Item cujo resumo não bate com o manifesto (conteúdo editado), cópia sem manifesto, de outra conta, anterior a uma exclusão ou criada sem conta fica retido para sempre (só no aparelho). Não há mais transferência por confirmação do usuário.
 
-| Garantido pelo servidor | Depende só do app |
-|---|---|
-| A credencial do aparelho grava só na própria conta | Saber de qual conta veio o conteúdo de um envio |
-| Aparelho sem a geração atual da exclusão é recusado (409/410) | Reter o que veio de cópia ou de outra conta |
-| Informa se uma origem consultada foi excluída | Consultar antes de transferir |
-| Teste gratuito não recomeça | Isolar filas e alimentos entre contas |
+**Exclusão.** Apaga as chaves da conta; manifestos e envios assinados antes dela deixam de valer (a geração muda e a chave some). A conta recriada com o mesmo Google começa sem chave e sem herdar nada.
 
-A origem gravada no arquivo não é assinada (a soma de verificação só detecta corrupção): quem editar o arquivo pode declarar outra origem, e o servidor não tem como conferir. Enviar a `/v1/user/lineage` um código alheio só revela se aquela conta foi excluída.
+**Itens liberados de cópia** vão com a data da cópia (`imp`): se a nuvem tem versão mais nova, a nuvem prevalece.
 
-**Testes:** `tests/publico-exclusao-etapa2.js` (37 verificações, app real no Chromium × Worker real em SQLite). Contra 456d1e7, adaptado para não parar nas funções inexistentes, 21 de 34 falham. **Não validado em Android.**
+**Garantido pelo servidor:** gravação só na conta do aparelho, com assinatura de chave dessa conta; repetição e envio adulterado recusados; manifesto de outra conta ou de conta excluída recusado; teste gratuito preservado. **Depende do app:** reter o que veio de cópia, isolar contas e filas, calcular o resumo dos itens.
 
-**Limites:** (1) cópia sem origem ou criada sem conta pode ser transferida, com confirmação, para uma conta sem exclusão registrada, mesmo que os dados sejam de outra pessoa; (2) quem usa sem conta, restaura a própria cópia e só depois entra precisa confirmar a transferência; (3) alimento retido continua retido se for editado, até a transferência; (4) sair sem internet mantém o aparelho preso à conta anterior no servidor, e a outra conta recebe `device_belongs_to_other_account` (comportamento anterior); (5) cada conta envia cópias de alimentos de fábrica (comportamento anterior).
+**Testes:** `tests/publico-exclusao-etapa2.js` (46 verificações, app real no Chromium × Worker real em SQLite) e `tests/publico-exclusao.js`. **Não validado em Android nem com Google real.**
 
-Substitui o limite (b) de D3.
+**Limites honestos:** (1) um aparelho comprometido (chave extraída do banco do app em aparelho com acesso root) pode assinar dados falsos da própria conta; a chave não sai do aparelho por exportação, mas o servidor não sabe se o conteúdo é verdadeiro, só que veio de um aparelho autorizado da conta; (2) dados de cópias antigas (sem manifesto) nunca são aceitos: quem só tem cópia antiga mantém os dados no aparelho e precisa digitá-los de novo; (3) no navegador a chave não exportável fica no IndexedDB do próprio site, sem proteção de hardware; no Android, a mesma (a proteção por Keystore não foi implementada nem testada); (4) sem internet no primeiro uso, ainda não há chave: nada é enviado até a primeira conexão; (5) alimentos de fábrica editados continuam gerando cópias de conflito entre aparelhos (comportamento anterior, sem vazamento entre contas).
+
+Substitui o D4 anterior (origem declarada sem assinatura, transferência por confirmação) e os limites de D3.
 
 ## E. Pendências
 
 ### Configuração externa
 1. **Cliente OAuth "Aplicativo da Web"** em `GOOGLE_WEB_CLIENT_ID` (ver `CONFIGURACAO-EXCLUSAO-DE-CONTA.md`). Sem ele a página externa só oferece o pedido por e-mail.
-2. **Implantar** (migrações D1 e depois o Worker, que agora inclui `/v1/user/lineage`) e validar com conta de teste. Só depois distribuir o app novo.
+2. **Implantar** (migrações D1 (0010, 0011 e 0012) e depois o Worker, que agora inclui `/v1/user/key` e `/v1/user/verify`) e validar com conta de teste. Só depois distribuir o app novo.
 3. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar.
 4. **Play Console (manual):** URL da política (`/privacidade`), URL de exclusão (`/excluir-conta`), formulário Data Safety.
 5. Confirmar que a caixa `gluxoapp@gmail.com` existe e é acompanhada.

@@ -1,5 +1,5 @@
-// Etapa 2: propriedade dos dados. App público REAL no Chromium × Worker REAL sobre SQLite. Google simulado, sem rede. NÃO comprova o comportamento no Android.
-// Rode depois de GLUXO_PUBLICO=1 npm run build:web.  Cenários A–I: cópia antiga/nova, mesma/outra conta, mesclar, desfazer, troca de conta com fila, conta excluída.
+// Origem verificável dos dados (cenários de aceitação A–L; F, H e J também em publico-exclusao e publico-exclusao-e2e). App público REAL no Chromium × Worker REAL sobre SQLite. Google simulado, sem rede. NÃO comprova o comportamento no Android.
+// Rode depois de GLUXO_PUBLICO=1 npm run build:web.
 process.removeAllListeners('warning');
 const fs = require('fs'), path = require('path');
 const { DatabaseSync } = require('node:sqlite');
@@ -28,13 +28,14 @@ function d1() {
   const html = rd('www/index.html').replace(/window\.TB_LICENSE_PUBKEY = .*?;\n/, `window.TB_LICENSE_PUBKEY = ${JSON.stringify(JSON.stringify(await crypto.subtle.exportKey('jwk', lic.publicKey)))};\n`);
 
   const b = await chromium.launch(), errs = [], drop = { del: 0 };
+  const pedidos = [];
   async function device(name) {
     const ctx = await b.newContext({ serviceWorkers: 'block' }), p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message));
     await p.route(/^https?:/, r => r.request().url().split('#')[0] === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.request().url() === 'https://app.test/foodlib/catalog.json' ? r.fulfill({ contentType: 'application/json', body: rd('www/foodlib/catalog.json') }) : r.abort());
     await p.exposeFunction('__tok', idTok);
     await p.exposeFunction('__srv', async (url, o) => {
       if (/oauth2\.googleapis/.test(url)) return { status: 200, data: {} };
-      const route = new URL(url).pathname, r = await app(new Request('https://w.test' + route, { method: 'POST', headers: Object.assign({ 'cf-connecting-ip': '1.1.1.1' }, o.headers), body: JSON.stringify(o.body || {}) }), env);
+      const route = new URL(url).pathname; pedidos.push({ route, body: JSON.stringify(o.body || {}), auth: o.headers.authorization }); const r = await app(new Request('https://w.test' + route, { method: 'POST', headers: Object.assign({ 'cf-connecting-ip': '1.1.1.1' }, o.headers), body: JSON.stringify(o.body || {}) }), env);
       const out = { status: r.status, data: await r.json() };
       if (route === '/v1/account/delete' && drop.del) { drop.del--; return { lost: true }; }
       return out;
@@ -89,10 +90,15 @@ function d1() {
   await food(D1, 'fA1', 'Bolo de A'); await D1.reload(); await roda(D1);
   ok(linha('sub-A', 'p:name') === 'Alice' && alimentos('sub-A').join() === 'fA1', 'preparo: conta A na nuvem ' + linha('sub-A','p:name') + ' / ' + alimentos('sub-A'));
   const nova = await D1.ev(() => backupTextReady());
-  const antiga = await D1.ev(() => { const j = JSON.parse(backupText()); delete j.dono; delete j.integrity; return JSON.stringify(j); });
+  const antiga = await D1.ev(() => { const j = JSON.parse(backupText()); delete j.prov; delete j.integrity; return JSON.stringify(j); });
   const J = JSON.parse(nova);
-  ok(/^[0-9a-f]{64}$/.test(J.dono.c) && J.dono.g === 0 && !/sub-A/.test(nova), 'cópia nova leva a origem como impressão, sem o identificador da conta');
-  ok(await D1.ev(async t => !!(await bkValidate(JSON.parse(t))).dono, nova), 'cópia nova passa na conferência de integridade e mantém a origem');
+  ok(J.prov && /^[0-9a-f]{64}$/.test(J.prov.c) && J.prov.s && !J.dono && !/sub-A/.test(nova), 'cópia nova leva o manifesto assinado, sem o identificador da conta');
+  ok(await D1.ev(async t => !!(await bkValidate(JSON.parse(t))).prov, nova), 'cópia nova passa na conferência de integridade e mantém o manifesto');
+  const sha = async t => Buffer.from(await crypto.subtle.digest('SHA-256', enc(t))).toString('hex');
+  const reassina = async (t, muda) => { const j = JSON.parse(t); muda(j); delete j.integrity; j.integrity = { algorithm: 'SHA-256', checksum: await sha(JSON.stringify(j)) }; return JSON.stringify(j); };   /* quem edita o arquivo também refaz a soma de verificação */
+  const post = async (rota, auth, corpo) => { const r = await app(new Request('https://w.test' + rota, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '3.3.3.3', authorization: auth }, body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) }), env); return { s: r.status, j: await r.json() }; };
+  const cred = d => d.ev(() => licAuth());
+  const enviosDe = async d => { const a = await cred(d); return pedidos.filter(x => x.auth === a && /sync$/.test(x.route) && JSON.parse(x.body).items.length); };
   await perfil(D1, { name: 'Alice Atual' }); await D1.sync();
   const nuvemA = todasAsLinhas('sub-A');
 
@@ -160,30 +166,64 @@ function d1() {
   await perfil(G, { name: 'Gina Final' }); await food(G, 'fA4', 'Novo'); await roda(G);
   ok(linha('sub-G1', 'p:name') === 'Gina Final' && alimentos('sub-G1').includes('fA4') && !alimentos('sub-G2').includes('fA4'), 'G: depois de voltar, a sincronização segue normal');
 
-  /* ================= transferência consciente ================= */
-  const T = await novo('T', 'sub-T'); await restaura(T, nova); await roda(T);
-  ok(!DE_A.test(todasAsLinhas('sub-T')), 'transferência: antes de confirmar, nada vai');
-  await T.ev(() => go('privacidade')); await T.p.click('[data-act="ct-own"]');
-  ok(await T.p.isDisabled('#own-go'), 'transferência: botão travado sem a palavra de confirmação');
-  await T.p.fill('#own-t', 'ENVIAR'); await T.p.click('#own-go'); await T.p.waitForTimeout(600); await roda(T);
-  ok(linha('sub-T', 'p:name') === 'Alice' && alimentos('sub-T').includes('fA1') && todasAsLinhas('sub-A') === nuvemA, 'transferência: confirmada, os dados vão para a conta em uso e a origem não muda ' + linha('sub-T','p:name') + ' / ' + alimentos('sub-T') + ' / ' + (todasAsLinhas('sub-A') === nuvemA));
+  /* ================= A: arquivo adulterado ================= */
+  const Ax = await novo('Ax', 'sub-X'), cX = await sha('tb-del-v1|s|sub-X');
+  const trocada = await reassina(nova, j => { j.prov.c = cX; });
+  await restaura(Ax, trocada); await roda(Ax);
+  ok(!DE_A.test(todasAsLinhas('sub-X')), 'A: identidade trocada no arquivo: nada é enviado à conta X ' + porque('sub-X'));
+  const vx = await post('/v1/user/verify', await cred(Ax), { m: JSON.parse(trocada).prov });
+  ok(vx.s === 200 && vx.j.ok === false, 'A: o servidor recusa o manifesto com a identidade trocada ' + JSON.stringify(vx.j));
+  const Ay = await novo('Ay', 'sub-A');
+  const conteudo = await reassina(nova, j => { j.state.profile.name = 'Intruso'; });
+  await restaura(Ay, conteudo); await roda(Ay);
+  ok((await nomes(Ay)).nome === 'Intruso' && linha('sub-A', 'p:name') === 'Alice Atual', 'A: conteúdo editado no arquivo não é aceito nem na própria conta (fica só no aparelho)');
 
-  /* ================= H: conta excluída ================= */
-  SUB = 'sub-A'; const antesDeExcluir = await novo('H-outro', 'sub-H-outro'); await restaura(antesDeExcluir, nova); await roda(antesDeExcluir);
-  const H = await novo('H', 'sub-A'); await H.ev(() => go('privacidade')); await H.p.click('[data-act="ct-del-ask"]'); await H.p.fill('#del-t', 'EXCLUIR'); await H.p.click('#del-go');
+  /* ================= B: comprovante de outra conta ================= */
+  const vb = await post('/v1/user/verify', await cred(Ax), { m: J.prov });
+  ok(vb.s === 200 && vb.j.ok === false, 'B: o manifesto íntegro de A é recusado para a conta X');
+  const va = await post('/v1/user/verify', await cred(D1), { m: J.prov });
+  ok(va.j.ok === true, 'B (controle): o mesmo manifesto vale para a própria conta A');
+  const deA = (await enviosDe(D1)).filter(x => x.route === '/v1/user/sync')[0], antesX = todasAsLinhas('sub-X');
+  const rb = await post('/v1/user/sync', await cred(Ax), deA.body);
+  ok(rb.s === 403 && todasAsLinhas('sub-X') === antesX, 'B: envio assinado por A apresentado com a credencial de X é recusado ' + rb.s);
+
+  /* ================= K: repetição, falta de assinatura e adulteração do envio ================= */
+  const antesA = todasAsLinhas('sub-A');
+  const r1 = await post('/v1/user/sync', await cred(D1), deA.body);
+  ok(r1.s === 409 && r1.j.error === 'prov_replay', 'K: repetir um envio antigo é recusado ' + JSON.stringify(r1.j));
+  const corpo = JSON.parse(deA.body);
+  const r2 = await post('/v1/user/sync', await cred(D1), { ...corpo, prov: undefined });
+  ok(r2.s === 403 && r2.j.error === 'prov_required', 'K: envio sem assinatura é recusado');
+  const r3 = await post('/v1/user/sync', await cred(D1), { ...corpo, prov: { ...corpo.prov, n: corpo.prov.n + 1e6 } });
+  const r4 = await post('/v1/user/sync', await cred(D1), { ...corpo, items: [{ id: 'p:name', base: 0, d: 'Forjado' }] });
+  const r5 = await post('/v1/foods/sync', await cred(D1), { since: 0, gen: 0, items: [{ id: 'fA9', base: 0, d: { name: 'Forjado', basis: 'g', unit: 'g', carb: 1 } }] });
+  ok(r3.s === 403 && r4.s === 403 && r5.s === 403 && todasAsLinhas('sub-A') === antesA, 'K: contador ou itens alterados, e alimento sem assinatura, são recusados sem gravar nada ' + [r3.s, r4.s, r5.s]);
+
+  /* ================= L: sem internet durante a restauração ================= */
+  const L = await novo('L', 'sub-L'); await perfil(L, { name: 'Lia' }); await roda(L);
+  await L.ev(() => { window.__off = true; }); await perfil(L, { name: 'Lia Offline' });
+  const copiaL = await L.ev(() => backupTextReady());
+  const L2 = await novo('L2', 'sub-L'); await L2.ev(() => { window.__off = true; }); await restaura(L2, copiaL); await L2.sync();
+  ok(linha('sub-L', 'p:name') === 'Lia' && await L2.ev(async () => Object.keys((await TB_SECURE.getCfg('conta-excl')).man).length === 1), 'L: sem conexão, o item restaurado fica retido à espera do servidor');
+  await L2.ev(() => { window.__off = false; }); await roda(L2);
+  ok(linha('sub-L', 'p:name') === 'Lia Offline', 'L/E: ao voltar a conexão, o servidor confere o manifesto e o dado segue ' + linha('sub-L', 'p:name'));
+
+  /* ================= C e D: comprovantes depois da exclusão ================= */
+  const Ho = await novo('H-outro', 'sub-H-outro'); await restaura(Ho, nova); await roda(Ho);
+  ok(!DE_A.test(todasAsLinhas('sub-H-outro')), 'D: cópia de A em outra conta não envia nada');
+  const H = await novo('H', 'sub-A'); const velho = (await enviosDe(D1)).filter(x => x.route === '/v1/user/sync')[0];
+  await H.ev(() => go('privacidade')); await H.p.click('[data-act="ct-del-ask"]'); await H.p.fill('#del-t', 'EXCLUIR'); await H.p.click('#del-go');
   await H.p.waitForFunction(() => [...document.querySelectorAll('h2')].some(h => h.textContent === 'Conta excluída'), null, { timeout: 9000 }); await H.p.click('[data-act="ct-ok"]'); await H.reload();
+  ok(db.raw.prepare("SELECT COUNT(*) AS n FROM prov_keys WHERE sub='sub-A'").get().n === 0, 'C: a exclusão apaga as chaves da conta');
   const clH = await clinico(H);
   await entra(H, 'sub-A'); await restaura(H, nova); await roda(H);
-  ok(!DE_A.test(todasAsLinhas('sub-A')), 'H: cópia anterior à exclusão não ressuscita a conta ' + todasAsLinhas('sub-A').slice(0, 300));
-  const th = await H.ev(async () => await TB_CONTA.transferir());
-  await roda(H); ok(!(th.enviados > 0) && !DE_A.test(todasAsLinhas('sub-A')), 'H: nem a transferência confirmada envia a cópia anterior à exclusão ' + JSON.stringify(th));
-  SUB = 'sub-H-outro'; const to = await antesDeExcluir.ev(async () => await TB_CONTA.transferir()); await roda(antesDeExcluir);
-  ok(!(to.enviados > 0) && to.ok && !DE_A.test(todasAsLinhas('sub-H-outro')), 'H: o servidor informa a exclusão da origem e a transferência para outra conta é recusada ' + JSON.stringify(to));
-  ok(await H.ev(async () => (await Store.all('records')).some(r => r.id === 'rA' && r.glucose === 111)), 'H/I: registro clínico da cópia continua no aparelho');
-
-  /* ================= rota de linhagem ================= */
-  SUB = 'sub-T'; const semCred = await app(new Request('https://w.test/v1/user/lineage', { method: 'POST', headers: { 'cf-connecting-ip': '2.2.2.2' }, body: JSON.stringify({ origens: [] }) }), env);
-  ok(semCred.status === 401, 'servidor: consulta de origem exige a credencial do aparelho');
+  ok(!DE_A.test(todasAsLinhas('sub-A')), 'D: cópia anterior à exclusão não recupera nem envia nada ' + porque('sub-A'));
+  const vc = await post('/v1/user/verify', await cred(H), { m: J.prov });
+  const vc2 = await post('/v1/user/verify', await cred(H), { m: { ...J.prov, g: (await H.ev(() => TB_CONTA.gen())) } });
+  ok(vc.j.ok === false && vc2.j.ok === false, 'C: manifesto da conta excluída é recusado, mesmo com a geração reescrita');
+  const corpoVelho = JSON.parse(velho.body), rv = await post('/v1/user/sync', await cred(H), { ...corpoVelho, gen: await H.ev(() => TB_CONTA.gen()) });
+  ok(rv.s === 403 && !DE_A.test(todasAsLinhas('sub-A')), 'C/K: envio assinado antes da exclusão é recusado na conta nova ' + rv.s);
+  ok(await H.ev(async () => (await Store.all('records')).some(r => r.id === 'rA' && r.glucose === 111)) && clH.length > 0, 'I: registro clínico continua no aparelho');
 
   ok(!errs.length, 'sem erros de página ' + errs.join(' | '));
   await b.close(); console.log(fail ? `publico-exclusao-etapa2: ${fail} FALHA(S) em ${n}` : `publico-exclusao-etapa2 ok (${n} verificações)`); process.exit(fail ? 1 : 0);
