@@ -11,6 +11,7 @@ const CP = { loaded: false, loading: null, sub: '', base: {}, pend: {}, del: {},
 const cpsNet = () => (typeof navigator === 'undefined' || navigator.onLine !== false);
 async function cpsLoad() {
   if (CP.loaded) return; if (CP.loading) return CP.loading;
+  if (!Store.persistent) return;   /* banco ainda não aberto: não guardar um estado vazio (seria tratado como "primeira vinculação" e levaria os dados de uma conta à outra) */
   CP.loading = (async () => {
     try { const m = (await Store.all('meta')).find(x => x.id === CP_META), v = m && m.value; if (v && typeof v === 'object') { CP.sub = typeof v.sub === 'string' ? v.sub : ''; CP.base = v.base && typeof v.base === 'object' ? v.base : {}; CP.pend = v.pend && typeof v.pend === 'object' ? v.pend : {}; CP.del = v.del && typeof v.del === 'object' ? v.del : {}; CP.lost = Array.isArray(v.lost) ? v.lost : []; CP.seq = +v.seq || 0; CP.last = +v.last || 0; } } catch (e) { }
     CP.loaded = true; CP.loading = null;
@@ -74,12 +75,12 @@ const cpsCid = () => (Math.random().toString(36).slice(2, 10) + Date.now().toStr
 /* ---- detecção de alterações do usuário: cada edição ganha identificador (cid) e horário (ut); exclusão só conta quando foi pedida (CP.del) ----
    "sem informação" (nunca preenchido) ≠ "preenchido" ≠ "apagado": ausência sem pedido de exclusão não apaga nada na nuvem (a nuvem restaura o que sumiu por acidente). */
 async function cpsDetect() {
-  if (!CP.loaded) await cpsLoad(); const local = await cpsLocal(), now = Date.now(); let ch = false;
+  if (!CP.loaded) await cpsLoad(); if (!CP.loaded) return; const local = await cpsLocal(), now = Date.now(); let ch = false;
   if (CP.sub) {
     for (const id of Object.keys(local)) {
       const B = CP.base[id], h = cpsHash(id, local[id]);
       if (B && B.h === h) { if (CP.pend[id]) { delete CP.pend[id]; ch = true; } if (CP.del[id]) { delete CP.del[id]; ch = true; } continue; }
-      if (window.TB_CONTA && TB_CONTA.segura(id, h)) { if (CP.pend[id]) { delete CP.pend[id]; ch = true; } continue; }   /* valor de uma conta excluída */
+      if (window.TB_CONTA && TB_CONTA.segura(id, h)) { if (CP.pend[id]) { delete CP.pend[id]; ch = true; } continue; }   /* valor retido: conta excluída ou origem de outra conta */
       if (CP.del[id]) { delete CP.del[id]; ch = true; }
       const p = CP.pend[id]; if (!p || p.h !== h || p.del) { CP.pend[id] = { ut: now, cid: cpsCid(), h }; ch = true; }
     }
@@ -115,7 +116,7 @@ async function cpsTake(ch, local, st) {
   }
   if (!CPS_ID_OK(id) || CP.pend[id]) return;
   let L = local[id]; const B = CP.base[id];
-  if (L !== undefined && window.TB_CONTA && TB_CONTA.segura(id, cpsHash(id, L))) { TB_CONTA.solta(id); L = undefined; }   /* o dado da conta nova substitui o antigo que ficou aqui */
+  if (L !== undefined && window.TB_CONTA && TB_CONTA.segura(id, cpsHash(id, L))) L = undefined;   /* o dado da conta em uso substitui o que estava retido aqui */
   if (ch.del) {
     if (L !== undefined) { await cpsRemoveOne(id); delete local[id]; st.applied++; }
     CP.base[id] = { rev: ch.rev, h: CPS_DEL }; delete CP.del[id]; return;
@@ -131,7 +132,7 @@ async function cpsOnce(auth, st) {
   for (let i = 0; i < 4; i++) {
     await cpsDetect(); const local = await cpsLocal(), items = [], sent = {};
     const send = (id, o) => { if (items.length < CPS_MAX_ITEMS) { items.push({ id, base: CP.base[id] ? CP.base[id].rev : 0, ...o }); sent[id] = o.del ? undefined : local[id]; } };
-    for (const id of Object.keys(CP.pend)) { const p = CP.pend[id]; if (p.del) send(id, { del: 1, ut: p.ut, cid: p.cid }); else if (local[id] !== undefined) send(id, { d: local[id], ut: p.ut, cid: p.cid }); }
+    for (const id of Object.keys(CP.pend)) { const p = CP.pend[id]; if (p.del) send(id, { del: 1, ut: p.ut, cid: p.cid }); else if (local[id] !== undefined && !(window.TB_CONTA && TB_CONTA.segura(id, cpsHash(id, local[id])))) send(id, { d: local[id], ut: p.ut, cid: p.cid }); }
     for (const id of Object.keys(local)) { const B = CP.base[id]; const h = cpsHash(id, local[id]); if (!CP.pend[id] && (!B || h !== B.h) && !(window.TB_CONTA && TB_CONTA.segura(id, h))) send(id, { d: local[id] }); } /* aparelho que já tinha valor antes de vincular */
     r = await cpsPost({ since: CP.seq, items }, auth);
     if (CP.sub && r.sub !== CP.sub) return { switched: r };
@@ -160,13 +161,14 @@ async function cpsRun(why) {
       if (!(typeof LK !== 'undefined' && LK.cfg) || !Store.persistent || !Store.metaOk) { CP.st = 'idle'; return; }
       if (!LK.loaded) { cpsLater(5000); return; }
       if (window.TB_CONTA && await TB_CONTA.bloqueado()) { CP.st = 'conta'; return; }
-      await cpsLoad();
+      await cpsLoad(); if (!CP.loaded) { if (!Store.initError) cpsLater(5000); return; }   /* banco ainda abrindo: tenta de novo em seguida */
       let acct = false; try { acct = await licHasAccount(); } catch (e) { } /* sem conta (inclusive depois de sair): não sincroniza, não apaga nada */
       const auth = acct ? await licAuth() : null; if (!auth) { CP.st = 'conta'; return; }
       if (!cpsNet()) { CP.st = 'off'; return; }
       CP.st = 'sync'; cpsPaint(); const st = { applied: 0, conflicts: 0 }; let fresh = false;
       /* 1) identifica a conta SEM enviar nada */
       let hello = await cpsPost({ since: CP.sub ? CP.seq : 0, items: [] }, auth); const sub = hello.sub;
+      if (CP.sub && CP.sub !== sub && typeof FS !== 'undefined') { await fsLoad(); if (!FS.sub && Object.keys(FS.base).length) { FS.sub = CP.sub; await fsSave(); } }
       if (CP.sub && CP.sub !== sub) { /* 2) outra conta neste aparelho: arquiva a anterior (inclusive pendências), limpa só o escopo e carrega a nova */
         const prev = await cpsLocal(); await Store.put('meta', { id: CP_ARQ + cpsH(CP.sub), value: { at: Date.now(), items: prev, base: CP.base, pend: CP.pend, del: CP.del, seq: CP.seq } });
         await cpsClearScope(); let arq = null; try { arq = (await Store.all('meta')).find(x => x.id === CP_ARQ + cpsH(sub)); } catch (e) { }

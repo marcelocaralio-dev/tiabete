@@ -80,6 +80,8 @@ Depois de uma exclusão, o servidor não aceita sincronização de um aparelho q
 
 Excluir a conta **não apaga** as cópias no seu Google Drive (pasta "GLUXO Backups") nem arquivos exportados ou compartilhados: apague-os onde foram salvos (no Drive, a pasta "GLUXO Backups", e esvazie a lixeira). Se você restaurar uma cópia antiga, os dados voltam para o aparelho, mas não são enviados sozinhos à conta nova.
 
+**Cópias de segurança e contas diferentes.** Cada cópia leva a indicação de origem: um código calculado a partir do identificador da conta Google (sem e-mail nem o identificador em si), ou a indicação de que foi criada sem conta. O que vier de uma cópia de outra conta, sem conta ou sem origem (versões anteriores) fica só no aparelho. Para enviar à conta em uso, é preciso confirmar em Perfil → Conta e política → **Dados restaurados não enviados**; dados de uma conta excluída não podem ser enviados. Ao transferir, o app pergunta ao servidor, só com esse código, se a conta de origem foi excluída. Se outra conta Google entrar no mesmo aparelho, o perfil, as preferências, os alimentos e as pendências da conta anterior não são enviados a ela.
+
 Excluir a conta também **não apaga** o que você enviou a um provedor de inteligência artificial (item 6): o GLUXO não tem acesso a esses dados depois do envio. Peça a exclusão ao provedor, conforme a política dele.
 
 ## 9. Seus direitos (LGPD)

@@ -88,11 +88,32 @@ Não foram feitos: regressão completa (`npm test` inteiro, que o workflow do AP
 - Substitui os limites (1), (3) e (4) de D2. Alimentos antigos que ficam no aparelho não voltam a sincronizar, nem como favoritos.
 - Limites: (a) o servidor não distingue dado antigo de novo, a retenção é feita pelo app; (b) cópia antiga restaurada em instalação nova e enviada a **outra** conta Google não é reconhecida; (c) o marcador não tem prazo de expiração: definir com orientação jurídica.
 
+## D4. Propriedade dos dados entre contas (14/12/2026)
+
+**Problemas reproduzidos no código de 456d1e7:** (1) cópia restaurada ia para qualquer conta; (2) a biblioteca de alimentos não tinha dono; (3) "desfazer" trazia dados de outra conta; (4) cópia de outra conta podia substituir o histórico de peso na nuvem; (5) a sincronização de perfil lia o estado antes de o banco abrir, guardava-o vazio e tratava cada reabertura como "primeira vinculação".
+
+**Correção:** origem na cópia (`dono`), retenção por item (conta excluída, cópia de outra origem, outra conta do aparelho), dono e arquivo por conta para alimentos, leitura do estado só com o banco aberto, transferência com a palavra ENVIAR e rota `POST /v1/user/lineage` (sem migração nova).
+
+| Garantido pelo servidor | Depende só do app |
+|---|---|
+| A credencial do aparelho grava só na própria conta | Saber de qual conta veio o conteúdo de um envio |
+| Aparelho sem a geração atual da exclusão é recusado (409/410) | Reter o que veio de cópia ou de outra conta |
+| Informa se uma origem consultada foi excluída | Consultar antes de transferir |
+| Teste gratuito não recomeça | Isolar filas e alimentos entre contas |
+
+A origem gravada no arquivo não é assinada (a soma de verificação só detecta corrupção): quem editar o arquivo pode declarar outra origem, e o servidor não tem como conferir. Enviar a `/v1/user/lineage` um código alheio só revela se aquela conta foi excluída.
+
+**Testes:** `tests/publico-exclusao-etapa2.js` (37 verificações, app real no Chromium × Worker real em SQLite). Contra 456d1e7, adaptado para não parar nas funções inexistentes, 21 de 34 falham. **Não validado em Android.**
+
+**Limites:** (1) cópia sem origem ou criada sem conta pode ser transferida, com confirmação, para uma conta sem exclusão registrada, mesmo que os dados sejam de outra pessoa; (2) quem usa sem conta, restaura a própria cópia e só depois entra precisa confirmar a transferência; (3) alimento retido continua retido se for editado, até a transferência; (4) sair sem internet mantém o aparelho preso à conta anterior no servidor, e a outra conta recebe `device_belongs_to_other_account` (comportamento anterior); (5) cada conta envia cópias de alimentos de fábrica (comportamento anterior).
+
+Substitui o limite (b) de D3.
+
 ## E. Pendências
 
 ### Configuração externa
 1. **Cliente OAuth "Aplicativo da Web"** em `GOOGLE_WEB_CLIENT_ID` (ver `CONFIGURACAO-EXCLUSAO-DE-CONTA.md`). Sem ele a página externa só oferece o pedido por e-mail.
-2. **Implantar** (migrações D1 e depois o Worker) e validar com conta de teste. Só depois distribuir o app novo.
+2. **Implantar** (migrações D1 e depois o Worker, que agora inclui `/v1/user/lineage`) e validar com conta de teste. Só depois distribuir o app novo.
 3. **PWA publicada** (`deploy/gluxo-worker/public`) ainda tem os textos antigos; regenerar.
 4. **Play Console (manual):** URL da política (`/privacidade`), URL de exclusão (`/excluir-conta`), formulário Data Safety.
 5. Confirmar que a caixa `gluxoapp@gmail.com` existe e é acompanhada.

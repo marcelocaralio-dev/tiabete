@@ -551,6 +551,17 @@ async function foodSync(req, deps) {
 }
 /* Perfil e preferências da conta (migração 0008). Só ids da lista fechada de src/contasync-core.js; o servidor valida tudo de novo e nunca aceita dado clínico.
    Controle otimista por rev: gravação com base diferente da versão atual NÃO sobrescreve, devolve a versão atual para o aparelho decidir. Autorização: aparelho vinculado à conta (segredo do aparelho); o e-mail nunca é prova de acesso. */
+/* Transferência de dados de uma cópia: o aparelho pergunta se as contas de origem (só a impressão delas) foram excluídas. A impressão vem do cliente e
+   NÃO prova propriedade: serve apenas para recusar o que se sabe excluído. Quem grava continua sendo só a conta do próprio aparelho. */
+async function lineage(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
+  if (await limited(deps, 'lineage:' + d.id, 30, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 4000); if (!b || !Array.isArray(b.origens) || b.origens.length > 20) return err(400, 'bad_request');
+  const excluidas = {};
+  for (const h of b.origens) { if (typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h)) return err(400, 'bad_request'); const r = await one(deps.env.DB, 'SELECT deleted_at FROM deleted_accounts WHERE h=?', h); if (r) excluidas[h] = r.deleted_at; }
+  return json({ ok: true, excluidas });
+}
+
 async function userSync(req, deps) {
   const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
   if (await limited(deps, 'usync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
@@ -622,6 +633,7 @@ export function createApp(base) {
         if (p === '/v1/foods/sync') return await foodSync(req, deps);
         if (p === '/v1/foods/catalog') return await foodCatalog(req, deps);
         if (p === '/v1/user/sync') return await userSync(req, deps);
+        if (p === '/v1/user/lineage') return await lineage(req, deps);
         if (p === '/v1/mp/webhook') return await webhook(req, deps);
       }
       if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);
