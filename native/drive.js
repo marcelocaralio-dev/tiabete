@@ -113,14 +113,14 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     if (G.busy || !signedIn()) return;
     const who = G.profile && G.profile.email ? `<b>${esc(G.profile.email)}</b>` : 'a sua conta Google';
     openSheet(`<h2>Sair da conta Google?</h2><p style="margin:0 0 10px">Você está prestes a sair da conta Google vinculada ao GLUXO (${who}).</p>
-      <p class="hint" style="margin:0 0 12px"><b>Serão apagados deste aparelho:</b> medições, insulinas, exames, HbA1c, esquemas, alimentos, histórico, configurações, chave da IA e perfil. A licença Premium é desativada aqui. Ao entrar de novo com a conta, o Premium volta e você pode restaurar a sua cópia. As cópias que já estão no seu Drive não são tocadas. Sem conta, o app volta ao plano gratuito (ou ao teste de 14 dias, se ainda valer).</p>
+      <p class="hint" style="margin:0 0 12px"><b>Serão apagados deste aparelho:</b> medições, insulinas, exames, HbA1c, esquemas, alimentos, histórico, configurações, chave da IA, perfil e chave privada de assinatura. A licença Premium é desativada aqui. Ao entrar de novo com a conta, o Premium volta e você pode restaurar a sua cópia. As cópias que já estão no seu Drive não são tocadas. Sem conta, o app volta ao plano gratuito (ou ao teste de 14 dias, se ainda valer).</p>
       ${window.exclContaCard ? '<p class="hint" style="margin:0 0 12px"><b>Sair não exclui a conta</b> nem os dados guardados no servidor. Para isso, use “Excluir conta”.</p>' : ''}
       <button class="btn full" type="button" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button>
       <label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR">
       <div class="row" style="margin-top:12px"><button class="btn grow" type="button" data-act="close" autofocus>Cancelar</button><button class="btn gx-out-confirm grow" type="button" id="wipe-go" data-act="g-out" disabled>${LOGOUT_IC}<span>Sair e apagar</span></button></div>`);
   }
   /* Apaga TODOS os dados do perfil deste aparelho (bancos locais, ajustes, configurações do cofre, IA) e reinicia o app. Só roda depois de o logout ter dado certo.
-     Mantém no cofre apenas o que impede renovar o teste (ids do aparelho/instalação e relógio protegido) e o ID de cliente Google. */
+     A limpeza de todas as object stores inclui Store.meta e remove a chave privada prov-key. Mantém no cofre apenas o que impede renovar o teste (ids do aparelho/instalação e relógio protegido) e o ID de cliente Google. */
   async function wipeProfile() {
     try { if (typeof psReady !== 'undefined') psReady = false; } catch (e) { }          /* nenhuma cópia de ajustes grava de volta ao reiniciar */
     try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { }
