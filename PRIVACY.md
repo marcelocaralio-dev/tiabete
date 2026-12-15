@@ -34,7 +34,7 @@ Como em qualquer acesso pela internet, o servidor e a Cloudflare recebem o ender
 - **Login:** feito na página do Google. O servidor confere a assinatura do Google e não recebe a sua senha.
 - **Licença:** o servidor decide o direito ao Premium e o app guarda um comprovante assinado, que vale por um período sem internet.
 - **Sincronização:** depende da conta Google e de conexão.
-- **Sair da conta Google (desconectar):** encerra o acesso e a sincronização neste aparelho e, depois de você confirmar, apaga os dados do app neste aparelho. **Não** exclui a conta nem o que está guardado no servidor. Para isso, use **Excluir conta** (item 8).
+- **Sair da conta Google:** depois da confirmação, o app encerra a sessão deste aparelho, revoga a autorização local do aparelho no servidor e apaga os dados armazenados no app neste aparelho, inclusive a chave privada de assinatura. A chave pública já registrada no servidor não é apagada pelo logout: permanece associada à conta/aparelho até a remoção do aparelho ou a exclusão da conta. **Sair não exclui** a conta nem os dados sincronizados que continuam no servidor. As cópias já salvas no Google Drive também não são apagadas. Para excluir a conta e os dados definidos no item 8, use **Excluir conta**.
 
 Sem internet e sem conta, o registro e a consulta dos seus dados continuam funcionando.
 
