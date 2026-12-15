@@ -13,7 +13,7 @@ Base auditada: `ebd4ec72d68148fb4c567378b84bad2612ed8b84` (branch `etapa1-privac
 - Sem ressurreição: login automático não recria conta excluída (410); recriar exige login novo; conta recriada nasce vazia, em nova geração; aparelho com geração antiga recebe 409 (S14–S18).
 - Marcadores: só hash, sem e-mail/nome; teste gratuito já usado não reinicia (`publico-exclusao`).
 - Proveniência (chaves ECDSA): exigida em toda sincronização; repetição, outra conta e chave revogada são recusadas (`publico-exclusao-etapa2`, 46).
-- Integração app↔Worker no cliente (PWA/bundle público): os 12 endpoints `/v1/*` chamados pelo app existem no Worker; 410 do servidor leva ao tratamento de conta excluída; `/v1/logout`, `/v1/account/delete`, `/v1/user/sync` com `gen` e `prov` conferidos.
+- Integração app↔Worker no cliente (PWA/bundle público): os 13 endpoints `/v1/*` chamados pelo app existem no Worker; 410 do servidor leva ao tratamento de conta excluída; `/v1/logout`, `/v1/account/delete`, `/v1/user/sync` com `gen` e `prov` conferidos.
 - Outros: `publico-exclusao-e2e` 41, `publico-contasync` 82, `test23` 48, `test24` 12, `test34` 114.
 
 **Observações (sem correção, por serem escolha de desenho, não falha)**
