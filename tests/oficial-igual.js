@@ -1,10 +1,19 @@
-/* Prova de que o build OFICIAL não mudou: gera o www oficial, tira só os marcadores /* @clinico:... *\/ e compara o hash (sem a data de compilação) com a linha de base da Etapa 2 (main 0e1db2a).
-   Uso: node tests/oficial-igual.js */
-const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
-/* Linhas de base do build da main 0e1db2a: com @fontsource instalado (CI, npm ci) e sem ele (link das fontes do Google mantido). Ambas medidas no build da própria main. */
-const BASES = ['cbac8731d7325591d6c657cc95f73ec681853c5e5180768d4e58ab0a0a3b351b', '9b0af512ae604af20a2c1de9ec83f6738620567e18fc9e521ab4a7fc59860c1c'];
-const root = path.join(__dirname, '..'); cp.execSync('node scripts/build-web.js', { cwd: root, stdio: 'ignore', env: Object.assign({}, process.env, { GLUXO_PUBLICO: '' }) });
-const h = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8').replace(/\$\{''\/\* @publico:[^*]*\*\/\}/g, '').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '').replace(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/g, 'DATA');
-const got = crypto.createHash('sha256').update(h).digest('hex');
-console.log(BASES.includes(got) ? 'OK: build oficial idêntico à linha de base (marcadores ignorados).' : 'DIFERENTE do build oficial de referência: ' + got);
-process.exit(BASES.includes(got) ? 0 : 1);
+// Compara os bundles OFICIAIS compilados na branch-base e no PR.
+const fs = require('fs');
+const crypto = require('crypto');
+const [basePath, headPath] = process.argv.slice(2);
+if (!basePath || !headPath) {
+  console.error('Uso: node tests/oficial-igual.js <bundle-base> <bundle-pr>');
+  process.exit(2);
+}
+const normalize = value => value.replace(/\\b\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}\\b/g, '<BUILD_TIMESTAMP>');
+const base = normalize(fs.readFileSync(basePath, 'utf8'));
+const head = normalize(fs.readFileSync(headPath, 'utf8'));
+const sha = value => crypto.createHash('sha256').update(value).digest('hex');
+console.log('SHA-256 base:', sha(base));
+console.log('SHA-256 PR:  ', sha(head));
+if (base !== head) {
+  console.error('FALHA: o bundle oficial do PR difere do bundle oficial da branch-base.');
+  process.exit(1);
+}
+console.log('OK: bundles oficiais idênticos; somente a data/hora de compilação foi normalizada.');
