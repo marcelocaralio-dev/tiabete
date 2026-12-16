@@ -6,7 +6,7 @@ if (!basePath || !headPath) {
   console.error('Uso: node tests/oficial-igual.js <bundle-base> <bundle-pr>');
   process.exit(2);
 }
-const normalize = value => value.replace(/\\/\\*\\s*@clinico:(?:inicio|fim)\\s*\\*\\//g, '').replace(new RegExp('[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}', 'g'), '<BUILD_TIMESTAMP>');
+const normalize = value => value.replace(/\/\*\s*@clinico:(?:inicio|fim)\s*\*\//g, '').replace(new RegExp('[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}', 'g'), '<BUILD_TIMESTAMP>');
 const base = normalize(fs.readFileSync(basePath, 'utf8'));
 const head = normalize(fs.readFileSync(headPath, 'utf8'));
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
