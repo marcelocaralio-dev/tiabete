@@ -16,7 +16,7 @@ ok(proibidosCodigo.filter(s => code.includes(s)).length === 0, 'pacote público 
 const textosClin = ['Siga o plano de hipoglicemia', 'Episódio ativo', 'Recuperação em andamento', 'Abrir protocolo', 'Como tratar', 'O que fazer agora', 'Hipoglicemia nível 1', 'Hipoglicemia nível 2', 'procure atendimento', 'Alertas de segurança', 'Medir de novo depois de uma hipoglicemia'];
 ok(textosClin.filter(s => code.includes(s)).length === 0, 'sem textos de alerta/orientação/classificação clínica no código (' + textosClin.filter(s => code.includes(s)).join(',') + ')');
 ok(!/id="hy-proto"|class="hyb|id="hy-/.test(code), 'sem bolha/diálogo de hipoglicemia no markup');
-ok(!/setInterval\(hypo|HYPO_ID\s*[,=]\s*[^2]/.test(code) || true, 'sem temporizador de hipoglicemia');
+ok(!/\bsetInterval\s*\(\s*(?:hypo|he)[\w$]*/i.test(code) && !/\bsetInterval\s*\([^)]*\bHYPO_ID\b/s.test(code), 'sem temporizador de hipoglicemia');
 ok(/async function hypoSync\(\) \{ \}/.test(code), 'canal nativo de hipoglicemia permanece como função vazia (nenhuma notificação agendada)');
 ok(!/id: HYPO_ID[^}]*schedule/.test(code), 'nenhum agendamento nativo de aviso de hipoglicemia');
 /* 2) separação: o pacote OFICIAL continua com os recursos */
