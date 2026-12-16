@@ -20,10 +20,7 @@ for (const [nome, r, esperado, falta] of casos) {
 }
 /* níveis de hipoglicemia */
 const rec = (g, marks, ts) => ({ glucose: g, marks: marks || [], ts: ts || 0 });
-const nv = ctx.pubHipoNiveisContagem([rec(60), rec(54), rec(53), rec(100, ['hipo3'], 1), rec(45, ['hipo3'], 2)]);
-assert.deepStrictEqual([nv.n1, nv.n2], [2, 2]); console.log('OK: níveis 1 e 2'); ok++;
-const g = ctx.pubHipoNiveisContagem([rec(100, ['hipo3'], 1000), rec(45, ['hipo3'], 1000 + 3600e3), rec(110, ['hipo3'], 1000 + 20 * 3600e3), rec(50, ['hipo3'], 1000 + 24 * 3600e3 + 1)]);
-assert.strictEqual(g.n3, 2, 'nível 3: registros do mesmo evento (até 12 h) contam uma vez; independe do valor'); console.log('OK: nível 3 por evento, independente do valor'); ok++;
+assert.strictEqual(typeof ctx.pubHipoNiveisContagem, 'undefined', 'contagem de níveis de hipoglicemia removida do público (sem classificação por gravidade)'); console.log('OK: sem classificação de níveis de hipoglicemia'); ok++;
 
 /* ---- validação dos registros (duplicados, horários, datas e valores inválidos) ---- */
 const base = mk(seq(20, 2), [2, 8, 14, 20]);   /* 40 medições válidas em 20 dias, 4 períodos, 39 dias de cobertura */
@@ -57,25 +54,12 @@ assert.strictEqual(a1c(media(am)), a1c(media(limpa)), 'eA1c idêntica à calcula
 assert.strictEqual(ctx.pubEstDistrib(am), ctx.pubEstDistrib(limpa.concat(sujos)), 'a mesma amostra aprova a elegibilidade'); console.log('OK: amostra única (média e eA1c sem influência de excluídos)'); ok++;
 assert.strictEqual(ctx.pubEstAvalia(am).ok, true); ok++;
 /* ---- nível 1: a partir de 54 e abaixo de 70, inclusive decimais ---- */
-const c1 = ctx.pubHipoNiveisContagem([69.9, 69.99, 70, 70.1, 54, 53.9, 53.99, 54.0, 69].map(g => rec(g)));
-assert.deepStrictEqual([c1.n1, c1.n2], [5, 2], 'nível 1 = [54, 70); nível 2 = < 54 (decimais)'); console.log('OK: nível 1 a partir de 54 e abaixo de 70 (decimais)'); ok++;
+assert.strictEqual(typeof ctx.pubHipoNiveis, 'undefined', 'sem resumo de níveis de hipoglicemia no público'); ok++;
 /* ---- pubHoraOk: só HH:mm integral ---- */
 ['00:00', '0:00', '8:05', '08:30', '09:45', '23:59'].forEach(h => assert.strictEqual(ctx.pubHoraOk(h), true, 'válido: ' + h));
 ['24:00', '23:60', '12:99', '08:30abc', '09:45:99', '09:45:00', '08:3', '8:5', 'abc', '', ' 08:30', '08:30 ', '08-30', '-1:30', '008:30', null, undefined, 830, {}].forEach(h => assert.strictEqual(ctx.pubHoraOk(h), false, 'inválido: ' + JSON.stringify(h)));
 console.log('OK: pubHoraOk aceita só HH:mm válido (sem caracteres residuais)'); ok++;
 const resid = mk(seq(20, 2), [8]).map((x, i) => Object.assign({}, x, { time: i % 2 ? '08:30abc' : '09:45:99' })), rr = ctx.pubEstAvalia(resid);
 assert.ok(rr.n >= 30 && rr.days >= 20 && rr.per === 0 && !rr.ok, 'horário com resíduo: conta medição e dia, não entra nos períodos'); console.log('OK: horário com resíduo conta como medição e dia, mas fora dos períodos'); ok++;
-/* ---- nível 3: regra de janela fixa de 12 h a partir do primeiro registro ---- */
-const H = 3600e3, T0 = Date.UTC(2026, 0, 10, 8), m3 = (ts, g) => ({ glucose: g === undefined ? 100 : g, marks: ['hipo3'], ts });
-const n3 = a => ctx.pubHipoNiveisContagem(a).n3;
-assert.strictEqual(n3([m3(T0), m3(T0 + 6 * H)]), 1, 'dois registros a menos de 12 h = 1 evento'); ok++;
-assert.strictEqual(n3([m3(T0), m3(T0 + 13 * H)]), 2, 'dois registros a mais de 12 h = 2 eventos'); ok++;
-assert.strictEqual(n3([m3(T0), m3(T0 + 8 * H), m3(T0 + 16 * H), m3(T0 + 24 * H)]), 2, 'encadeamento: a janela conta do primeiro registro (0,8 | 16,24 => 2 eventos)'); ok++;
-assert.strictEqual(n3([m3(T0), m3(T0 + 12 * H)]), 1, 'exatamente 12 h ainda é o mesmo evento'); ok++;
-const sh = ctx.pubHipoNiveisContagem([m3(0), m3(null), m3(undefined), m3(NaN), m3(T0)]); assert.strictEqual(sh.n3, 5, 'sem horário válido: cada um isolado'); assert.strictEqual(sh.n3sem, 4); ok++;
-assert.strictEqual(n3([m3(T0, 40), m3(T0 + H, 150), m3(T0 + 2 * H, 95)]), 1, 'valores diferentes no mesmo evento: independente da glicemia'); ok++;
-assert.strictEqual(n3([m3(T0, 150), m3(T0 + 24 * H, 45), m3(T0 + 48 * H, 100)]), 3, 'eventos em dias diferentes'); ok++;
-assert.strictEqual(n3([m3(T0 + 20 * H), m3(T0), m3(T0 + 5 * H)]), 2, 'ordem de entrada não importa'); ok++;
-assert.strictEqual(ctx.pubHipoNiveisContagem([{ glucose: 150, marks: [], ts: T0 }]).n3, 0, 'sem marcação não há nível 3, mesmo com valor alto/baixo'); ok++;
-assert.strictEqual(ctx.pubHipoNiveisContagem([{ glucose: 40, marks: [], ts: T0 }]).n3, 0, 'glicemia baixa sozinha não gera nível 3 automático'); console.log('OK: nível 3 (janela fixa, sem encadeamento, sem horário, independente do valor)'); ok++;
+/* ---- nível 3: regra de janela fixa removida: a marcação manual do usuário não é mais agrupada nem classificada pelo app ---- */
 console.log('Total:', ok, 'verificações');

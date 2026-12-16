@@ -100,7 +100,7 @@ function mtBuild(records, period, now, cfg, opt) {
 }
 /* Valor de cada barra da evolução. Hipoglicemias = episódios (motor da Análise); hiperglicemias = medições acima da faixa. */
 function mtSerVal(key, m, bar) {
-  if (key === 'hipo') return m.n && typeof hypoEpisodes === 'function' ? hypoEpisodes(bar).length : null;
+  if (key === 'hipo') /* @clinico:inicio */return m.n && typeof hypoEpisodes === 'function' ? hypoEpisodes(bar).length : null;/* @clinico:fim *//* @publico:return null; */
   if (key === 'hiper') return m.n ? m.above : null;
   return mtVal(key, m);
 }

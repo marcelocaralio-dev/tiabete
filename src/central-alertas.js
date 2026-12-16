@@ -226,6 +226,7 @@ function apQuiet() {
     + (IS_NATIVE ? '' : '<p class="ap-p">No navegador estas escolhas ficam salvas, mas só o aplicativo Android avisa com o app fechado.</p>');
 }
 
+/* @clinico:inicio */
 /* ----- bloco 6: alertas de segurança ----- */
 function apSafety() {
   const c = alCfg();
@@ -234,6 +235,7 @@ function apSafety() {
     + apRow('bHyper', c.bHyper, 'Faixa de glicemia muito alta', 'Alerta quando a última medição está muito elevada.')
     + apRow('hypo', c.hypo, 'Medir de novo depois de uma hipoglicemia', 'Depois de uma medição abaixo de 70 mg/dL, avisa para medir novamente. Segue o protocolo de hipoglicemia; não indica doses.', `<select class="in al-sel" data-k="hypoMin" aria-label="Minutos para medir de novo">${apOpts([10, 15, 20], c.hypoMin, x => x + ' min depois')}</select>`);
 }
+/* @clinico:fim */
 
 /* ----- a página ----- */
 function viewLembretes() {
@@ -249,7 +251,7 @@ function viewLembretes() {
     + sec('outros', 'Outros lembretes', 'Cópia de segurança, registros do dia e horários fixos', apOthers(), false)
     + sec('pers', 'Alertas personalizados', 'Avisos criados por você, com a sua mensagem', apCustom(), false)
     + sec('sil', 'Silenciar avisos durante a noite', 'Início, término e quais avisos respeitam', apQuiet(), false)
-    + sec('seg', 'Alertas de segurança', 'Sempre ativos, independentes dos canais e do silêncio', apSafety(), s.safe < 3);
+    /* @clinico:inicio */+ sec('seg', 'Alertas de segurança', 'Sempre ativos, independentes dos canais e do silêncio', apSafety(), s.safe < 3)/* @clinico:fim */;
 }
 
 /* ----- ações ----- */

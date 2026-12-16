@@ -134,7 +134,7 @@ function rpBuild(cfg0, src, D) {
   const cpOk = !!(CP && CP.qa.n && CP.qb.n);
 
   /* blocos por horário (Análise) e episódios */
-  const blocks = n ? D.anBlocks(recs, null) : [], eps = n ? D.hypoEpisodes(recs) : [];
+  const blocks = n ? D.anBlocks(recs, null) : [], eps = /* @clinico:inicio */n ? D.hypoEpisodes(recs) : []/* @clinico:fim *//* @publico:[] */;
   let rcm = null; const rc = () => rcm || (rcm = D.rcModel(recs, { marks: src.marks || {}, crit: { minOcc: 3, minDays: 3 } }));
 
   /* 3. resumo automático (descreve; não interpreta) */

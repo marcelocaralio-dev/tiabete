@@ -1,6 +1,6 @@
 # GLUXO Registro | Texto preliminar para Google Play
 
-> Rascunho sujeito à revisão depois da remoção dos alertas automáticos de hipoglicemia e validação do APK final.
+> Rascunho sujeito à validação do APK final. Os recursos clínicos automáticos de hipoglicemia foram removidos da lógica do build público (ver `docs/ETAPA-4-GOOGLE-PLAY.md`); a descrição deve continuar a não prometer alertas, classificação ou orientação clínica.
 
 ## Nome
 GLUXO Registro
@@ -26,7 +26,7 @@ Os registros clínicos principais são armazenados localmente no aparelho. Recur
 
 ## Observação de publicação
 Não publicar esta descrição antes de:
-1. Remover/neutralizar a identificação e os alertas automáticos de hipoglicemia da versão pública, conforme o escopo acordado.
+1. Confirmar, no APK/AAB final, que a identificação e os alertas automáticos de hipoglicemia continuam ausentes (removidos do código público nesta etapa; falta validação em aparelho).
 2. Conferir que a descrição corresponde exatamente ao APK/AAB submetido.
 3. Confirmar as URLs públicas de privacidade e exclusão de conta.
 4. Preencher Data Safety e Health apps declaration com base no build final e nos serviços opcionais efetivamente ativos.

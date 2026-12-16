@@ -6,7 +6,7 @@
    - sem dados suficientes, o indicador devolve null (a tela mostra "—" e explica por quê), nunca um número inventado;
    - nenhum texto aqui diagnostica, orienta tratamento ou aponta causa. */
 const INC = (typeof module !== 'undefined' && typeof require === 'function') ? require('./logic.js') : {
-  stats, bandOf, bandCounts, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, hypoEpisodes, patternNotes, LIM, FAST, DAY
+  stats, bandOf, bandCounts, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, /* @clinico:inicio */hypoEpisodes, /* @clinico:fim */patternNotes, LIM, FAST, DAY
 };
 
 /* ---------- catálogo de cartões e indicadores ---------- */
@@ -252,8 +252,8 @@ function inEvents(inp) {
   const dm = ts => { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
   const ago = ts => { const d = now - ts; return d < 3600e3 ? `há ${Math.max(1, Math.round(d / 60000))} min` : d < 86400e3 ? `há ${Math.round(d / 3600e3)} h` : `há ${Math.round(d / 86400e3)} dia${Math.round(d / 86400e3) === 1 ? '' : 's'}`; };
   /* 1) hipoglicemia nos últimos 7 dias (episódios: sequência de medições abaixo do limite) */
-  const eps = INC.hypoEpisodes(INC.inRange(rs, now - 7 * 86400e3, now)).sort((a, b) => b.ts - a.ts);
-  const allEps = INC.hypoEpisodes(rs);
+  const eps = /* @clinico:inicio */INC.hypoEpisodes(INC.inRange(rs, now - 7 * 86400e3, now)).sort((a, b) => b.ts - a.ts)/* @clinico:fim *//* @publico:[] */;
+  const allEps = /* @clinico:inicio */INC.hypoEpisodes(rs)/* @clinico:fim *//* @publico:[] */;
   eps.slice(0, 2).forEach(e => {
     const isMin = allEps.length >= 3 && allEps.every(x => x === allEps.find(y => y.id === e.id) || x.min > e.min);
     ev.push({ id: 'hipo-' + e.id, kind: 'hipo', tone: 'critical', ts: e.ts, title: 'Hipoglicemia registrada', text: `${f0(e.min)} mg/dL em ${dm(e.start)} às ${inHM(e.start)} (${ago(e.start)})${e.members.filter(x => x.glucose < INC.LIM.low).length > 1 ? `, ${e.members.filter(x => x.glucose < INC.LIM.low).length} medições seguidas abaixo de ${INC.LIM.low}` : ''}${isMin ? '. É o menor valor já registrado' : ''}.`, act: { type: 'open', id: e.members[0].id } });

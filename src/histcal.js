@@ -36,7 +36,7 @@ function hcIndex() {
 }
 function hcEpOf() { /* medição → episódio de hipoglicemia (montado com TODAS as medições, uma vez por alteração dos dados) */
   hcIndex(); if (HC.eps) return HC.eps;
-  const m = new Map(); try { hypoEpisodes(S.records).forEach(e => e.members.forEach(x => m.set(x.id, e))); } catch (e) { }
+  const m = new Map(); /* @clinico:inicio */try { hypoEpisodes(S.records).forEach(e => e.members.forEach(x => m.set(x.id, e))); } catch (e) { }/* @clinico:fim */
   return (HC.eps = m);
 }
 function hcTotals() { /* quais categorias existem de fato nos dados (para não mostrar categoria que nunca aconteceu) */

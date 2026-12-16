@@ -8,7 +8,7 @@
    - descreve associações estatísticas, nunca causa; não diagnostica, não sugere dose, medicamento nem ajuste de tratamento;
    - não toca em alertas glicêmicos, metas, limites nem cálculos clínicos. */
 const CXN = typeof module !== 'undefined' && typeof require === 'function';
-const CXL = CXN ? require('./logic.js') : { LIM, FAST, stats, bandCounts, mkTs, isoDate, startOfDay, endOfDay, addDays, inRange, groupBy, trend, hypoEpisodes, DAY };
+const CXL = CXN ? require('./logic.js') : { LIM, FAST, stats, bandCounts, mkTs, isoDate, startOfDay, endOfDay, addDays, inRange, groupBy, trend, /* @clinico:inicio */hypoEpisodes, /* @clinico:fim */DAY };
 const CXA = CXN ? require('./analise-core.js') : { anSummary, anCompare, anPairs, anRecurrence, anAssociations };
 const CX_MIN_N = 10, CX_MIN_D = 4;          /* janela mínima para qualquer observação: 10 medições em 4 dias diferentes */
 const CX_MIN_P = 5;                          /* mínimo de medições por período do dia / por grupo comparado */
@@ -165,7 +165,7 @@ function cxSummary(records, o) {
   if (!R.enough) R.why = `Há apenas ${cur.length} ${cur.length === 1 ? 'medição' : 'medições'} neste período; com menos de 3 não há média confiável.`;
   R.minRec = cur.reduce((a, b) => b.glucose < a.glucose ? b : a); R.maxRec = cur.reduce((a, b) => b.glucose > a.glucose ? b : a);
   if (prev.length >= 3 && R.enough) { R.B = CXA.anSummary(prev); R.cmp = CXA.anCompare(cur, prev); } else R.noPrev = prev.length ? `O período anterior (${cxRange(R.prevR)}) tem só ${prev.length} ${prev.length === 1 ? 'medição' : 'medições'}, pouco para comparar.` : `Não há registros no período anterior (${cxRange(R.prevR)}).`;
-  const vl = cur.filter(r => r.glucose < 54), vh = cur.filter(r => r.glucose > CXL.LIM.vhigh), eps = CXL.hypoEpisodes(cur);
+  const vl = cur.filter(r => r.glucose < 54), vh = cur.filter(r => r.glucose > CXL.LIM.vhigh), eps = /* @clinico:inicio */CXL.hypoEpisodes(cur)/* @clinico:fim *//* @publico:[] */;
   R.attention = { vlow: vl, vhigh: vh, epN: eps.length, lowN: cur.filter(r => r.glucose < CXL.LIM.low).length, ids: cxIds(vl.concat(vh)) };
   R.trend = cur.length >= 20 && days >= 10 ? CXL.trend(cur) : null;
   return R;

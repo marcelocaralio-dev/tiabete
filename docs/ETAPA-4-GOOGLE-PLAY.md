@@ -18,12 +18,29 @@
 O app público agora exibe em **Mais → Sobre o GLUXO → Avisos importantes** a declaração de que não é dispositivo médico, não diagnostica/trata/cura/previne condições e não substitui profissionais de saúde. O texto também alerta para não usar estimativas/registros para decidir ou alterar doses.
 
 ### Bloqueadores identificados
-1. **Recursos automáticos de hipoglicemia ainda aparecem no código público.** `src/publico-neutro.js` contém classificação por níveis, banner automático, estado de episódio e tela de orientação/emergência; `src/hypoepisode.js` mantém bolha e acompanhamento automático. Isso conflita com o escopo público previamente definido (sem identificação/alertas clínicos automáticos). A etapa não pode ser considerada pronta para publicação até remover ou neutralizar esses caminhos e provar no APK/PWA que não são acessíveis.
+1. **Recursos clínicos automáticos de hipoglicemia: removidos da lógica do build público (ver seção abaixo); falta apenas a validação em APK real e a decisão do responsável sobre os itens descritivos retidos.**
 2. **Publicação das páginas do Worker não foi validada no ambiente real.** A política e o recurso externo de exclusão existem no código, mas ainda é necessário confirmar que `/privacidade` e `/excluir-conta` estão ativos, acessíveis sem login e funcionam com uma conta Google de teste. Não fazer deploy nesta etapa sem autorização específica.
 3. **Data Safety ainda precisa ser preenchido no Play Console.** O formulário deve refletir os dados transmitidos pelo app e seus serviços opcionais, não apenas os dados armazenados no servidor do GLUXO.
 4. **Health apps declaration é obrigatória.** O GLUXO deve declarar pelo menos gerenciamento de doenças/condições (diabetes) e gerenciamento de medicamentos/tratamento, se mantidos lembretes. A seleção final é feita no Play Console.
 5. **Permissão de alarme exato precisa de justificativa funcional.** `SCHEDULE_EXACT_ALARM` é usada para lembretes escolhidos pelo usuário. Manter somente se o recurso realmente precisar de horário preciso e explicar a finalidade; não migrar para `USE_EXACT_ALARM`, que é restrita.
 6. **Testes de exclusão Android e D1 real continuam pendentes**, assim como o teste da página web externa e o fluxo completo de conta Google em aparelho físico.
+
+## Remoção dos recursos clínicos automáticos do build público
+
+**Causa técnica.** O build público apenas escondia partes da interface: o motor automático (`src/hypoepisode.js`, `src/hypoepisode-core.js`, o bloco de hipoglicemia de `src/extras.js`, `hypoClass/hypoEpisode/hypoStamp/hypoEpisodes` de `src/logic.js`, saudação automática de `src/saudacao.js` e alerta ao vivo de `src/glucoform.js`) continuava no bundle e executava por eventos, temporizador (`setInterval`), inicialização (`heBoot`) e a cada glicemia salva.
+
+**O que foi feito (somente build público).** Pelos mecanismos já existentes (`config/build-publico.json`, marcadores `@clinico`/`@publico`):
+- excluídos do pacote: `hypoepisode.js`, `hypoepisode-core.js`, `saudacao.js`, `glucoform.js`;
+- removidos por marcador: todo o bloco de alerta/protocolo/bolha/cronômetro/som/relógio de hipoglicemia e o `hyperBanner` (`extras.js`); definições `hypoClass/hypoEpisode/hypoStamp/hypoEpisodes` (`logic.js`); chamadas em `app.js`, `init.js`, `alertcenter.js`, `contexto.js`, `histcal.js`, `analise-core.js`, `contexto-core.js`, `inicio-core.js`, `metricas.js`, `relatorios-core.js`, `relatorios.js`; a seção "Alertas de segurança" de `central-alertas.js`;
+- removidos os stubs clínicos de `src/publico-neutro.js` (níveis 1/2/3, banner, vigia, folha) e o temporizador de `src/publico-neutro-final.js` (só era acessível pelo protocolo removido);
+- faixas passaram a ser descritivas e numéricas ("Abaixo de 54 mg/dL", "Entre 54 e 69 mg/dL"), e as marcações manuais viram "Anotação minha: …" (sem "nível 1/2/3");
+- o build oficial não mudou: o bundle oficial, sem marcadores, tem o mesmo hash de antes das alterações.
+
+**Preservado.** Registro manual de glicemia, histórico e visualização passiva, alimentos, lembretes configurados pelo usuário, notificações não clínicas, dados históricos (nenhuma migração/exclusão) e o aviso "não é dispositivo médico" em Sobre.
+
+**Retido de propósito (descritivo/retrospectivo, decisão pendente do responsável).** Contagens e percentuais por faixa (ex.: "Medições abaixo de 70 mg/dL", TBR/TIR) em Análise, Métricas e Relatórios; listagem "Hipoglicemia (<70)" nos relatórios; conquista "Sem hipoglicemia"; textos estáticos de ajuda/Sobre ("Emergência: SAMU 192"); chaves de configuração inertes (`bHypo`, `bHyper`, `hypoMin`, mapa `AC_SW`) mantidas só para compatibilidade com dados salvos, sem nenhum código que as leia para avisar.
+
+**Testes (build público).** `tests/publico-hipo.js` (reescrito: ausência do motor/alertas, registro manual, telas abrem sem erro, aviso de dispositivo não médico, sem notificação), `tests/publico-temporizador.js` (reescrito: temporizador do protocolo não existe mais), `tests/publico-ea1c.js` e `tests/publico-est90.js` (removidas só as asserções de classificação por níveis/protocolo, que deixaram de se aplicar), `tests/publico-simbolos.js`, `tests/publico-exclusao.js`, `tests/google-play-conformidade.js`, `tests/test13.js`, `tests/test14.js`. A conformidade total com o Google Play **não** está afirmada: seguem os bloqueadores externos abaixo.
 
 ## Matriz preliminar do Data Safety
 
