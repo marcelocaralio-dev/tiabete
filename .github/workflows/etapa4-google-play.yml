@@ -72,7 +72,7 @@ jobs:
         run: |
           {
             echo "## GLUXO - Etapa 4"
-            echo "- Bundle oficial: comparação SHA-256 com a branch-base atual, normalizando apenas o timestamp."
+            echo "- Bundle oficial: comparação SHA-256 com a branch-base atual, normalizando o timestamp e removendo somente as anotações de build @clinico (inicio/fim) e @publico; o JavaScript executável deve permanecer idêntico."
             echo "- Bundle público: testes estáticos, lógica e navegador."
             echo "- Android: manifesto gerado pelo Capacitor e ajustado pelo patch-android.js."
             echo "- A aprovação automatizada não substitui Data Safety, Health apps declaration, revisão legal/regulatória ou testes em aparelho Android real."
