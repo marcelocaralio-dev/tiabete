@@ -11,9 +11,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   audit:
-    name: Validar divulgação, privacidade e bundle público
+    name: Validar isolamento público, build oficial e manifesto Android
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,30 +22,49 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Instalar dependências
-        run: npm ci
+      - name: Instalar dependências e navegador
+        run: |
+          set -e
+          npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
       - name: Testes direcionados de privacidade e exclusão
         run: |
           set -e
           node tests/test13.js
           node tests/test14.js
           node tests/publico-exclusao.js
+      - name: Verificar integridade do build oficial
+        run: node tests/oficial-igual.js
       - name: Gerar bundle público
         env:
           GLUXO_PUBLICO: "1"
         run: npm run build:web
-      - name: Validar conteúdo público e requisitos documentais
+      - name: Testes públicos estáticos e de lógica
         run: |
           set -e
           node tests/publico-simbolos.js
+          node tests/publico-temporizador.js
+          node tests/publico-ea1c.js
+      - name: Testes públicos em navegador
+        run: |
+          set -e
+          node tests/publico-hipo.js
+          node tests/publico-est90.js
+          node tests/publico-alimentos.js
+      - name: Gerar projeto Android e validar manifesto efetivo
+        run: |
+          set -e
+          npx cap add android
+          node scripts/patch-android.js
           node tests/google-play-conformidade.js
       - name: Registrar limitações conhecidas
         if: always()
         run: |
           {
             echo "## GLUXO - Etapa 4"
-            echo "- Branch: $GITHUB_REF_NAME"
-            echo "- Bundle: público"
-            echo "- Escopo: testes direcionados; sem regressão completa"
-            echo "- A aprovação automatizada não substitui a declaração de saúde, Data Safety, revisão legal/regulatória ou testes Android reais no Play Console."
+            echo "- Bundle oficial: teste de hash contra a linha de base histórica."
+            echo "- Bundle público: testes estáticos, lógica e navegador."
+            echo "- Android: manifesto gerado pelo Capacitor e ajustado pelo patch-android.js."
+            echo "- A aprovação automatizada não substitui Data Safety, Health apps declaration, revisão legal/regulatória ou testes em aparelho Android real."
           } >> "$GITHUB_STEP_SUMMARY"
