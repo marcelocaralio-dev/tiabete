@@ -34,8 +34,17 @@ jobs:
           node tests/test13.js
           node tests/test14.js
           node tests/publico-exclusao.js
-      - name: Verificar integridade do build oficial
-        run: node tests/oficial-igual.js
+      - name: Comparar build oficial com a branch-base
+        run: |
+          set -e
+          git fetch origin etapa1-privacidade-exclusao:refs/remotes/origin/etapa1-privacidade-exclusao
+          BASE_DIR="$RUNNER_TEMP/gluxo-base"
+          git worktree add "$BASE_DIR" refs/remotes/origin/etapa1-privacidade-exclusao
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$BASE_DIR/node_modules"
+          (cd "$BASE_DIR" && node scripts/build-web.js)
+          node scripts/build-web.js
+          node tests/oficial-igual.js "$BASE_DIR/www/index.html" "$GITHUB_WORKSPACE/www/index.html"
+          git worktree remove --force "$BASE_DIR"
       - name: Gerar bundle público
         env:
           GLUXO_PUBLICO: "1"
