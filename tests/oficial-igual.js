@@ -11,6 +11,9 @@ if (!basePath || !headPath) {
 const normalize = value => value
   .replace(/\/\*\s*@clinico:(?:inicio|fim)\s*\*\//g, '')
   .replace(/\/\*\s*@publico:[\s\S]*?\*\//g, '')
+  // A retirada dos marcadores clínicos pode deixar uma linha vazia antes deste comentário legado.
+  // Essa diferença de espaçamento não altera o JavaScript executável.
+  .replace(/\n\n(?=\/\* Hipoglicemia:)/g, '\n')
   .replace(/__BUILD_DATE__/g, '<BUILD_TIMESTAMP>')
   .replace(/[0-9]{2}\/[0-9]{2}\/[0-9]{4} [0-9]{2}:[0-9]{2}/g, '<BUILD_TIMESTAMP>');
 const baseRaw = fs.readFileSync(basePath, 'utf8');
