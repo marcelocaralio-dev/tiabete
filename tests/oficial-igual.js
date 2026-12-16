@@ -9,11 +9,12 @@ if (!basePath || !headPath) {
   process.exit(2);
 }
 const normalize = value => value
+  // Linha que contém somente um marcador clínico: sai junto com a própria quebra de linha,
+  // pois a linha inteira só existe por causa da anotação.
+  .replace(/^[ \t]*\/\*\s*@clinico:(?:inicio|fim)\s*\*\/[ \t]*\n/gm, '')
+  // Marcador na mesma linha do código: sai apenas o comentário.
   .replace(/\/\*\s*@clinico:(?:inicio|fim)\s*\*\//g, '')
   .replace(/\/\*\s*@publico:[\s\S]*?\*\//g, '')
-  // A retirada dos marcadores clínicos pode deixar uma linha vazia antes deste comentário legado.
-  // Essa diferença de espaçamento não altera o JavaScript executável.
-  .replace(/\n\n(?=\/\* Hipoglicemia:)/g, '\n')
   .replace(/__BUILD_DATE__/g, '<BUILD_TIMESTAMP>')
   .replace(/[0-9]{2}\/[0-9]{2}\/[0-9]{4} [0-9]{2}:[0-9]{2}/g, '<BUILD_TIMESTAMP>');
 const baseRaw = fs.readFileSync(basePath, 'utf8');
