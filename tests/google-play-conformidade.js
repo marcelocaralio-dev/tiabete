@@ -19,7 +19,7 @@ if (!fs.existsSync(manifestPath)) {
   ok(false, 'manifesto Android gerado existe (execute npx cap add android e scripts/patch-android.js)');
 } else {
   const manifest = fs.readFileSync(manifestPath, 'utf8');
-  const hasPermission = name => new RegExp('<uses-permission\\s+android:name=["\\']' + name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '["\\']').test(manifest);
+  const hasPermission = name => manifest.includes('android:name="' + name + '"');
   ok(hasPermission('android.permission.POST_NOTIFICATIONS'), 'manifesto Android efetivo declara POST_NOTIFICATIONS');
   ok(hasPermission('android.permission.SCHEDULE_EXACT_ALARM'), 'manifesto Android efetivo declara SCHEDULE_EXACT_ALARM');
   ok(!hasPermission('android.permission.USE_EXACT_ALARM'), 'manifesto Android não declara USE_EXACT_ALARM');
