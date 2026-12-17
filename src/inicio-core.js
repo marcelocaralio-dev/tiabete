@@ -6,7 +6,7 @@
    - sem dados suficientes, o indicador devolve null (a tela mostra "—" e explica por quê), nunca um número inventado;
    - nenhum texto aqui diagnostica, orienta tratamento ou aponta causa. */
 const INC = (typeof module !== 'undefined' && typeof require === 'function') ? require('./logic.js') : {
-  stats, bandOf, bandCounts, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, hypoEpisodes, patternNotes, LIM, FAST, DAY
+  stats, bandOf, bandCounts, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, /* @clinico:inicio */hypoEpisodes, /* @clinico:fim *//* @clinico:inicio */patternNotes, /* @clinico:fim */LIM, FAST, DAY
 };
 
 /* ---------- catálogo de cartões e indicadores ---------- */
@@ -251,6 +251,7 @@ function inEvents(inp) {
   const now = inp.now, rs = inReal(inp.records).slice().sort((a, b) => a.ts - b.ts), ev = [], f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR');
   const dm = ts => { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
   const ago = ts => { const d = now - ts; return d < 3600e3 ? `há ${Math.max(1, Math.round(d / 60000))} min` : d < 86400e3 ? `há ${Math.round(d / 3600e3)} h` : `há ${Math.round(d / 86400e3)} dia${Math.round(d / 86400e3) === 1 ? '' : 's'}`; };
+/* @clinico:inicio */
   /* 1) hipoglicemia nos últimos 7 dias (episódios: sequência de medições abaixo do limite) */
   const eps = INC.hypoEpisodes(INC.inRange(rs, now - 7 * 86400e3, now)).sort((a, b) => b.ts - a.ts);
   const allEps = INC.hypoEpisodes(rs);
@@ -269,6 +270,7 @@ function inEvents(inp) {
     const up = sc.sd > sp.sd;
     ev.push({ id: 'var-' + (inp.period || 30), kind: 'var', tone: up ? 'attention' : 'normal', ts: now - 1, title: up ? 'Oscilação maior' : 'Oscilação menor', text: `O desvio-padrão foi ${f0(sc.sd)} mg/dL, contra ${f0(sp.sd)} mg/dL no período anterior. ${up ? 'As medições estão mais espalhadas.' : 'As medições estão mais próximas da média.'}`, act: { type: 'pm', id: 'var' } });
   }
+/* @clinico:fim */
   /* 4) exames novos (14 dias) e 5) HbA1c novas (30 dias). Exame de exemplo nunca gera acontecimento. */
   const nowD = INC.isoDate(new Date(now)), dAgo = iso => Math.round((INC.startOfDay(now) - INC.startOfDay(INC.mkTs(iso, '12:00'))) / 86400e3);
   /* 0.49.0: exames laboratoriais (Premium) não geram acontecimento nem atalho no Início. A HbA1c de laboratório continua gratuita e segue aparecendo. */
@@ -279,6 +281,7 @@ function inEvents(inp) {
     const p = labs[i - 1];
     ev.push({ id: 'hba-' + x.id, kind: 'hba', tone: 'info', ts: INC.mkTs(x.date, '12:00'), title: 'Novo resultado de HbA1c', text: `${f1(x.value)}% em ${INC.fmtDate(x.date)}${p ? `. O anterior foi ${f1(p.value)}% em ${INC.fmtDate(p.date)}` : ''}.`, act: { type: 'go', id: 'hba1c' } });
   });
+/* @clinico:inicio */
   /* 6) recordes históricos (precisam de histórico: 30 medições em 14 dias ou mais) */
   if (rs.length >= 30 && rs[rs.length - 1].ts - rs[0].ts >= 14 * 86400e3) {
     const sorted = rs.slice().sort((a, b) => a.ts - b.ts), top = sorted.reduce((a, b) => (b.glucose > a.glucose ? b : a));
@@ -291,6 +294,7 @@ function inEvents(inp) {
     days.forEach((d, i) => { const consecutive = i && Math.round((INC.mkTs(d, '12:00') - INC.mkTs(days[i - 1], '12:00')) / 86400e3) === 1; if (okDay(d)) { run = consecutive && okDay(days[i - 1]) ? run + 1 : 1; } else run = 0; if (run > best) best = run; if (i === days.length - 1) endsRecent = run > 0 && dAgo(d) <= 1; });
     if (endsRecent && run >= 5 && run >= best) ev.push({ id: 'rec-seq-' + run, kind: 'recorde', tone: 'normal', ts: now - 2, title: 'Maior sequência na faixa', text: `${run} dias seguidos com todas as medições dentro da faixa (${run === best ? 'a maior já registrada' : ''}).`.replace(' ()', ''), act: { type: 'go', id: 'historico' } });
   }
+/* @clinico:fim */
   /* 7) (0.49.0) padrões e observações automáticas são Premium (LIC_PREMIUM.padroes): não entram nos acontecimentos do Início. */
   const rank = { hipo: 0, hba: 1, recorde: 2, media: 3, var: 4 };
   ev.sort((a, b) => (rank[a.kind] - rank[b.kind]) || (b.ts - a.ts));

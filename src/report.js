@@ -19,7 +19,7 @@ function reportData() {
   return {
     from, to, days, a, b, pa, pb, recs, prev, st, sp, cmp: compareStats(st, sp),
     hypo: recs.filter(r => r.glucose < LIM.low), hyper: recs.filter(r => r.glucose > highOf(r)),
-    bands: bandCounts(recs), blocks: byTimeBlock(recs), hba: S.hba, sch, ex: recs.some(isEx)
+    bands: bandCounts(recs), /* @clinico:inicio */blocks: byTimeBlock(recs), /* @clinico:fim */hba: S.hba, sch, ex: recs.some(isEx)
   };
 }
 const trunc = (s, n) => { s = String(s || '').replace(/\s+/g, ' '); return s.length > n ? s.slice(0, n - 3) + '...' : s; };
@@ -67,8 +67,9 @@ async function makePDFInner() {
     ['Medições no período', String(s.n)], ['Média', s.n ? fm(s.mean) + ' mg/dL' : '-'], ['Desvio-padrão', s.sd != null ? fm(s.sd) + ' mg/dL' : '-'],
     ['Menor / maior medição', s.n ? `${f0(s.min)} / ${f0(s.max)} mg/dL` : '-'],
     ['Medições abaixo de 70 mg/dL', `${s.hypo}${s.n ? ' (' + (s.hypo / s.n * 100).toFixed(0) + '%)' : ''}`],
-    ['Medições acima da faixa (180; jejum 130)', `${s.hyper}${s.n ? ' (' + (s.hyper / s.n * 100).toFixed(0) + '%)' : ''}`]
+    /* @clinico:inicio */['Medições acima da faixa (180; jejum 130)', `${s.hyper}${s.n ? ' (' + (s.hyper / s.n * 100).toFixed(0) + '%)' : ''}`]/* @clinico:fim *//* @publico:['Medições acima de 180 (jejum: 130) mg/dL', String(s.hyper)] */
   ], { cols: { 0: { cellWidth: 220, fontStyle: 'bold' } } });
+/* @clinico:inicio */
   /* dia típico */
   { const td = typicalDay(D.recs), hs = td.hours.filter(x => x.p50 != null);
     if (td.ok >= 6) {
@@ -83,6 +84,7 @@ async function makePDFInner() {
       doc.setDrawColor(...RED); doc.setLineWidth(1.6); hs.forEach((x, i) => { const n = hs[i + 1]; if (n && n.h - x.h === 1) doc.line(X(x.h), Y(x.p50), X(n.h), Y(n.p50)); });
       y = cy + ch + 20; note('Linha vermelha: mediana por horário (janela de 3 h). Cinza escuro: 25-75% das medições; cinza claro: 10-90%. Faixa verde: 70-180 mg/dL. Descreve o período, sem orientar tratamento.');
     } }
+/* @clinico:fim */
   /* gráfico */
   h2('Medições ao longo do período'); need(190);
   const cx = M + 30, cy = y, cw = CW - 36, ch = 150, vals = D.recs.map(r => r.glucose);
@@ -117,6 +119,7 @@ async function makePDFInner() {
     ['Abaixo de 70', `${s.hypo}`, `${p.hypo}`, pdfSign(s.hypo - p.hypo, 0)], ['Acima da faixa', `${s.hyper}`, `${p.hyper}`, pdfSign(s.hyper - p.hyper, 0)]
   ], { cols: { 0: { fontStyle: 'bold' } } });
   if (s.n < 10 || p.n < 10) note('Poucas medições em um dos períodos: a comparação pode não representar a rotina.');
+/* @clinico:inicio */
   h2('Média por horário do dia');
   tbl(['Faixa horária', 'Medições', 'Média (mg/dL)'], D.blocks.map(b => [b.label, String(b.n), b.n >= MIN_BUCKET ? fm(b.mean) : 'dados insuficientes']));
   /* episódios */
@@ -126,6 +129,7 @@ async function makePDFInner() {
   if (D.hypo.length) tbl(epHead, D.hypo.map(epRow), { cols: { 2: { fontStyle: 'bold' } } }); else note('Nenhuma medição abaixo de 70 mg/dL no período.');
   h2(`Hiperglicemia (acima de 180; jejum acima de 130) · ${D.hyper.length}`);
   if (D.hyper.length) tbl(epHead, D.hyper.map(epRow), { cols: { 2: { fontStyle: 'bold' } } }); else note('Nenhuma medição acima da faixa no período.');
+/* @clinico:fim */
   /* HbA1c */
   h2('Hemoglobina glicada · resultados laboratoriais');
   if (D.hba.length) tbl(['Data da coleta', 'HbA1c (%)', 'Laboratório', 'Observações'], D.hba.map(x => [fmtDate(x.date), fn(x.value, 1), pdfSafe(x.lab) || '-', pdfSafe(trunc(x.notes, 70))]));
@@ -171,12 +175,12 @@ async function makeXLSXInner() {
       ['Observação', 'Contagem de medições pontuais; não representa tempo no alvo (TIR). Este relatório não recomenda doses.']] },
     { name: 'Comparação', hdr: [0, 8], widths: [24, 28, 28, 14], rows: [
       ['', 'Período atual', 'Período anterior', 'Diferença'], ['Intervalo', fmtDate(D.from) + ' a ' + fmtDate(D.to), fmtDate(isoDate(new Date(D.pa))) + ' a ' + fmtDate(isoDate(new Date(D.pb))), ''],
-      ['Média (mg/dL)', r1(s.mean), r1(p.mean), r1(c.diff)], ['Variação %', '', '', r1(c.pct)], ['Medições', s.n, p.n, s.n - p.n], ['< 70', s.hypo, p.hypo, s.hypo - p.hypo], ['Acima da faixa', s.hyper, p.hyper, s.hyper - p.hyper], [],
-      ['Faixa horária', 'Medições', 'Média (mg/dL)'], ...D.blocks.map(b => [b.label, b.n, b.n >= MIN_BUCKET ? r1(b.mean) : 'insuficiente'])] },
+      ['Média (mg/dL)', r1(s.mean), r1(p.mean), r1(c.diff)], ['Variação %', '', '', r1(c.pct)], ['Medições', s.n, p.n, s.n - p.n], ['< 70', s.hypo, p.hypo, s.hypo - p.hypo], ['Acima da faixa', s.hyper, p.hyper, s.hyper - p.hyper]/* @clinico:inicio */, [],
+      ['Faixa horária', 'Medições', 'Média (mg/dL)'], ...D.blocks.map(b => [b.label, b.n, b.n >= MIN_BUCKET ? r1(b.mean) : 'insuficiente'])/* @clinico:fim */] },
     { name: 'Histórico', widths: hw, rows: [hh, ...D.recs.map(hist)] },
-    { name: 'Hipoglicemia', widths: hw, rows: [hh, ...D.hypo.map(hist)] },
+/* @clinico:inicio */    { name: 'Hipoglicemia', widths: hw, rows: [hh, ...D.hypo.map(hist)] },
     { name: 'Hiperglicemia', widths: hw, rows: [hh, ...D.hyper.map(hist)] },
-    { name: 'HbA1c', widths: [16, 12, 28, 40], rows: [['Data da coleta', 'HbA1c (%)', 'Laboratório', 'Observações'], ...D.hba.map(x => [fmtDate(x.date), x.value, x.lab || '', x.notes || '']), [], ['Somente resultados laboratoriais. Estimativas não são incluídas.']] },
+/* @clinico:fim */    { name: 'HbA1c', widths: [16, 12, 28, 40], rows: [['Data da coleta', 'HbA1c (%)', 'Laboratório', 'Observações'], ...D.hba.map(x => [fmtDate(x.date), x.value, x.lab || '', x.notes || '']), [], ['Somente resultados laboratoriais. Estimativas não são incluídas.']] },
     { name: 'Esquemas', widths: [24, 12, 12, 18, 16, 18, 28, 18, 24, 30, 12, 12, 8, 8], rows: [['Esquema', 'Início', 'Fim', 'Insulina basal', 'Dose basal', 'Insulina rápida', 'Doses por refeição', 'Horários', 'Medicamentos adicionais', 'Observações', 'Medições no período', 'Média (mg/dL)', '< 70', 'Acima da faixa'],
       ...D.sch.map(x => [x.s.name, fmtDate(x.s.start), x.s.end ? fmtDate(x.s.end) : 'em uso', x.s.basalInsulin || '', x.s.basalDose || '', x.s.rapidInsulin || '', x.s.mealDoses || '', x.s.times || '', x.s.extraMeds || '', x.s.notes || '', x.n, r1(x.mean), x.hypo, x.hyper]), [], ['Comparação descritiva. Não recomenda doses nem mudanças de tratamento.']] }
   ];

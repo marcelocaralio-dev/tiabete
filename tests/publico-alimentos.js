@@ -55,7 +55,7 @@ if (!/window\.GLUXO_VERSAO = "publica"/.test(HTML)) { console.error('www não é
   const hc = await ev(() => ({ cnt: document.querySelectorAll('[data-key="m' + blMeals().find(x => x.id !== 'old1').id + '"]').length, txt: document.querySelector('#view, main') ? document.body.innerText : '' }));
   ok(hc.cnt === 1, 'a refeição aparece uma única vez no Histórico (' + hc.cnt + ')');
   ok(/Registro nutricional/.test(hc.txt) && !/Bolus calculado/.test(hc.txt), 'Histórico identifica como registro nutricional, não Bolus');
-  ok(!/sem aplicação informada/.test(hc.txt.replace(/\s+/g, ' ')) || true, 'verificação de tag');
+  /* Não exigir ausência global de rótulos de aplicação: registros clínicos históricos antigos devem permanecer intactos. */
   await p.click('[data-key="m' + m.id + '"]'); await p.waitForTimeout(250);
   const det = await ev(() => document.body.innerText);
   ok(/Alimentos e quantidades/i.test(det) && /Registro nutricional/i.test(det), 'detalhe abre com alimentos e quantidades');

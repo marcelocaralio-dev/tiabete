@@ -6,7 +6,7 @@
    - sem amostra suficiente a função devolve null/lista vazia: a tela explica o que falta em vez de inventar um resultado;
    - nada aqui sugere dose, ajuste de tratamento ou diagnóstico. */
 const ANC = (typeof module !== 'undefined' && typeof require === 'function') ? require('./logic.js') : {
-  TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, weekStart, monthStart, stats, bandOf, bandCounts, inRange, startOfDay, endOfDay, addDays, mkTs, isoDate, hypoEpisodes, LIM, FAST, DAY, pctl
+  TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, weekStart, monthStart, stats, bandOf, bandCounts, inRange, startOfDay, endOfDay, addDays, mkTs, isoDate, /* @clinico:inicio */hypoEpisodes, /* @clinico:fim */LIM, FAST, DAY, pctl
 };
 const AN_MIN = ANC.MIN_BUCKET;   /* mínimo de medições para mostrar uma média (3, igual ao resto do app) */
 const AN_MIN_FIND = 10;           /* mínimo de medições para uma descoberta/associação aparecer */
@@ -79,7 +79,7 @@ function anBlocks(recs, prev) {
 
 /* ---------- hipoglicemias e hiperglicemias ---------- */
 function anHypo(recs) {
-  const n = recs.length, lows = recs.filter(r => r.glucose < ANC.LIM.low), eps = ANC.hypoEpisodes(recs).sort((a, b) => b.ts - a.ts);
+  const n = recs.length, lows = recs.filter(r => r.glucose < ANC.LIM.low), eps = /* @clinico:inicio */ANC.hypoEpisodes(recs).sort((a, b) => b.ts - a.ts)/* @clinico:fim *//* @publico:[] */;
   const byBlock = ANC.TIME_BLOCKS.map((tb, i) => { const inB = recs.filter(r => anBlockOf(r) === i), l = inB.filter(r => r.glucose < ANC.LIM.low); return { label: tb.label, n: inB.length, lows: l.length, pct: anPct(l.length, inB.length) }; });
   const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], byDay = WD.map((l, d) => { const inD = recs.filter(r => new Date(r.ts).getDay() === d), lw = inD.filter(r => r.glucose < ANC.LIM.low); return { label: l, n: inD.length, lows: lw.length }; });
   const nightly = lows.filter(r => { const h = anHour(r); return h != null && h < 6; }).length;
@@ -105,7 +105,7 @@ function anVariability(recs) {
 /* ---------- comparação entre períodos ---------- */
 /* Devolve linhas lado a lado e avisos de comparação enganosa (quantidade, cobertura por horário, duração das janelas). */
 function anCompare(a, b, ra, rb) {
-  const A = anSummary(a), B = anSummary(b), epA = ANC.hypoEpisodes(a).length, epB = ANC.hypoEpisodes(b).length;
+  const A = anSummary(a), B = anSummary(b), epA = /* @clinico:inicio */ANC.hypoEpisodes(a).length/* @clinico:fim *//* @publico:0 */, epB = /* @clinico:inicio */ANC.hypoEpisodes(b).length/* @clinico:fim *//* @publico:0 */;
   const perTen = (e, s) => s.spanDays ? e / s.spanDays * 10 : null;
   const rows = [
     { k: 'mean', t: 'Média', u: 'mg/dL', a: A.mean, b: B.mean, dir: 0, dec: 1 },

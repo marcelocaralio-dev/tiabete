@@ -1,0 +1,84 @@
+name: GLUXO | Etapa 4 - Conformidade Google Play
+on:
+  push:
+    branches:
+      - etapa4-google-play-conformidade
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gluxo-etapa4-conformidade
+  cancel-in-progress: false
+jobs:
+  audit:
+    name: Validar isolamento público, build oficial e manifesto Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: etapa4-google-play-conformidade
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências e navegador
+        run: |
+          set -e
+          npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Testes direcionados de privacidade e exclusão
+        run: |
+          set -e
+          node tests/test13.js
+          node tests/test14.js
+          node tests/publico-exclusao.js
+      - name: Comparar build oficial com a branch-base
+        run: |
+          set -e
+          git fetch origin etapa1-privacidade-exclusao:refs/remotes/origin/etapa1-privacidade-exclusao
+          BASE_DIR="$RUNNER_TEMP/gluxo-base"
+          git worktree add "$BASE_DIR" refs/remotes/origin/etapa1-privacidade-exclusao
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$BASE_DIR/node_modules"
+          (cd "$BASE_DIR" && node scripts/build-web.js)
+          node scripts/build-web.js
+          node tests/oficial-igual.js "$BASE_DIR/www/index.html" "$GITHUB_WORKSPACE/www/index.html"
+          git worktree remove --force "$BASE_DIR"
+      - name: Gerar bundle público
+        env:
+          GLUXO_PUBLICO: "1"
+        run: npm run build:web
+      - name: Testes públicos estáticos e de lógica
+        run: |
+          set -e
+          node tests/publico-simbolos.js
+          node tests/publico-temporizador.js
+          node tests/publico-ea1c.js
+          node tests/publico-ia-backup.js
+      - name: Testes públicos em navegador
+        run: |
+          set -e
+          node tests/publico-hipo.js
+          node tests/publico-est90.js
+          node tests/publico-alimentos.js
+          npm install --prefix "$RUNNER_TEMP/pdf" --no-save jspdf@2.5.1 jspdf-autotable@3.8.2
+          GLUXO_PDF_LIBS="$RUNNER_TEMP/pdf/node_modules" node tests/publico-descritivo.js
+          GLUXO_PDF_LIBS="$RUNNER_TEMP/pdf/node_modules" node tests/publico-hba1c.js
+          node tests/publico-exames.js
+      - name: Gerar projeto Android e validar manifesto efetivo
+        run: |
+          set -e
+          npx cap add android
+          node scripts/patch-android.js
+          node tests/google-play-conformidade.js
+      - name: Registrar limitações conhecidas
+        if: always()
+        run: |
+          {
+            echo "## GLUXO - Etapa 4"
+            echo "- Bundle oficial: comparação SHA-256 com a branch-base atual, normalizando o timestamp e removendo somente as anotações de build @clinico (inicio/fim) e @publico; o JavaScript executável deve permanecer idêntico."
+            echo "- Bundle público: testes estáticos, lógica e navegador."
+            echo "- Android: manifesto gerado pelo Capacitor e ajustado pelo patch-android.js."
+            echo "- A aprovação automatizada não substitui Data Safety, Health apps declaration, revisão legal/regulatória ou testes em aparelho Android real."
+          } >> "$GITHUB_STEP_SUMMARY"

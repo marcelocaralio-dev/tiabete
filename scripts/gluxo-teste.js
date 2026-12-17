@@ -255,7 +255,7 @@ const cmds = {
     if (!new RegExp(`applicationId\\s+["']${TESTE.replace(/\./g, '\\.')}["']`).test(g)) falha('applicationId de teste não encontrado no Gradle.');
     if (new RegExp(`applicationId\\s+["']${OFICIAL.replace(/\./g, '\\.')}["']`).test(g)) falha('applicationId OFICIAL encontrado no Gradle do teste.');
     ok('Gradle: applicationId = ' + TESTE);
-    const ns = /namespace\s+["']([^"']+)["']/.exec(g); if (!ns) falha('namespace não encontrado no Gradle.');
+    const ns = /namespace\s*=?\s*["']([^"']+)["']/.exec(g); if (!ns) falha('namespace não encontrado no Gradle.');
     if (ns[1] !== TESTE) falha(`namespace inesperado (${ns[1]}); esperado ${TESTE}.`);
     ok('Gradle: namespace = ' + ns[1]);
     const vc = /versionCode\s+(\d+)/.exec(g), vn = /versionName\s+"([^"]*)"/.exec(g);

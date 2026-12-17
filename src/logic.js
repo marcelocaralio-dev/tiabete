@@ -7,6 +7,7 @@ const LIM = { vlow: 54, low: 70, high: 180, vhigh: 250 };
 const FAST = { low: 70, high: 130 };  /* faixa considerada normal em jejum */
 const GLU_MIN = 10, GLU_MAX = 1000;
 const DAY = 86400000;
+/* @clinico:inicio */
 /* Hipoglicemia: toda glicemia abaixo de LIM.low é categorizada como "Hipoglicemia" e inicia o protocolo. O intervalo de reavaliação vem das configurações de alertas. */
 const HYPO_TAG = 'Hipoglicemia';
 function hypoClass(g) { const hypo = Number.isFinite(g) && g < LIM.low; return { hypo, tag: hypo ? HYPO_TAG : null }; }
@@ -18,6 +19,7 @@ function hypoEpisode(records, now) {
   const ep = real.slice(i); return { last, start: ep[0], ep, id: ep[0].id, protocol: ep.some(r => r.glucose < LIM.low) };
 }
 function hypoStamp(rec) { const c = hypoClass(rec.glucose); if (c.tag) rec.status = c.tag; else delete rec.status; return rec; }
+/* @clinico:fim */
 const MIN_BUCKET = 3;
 
 const CONTEXTS = {
@@ -872,6 +874,7 @@ function insStats(list) { // list: [{ts}] de um mesmo tipo
   return { n, mean, earliest: (mean + early + 1440) % 1440, latest: (mean + late + 1440) % 1440, spread: late - early, sd: Math.round(sd), iv, ivMean, near };
 }
 
+/* @clinico:inicio */
 /* ---------- Conquistas: sequências sem hipoglicemia / jejum ≤ 130 / glicemia ≤ 180 ---------- */
 const RW_STEPS = [7, 14, 30, 90]; // 90 dias = 3 meses
 const RW_CATS = {
@@ -912,6 +915,7 @@ function rewardEval(records, todayIso, skip) {
 
 
 
+/* @clinico:fim */
 /* ---------- Alertas personalizados (lógica pura; não calcula nem sugere doses) ----------
    Regra: { id, name, on, trig:{k:'mark'|'low'|'high', mark?, v?}, when:{t:'meal'|'time'|'after', meal?, lead?, time?, min?}, freq:'each'|'daily'|'once', msg }
    Um alerta só existe enquanto a condição existir nos registros de hoje/ontem: apagar ou editar o registro cancela ou atualiza o aviso. */
@@ -947,7 +951,7 @@ function caHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((
 function caBorn(r) { const n = parseInt(String(r.id || '').slice(0, 8), 36); return isFinite(n) && n > 1.7e12 && n < 4.1e12 && Math.abs(n - r.ts) < 30 * 864e5 ? n : r.ts; }
 /* Acontecimentos da regra nos dias dados (hoje e ontem, para o aviso não sumir na virada do dia). Registros seguidos (até 1 h) = um acontecimento, ancorado no primeiro. */
 function caOccur(rule, records, days) {
-  const t = rule.trig, hit = r => t.k === 'mark' ? (r.marks || []).includes(t.mark) : typeof r.glucose === 'number' && (t.k === 'low' ? r.glucose < t.v : r.glucose > t.v);
+  const t = rule.trig, hit = r => t.k === 'mark' ? (r.marks || []).includes(t.mark) : /* @clinico:inicio */typeof r.glucose === 'number' && (t.k === 'low' ? r.glucose < t.v : r.glucose > t.v)/* @clinico:fim *//* @publico:false */;
   const list = (records || []).filter(r => r && r.source !== 'exemplo' && days.includes(r.date) && typeof r.ts === 'number' && hit(r)).sort((a, b) => a.ts - b.ts), ev = [];
   for (const r of list) {
     const last = ev[ev.length - 1];
@@ -1014,6 +1018,7 @@ function caPresets() {
   ];
 }
 
+/* @clinico:inicio */
 /* ---------- Episódios históricos: sequência de medições baixas até a primeira recuperação (ou 90 min sem nova medição) ---------- */
 function hypoEpisodes(recs, gapMin = 90) {
   const sorted = (recs || []).filter(r => r && !r.noTime && r.source !== 'exemplo' && r.example !== true && typeof r.glucose === 'number' && Number.isFinite(r.glucose) && r.ts).slice().sort((a, b) => a.ts - b.ts), eps = [];
@@ -1032,6 +1037,7 @@ function hypoEpisodes(recs, gapMin = 90) {
   }
   return eps.map(m => { const last = m[m.length - 1], lows = m.filter(x => x.glucose < LIM.low); return { id: m[0].id, members: m, start: m[0].ts, end: last.ts, ts: last.ts, date: m[0].date, min: Math.min(...lows.map(x => x.glucose)), rec: last.glucose >= LIM.low ? last : null }; });
 }
+/* @clinico:fim */
 
 /* ---------- Dia típico (percentis por horário, janela de 3 h centrada) ---------- */
 function pctl(sorted, p) { if (!sorted.length) return null; const i = (sorted.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
@@ -1045,6 +1051,7 @@ function typicalDay(recs, minN = 4) {
 }
 
 /* ---------- Padrões descritivos (sem causa, sem recomendação) ---------- */
+/* @clinico:inicio */
 function patternNotes(records, markLabels, todayIso) {
   const real = (records || []).filter(r => r && r.source !== 'exemplo' && r.date && typeof r.glucose === 'number'), out = [];
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length, f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), dn = d => Math.round(Date.parse(d + 'T00:00:00Z') / 86400000);
@@ -1076,6 +1083,7 @@ function patternNotes(records, markLabels, todayIso) {
   if (hi.length >= 3 && lo.length >= 3) { const d = mean(hi) - mean(lo); out.push({ k: 'jantar-jejum', t: 'Depois do jantar × jejum seguinte', d: `Quando a glicemia depois do jantar passou de ${LIM.high}, o jejum do dia seguinte teve média de ${f1(mean(hi))} mg/dL (${hi.length} noites); quando ficou em ${LIM.high} ou menos, ${f1(mean(lo))} mg/dL (${lo.length} noites). ${Math.abs(d) < 5 ? 'Diferença pequena.' : (d > 0 ? '+' : '−') + f1(Math.abs(d)) + ' mg/dL.'}`, n: hi.length + lo.length }); }
   return out;
 }
+/* @clinico:fim */
 
 /* ================= Três estados visuais (normal · attention · critical) =================
    Fonte ÚNICA dos identificadores e da prioridade usados pelos cards (painel2.js, inicio.js, inicio-core.js) e pelo indicador geral
@@ -1102,13 +1110,21 @@ function vsWorst(list) {
   return r;
 }
 /* Faixa de uma medição (bandOf/a1cEval) → estado: dentro = normal; baixa/elevada = attention; muito baixa/muito elevada = critical. */
+/* @clinico:inicio */
 function vsFromBand(k) { return k === 'ok' ? 'normal' : (k === 'low' || k === 'high') ? 'attention' : (k === 'vlow' || k === 'vhigh') ? 'critical' : null; }
+/* @clinico:fim *//* @publico:function vsFromBand() { return null; } */
 /* Percentual de medições na faixa (mesmos cortes do card "Na faixa": ≥ 70 normal · ≥ 50 attention · abaixo critical). */
+/* @clinico:inicio */
 const vsFromTir = p => p == null ? null : p >= VS_T.tirOk ? 'normal' : p >= VS_T.tirCritical ? 'attention' : 'critical';
+/* @clinico:fim *//* @publico:function vsFromTir() { return null; } */
 /* Abaixo de 70 / acima da faixa: sem ocorrência = normal; qualquer ocorrência = attention; muito baixa/muito elevada presente (bandOf) ou
    % de medições abaixo de 70 ≥ VS_T.lowCritical (limite "bad" do indicador geral) = critical. */
+/* @clinico:inicio */
 function vsFromLows(n, total, hasVeryLow) { if (!total) return null; if (!n) return 'normal'; return (hasVeryLow || n / total * 100 >= VS_T.lowCritical) ? 'critical' : 'attention'; }
+/* @clinico:fim *//* @publico:function vsFromLows() { return null; } */
+/* @clinico:inicio */
 function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) return 'normal'; return hasVeryHigh ? 'critical' : 'attention'; }
+/* @clinico:fim *//* @publico:function vsFromHighs() { return null; } */
 
 /* Indicador GERAL. base = estado do cálculo proporcional do indicador (ambient.js/metricas.js); parts = [{ state, sustained }] com o estado
    dos indicadores individuais na mesma janela. Prioridade (nunca média):
@@ -1117,6 +1133,7 @@ function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) r
    3) um indicador crítico NÃO sustentado (extremo isolado: uma medição muito baixa/elevada) eleva o geral a attention, nunca o esconde
       atrás de indicadores normais, mas sozinho não o torna critical: o geral continua exigindo proporção (histerese do indicador original);
    4) attention em qualquer indicador impede o normal. */
+/* @clinico:inicio */
 function vsGeneral(base, parts) {
   const b = vsNorm(base); if (!b) return null;
   let r = b;
@@ -1127,7 +1144,9 @@ function vsGeneral(base, parts) {
   });
   return r;
 }
+/* @clinico:fim *//* @publico:function vsGeneral() { return null; } */
 /* Estado de cada indicador do painel numa lista de registros (janela escolhida pelo chamador). Sem DOM. */
+/* @clinico:inicio */
 function vsIndicators(records) {
   const R = (records || []).filter(r => r && typeof r.glucose === 'number'), n = R.length, o = {};
   if (!n) return o;
@@ -1140,7 +1159,8 @@ function vsIndicators(records) {
   o.max = { state: vsFromBand(bandOf(st.max).k), sustained: false };
   return o;
 }
+/* @clinico:fim *//* @publico:function vsIndicators() { return {}; } */
 
 if (typeof module !== 'undefined') {
-  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
+  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, /* @clinico:inicio */HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, /* @clinico:fim */LIM, /* @clinico:inicio */hypoEpisodes, /* @clinico:fim *//* @clinico:inicio */patternNotes, /* @clinico:fim */typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
 }

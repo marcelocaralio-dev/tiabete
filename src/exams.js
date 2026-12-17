@@ -93,6 +93,7 @@ function redact(t) {
 }
 
 /* ---------- pedido ao Claude ---------- */
+/* @clinico:inicio */
 const EXAM_RULES = `Regras:
 - Responda SOMENTE com um objeto JSON válido, sem markdown e sem texto fora do JSON.
 - Não inclua nome do paciente, CPF, data de nascimento, endereço nem outros dados pessoais.
@@ -117,8 +118,10 @@ async function analyzeExam(src, signal) {
   return cleanExam(raw);
 }
 
+/* @clinico:fim */
 /* ---------- fila de envio ---------- */
 function setQ(q, patch) { Object.assign(q, patch); if (S.route === 'exames') render(); }
+/* @clinico:inicio */
 async function processExamFile(file, q) {
   try {
     const sample = await getSample();
@@ -160,6 +163,7 @@ async function processExamText(text) {
     await Store.put('exams', rec); await loadAll(); setQ(q, { st: 'ok', msg: ex.items.length + ' itens lidos.', exId: rec.id, warn: ex.date ? '' : 'Informe a data da coleta no exame para poder comparar.' });
   } catch (e) { console.error(e); setQ(q, { st: 'erro', msg: sampleErrMsg(e) }); }
 }
+/* @clinico:fim */
 async function handleExamFiles(files) {
   if (S.ex.busy) { toast('Aguarde o envio atual terminar.'); return; }
   const list = [...files].slice(0, 12); if (!list.length) return;
@@ -195,6 +199,7 @@ function exListHTML() {
   if (!list.length) return `<div class="card">${emptyBlock('Nada encontrado', 'Tente outro termo: nome do exame, laboratório, data ou resultado.')}</div>`;
   return (q ? `<p class="hint" style="margin:0 2px 8px"><span class="num">${list.length}</span> exame${list.length === 1 ? '' : 's'} encontrado${list.length === 1 ? '' : 's'}</p>` : '') + `<div class="stack">${list.map(examCard).join('')}</div>`;
 }
+/* @clinico:inicio */
 function viewExames() {
   const dated = exLaudos().filter(e => e.date).length;
   let h = banners();
@@ -223,6 +228,7 @@ function viewExames() {
   return h;
 }
 
+/* @clinico:fim */
 /* Modelo F: valor do item com faixa de referência e barra lateral pelo estado */
 function itemRow(it) {
   const val = it.value != null ? `<b class="num">${fnum(it.value)}</b> <span class="dim">${esc(it.unit)}</span>` : `<b>${esc(it.text || '—')}</b>`;
@@ -237,6 +243,7 @@ function itemRow(it) {
   }
   return `<div class="gx-card gx-bar gx-exi exi"${tn ? ` data-tone="${tn}"` : ''}><div class="gx-exi-h"><span><span style="font-weight:700">${esc(it.name)}</span><br>${val}</span>${flagBadge(it.flag)}</div>${rg}${ref ? `<div class="gx-sub">Referência do laudo: ${esc(ref)}</div>` : ''}${it.note ? `<div class="exn">${esc(it.note)}</div>` : ''}</div>`;
 }
+/* @clinico:inicio */
 function viewExame() {
   const e = S.exams.find(x => x.id === S.ex.id);
   if (!e) return `<div class="card">${emptyBlock('Exame não encontrado', 'Volte à lista de exames.', '<br><br><button class="btn" data-act="go" data-r="exames">Ver exames</button>')}</div>`;
@@ -258,6 +265,7 @@ function viewExame() {
   h += `<p class="hint" style="margin-top:16px">Arquivo: ${esc(e.fileName || '')}. Análise educativa, não é diagnóstico nem indicação de tratamento.</p>`;
   return h;
 }
+/* @clinico:fim */
 function examForm(e) {
   return `<h2>Dados do exame</h2><form id="ex-form" data-id="${e.id}" novalidate><div class="form-grid">
     <div class="field"><label class="fl" for="xe-d">Data da coleta</label><input class="in" type="date" id="xe-d" value="${e.date || ''}" autofocus></div>
@@ -313,6 +321,7 @@ function selIds() {
 function cmpKey() { return selIds().slice().sort().join(','); }
 const REL = { perto: '↘ mais perto da referência', longe: '↗ mais longe da referência', dentro: '✓ dentro nos dois', igual: '= mesma distância da referência' };
 const DIRG = { subiu: '▲ subiu', desceu: '▼ desceu', igual: '= estável' };
+/* @clinico:inicio */
 function viewComparar() {
   const dated = exLaudos().filter(e => e.date).sort((a, b) => a.date.localeCompare(b.date));
   if (dated.length < 2) return banners() + `<div class="card">${emptyBlock('Poucos exames para comparar', 'Envie ao menos dois exames com data.', '<br><br><button class="btn pri" data-act="go" data-r="exames">Enviar exames</button>')}</div>`;
@@ -356,6 +365,7 @@ async function genNarrative() {
   S.ex.narrBusy = false; if (S.route === 'comparar') render();
 }
 
+/* @clinico:fim */
 /* ---------- eventos ---------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act^="ex-"]'); if (!el) return;

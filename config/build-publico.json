@@ -3,16 +3,58 @@
   "excluirJs": [
     "src/bolusflow.js",
     "src/bolusconfig.js",
-    "src/bolusareas.js"
+    "src/bolusareas.js",
+    "src/hypoepisode.js",
+    "src/hypoepisode-core.js",
+    "src/saudacao.js",
+    "src/glucoform.js",
+    "src/descobertas-core.js",
+    "src/descobertas.js",
+    "src/correlacao-core.js",
+    "src/correlacao.js",
+    "src/recorrencia-core.js",
+    "src/recorrencia.js",
+    "src/comparacao-core.js",
+    "src/comparacao.js",
+    "src/relatorios-core.js",
+    "src/relatorios.js",
+    "src/metricas.js",
+    "src/refeicoes-core.js",
+    "src/refeicoes.js",
+    "src/analise-core.js",
+    "src/analise.js",
+    "src/contexto-core.js",
+    "src/contexto.js",
+    "src/conquistas2.js",
+    "src/aictx-core.js",
+    "src/aictx.js"
   ],
-  "excluirCss": [],
+  "excluirCss": [
+    "src/metricas.css"
+  ],
   "proibidos": {
     "simbolos": [
       "blDoseOf",
       "blDoseCalc",
       "blRatioOf",
       "blRoundRule",
-      "blLimits"
+      "blLimits",
+      "hypoClass",
+      "hypoBanner",
+      "hyperBanner",
+      "hypoSheet",
+      "heBoot",
+      "hypoEpisodes",
+      "patternNotes",
+      "anHypo",
+      "anModel",
+      "viewPadroes",
+      "askSend",
+      "analyzeExam",
+      "narrPrompt",
+      "rewardCheckRun",
+      "rpDeps",
+      "rfBuild"
     ],
     "textos": [
       "Consuma 15 g",
@@ -30,7 +72,16 @@
       "Próxima medição",
       "após 15 g de carboidrato",
       "cronômetro",
-      "54–69"
+      "54–69",
+      "Hipoglicemia nível 1",
+      "Hipoglicemia nível 2",
+      "Siga o plano de hipoglicemia",
+      "Recuperação em andamento",
+      "Episódio ativo",
+      "Episódios de hipoglicemia",
+      "Protocolo de hipoglicemia:",
+      "Sem hipoglicemia",
+      "nota de 0 a 10"
     ]
   },
   "neutros": [
@@ -44,6 +95,10 @@
     },
     {
       "arquivo": "src/publico-neutro-final.js",
+      "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "src/publico-descritivo.js",
       "antesDe": "src/init.js"
     },
     {
@@ -94,23 +149,23 @@
     ],
     [
       "{ k: 'vlow', sym: '▼▼', txt: 'Muito baixa' }",
-      "{ k: 'vlow', sym: '▼▼', txt: 'Hipoglicemia nível 2' }"
+      "{ k: 'vlow', sym: '▼▼', txt: 'Abaixo de 54 mg/dL' }"
     ],
     [
       "{ k: 'low', sym: '▼', txt: 'Baixa' }",
-      "{ k: 'low', sym: '▼', txt: 'Hipoglicemia nível 1' }"
+      "{ k: 'low', sym: '▼', txt: 'Entre 54 e 69 mg/dL' }"
     ],
     [
       "name: 'Muito baixa' }",
-      "name: 'Hipoglicemia nível 2' }"
+      "name: 'Abaixo de 54 mg/dL' }"
     ],
     [
       "name: 'Baixa' }",
-      "name: 'Hipoglicemia nível 1' }"
+      "name: 'Entre 54 e 69 mg/dL' }"
     ],
     [
       "hipo: 'Reavaliação de hipoglicemia', fora:",
-      "hipo: 'Reavaliação de hipoglicemia', hipo3: 'Hipoglicemia nível 3 (precisei de ajuda de outra pessoa)', fora:"
+      "hipo: 'Anotação minha: glicemia baixa', hipo3: 'Anotação minha: precisei de ajuda de outra pessoa', fora:"
     ],
     [
       "O <b>cálculo inteligente de bolus</b> depende da integração com a IA: ela identifica os alimentos que você descreve e estima os carboidratos.",
@@ -182,7 +237,7 @@
     ],
     [
       "hipo: 'Reavaliação de hipoglicemia',",
-      "hipo: 'Episódio de hipoglicemia',"
+      "hipo: 'Anotação minha: glicemia baixa',"
     ],
     [
       "'Minutos para medir de novo: valor inválido corrigido.'",
@@ -213,10 +268,6 @@
       ": ''"
     ],
     [
-      "<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>",
-      "${pubTmrHTML()}<button type=\"button\" class=\"btn full\" data-he=\"proto-x\" style=\"margin-top:14px\">Fechar</button>"
-    ],
-    [
       "appProperties: fp ? { gluxoFingerprint: fp } : undefined",
       "appProperties: fp ? { gluxoFingerprint: fp, gluxoOrigem: 'registro' } : undefined"
     ],
@@ -239,6 +290,188 @@
     [
       "${gp && gp.email ? pfKv('Conta Google', esc(gp.email)) : ''}",
       "${gp && gp.email ? pfKv('Conta Google', esc(gp.email)) : ''}${cpsKv()}"
-    ]
+    ],
+    [
+      "Deslizar um alerta para o lado o remove da lista. Alertas de segurança ativos não saem.",
+      "Deslizar um alerta para o lado o remove da lista."
+    ],
+    [
+      "n: 'Hipoglicemia' }",
+      "n: 'Abaixo de 70 mg/dL' }"
+    ],
+    [
+      "n: 'Hiperglicemia' }",
+      "n: 'Acima da faixa' }"
+    ],
+    [
+      "hipo: 'Hipoglicemia', glic: 'Glicemia'",
+      "hipo: 'Avisos antigos de glicemia', glic: 'Glicemia'"
+    ],
+    [
+      "row('Hipoglicemia (&lt; 70)'",
+      "row('Abaixo de 70 mg/dL'"
+    ],
+    [
+      "row('Hiperglicemia (acima da faixa)'",
+      "row('Acima da faixa'"
+    ],
+    [
+      "<li>Episódios de hipoglicemia e hiperglicemia</li>",
+      ""
+    ],
+    [
+      "'Hipoglicemia, glicemia muito alta e alertas personalizados são alertas protegidos: aparecem sempre, abrem a bolha e não podem ser filtrados.'",
+      "'Seus alertas personalizados aparecem sempre.'"
+    ],
+    [
+      "'Protocolo de hipoglicemia, alertas e lembretes'",
+      "'Alertas e lembretes'"
+    ],
+    [
+      "Razão insulina/carboidratos e bolus",
+      "Biblioteca de alimentos"
+    ],
+    [
+      "Cálculo de bolus: ainda sem dados neste aparelho",
+      "Alimentos e refeições: ainda sem dados neste aparelho"
+    ],
+    [
+      ", badges, som e vibração da hipoglicemia,",
+      ", badges,"
+    ],
+    [
+      "Bolha de alertas, categorias, badges e som e vibração da hipoglicemia.",
+      "Bolha de alertas, categorias e badges."
+    ],
+    [
+      "Leia exames, pergunte sobre os seus registros e estime carboidratos.",
+      "Preencha os dados nutricionais dos alimentos."
+    ],
+    [
+      "<b>Cálculo de bolus:</b> ainda",
+      "<b>Alimentos e refeições:</b> ainda"
+    ],
+    [
+      "<b>Cálculo de bolus entra na cópia:</b>",
+      "<b>Alimentos e refeições entram na cópia:</b>"
+    ],
+    [
+      "<b>Cálculo de bolus incluído:</b>",
+      "<b>Alimentos e refeições incluídos:</b>"
+    ],
+    [
+      "<b>Este arquivo não traz dados do Cálculo de bolus.</b>",
+      "<b>Este arquivo não traz alimentos nem refeições.</b>"
+    ],
+    [
+      "para ver se os dados do bolus estão",
+      "para ver se esses dados estão"
+    ],
+    [
+      "veja se os dados do bolus estão",
+      "veja se esses dados estão"
+    ],
+    [
+      "add('Cálculo de bolus', null,",
+      "add('Alimentos e refeições', null,"
+    ],
+    [
+      "<li>“Episódio” de hipo ou hiperglicemia é uma medição fora do limite (&lt; 70 ou acima da faixa: &gt; 180, ou &gt; 130 em jejum). O app não agrupa medições em eventos.</li>",
+      ""
+    ],
+    [
+      "<li>Em hipoglicemia ou hiperglicemia, siga o <b>seu plano de cuidados individualizado</b>. Emergência: SAMU 192.</li>",
+      "<li>Em emergência, ligue 192 (SAMU).</li>"
+    ],
+    [
+      "Cálculos e estimativas (bolus, HbA1c estimada, médias)",
+      "Estimativas e médias"
+    ],
+    [
+      "hipoglicemias e ≈ ${fn(c.hyperPer30, 1)} leituras acima da faixa",
+      "medições abaixo de 70 mg/dL e ≈ ${fn(c.hyperPer30, 1)} acima da faixa"
+    ],
+    [
+      "hxKv(`Hipoglicemias (< ${LIM.low})`",
+      "hxKv(`Abaixo de ${LIM.low} mg/dL`"
+    ],
+    [
+      "hxKv('Hiperglicemias (acima da meta)'",
+      "hxKv('Acima da faixa'"
+    ],
+    [
+      "A <b>análise e a interpretação dos exames</b> dependem da integração com a IA. Sem ela, o app não lê os laudos.",
+      "Os exames são guardados como você os cadastra."
+    ],
+    [
+      "O <b>cálculo inteligente de bolus</b> depende",
+      "O <b>preenchimento por IA</b> depende"
+    ],
+    [
+      "exames: 'A IA pode errar. Os resultados não substituem o seu médico.', exame: 'A IA pode errar. Os resultados não substituem o seu médico.', comparar: 'A IA pode errar. Os resultados não substituem o seu médico.',",
+      "exames: 'Estes registros não substituem o laudo nem o seu médico.', exame: 'Estes registros não substituem o laudo nem o seu médico.',"
+    ],
+    [
+      "<li>Resultados da <b>IA</b> podem conter imprecisões. Confira sempre com o laudo e com a sua equipe.</li>",
+      "<li>Dados preenchidos com <b>IA</b> podem conter imprecisões. Confira antes de salvar.</li>"
+    ],
+    [
+      "bHypo: 'a faixa de hipoglicemia'",
+      "bHypo: 'o aviso abaixo de 70 mg/dL'"
+    ],
+    [
+      "<b>Nunca ficam em silêncio:</b> hipoglicemia, glicemia muito alta, medir de novo depois de uma hipoglicemia e alertas pers",
+      "<b>Nunca ficam em silêncio:</b> alertas pers"
+    ],
+    [
+      "Alertas críticos e de hipoglicemia nunca são filtrados.",
+      "Avisos de segurança do aparelho nunca são filtrados."
+    ],
+    [
+      "O aviso visual e o protocolo de hipoglicemia continuam sempre.",
+      "O aviso visual continua sempre."
+    ],
+    [
+      "<span>• Hipoglicemias <b>Card</b></span>",
+      "<span>• Histórico <b>Card</b></span>"
+    ],
+    [
+      "Alertas, lembretes e o protocolo de hipoglicemia seguem gratuitos.",
+      "Alertas e lembretes seguem gratuitos."
+    ],
+    [
+      "a sua pergunta e os registros que a IA consultar para responder (glicemias, insulina, etiquetas e observações), o texto ou a foto do exame e os nomes de alimentos. Do texto do exame saem CPF, e-mail, telefone, endereço e nome do paciente; as fotos",
+      "o nome ou a descrição do alimento e a foto que você escolher. As fotos"
+    ],
+    [
+      "dados de saúde (como glicemias, exames e alimentos) podem ser enviados",
+      "os alimentos que eu descrever ou fotografar podem ser enviados"
+    ],
+    ["<h2 class=\"sec\">Último exame de laboratório</h2>", "<h2 class=\"sec\">HbA1c laboratorial · último exame</h2>"],
+    ["if (S.hba.length) { const L = S.hba[S.hba.length - 1], ev", "if (pubHbaLab()) { const L = pubHbaLab(), ev"],
+    ["<div class=\"eyebrow\">${fmtDate(L.date)}${L.lab", "<div class=\"eyebrow\">Resultado laboratorial · exame de ${fmtDate(L.date)}${L.lab"],
+    ["<h2 class=\"sec\">Estimativa (opcional)</h2>", "<h2 class=\"sec\">HbA1c estimada</h2>"],
+    ["label: 'Estimativa aproximada'", "label: 'HbA1c estimada'"],
+    ["<li>Não é HbA1c de laboratório e não deve ser comparada", "<li>É uma estimativa calculada a partir dos seus registros de glicemia, não um resultado laboratorial.</li><li>Não é HbA1c de laboratório e não deve ser comparada"],
+    ["não substitui o exame de laboratório.</div>", "é uma estimativa calculada a partir dos seus registros, não um resultado laboratorial.</div>"],
+    ["{ k: 'hba', t: 'HbA1c estimada', d: 'Estimativa de HbA1c dos últimos 90 dias.' }", "{ k: 'hba', t: 'HbA1c laboratorial e estimada', d: 'Último exame de laboratório e estimativa dos últimos 90 dias.' }"],
+    ["{ k: 'hba', t: 'Hemoglobina glicada (estimativa)', d: 'HbA1c estimada a partir dos últimos 90 dias.' }", "{ k: 'hba', t: 'Hemoglobina glicada (HbA1c)', d: 'Resultado laboratorial e estimativa dos últimos 90 dias.' }"],
+    ["item('Última HbA1c', lab.date", "item('HbA1c laboratorial', lab.date"],
+    ["' · HbA1c ' + pct", "' · HbA1c laboratorial ' + pct"],
+    ["· HbA1c ${x.value}%", "· HbA1c laboratorial ${x.value}%"],
+    ["title: 'Novo resultado de HbA1c'", "title: 'Novo resultado de HbA1c laboratorial'"],
+    ["lab ? `Última HbA1c de laboratório: ${fn(lab.value, 1)}% (${fmtDate(lab.date)})` : ''", "...pubHbaLinhas()"],
+    ["if (D.hba.length) tbl(['Data da coleta', 'HbA1c (%)'", "pubHbaPdf(note, tbl); if (D.hba.length) tbl(['Data da coleta', 'HbA1c laboratorial (%)'"],
+    ["note('Somente resultados de exame. Estimativas calculadas a partir de glicemias capilares não fazem parte deste relatório.');", "note('A tabela de resultados traz somente exames de laboratório. A estimativa não é um exame.');"],
+    ["{ name: 'HbA1c', widths: [16, 12, 28, 40], rows: [['Data da coleta', 'HbA1c (%)'", "pubHbaSheet(), { name: 'HbA1c', widths: [16, 12, 28, 40], rows: [['Data da coleta', 'HbA1c laboratorial (%)'"],
+    ["['Somente resultados laboratoriais. Estimativas não são incluídas.']", "['Somente resultados laboratoriais. A estimativa está na planilha HbA1c estimada.']"],
+    ["'HbA1c (laboratorio)'", "'HbA1c laboratorial'"],
+    ["'Nenhum resultado de laboratorio registrado.'", "'HbA1c laboratorial: nenhum resultado disponivel.'"],
+    ["Estimativa matematica (nao e exame): aprox.", "HbA1c estimada (pelos registros de glicemia; nao e resultado laboratorial): aprox."],
+    ["'Estimativa matematica indisponivel:", "'HbA1c estimada indisponivel:"],
+    ["Notas e textos de exames sao resumos automaticos: confira com os laudos originais.", "Exames conforme cadastrados: confira com os laudos originais."],
+    ["Notas e textos de exames são resumos automáticos: confira com os laudos originais.", "Exames conforme cadastrados: confira com os laudos originais."],
+    ["if (labs.length) tbl(['Data', 'HbA1c laboratorial'", "if (labs.length) para(`HbA1c laboratorial: ${fn(labs[0].value, 1)}% (exame de ${fmtDate(labs[0].date)})`, { b: true, fs: 13 }); if (labs.length) tbl(['Data', 'HbA1c laboratorial'"],
+    ["<th>Δ anterior</th><th>Δ primeiro</th>", "<th>Δ anterior<small>variação numérica</small></th><th>Δ primeiro<small>variação numérica</small></th>"]
   ]
 }

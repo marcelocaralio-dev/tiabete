@@ -242,6 +242,7 @@ function attachCharts(root) {
   });
 }
 
+/* @clinico:inicio */
 function typicalDayChart(recs) {
   const td = typicalDay(recs);
   if (td.ok < 6) return `<div class="empty">Poucas medições com horário para montar o dia típico (mínimo de ${4} por faixa de horário, em pelo menos 6 horários).</div>`;
@@ -266,6 +267,7 @@ function typicalDayChart(recs) {
     { k: 'txt', c: 'mg/dL', t: '<b>Eixo vertical:</b> glicemia em miligramas por decilitro.' }
   ]);
 }
+/* @clinico:fim */
 
 /* ---------- Glicosímetro (mostrador 70 → 250 mg/dL): verde até 180, vermelho acima ---------- */
 /* ================= Glicosímetros (mostrador circular de 270°) =================

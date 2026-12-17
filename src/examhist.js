@@ -55,7 +55,7 @@ function ehSection() {
 function ehTopActions(aiOk) {
   return {
     reg: `<button class="btn ${aiOk ? '' : 'pri '}full" data-act="eh-new">Registrar resultado de exame</button>`,
-    sum: S.exams.length && aiOk ? `<div class="row" style="margin-top:10px"><button class="btn full" data-act="eh-ai-all" ${S.eh.busy ? 'disabled' : ''}>Preparar resumo para a consulta</button></div><div id="eh-out-all">${ehOut('geral|*')}</div>` : ''
+    /* @clinico:inicio */sum: S.exams.length && aiOk ? `<div class="row" style="margin-top:10px"><button class="btn full" data-act="eh-ai-all" ${S.eh.busy ? 'disabled' : ''}>Preparar resumo para a consulta</button></div><div id="eh-out-all">${ehOut('geral|*')}</div>` : ''/* @clinico:fim *//* @publico:sum: '' */
   };
 }
 
@@ -93,8 +93,10 @@ function ehDetail() {
   /* comparação */
   const sel = S.eh.sel.map(id => s.points.find(p => p.id === id)).filter(Boolean);
   h += `<div id="eh-cmp">${ehCompareHtml(sel)}</div>`;
+/* @clinico:inicio */
   /* IA */
   h += `<h2 class="sec">Apoio da IA</h2>${aiState() === 'ok' ? `<div class="card"><p class="hint" style="margin:0 0 10px">A IA usa só os resultados cadastrados acima. Não faz diagnóstico nem indica tratamento.</p><div class="stack" style="gap:8px">${[['sobre', 'O que este exame mede e termos'], ['mudancas', 'Mudanças entre os resultados'], ['consulta', 'Perguntas para a consulta'], ['compartilhar', 'Resumo para compartilhar']].map(([k, l]) => `<button class="btn full" data-act="eh-ai" data-kind="${k}" ${S.eh.busy ? 'disabled' : ''}>${S.eh.busy === k ? 'Gerando…' : l}</button>`).join('')}</div><div id="eh-out">${S.eh.last && S.eh.last.endsWith('|' + s.key) ? ehOut(S.eh.last) : ''}</div></div>` : aiCard('exames')}`;
+/* @clinico:fim */
   h += `<p class="hint" style="margin-top:16px">Organização das informações que você cadastrou. Referências variam conforme laboratório e método, e não são um diagnóstico. Converse com seu médico sobre qualquer resultado.</p>`;
   return h;
 }
@@ -145,6 +147,7 @@ function ehForm(o) {
     <p class="err" id="eh-err" role="alert"></p><div class="row"><button class="btn pri grow" type="submit">Salvar</button><button class="btn" type="button" data-act="close">Cancelar</button></div></form>`;
 }
 
+/* @clinico:inicio */
 /* ---------- IA ---------- */
 async function ehAsk(kind, all) {
   const E = ehSeries(S.exams), from = all ? '' : ehFrom(S.eh.dper), s = E.by[S.eh.key];
@@ -160,6 +163,7 @@ async function ehAsk(kind, all) {
   S.eh.busy = ''; if (S.route === 'exameh' || S.route === 'exames') render();
 }
 
+/* @clinico:fim */
 /* ---------- eventos ---------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act^="eh-"]'); if (!el) return;

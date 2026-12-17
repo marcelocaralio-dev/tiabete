@@ -1,4 +1,4 @@
-/* Build PÚBLICO no navegador: est90() usa a amostra validada (quantidade, média, eA1c); classificação de nível 1 no limite de 70 mg/dL com decimais; textos públicos sem cronômetro. */
+/* Build PÚBLICO no navegador: est90() usa a amostra validada (quantidade, média, eA1c); faixas descritivas no limite de 70 mg/dL com decimais; textos públicos sem cronômetro. */
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('playwright-core')); }
 const EXE = process.env.GLUXO_CHROME || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
@@ -19,7 +19,7 @@ if (!/window\.GLUXO_VERSAO = "publica"/.test(HTML)) { console.error('www não é
     const e = est90(), media = limpos.reduce((t, x) => t + x.glucose, 0) / limpos.length;
     o.n = e.st.n; o.nEsp = limpos.length; o.media = e.st.mean; o.mediaEsp = media; o.valor = e.value; o.valorEsp = (media + 46.7) / 28.7; o.ok = e.ok;
     o.b = [69.9, 70, 53.9, 54, 69.99].map(g => bandOf(g).txt);
-    o.txt = [hypoProtoBody('orient'), hypoProtoBody('que'), hypoCardHTML({ last: { glucose: 50, time: '10:00' }, protocol: true, ep: [{}] }), hypoSheet()].join(' ');
+    o.fnAusentes = ['hypoProtoBody', 'hypoCardHTML', 'hypoSheet', 'hypoBanner'].every(n => { try { return eval('typeof ' + n) === 'undefined'; } catch (e) { return true; } });
     return o;
   });
   console.log(JSON.stringify(r));
@@ -28,8 +28,9 @@ if (!/window\.GLUXO_VERSAO = "publica"/.test(HTML)) { console.error('www não é
   ok(Math.abs(r.media - r.mediaEsp) < 1e-9, 'est90: média sem influência de duplicado, exemplo, valor e data inválidos');
   ok(Math.abs(r.valor - r.valorEsp) < 1e-9, 'est90: eA1c calculada pela mesma amostra validada (fórmula inalterada)');
   ok(r.ok === true, 'est90: elegibilidade aprovada com a mesma amostra');
-  ok(r.b[0] === 'Hipoglicemia nível 1' && r.b[4] === 'Hipoglicemia nível 1' && r.b[3] === 'Hipoglicemia nível 1' && r.b[2] === 'Hipoglicemia nível 2' && r.b[1] !== 'Hipoglicemia nível 1' && !/nível/.test(r.b[1]), 'classificação: 69,9 e 54 = nível 1; 53,9 = nível 2; 70 fora (' + r.b.join(' | ') + ')');
-  ok(!/cron[oô]metro/i.test(r.txt) && !/cron[oô]metro/i.test(HTML.replace(/\/\*[\s\S]*?\*\//g, '')), 'texto público sem referência a cronômetro');
+  ok(r.b[0] === 'Entre 54 e 69 mg/dL' && r.b[4] === 'Entre 54 e 69 mg/dL' && r.b[3] === 'Entre 54 e 69 mg/dL' && r.b[2] === 'Abaixo de 54 mg/dL' && !/Entre 54|Abaixo de 54|nível/.test(r.b[1]), 'faixas descritivas por valor (sem nível clínico): 69,9 e 54 entre 54 e 69; 53,9 abaixo de 54; 70 fora (' + r.b.join(' | ') + ')');
+  ok(r.fnAusentes, 'sem cartão/diálogo/banner de hipoglicemia no público');
+  ok(!/cron[oô]metro/i.test(HTML.replace(/\/\*[\s\S]*?\*\//g, '')), 'texto público sem referência a cronômetro');
   ok(!errs.length, 'sem erros de página ' + errs.join('|'));
   await b.close(); process.exit(f ? 1 : 0);
 })();

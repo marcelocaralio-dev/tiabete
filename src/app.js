@@ -145,7 +145,7 @@ async function loadAll() {
   S.events = runtimeRows(await Store.all('events')).filter(r => runtimeDate(r.date) && typeof r.text === 'string');
   S.inslog = runtimeRows(await Store.all('inslog')).filter(r => ['basal', 'fast', 'lunch', 'dinner', 'extra'].includes(r.kind) && typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0).sort((a, b) => a.ts - b.ts);
   if (typeof insSync === 'function') insSync();
-  try { if (typeof heAfterLoad === 'function') heAfterLoad(); } catch (e) { }
+  /* @clinico:inicio */try { if (typeof heAfterLoad === 'function') heAfterLoad(); } catch (e) { }/* @clinico:fim */
   if (typeof syncExamA1c === 'function' && await syncExamA1c()) S.hba = runtimeHbaRows(await Store.all('hba1c'));
 }
 async function removeExamples() {
@@ -249,7 +249,7 @@ function openSheet(html) {
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
   bg.addEventListener('pointerdown', e => { if (e.target === bg) closeSheet(); });
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
-  try { glInit(bg); } catch (e) { }
+  /* @clinico:inicio */try { glInit(bg); } catch (e) { }/* @clinico:fim */
   const f = bg.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60);
 }
 function closeSheet() { const b = $('#sheet-bg'); if (b) b.remove(); document.body.style.overflow = (typeof pmOpenNow === 'function' && pmOpenNow()) ? 'hidden' : ''; }
@@ -290,7 +290,7 @@ function banners() {
   }
   let h = '';
   if (!Store.persistent) h += `<div class="banner warn"><span>O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`;
-  h += hypoBanner() + hyperBanner() + rwBanner() + drvBanner() + backupBanner() + basalBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');
+  h += /* @clinico:inicio */hypoBanner() + hyperBanner() + /* @clinico:fim */rwBanner() + drvBanner() + backupBanner() + basalBanner() + remBanner() + planBanner() + irBanner() + caBanner() + (typeof gmBanner === 'function' ? gmBanner() : '') + (typeof licBanner === 'function' ? licBanner() : '');
   if (hasExamples()) h += `<div class="banner"><span><b>Dados de exemplo.</b> Eles somem sozinhos quando você importar ou registrar a primeira medição real.</span><button class="btn sm" data-act="rm-examples">Remover agora</button></div>`;
   return h ? `<div class="banners">${h}</div>` : '';
 }
@@ -432,6 +432,7 @@ function insLabel(x) { return x.kind === 'basal' ? 'Insulina basal aplicada' : x
 /* histItems() (a consulta por mês, dia e categoria) fica em histcal.js */
 const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : 'i' + i.x.id;
 const itRecs = its => its.flatMap(i => i.t === 'r' ? [i.r] : i.t === 'e' ? i.match : []);
+/* @clinico:inicio */
 function epiHTML(e) {
   const n = e.members.length, dur = n > 1 ? ` → ${HM(e.end)} · ${gapFmt((e.end - e.start) / 60000)}` : '';
   /* sem recuperação dentro do episódio (mais de 1 h sem medir): mostra a próxima medição de 70+ que existir */
@@ -442,6 +443,7 @@ function epiHTML(e) {
     <div class="epi-ms">${e.members.map(r => `<button class="epi-m" data-act="open" data-id="${r.id}"><span class="num">${r.time}</span>${badge(r.glucose, r.context)}<span class="epi-g num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`).join('')}</div>
     <div class="epi-f ${e.rec ? 'ok' : 'no'}">${foot}</div>${typeof heEpiLink === 'function' ? heEpiLink(e) : ''}</div>`;
 }
+/* @clinico:fim */
 /* cabeçalho do dia: o resumo é do dia inteiro da consulta (all), mesmo que a lista ainda não o mostre todo */
 function histDayHeadHTML(date, all) {
   const rs = itRecs(all), st = stats(rs), d = new Date(mkTs(date, '12:00')), ni2 = all.filter(i => i.t === 'i').length, nm2 = all.filter(i => i.t === 'm').length;
@@ -450,7 +452,7 @@ function histDayHeadHTML(date, all) {
     return `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
 }
 function histItemHTML(i) {
-  if (i.t === 'e') return epiHTML(i.e);
+  /* @clinico:inicio */if (i.t === 'e') return epiHTML(i.e);/* @clinico:fim */
   if (i.t === 'm') return mealLogHTML(i.m, 'hist');
   if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r, true)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
   const x = i.x; return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num${insIcon(x) ? ' ic' : ''}">${insIcon(x)}<b>${HM(x.ts)}</b></span><span class="info"><span class="badge ins-b">${x.kind === 'basal' ? 'Basal aplicada' : x.kind === 'extra' ? esc(x.name || 'Outra insulina') : 'Ação rápida aplicada'}</span>${x.kind === 'basal' && x.src !== 'lembrete' ? '' : `<span class="chips">${x.kind === 'basal' ? '' : `<span class="tag">${x.kind === 'extra' ? 'Dose extra' : { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind]}</span>`}${x.src === 'lembrete' ? `<span class="tag on">Aplicação confirmada${x.insulin ? ' · ' + esc(x.insulin) : ''}</span>` : ''}</span>`}</span><span class="gl num">${x.units != null ? fn(x.units, 1) + '<small>Ui</small>' : '<small>sem Ui</small>'}</span></button>`;
@@ -541,12 +543,12 @@ async function saveRecord(form) {
   if (old && old.cls && (rec.context !== old.context || rec.meal !== old.meal)) { delete rec.cls; delete rec.prev; }
   rec.ts = mkTs(rec.date, rec.time); delete rec.key;
   if (!old && rec.time) { const nw = new Date(); if (rec.date === isoDate(nw) && rec.time === pad(nw.getHours()) + ':' + pad(nw.getMinutes())) rec.ts = nw.getTime(); } /* medição feita agora: guarda o segundo exato, para o cronômetro de reavaliação (hipoglicemia) começar cheio */
-  hypoStamp(rec);
+  /* @clinico:inicio */hypoStamp(rec);/* @clinico:fim */
   let note = '';
   if (hasExamples() && !old) { await removeExamples(); note = ' Dados de exemplo removidos.'; }
   await Store.put('records', rec); await loadAll(); closeSheet(); render(); toast('Medição salva.' + note);
-  await hypoAfterSave(rec);
-  if (!old) { try { gxGreet(rec); } catch (e) { } } /* saudação visual (saudacao.js): só medição nova, só depois de salvar */
+  /* @clinico:inicio */await hypoAfterSave(rec);/* @clinico:fim */
+  /* @clinico:inicio */if (!old) { try { gxGreet(rec); } catch (e) { } }/* @clinico:fim */ /* saudação visual (saudacao.js): só medição nova, só depois de salvar */
 }
 function openRecord(id) {
   const r = S.records.find(x => x.id === id); if (!r) return;
@@ -567,7 +569,7 @@ function openRecord(id) {
 }
 
 /* ---------- Análise ---------- */
-function meanBars(rows) {
+/* @clinico:inicio */function meanBars(rows) {
   const ok = rows.filter(r => r.n >= MIN_BUCKET);
   if (!rows.some(r => r.n)) return '<div class="empty">Sem dados.</div>';
   return rows.map(r => r.n >= MIN_BUCKET
@@ -581,11 +583,11 @@ function meanBars(rows) {
       { k: 'txt', c: '↔', t: '<b>Comprimento da barra:</b> proporcional à média, numa escala de 0 a 260 mg/dL.' },
       { k: 'txt', c: '—', t: `<b>Sem barra:</b> menos de ${MIN_BUCKET} medições; a média não é mostrada porque seria pouco confiável.` }
     ]);
-}
-function statsBlock(label, rs) {
+}/* @clinico:fim */
+/* @clinico:inicio */function statsBlock(label, rs) {
   const s = stats(rs);
   return { s, html: `<tr><td>${label}</td><td>${fm(s.mean)}</td><td>${s.n ? f0(s.min) + '–' + f0(s.max) : '—'}</td><td>${s.n}</td><td>${s.hypo}<small>${s.n ? (s.hypo / s.n * 100).toFixed(0) + '%' : '—'}</small></td><td>${s.hyper}<small>${s.n ? (s.hyper / s.n * 100).toFixed(0) + '%' : '—'}</small></td></tr>` };
-}
+}/* @clinico:fim */
 /* compareCardHTML() agora está em analise.js (comparação com atalhos, avisos e visual novo). */
 const fmDMY = ms => fmtDM(ms) + '/' + String(new Date(ms).getFullYear()).slice(2);
 /* viewAnalise() agora está em analise.js (seções temáticas). Os cálculos de meanBars/statsBlock/mealDeltaCard/heatmapCard continuam aqui e em extras.js. */
@@ -864,7 +866,7 @@ function wipeSheet(w) {
   openSheet(`<h2>${all ? 'Apagar tudo?' : 'Apagar todas as medições?'}</h2><p style="margin:0 0 10px">Serão apagados: <b>${what}</b>. Isso não pode ser desfeito.</p><button class="btn full" data-act="bk-json" style="margin-bottom:12px">Fazer cópia antes</button><label class="fl" for="wipe-t">Digite APAGAR para confirmar</label><input class="in" id="wipe-t" autocomplete="off" autocapitalize="characters" placeholder="APAGAR"><div class="row" style="margin-top:12px"><button class="btn danger grow" id="wipe-go" data-act="wipe-do" data-w="${w}" disabled>Apagar definitivamente</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
 async function wipeData(w) {
-  try { if (typeof heWipe === 'function') await heWipe(); } catch (e) { }
+  /* @clinico:inicio */try { if (typeof heWipe === 'function') await heWipe(); } catch (e) { }/* @clinico:fim */
   try { if (typeof dcWipe === 'function') dcWipe(); } catch (e) { }
   await Store.delMany('records', S.records.map(r => r.id));
   if (w === 'all') { try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { } } /* a cópia de proteção da restauração também guarda dados de saúde: sai junto */
@@ -912,12 +914,12 @@ function menuGroups() {
      Categoria com um só item vira atalho direto (sem expandir). Cada item continua com a mesma rota e a mesma tela. */
   const G = {
     'g-perfil': { t: 'Perfil e licença', d: 'Foto, dados pessoais, diabetes e licença', items: [['perfil', 'Meu perfil', pfMenuDesc()], ['licenca', 'Licença GLUXO', typeof licMenuDesc === 'function' ? licMenuDesc() : 'Gratuito, teste e licença vitalícia']] },
-    'g-saude': { t: 'Saúde e diabetes', d: 'Hemoglobina glicada, exames e hipoglicemia', items: [['hba1c', 'Hemoglobina glicada', 'Resultados de laboratório e gráfico'], HAS_CLAUDE ? ['exames', 'Exames laboratoriais', 'Enviar exames, ver notas e comparar'] : null, ['hypo', 'Protocolo de hipoglicemia', 'Reavaliar a cada 15 minutos até voltar a 70 mg/dL ou mais', 'hypo-open']] },
+    'g-saude': { t: 'Saúde e diabetes', d: /* @clinico:inicio */'Hemoglobina glicada, exames e hipoglicemia'/* @clinico:fim *//* @publico:'Hemoglobina glicada e exames' */, items: [['hba1c', 'Hemoglobina glicada', 'Resultados de laboratório e gráfico'], HAS_CLAUDE ? ['exames', 'Exames laboratoriais', /* @clinico:inicio */'Enviar exames, ver notas e comparar'/* @clinico:fim *//* @publico:'Registrar e consultar resultados' */] : null/* @clinico:inicio */, ['hypo', 'Protocolo de hipoglicemia', 'Reavaliar a cada 15 minutos até voltar a 70 mg/dL ou mais', 'hypo-open']/* @clinico:fim */] },
     'g-trat': { t: 'Tratamento e insulina', d: 'Medicamentos, horários e doses de insulina', items: [['esquemas', 'Meu tratamento', 'Diabetes, insulinas, medicamentos e histórico'], ['insulinas', 'Histórico de insulinas', 'Cada insulina: períodos, doses, alterações e comparação'], ['linhatempo', 'Linha do tempo terapêutica', 'Início, doses, horários e suspensões ao longo do tempo']] },
     'g-bolus': { t: /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, d: /* @clinico:inicio */'Razão insulina/carboidratos, alimentos e refeições'/* @clinico:fim *//* @publico:'Biblioteca de alimentos e refeições salvas' */, items: [['bolus', /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, /* @clinico:inicio */'Razão insulina/carboidratos, alimentos e refeições'/* @clinico:fim *//* @publico:'Biblioteca de alimentos e refeições salvas' */]] },
     'g-hist': { t: 'Histórico e registros', d: 'Classificar medições, eventos e importação de outros aplicativos', items: [['classificar', 'Classificar medições', 'Jejum, antes e depois da refeição'], ['eventos', 'Eventos', 'Marcar doença, viagem ou rotina nos gráficos'], ['importar', 'Importar de outros aplicativos', 'mySugr, Glooko, Libre, Dexcom, Diabetes:M e outros (CSV, XLSX, JSON), com prévia']] },
-    'g-relat': { t: 'Relatórios e estatísticas', d: 'Relatórios para o médico, padrões e conquistas', items: [['relpers', 'Relatórios personalizados', 'Modelos, período, gráficos, PDF e compartilhar'], ['relatorios', 'Exportação rápida', 'PDF e Excel por período'], ['padroes', 'Padrões', 'Observações automáticas dos seus registros'], ['conquistas', 'Conquistas', 'Marcos de 7, 14, 30 dias e 3 meses']] },
-    'g-ia': { t: 'Inteligência artificial', d: 'Pergunte sobre seus registros e configure a IA', items: [HAS_CLAUDE ? ['perguntas', 'Perguntar ao Claude', 'Pergunte sobre seus registros'] : null, VIEWS.ia ? ['ia', 'Provedor e chave', 'Escolha o provedor, o modelo e a chave'] : null] },
+    'g-relat': { t: 'Relatórios e estatísticas', d: /* @clinico:inicio */'Relatórios para o médico, padrões e conquistas'/* @clinico:fim *//* @publico:'Exportação dos registros e conquistas' */, items: [/* @clinico:inicio */['relpers', 'Relatórios personalizados', 'Modelos, período, gráficos, PDF e compartilhar'], /* @clinico:fim */['relatorios', 'Exportação rápida', 'PDF e Excel por período'], /* @clinico:inicio */['padroes', 'Padrões', 'Observações automáticas dos seus registros'], /* @clinico:fim */['conquistas', 'Conquistas', 'Marcos de 7, 14, 30 dias e 3 meses']] },
+    'g-ia': { t: 'Inteligência artificial', d: 'Pergunte sobre seus registros e configure a IA', items: [/* @clinico:inicio */HAS_CLAUDE ? ['perguntas', 'Perguntar ao Claude', 'Pergunte sobre seus registros'] : null/* @clinico:fim *//* @publico:null */, VIEWS.ia ? ['ia', 'Provedor e chave', 'Escolha o provedor, o modelo e a chave'] : null] },
     'g-dados': { t: 'Cópia de segurança', d: 'Exportar, restaurar, Google Drive e CSV', items: [['backup', 'Cópia de segurança', 'Exportar, restaurar, Google Drive e CSV']] },
     'g-seg': { t: 'Segurança e privacidade', d: 'Bloqueio por PIN, biometria, cópia protegida e privacidade', items: [['seguranca', 'Bloqueio e proteção', 'PIN, biometria, cópia protegida por senha e Drive cifrado'], ['privacidade', 'Privacidade e armazenamento', 'Onde ficam seus dados, armazenamento persistente e apagar perfil']] },
     'g-notif': { t: 'Alertas e lembretes', d: 'Lembretes, notificações, bolha, silêncio e histórico', items: [['lembretes', 'Alertas e lembretes', 'Insulina, medicamentos, medições, alertas personalizados, bolha e silêncio noturno'], ['alertashist', 'Histórico de alertas', 'Consulte avisos anteriores e como terminaram']] },
@@ -931,7 +933,7 @@ function menuGroups() {
 const hubOf = r => { if (r === 'perguntas' || r === 'ia') return 'g-ia'; const G = menuGroups(); for (const [k, g] of Object.entries(G)) if (g.items.some(x => x[0] === r)) return k; return null; };
 const hubView = k => () => { const g = menuGroups()[k]; return banners() + `<div class="stack">${g.items.map(x => menuItem(x[0], x[1], x[2])).join('')}</div>`; };
 const MAIS_KW = { bolus: /* @clinico:inicio */'razao relacao insulina carboidrato carboidratos i:c ic tutorial refeicao refeicoes alimentos calculo rapida'/* @clinico:fim *//* @publico:'refeicao refeicoes alimentos carboidratos biblioteca' */, hba1c: 'a1c hemoglobina glicosilada laboratorio', esquemas: 'tratamento remedio medicamento bomba insulina metformina alarme horario', insulinas: 'basal rapida dose horario caneta troca substituicao suspensao comparar periodo concentracao principio ativo', exames: 'laboratorio pdf resultado', perguntas: 'ia claude pergunta assistente', ia: 'chave api openai gemini provedor', relatorios: 'pdf excel medico imprimir enviar compartilhar whatsapp email medico', importar: 'mysugr glooko libre freestyle librelink librelinkup libreview dexcom clarity diabetes:m diabetesm outros aplicativos app csv xlsx excel planilha json zip arquivo migrar trazer historico mmol', backup: 'exportar restaurar nuvem drive salvar dados apagar backup copia seguranca', config: 'tamanho texto fonte escala tema meta alvo', lembretes: 'notificacao alarme aviso silencio lembrete lembretes insulina basal rapida medicamento remedio medicao bomba cateter personalizado personalizados alerta alertas bolha marcacao glicemia confirmar aplicacao adiar', perfil: 'perfil foto nome idade nascimento tipo diabetes equipe medico privacidade seguranca conta dados avatar', aparencia: 'tema escuro claro tamanho texto escala', sobre: 'versao privacidade desenvolvedor compilacao', padroes: 'horario jejum etiqueta', conquistas: 'metas dias sem hipoglicemia', classificar: 'jejum pre pos prandial etiqueta', eventos: 'doenca viagem rotina' };
-Object.assign(MAIS_KW, { seguranca: 'pin senha bloqueio bloquear biometria digital rosto cifrar criptografia backup copia protegido drive', privacidade: 'dados armazenamento persistente apagar perfil lgpd rastreamento', alertashist: 'historico avisos bolha lidos dispensados', hypo: 'hipoglicemia glicose baixa 15 minutos protocolo reavaliar', sobre: (MAIS_KW.sobre || '') + ' versao ajuda atualizacao tutorial' });
+Object.assign(MAIS_KW, { seguranca: 'pin senha bloqueio bloquear biometria digital rosto cifrar criptografia backup copia protegido drive', privacidade: 'dados armazenamento persistente apagar perfil lgpd rastreamento', alertashist: 'historico avisos bolha lidos dispensados', /* @clinico:inicio */hypo: 'hipoglicemia glicose baixa 15 minutos protocolo reavaliar', /* @clinico:fim */sobre: (MAIS_KW.sobre || '') + ' versao ajuda atualizacao tutorial' });
 const pfMenuDesc = () => S.profile && (S.profile.name || S.profile.photo) ? 'Foto, dados pessoais, diabetes e privacidade' : 'Crie seu perfil';
 function maisIndex() {
   const out = [];
@@ -977,7 +979,7 @@ function viewSobre() {
 
 /* ================= Roteamento e renderização ================= */
 
-const VIEWS = { config: () => viewConfig(), perfil: () => viewPerfil(), aparencia: viewAparencia, painel: viewPainel, historico: viewHistorico, analise: viewAnalise, mais: viewMais, hba1c: viewHba, esquemas: viewEsquemas, importar: viewImportar, classificar: viewClassificar, relatorios: viewRelatorios, backup: viewBackup, sobre: viewSobre, exames: viewExames, eventos: viewEventos, insulinas: viewInsulinas, conquistas: viewConquistas,  lembretes: viewLembretes, alertashist: () => viewAlertasHist(), padroes: viewPadroes, perguntas: viewPerguntas, exame: viewExame, comparar: viewComparar, seguranca: viewSeguranca, privacidade: viewPrivacidade };
+const VIEWS = { config: () => viewConfig(), perfil: () => viewPerfil(), aparencia: viewAparencia, painel: viewPainel, historico: viewHistorico, analise: viewAnalise, mais: viewMais, hba1c: viewHba, esquemas: viewEsquemas, importar: viewImportar, classificar: viewClassificar, relatorios: viewRelatorios, backup: viewBackup, sobre: viewSobre, exames: viewExames, eventos: viewEventos, insulinas: viewInsulinas, conquistas: viewConquistas,  lembretes: viewLembretes, alertashist: () => viewAlertasHist(),/* @clinico:inicio */ padroes: viewPadroes,/* @clinico:fim *//* @clinico:inicio */ perguntas: viewPerguntas,/* @clinico:fim */ exame: viewExame, comparar: viewComparar, seguranca: viewSeguranca, privacidade: viewPrivacidade };
 /* ---- Aviso de segurança e responsabilidade médica (páginas com exames, bolus, estimativas, IA e tratamento) ---- */
 const SF_SHORT = { exames: 'A IA pode errar. Os resultados não substituem o seu médico.', exame: 'A IA pode errar. Os resultados não substituem o seu médico.', comparar: 'A IA pode errar. Os resultados não substituem o seu médico.', perguntas: 'As respostas da IA podem ter imprecisões e não substituem o seu médico.', hba1c: 'Estimativas não são exame e não decidem tratamento.', bolus: 'Cálculos não substituem o seu médico. Não mude doses por conta própria.', esquemas: 'Doses e remédios só mudam com orientação médica.', painel: 'Ferramenta de apoio ao acompanhamento. Não substitui o seu médico.' };
 function safetyNote(view, route) {
@@ -1124,7 +1126,7 @@ document.addEventListener('change', async e => {
   else if (id === 'rule-n') { const n = parseInt(t.value, 10); S.ruleN = n > 0 ? Math.min(n, 100000) : 180; render(); }
   else if (id === 'rest-file') { await readBackupFile(t.files[0]); t.value = ''; }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') hypoClose(); });
+/* @clinico:inicio */document.addEventListener('keydown', e => { if (e.key === 'Escape') hypoClose(); });/* @clinico:fim */
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.chart')) $$('.tip').forEach(t => t.hidden = true); });
 window.addEventListener('hashchange', () => { const r = routeFromHash(); if (r !== S.route) { S.route = r; render(); window.scrollTo(0, 0); } });
 
