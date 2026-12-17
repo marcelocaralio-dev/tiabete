@@ -1112,7 +1112,7 @@ function vsWorst(list) {
 /* Faixa de uma medição (bandOf/a1cEval) → estado: dentro = normal; baixa/elevada = attention; muito baixa/muito elevada = critical. */
 /* @clinico:inicio */
 function vsFromBand(k) { return k === 'ok' ? 'normal' : (k === 'low' || k === 'high') ? 'attention' : (k === 'vlow' || k === 'vhigh') ? 'critical' : null; }
-/* @clinico:fim *//* @publico:function vsFromBand() { return null; } */
+/* @clinico:fim *//* @publico:function vsFromBand(k) { return k === 'ok' ? 'normal' : (k === 'low' || k === 'high') ? 'attention' : (k === 'vlow' || k === 'vhigh') ? 'critical' : null; } */
 /* Percentual de medições na faixa (mesmos cortes do card "Na faixa": ≥ 70 normal · ≥ 50 attention · abaixo critical). */
 /* @clinico:inicio */
 const vsFromTir = p => p == null ? null : p >= VS_T.tirOk ? 'normal' : p >= VS_T.tirCritical ? 'attention' : 'critical';
@@ -1121,10 +1121,10 @@ const vsFromTir = p => p == null ? null : p >= VS_T.tirOk ? 'normal' : p >= VS_T
    % de medições abaixo de 70 ≥ VS_T.lowCritical (limite "bad" do indicador geral) = critical. */
 /* @clinico:inicio */
 function vsFromLows(n, total, hasVeryLow) { if (!total) return null; if (!n) return 'normal'; return (hasVeryLow || n / total * 100 >= VS_T.lowCritical) ? 'critical' : 'attention'; }
-/* @clinico:fim *//* @publico:function vsFromLows() { return null; } */
+/* @clinico:fim *//* @publico:function vsFromLows(n, total, hasVeryLow) { if (!total) return null; if (!n) return 'normal'; return (hasVeryLow || n / total * 100 >= VS_T.lowCritical) ? 'critical' : 'attention'; } */
 /* @clinico:inicio */
 function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) return 'normal'; return hasVeryHigh ? 'critical' : 'attention'; }
-/* @clinico:fim *//* @publico:function vsFromHighs() { return null; } */
+/* @clinico:fim *//* @publico:function vsFromHighs(n, total, hasVeryHigh) { if (!total) return null; if (!n) return 'normal'; return hasVeryHigh ? 'critical' : 'attention'; } */
 
 /* Indicador GERAL. base = estado do cálculo proporcional do indicador (ambient.js/metricas.js); parts = [{ state, sustained }] com o estado
    dos indicadores individuais na mesma janela. Prioridade (nunca média):
