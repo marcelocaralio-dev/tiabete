@@ -5,7 +5,7 @@
 const PUB_SEM_LAB = 'Não há resultado laboratorial disponível.';
 function pubHbaLab() { return S.hba.filter(x => !isEx(x) && x.source !== 'estimativa' && x.date && typeof x.value === 'number').sort((a, b) => b.date.localeCompare(a.date))[0] || null; }
 const pubEstTxt = e => e.ok ? '≈ ' + fn(e.value, 1) + '%' : 'indisponível';
-document.head.insertAdjacentHTML('beforeend', '<style>.pub-hbe .hba2-v .num{font-size:30px}.dr-met{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-met div:nth-child(2) b{font-size:24px}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style>.pub-hg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 0;width:100%;margin-top:4px}.pub-hc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding-right:12px}.pub-hc.est{border-left:1px solid var(--line);padding:0 0 0 14px}.pub-ht{font-size:17px;font-weight:700}.pub-hv{font-size:44px;font-weight:800;line-height:1.05}.pub-hc.est .pub-hv{font-size:34px;line-height:1.36}.pub-hv small{font-size:18px;font-weight:600;margin-left:2px}.pub-hs{font-size:15px;line-height:1.35;opacity:.78}.pn-c .pub-hg+.badge{align-self:flex-start;margin-top:4px}.pub-hbe .hba2-v .num{font-size:30px}.dr-met{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-met div:nth-child(2) b{font-size:24px}</style>');
 
 function pubHbaLabCard() {
   const L = pubHbaLab(), h = '<h2 class="sec">HbA1c laboratorial</h2>';
@@ -15,14 +15,15 @@ function pubHbaLabCard() {
 const pubHbaCardEst = hbaCard;
 hbaCard = function () { return pubHbaLabCard() + `<div class="pub-hbe">${pubHbaCardEst()}</div>`; };
 
-/* cartão do Início */
+/* cartão do Início: duas colunas (laboratório em destaque e estimativa); uma só etiqueta quando as duas situações coincidem */
 function pubHbaPn(card, e) {
   const L = pubHbaLab(), v = L ? L.value : e.ok ? e.value : null;
-  const lab = L ? `<span class="pn-row"><span class="pn-big num">${fn(L.value, 1)}<small>%</small></span>${a1cBadge(L.value)}<span class="pn-sub pn-r">Resultado laboratorial · ${fmtDate(L.date)}</span></span>`
-    : `<span class="pn-sub">HbA1c laboratorial: ${PUB_SEM_LAB}</span>`;
-  const est = `<span class="pn-sub">HbA1c estimada (não é exame): <b class="num">${pubEstTxt(e)}</b>${e.ok ? ' · 90 dias ' + a1cBadge(e.value) : ` · ${e.st.n} medições em ${e.days} dias`}</span>`;
+  const igual = !!L && e.ok && a1cEval(L.value, S.a1cT).k === a1cEval(e.value, S.a1cT).k;
+  const col = (cls, t, valor, pre, sub, badge) => `<span class="pub-hc ${cls}"><span class="pub-ht">${t}</span><span class="pub-hv num">${valor == null ? '—' : pre + fn(valor, 1) + '<small>%</small>'}</span><span class="pub-hs">${sub}</span>${badge && valor != null ? a1cBadge(valor) : ''}</span>`;
+  const lab = col('lab', 'Laboratório', L ? L.value : null, '', L ? 'Exame de ' + fmtDate(L.date) : PUB_SEM_LAB, !igual);
+  const est = col('est', 'Estimada', e.ok ? e.value : null, '≈ ', e.ok ? 'Pela glicemia dos últimos 90 dias. Não é exame.' : `Indisponível: ${e.st.n} medições em ${e.days} dias`, !igual);
   const aria = (L ? `HbA1c laboratorial ${fn(L.value, 1)} por cento, exame de ${fmtDate(L.date)}. ` : 'Sem HbA1c laboratorial. ') + `HbA1c estimada ${pubEstTxt(e)}`;
-  return card('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)', lab + est, aria, v == null ? null : vsFromBand(a1cEval(v, S.a1cT).k));
+  return card('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)', `<span class="pub-hg">${lab}${est}</span>${igual ? a1cBadge(L.value) : ''}`, aria, v == null ? null : vsFromBand(a1cEval(v, S.a1cT).k));
 }
 const pubInIndicator = inIndicator;
 inIndicator = function (k, m, extra) {
