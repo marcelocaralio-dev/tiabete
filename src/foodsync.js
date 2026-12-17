@@ -5,15 +5,16 @@
    - catálogo oficial: atualização incremental por versão; só marca os alimentos já copiados (cu), nunca sobrescreve valores nem personalizações;
    - autenticação: a mesma do licenciamento (aparelho da conta Google, segredo no cofre). Sem conta = biblioteca só neste aparelho, tudo funciona.
    Não mexe em backup, razão, dose nem regra de cálculo. O cálculo do bolus nunca espera por sincronização. */
-const FS = { loaded: false, loading: null, base: {}, seq: 0, conf: [], last: 0, cat: { ver: 0, cur: null, at: 0 }, st: 'idle', fail: 0, run: null, timer: null, stamp: {}, bad: {}, factory: null, started: false, nextTry: 0, newConf: 0 };
-const FS_META = 'foodsync', FS_ONLINE = 'foodlib-online', FS_POLL = 15 * 60e3, FS_CAT_EVERY = 24 * 3600e3, FS_BACKOFF = [30e3, 120e3, 600e3, 1800e3];
+const FS = { loaded: false, loading: null, sub: '', base: {}, seq: 0, conf: [], last: 0, cat: { ver: 0, cur: null, at: 0 }, st: 'idle', fail: 0, run: null, timer: null, stamp: {}, bad: {}, factory: null, started: false, nextTry: 0, newConf: 0 };
+const FS_META = 'foodsync', FS_ARQ = 'food-arq-', FS_ONLINE = 'foodlib-online', FS_POLL = 15 * 60e3, FS_CAT_EVERY = 24 * 3600e3, FS_BACKOFF = [30e3, 120e3, 600e3, 1800e3];
 
 /* ---- estado persistente (banco local, store "meta") ---- */
 async function fsLoad() {
   if (FS.loaded) return; if (FS.loading) return FS.loading;
+  if (!Store.persistent) return;   /* banco ainda não aberto: idem à sincronização de perfil */
   FS.loading = (async () => {
     try {
-      const m = await flMeta(FS_META); if (m && typeof m === 'object') { FS.base = m.base && typeof m.base === 'object' ? m.base : {}; FS.seq = +m.seq || 0; FS.conf = Array.isArray(m.conf) ? m.conf.slice(-30) : []; FS.last = +m.last || 0; }
+      const m = await flMeta(FS_META); if (m && typeof m === 'object') { FS.base = m.base && typeof m.base === 'object' ? m.base : {}; FS.seq = +m.seq || 0; FS.conf = Array.isArray(m.conf) ? m.conf.slice(-30) : []; FS.last = +m.last || 0; FS.sub = typeof m.sub === 'string' ? m.sub : ''; }
       const o = await flMeta(FS_ONLINE); if (o && typeof o === 'object') FS.cat = { ver: +o.ver || 0, cur: o.cur && typeof o.cur === 'object' ? o.cur : null, at: +o.at || 0 };
       const q = flQueueClean(await flMeta(FL_QID)); let mq = q; (FL.queue || []).forEach(x => { mq = flQueueAdd(mq, x.op, x.id, x.ts); }); FL.queue = mq;
     } catch (e) { }
@@ -21,7 +22,8 @@ async function fsLoad() {
   })();
   return FS.loading;
 }
-async function fsSave() { try { await Store.put('meta', { id: FS_META, value: { v: 1, base: FS.base, seq: FS.seq, conf: FS.conf, last: FS.last } }); } catch (e) { } }
+const fsValue = () => ({ v: 1, base: FS.base, seq: FS.seq, conf: FS.conf, last: FS.last, sub: FS.sub });
+async function fsSave() { try { await Store.put('meta', { id: FS_META, value: fsValue() }); } catch (e) { } }
 async function fsSaveCat() { try { await Store.put('meta', { id: FS_ONLINE, value: FS.cat }); } catch (e) { } }
 const fsQSave = async () => { try { await Store.put('meta', { id: FL_QID, value: FL.queue }); } catch (e) { } };
 
@@ -34,7 +36,8 @@ function fsFactory() {
 }
 const fsPristine = f => { const h = fsFactory().get(f.id), d = fsPack(f); return h != null && !!d && fsHashC(d) === h && !f.fav; };
 const fsViewOnly = f => !!f.pv && !f.lu && !f.fav && !(f.meals && f.meals.length) && !flModified(f);
-function fsSyncable(f) { return !!f && typeof f.id === 'string' && FS_ID_RE.test(f.id) && !fsViewOnly(f) && (!!FS.base[f.id] || !fsFactory().has(f.id) || !fsPristine(f)); }
+const fsHeld = f => !!(window.TB_CONTA && TB_CONTA.seguraAlimento && TB_CONTA.seguraAlimento(f));   /* ficou de uma conta excluída: não vai para a nuvem */
+function fsSyncable(f) { return !!f && typeof f.id === 'string' && FS_ID_RE.test(f.id) && !fsViewOnly(f) && !fsHeld(f) && (!!FS.base[f.id] || !fsFactory().has(f.id) || !fsPristine(f)); }
 
 /* ---- detecção de mudanças: compara cada alimento com a última versão sincronizada (cobre todas as telas que editam, sem depender de cada uma) ---- */
 function fsScan() {
@@ -73,7 +76,7 @@ function fsAdopt(id, d) {
   const f = blFood(id), nf = { id, ...d, meals: d.meals || [], pr: d.pr || {} }; if (f && f.lu) nf.lu = f.lu;
   if (f) { Object.keys(f).forEach(k => delete f[k]); Object.assign(f, nf); } else S.bl.foods.push(nf);
   try { const tgt = blFood(id); if (tgt && fnApplyFood(tgt)) { tgt.ut = tgt.ut || Date.now(); } } catch (e) { } /* nome recebido de outro aparelho passa pela mesma rotina */
-  FS.stamp[id] = fsHashC(d);
+  FS.stamp[id] = fsHashC(d); if (window.TB_CONTA && TB_CONTA.soltaAlimento) TB_CONTA.soltaAlimento(id);
 }
 function fsRemoveLocal(id) {
   S.bl.foods = S.bl.foods.filter(f => f.id !== id); const today = blToday();
@@ -106,6 +109,7 @@ function fsApplyChange(ch, now) {
   const id = ch.id, b = FS.base[id]; if (!FS_ID_RE.test(String(id)) || !(ch.rev > 0)) return false; if (b && b.rev >= ch.rev) return false;
   const lf = blFood(id), qd = (FL.queue || []).some(x => x.id === id && x.op === 'delete');
   if (ch.del) {
+    if (lf && fsHeld(lf)) { FS.base[id] = { rev: ch.rev, del: 1 }; fsDropQ(id); return false; }
     if (!lf) { FS.base[id] = { rev: ch.rev, del: 1 }; fsDropQ(id); return false; }
     const ld = fsSyncable(lf) ? fsPack(lf) : null, changed = ld ? (b && !b.del ? fsHash(ld) !== b.h : !fsPristine(lf)) : false;
     if (!changed) { fsRemoveLocal(id); FS.base[id] = { rev: ch.rev, del: 1 }; fsDropQ(id); return true; }
@@ -128,13 +132,18 @@ function fsItems() {
     if (e.op === 'delete' && !f) { if (!b && !fsFactory().has(id)) { fsDropQ(id); continue; } if (b && b.del) { fsDropQ(id); continue; } items.push({ id, base: b ? b.rev : 0, del: 1 }); sent[id] = { del: 1 }; continue; }
     if (!f || !fsSyncable(f)) { fsDropQ(id); continue; } const d = fsPack(f); if (!d) { fsDropQ(id); continue; }
     if (b && !b.del && b.h === fsHash(d)) { fsDropQ(id); continue; }
-    items.push({ id, base: b ? b.rev : 0, d }); sent[id] = { d };
+    const imp = window.TB_CONTA && TB_CONTA.importado ? TB_CONTA.importado('f:' + id, fsHash(d)) : 0;
+    items.push({ id, base: b ? b.rev : 0, d, ...(imp ? { imp } : {}) }); sent[id] = { d, imp };
   }
   return { items, sent };
 }
 async function fsSyncOnce(auth, now) {
   fsScan(); const { items, sent } = fsItems(); let changedLocal = false;
-  const r = await fsPost('/v1/foods/sync', { since: FS.seq, items }, auth);
+  const corpo = { since: FS.seq, items, gen: window.TB_CONTA ? TB_CONTA.gen() : 0 };
+  if (window.TB_PROV && items.length) corpo.prov = await TB_PROV.assinar('/v1/foods/sync', corpo);
+  const r = await fsPost('/v1/foods/sync', corpo, auth);
+  if (window.TB_PROV && r.data && /^prov_/.test(r.data.error || '')) await TB_PROV.recusada();
+  if (r.status === 409 && r.data && r.data.error === 'stale_generation' && window.TB_CONTA) setTimeout(() => TB_CONTA.geracao(r.data.sub, r.data.gen).then(tratou => { if (tratou) { FS.nextTry = 0; fsLater(1000); } }), 0);
   if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
   if (r.status !== 200 || !r.data || typeof r.data !== 'object' || !Array.isArray(r.data.changes)) { const e = new Error('http ' + r.status); e.http = r.status; throw e; }
   const j = r.data;
@@ -144,6 +153,7 @@ async function fsSyncOnce(auth, now) {
     const s = sent[c.id]; if (!s || !(c.rev > 0)) return;
     if (c.del) { const lf = blFood(c.id); if (s.del || !lf) { FS.base[c.id] = { rev: c.rev, del: 1 }; fsDropQ(c.id); } else { FS.base[c.id] = { rev: c.rev, del: 1 }; fsLog(c.id, 'edicao-x-exclusao'); } return; }
     const rd = fsClean(c.d); if (!rd) { fsDropQ(c.id); return; }
+    if (s.imp) { fsAdopt(c.id, rd); FS.base[c.id] = fsBase(c.rev, rd); fsDropQ(c.id); changedLocal = true; return; }   /* cópia mais antiga que a nuvem: vale a nuvem */
     const res = fsResolve(c.id, rd, c.rev, now, !!s.del); if (res !== 'same') changedLocal = true;
   });
   (j.changes || []).forEach(ch => { if (fsApplyChange(ch, now)) changedLocal = true; else if (blFood(ch.id)) { /* conteúdo igual ou mantido */ } });
@@ -180,10 +190,13 @@ function fsRun(why) {
     try {
       if (!LK.cfg || !Store.persistent || !Store.metaOk) { FS.st = 'idle'; return; }
       if (!LK.loaded) { fsLater(5000); return; }
-      await fsLoad(); fsScan();
+      if (window.TB_CONTA && await TB_CONTA.bloqueado()) { FS.st = 'conta'; return; }
+      await fsLoad(); if (!FS.loaded) return; fsScan();
       const auth = await fsAccount(); if (!auth) { FS.st = 'conta'; return; }
+      if (window.TB_CONTA && TB_CONTA.trocarConta) await TB_CONTA.trocarConta();   /* outra conta neste aparelho: cada uma com os seus alimentos e a sua fila */
       if (!fsNet()) { FS.st = 'off'; return; }
       FS.st = 'sync'; fsPaint(); const now = Date.now();
+      if (window.TB_CONTA && TB_CONTA.conferir) await TB_CONTA.conferir();
       for (let i = 0; i < 6; i++) { const r = await fsSyncOnce(auth, Date.now()); if (!r.more && !r.again && !fsScan() && !(FL.queue || []).length) break; if (!r.more && !r.again && i >= 3) break; }
       FS.last = Date.now(); FS.fail = 0; await fsSave();
       try { await fsCatalog(now); } catch (e) { /* o catálogo oficial é opcional: falha aqui não afeta a biblioteca da pessoa */ }
@@ -207,7 +220,7 @@ function fsStart() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - FS.last > 5 * 60e3) fsLater(1500); });
   try { const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; if (A && A.addListener) A.addListener('resume', () => { if (Date.now() - FS.last > 5 * 60e3) fsLater(1500); }); } catch (e) { }
   setInterval(() => { if (!document.hidden && Date.now() - FS.last > FS_POLL) fsLater(500); }, 5 * 60e3);
-  fsLoad().then(() => { fsScan(); fsLater(2500); });
+  fsLoad().then(() => { if (FS.loaded) fsScan(); fsLater(2500); });
 }
 /* restauração de backup: a nuvem nunca é apagada por ela. Alimentos que a cópia não tem voltam da nuvem (recarga completa); os que a cópia trouxe diferentes entram como edição comum e, se a nuvem também mudou, as duas versões ficam. */
 async function fsAfterRestore(replace) {
@@ -215,7 +228,7 @@ async function fsAfterRestore(replace) {
     await fsLoad();
     if (replace) { Object.keys(FS.base).forEach(id => { if (!FS.base[id].del && !blFood(id)) delete FS.base[id]; }); FS.seq = 0; }
     fsScan();
-    const value = { v: 1, base: FS.base, seq: FS.seq, conf: FS.conf, last: FS.last };
+    const value = fsValue();
     await Store.put('meta', { id: FS_META, value });
     const metas = await Store.all('meta'); const saved = metas.find(x => x.id === FS_META);
     if (!saved || JSON.stringify(saved.value) !== JSON.stringify(value)) throw new Error('food-sync-readback');

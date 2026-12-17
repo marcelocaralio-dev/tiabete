@@ -1904,8 +1904,8 @@ document.addEventListener('click', async e => {
 function viewSeguranca() { return banners() + secCard(); }
 function viewPrivacidade() {
   const has = !!S.profile;
-  return banners() + `<h2 class="sec">Privacidade e armazenamento</h2><div class="card"><p class="hint" style="margin:0 0 10px">Seus dados ficam no aparelho. Não há conta no GLUXO nem rastreamento. Eles só saem do aparelho quando você usa a IA (o trecho enviado) ou o Google Drive (a sua cópia, na sua conta).${IS_NATIVE ? ' A chave da IA é guardada cifrada.' : ''} Para proteger o acesso, use o bloqueio por PIN (Bloqueio e proteção) ou o bloqueio de tela do aparelho.</p>
+  return banners() + `<h2 class="sec">Privacidade e armazenamento</h2><div class="card"><p class="hint" style="margin:0 0 10px">Glicemias, insulina, exames e tratamento ficam no aparelho e só saem quando você usa a IA, o Google Drive ou exporta um arquivo. Com conta Google, o servidor do GLUXO recebe e-mail, nome, licença e sincroniza perfil (inclusive peso e altura), preferências e alimentos. Sem conta, recebe só os identificadores do teste gratuito.${IS_NATIVE ? ' A chave da IA é guardada cifrada.' : ''} Para proteger o acesso, use o bloqueio por PIN (Bloqueio e proteção) ou o bloqueio de tela do aparelho.</p>
     <p class="hint" style="margin:0 0 10px">Armazenamento persistente: <b>${S.persisted ? 'ativo' : 'não confirmado'}</b>. Ele reduz o risco de o navegador apagar os dados por falta de espaço.</p>
     <div class="stack"><button class="btn full" data-act="pf-persist">Proteger dados no aparelho</button>${has ? '<button class="btn full" data-act="pf-clear">Apagar meu perfil</button>' : ''}</div>
-    <p class="hint" style="margin:10px 0 0">Apagar o perfil não apaga medições nem outros registros. Para apagar tudo, use Cópia de segurança → Apagar dados.</p></div>`;
+    <p class="hint" style="margin:10px 0 0">Apagar o perfil não apaga medições nem outros registros. Para apagar tudo, use Cópia de segurança → Apagar dados.</p></div>${typeof exclContaCard === 'function' ? exclContaCard() : ''}`;
 }

@@ -14,7 +14,7 @@ const reg = '<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.
 html = html.replace('</head>', () => head + '</head>').replace('</body>', () => reg + '</body>');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
-  name: 'GLUXO · Controle da glicose', short_name: 'GLUXO', description: 'Controle de glicemia e insulina. Os dados ficam só neste aparelho.', lang: 'pt-BR',
+  name: 'GLUXO · Controle da glicose', short_name: 'GLUXO', description: 'Controle de glicemia e insulina. Seus registros ficam neste aparelho.', lang: 'pt-BR',
   start_url: './index.html', scope: './', display: 'standalone', orientation: 'portrait', background_color: '#0a090c', theme_color: '#0a090c',
   icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }]
 }, null, 2));

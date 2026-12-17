@@ -2,7 +2,9 @@
    Não recebe nem guarda dados de saúde (registros, glicemias, tratamento). O perfil pessoal e as preferências visuais da conta (0008) ficam em user_sync, só ids da lista fechada de src/contasync-core.js. A biblioteca de alimentos (etapa 2) guarda só nome e valores nutricionais dos alimentos da conta. Tudo que depende de tempo usa o relógio DESTE servidor. */
 import core from '../../src/licensecore.js';
 import fcore from '../../src/foodsync-core.js';
+import pv from '../../src/prov-core.js';
 import ucore from '../../src/contasync-core.js';
+import { privacyPage, deletionPage } from './paginas.js';
 const { LIC_GRACE_MS, LIC_GRACE_LIFETIME_MS, licComputeState, licTrialEnd, licSign, licEarliest, LIC_TRIAL_MS } = core;
 const MAX_DEVICES = 2, ABUSE_WINDOW = 24 * 3600e3, ABUSE_MAX_NEW = 6;
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -17,6 +19,7 @@ async function readJson(req, max = 8192) { const t = await req.text(); if (t.len
 async function limited(deps, key, max, windowMs) {
   const db = deps.env.DB, now = deps.now();
   await run(db, 'DELETE FROM rate_limits WHERE k=? AND at<?', key, now - windowMs);
+  await run(db, 'DELETE FROM rate_limits WHERE at<?', now - 24 * 3600e3);   /* os registros com IP/conta/aparelho não ficam além da maior janela usada */
   const c = await one(db, 'SELECT COUNT(*) AS n FROM rate_limits WHERE k=? AND at>=?', key, now - windowMs);
   if (c.n >= max) return true;
   await run(db, 'INSERT INTO rate_limits(k,at) VALUES(?,?)', key, now); return false;
@@ -30,7 +33,7 @@ async function googleKeys(deps, force) {
   if (!force && JW.keys && deps.now() - JW.at < 3600e3) return JW.keys;
   const r = await deps.fetch(JWKS_URL); const j = await r.json(); JW = { at: deps.now(), keys: j.keys || [] }; return JW.keys;
 }
-export async function verifyGoogleIdToken(idToken, deps) {
+export async function verifyGoogleIdToken(idToken, deps, audiences) {
   if (typeof idToken !== 'string' || idToken.length > 4096) throw new Error('token');
   const [h, p, s] = idToken.split('.'); if (!h || !p || !s) throw new Error('token');
   const head = JSON.parse(new TextDecoder().decode(core.licB64d(h))), pay = JSON.parse(new TextDecoder().decode(core.licB64d(p)));
@@ -39,7 +42,8 @@ export async function verifyGoogleIdToken(idToken, deps) {
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, core.licB64d(s), new TextEncoder().encode(h + '.' + p)); if (!ok) throw new Error('sig');
   if (!['https://accounts.google.com', 'accounts.google.com'].includes(pay.iss)) throw new Error('iss');
-  if (!deps.env.GOOGLE_CLIENT_ID || pay.aud !== deps.env.GOOGLE_CLIENT_ID) throw new Error('aud');
+  const auds = (audiences || [deps.env.GOOGLE_CLIENT_ID]).filter(Boolean);
+  if (!auds.includes(pay.aud)) throw new Error('aud');
   if (!(pay.exp * 1000 > deps.now())) throw new Error('exp');
   if (!pay.sub) throw new Error('sub');
   return pay;
@@ -68,6 +72,69 @@ async function deviceAuth(req, deps) {
   const d = await one(deps.env.DB, 'SELECT * FROM devices WHERE id=? AND revoked_at IS NULL', m[1]);
   if (!d || d.secret_hash !== await sha256(m[2])) return null;
   await run(deps.env.DB, 'UPDATE devices SET last_seen=? WHERE id=?', deps.now(), d.id); return d;
+}
+
+/* ---------- Exclusão de conta ---------- */
+const delHash = (kind, v) => sha256(`tb-del-v1|${kind}|${v}`);
+/* Tolera só a ausência da tabela (Worker publicado antes da migração 0010), para não derrubar o login. A migração 0011 é obrigatória antes deste Worker. */
+async function delMark(db, kind, v) {
+  try { return await one(db, 'SELECT deleted_at,reborn_at,trial_started_at FROM deleted_accounts WHERE h=?', await delHash(kind, v)); }
+  catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
+}
+/* null = não excluída (nunca foi, ou a pessoa já criou uma conta nova) */
+async function deletedAt(db, kind, v) { const r = await delMark(db, kind, v); return r && r.reborn_at == null ? r.deleted_at : null; }
+/* "Geração" da identidade: 0 = nunca excluída; senão, o instante da última exclusão. Sincronizar exige que o aparelho já a tenha tratado. */
+const genOf = async (db, sub) => { const r = await delMark(db, 's', sub); return r ? r.deleted_at : 0; };
+/* A conta foi excluída enquanto a sincronização corria: apaga o que este pedido acabou de gravar (tudo, ou só o deste aparelho se já há conta nova). */
+async function revokedMeanwhile(db, d, gen) {
+  const r = await delMark(db, 's', d.sub), gone = !!r && r.reborn_at == null;
+  if (!gone && (r ? r.deleted_at : 0) === gen) return false;
+  for (const t of ['food_sync', 'user_sync_hist', 'user_sync']) await run(db, `DELETE FROM ${t} WHERE sub=?${gone ? '' : ' AND by_dev=?'}`, ...(gone ? [d.sub] : [d.sub, d.id]));
+  return true;
+}
+/* Tudo num único lote (transação no D1): ou a exclusão inteira acontece, ou nada muda.
+   Retidos: pedidos pagos, reembolsados, contestados ou recentes em aberto (registro financeiro), sem o identificador da conta. */
+export async function purgeAccount(deps, sub) {
+  const db = deps.env.DB, now = deps.now(), anon = 'del_' + rid(12);
+  const q = (sql, ...a) => db.prepare(sql).bind(...a);
+  const mine = '(SELECT id FROM installs WHERE linked_sub=? UNION SELECT id FROM devices WHERE sub=?)';
+  const keep = "(status IN ('paid','refunded') OR mp_payment_id IS NOT NULL OR chargeback_state IS NOT NULL OR (status='pending' AND created_at>?))";
+  const devs = await all(db, 'SELECT id FROM devices WHERE sub=?', sub), marks = [['s', sub], ...devs.map(x => ['d', x.id])], st = [];
+  /* o marcador da conta guarda o início do teste já usado (o mais antigo); precisa ser lido ANTES de apagar a conta */
+  for (const [k, v] of marks) st.push(q(`INSERT INTO deleted_accounts(h,deleted_at,reborn_at,trial_started_at) VALUES(?,?,NULL,(SELECT trial_started_at FROM accounts WHERE sub=?))
+    ON CONFLICT(h) DO UPDATE SET deleted_at=excluded.deleted_at, reborn_at=NULL,
+    trial_started_at=MIN(COALESCE(deleted_accounts.trial_started_at,excluded.trial_started_at), COALESCE(excluded.trial_started_at,deleted_accounts.trial_started_at))`, await delHash(k, v), now, k === 's' ? sub : null));
+  st.push(
+    /* o teste já usado continua valendo para a instalação, agora sem vínculo com a pessoa */
+    q(`UPDATE installs SET trial_started_at=MIN(trial_started_at, COALESCE((SELECT trial_started_at FROM accounts WHERE sub=?), trial_started_at)) WHERE id IN ${mine}`, sub, sub, sub),
+    q(`UPDATE trial_devices SET first_install_id=NULL WHERE first_install_id IN ${mine}`, sub, sub),
+    q(`DELETE FROM events WHERE sub=? OR (type='guest_start' AND json_extract(data,'$.inst') IN ${mine})`, sub, sub, sub),
+    q(`DELETE FROM rate_limits WHERE k IN (?,?) OR substr(k, instr(k,':')+1) IN ${mine}`, 'sub:' + sub, 'order:' + sub, sub, sub),
+    q('UPDATE installs SET linked_sub=NULL, linked_at=NULL WHERE linked_sub=?', sub),
+    q('DELETE FROM prov_keys WHERE sub=?', sub),
+    q('DELETE FROM food_sync WHERE sub=?', sub),
+    q('DELETE FROM user_sync_hist WHERE sub=?', sub),
+    q('DELETE FROM user_sync WHERE sub=?', sub),
+    q('DELETE FROM devices WHERE sub=?', sub),
+    q('DELETE FROM licenses WHERE sub=?', sub),
+    q(`DELETE FROM orders WHERE sub=? AND NOT ${keep}`, sub, now - 7 * 864e5),
+    q('UPDATE orders SET sub=? WHERE sub=?', anon, sub),
+    q('DELETE FROM accounts WHERE sub=?', sub));
+  await db.batch(st);
+}
+/* A identidade vem SÓ do ID token do Google validado aqui; nada que o cliente informe escolhe a conta. Idempotente. */
+const DEL_MAX_AGE = 10 * 60e3;
+async function deleteAccount(req, deps) {
+  if (await limited(deps, 'adel:' + ipOf(req), 10, 10 * 60e3)) return err(429, 'rate_limited');
+  const b = await readJson(req); if (!b) return err(400, 'bad_request');
+  let pay; try { pay = await verifyGoogleIdToken(b.id_token, deps, [deps.env.GOOGLE_CLIENT_ID, deps.env.GOOGLE_WEB_CLIENT_ID]); } catch (e) { return err(401, 'invalid_id_token'); }
+  if (!(deps.now() - (+pay.iat) * 1000 <= DEL_MAX_AGE)) return err(401, 'stale_id_token');
+  if (b.confirm !== 'EXCLUIR') return err(400, 'confirmation_required');
+  const db = deps.env.DB, sub = pay.sub;
+  const found = await one(db, 'SELECT 1 AS x FROM accounts WHERE sub=?', sub);
+  if (!found) { const at = await deletedAt(db, 's', sub); return json(at != null ? { ok: true, deleted: true, already: true, gen: at } : { ok: true, deleted: false, found: false }); }
+  await purgeAccount(deps, sub);
+  return json({ ok: true, deleted: true, gen: await genOf(db, sub) });
 }
 
 /* ---------- rotas ---------- */
@@ -178,12 +245,19 @@ async function session(req, deps) {
   if (await limited(deps, 'ip:' + ipOf(req), 40, 10 * 60e3)) return err(429, 'rate_limited');
   const b = await readJson(req); if (!b) return err(400, 'bad_request');
   const db = deps.env.DB, now = deps.now();
-  let pay; try { pay = await verifyGoogleIdToken(b.id_token, deps); } catch (e) { return err(401, 'invalid_id_token'); }
+  /* GOOGLE_WEB_CLIENT_ID: o login nativo do Android (Credential Manager) emite o ID token para o cliente Web do mesmo projeto. */
+  let pay; try { pay = await verifyGoogleIdToken(b.id_token, deps, [deps.env.GOOGLE_CLIENT_ID, deps.env.GOOGLE_WEB_CLIENT_ID]); } catch (e) { return err(401, 'invalid_id_token'); }
   const devId = String(b.device_id || ''); if (!/^[\w-]{16,64}$/.test(devId)) return err(400, 'bad_device');
   const sub = pay.sub;
   if (await limited(deps, 'sub:' + sub, 30, 10 * 60e3)) return err(429, 'rate_limited');
+  /* Conta excluída: só volta a existir por um login NOVO feito pela pessoa depois da exclusão (recreate + token emitido depois). Renovação automática nunca recria. */
+  const mark = await delMark(db, 's', sub), gone = mark && mark.reborn_at == null ? mark.deleted_at : null, reborn = gone != null && b.recreate === true && (+pay.iat + 1) * 1000 > gone;
+  if (gone != null && !reborn) return err(410, 'account_deleted', { gen: gone });
+  if (reborn) await run(db, 'UPDATE deleted_accounts SET reborn_at=? WHERE h=?', now, await delHash('s', sub));
+  if (await deletedAt(db, 'd', devId) != null) await run(db, 'DELETE FROM deleted_accounts WHERE h=?', await delHash('d', devId));
   /* conta: o teste só começa aqui (primeiro acesso autenticado) e nunca é reescrito */
-  await run(db, 'INSERT OR IGNORE INTO accounts(sub,email,name,created_at,trial_started_at) VALUES(?,?,?,?,?)', sub, pay.email || null, pay.name || null, now, now);
+  /* conta recriada depois de uma exclusão: vale o teste que esta identidade já usou, em qualquer aparelho */
+  await run(db, 'INSERT OR IGNORE INTO accounts(sub,email,name,created_at,trial_started_at) VALUES(?,?,?,?,?)', sub, pay.email || null, pay.name || null, now, licEarliest(now, mark && mark.trial_started_at));
   await run(db, 'UPDATE accounts SET email=COALESCE(?,email), name=COALESCE(?,name) WHERE sub=?', pay.email || null, pay.name || null, sub);
   try { await bindInstall(db, sub, b, now); } catch (e) { console.error('bindInstall', String(e && e.message || e).slice(0, 120)); }
   await bindAccountDevice(deps, sub, b.device_hint, b.install_id);
@@ -203,10 +277,16 @@ async function session(req, deps) {
     await logEv(db, sub, 'device_add', now, { id: devId });
   }
   await reconcile(deps, sub);
-  return json(Object.assign(await snapshot(deps, sub, devId), { device_secret: secret, devices: await listDevices(db, sub), email: pay.email || null, name: pay.name || null }));
+  if (await deletedAt(db, 's', sub) != null) { await purgeAccount(deps, sub); return err(410, 'account_deleted'); }   /* exclusão concluída enquanto este pedido corria */
+  return json(Object.assign(await snapshot(deps, sub, devId), { gen: await genOf(db, sub), device_secret: secret, devices: await listDevices(db, sub), email: pay.email || null, name: pay.name || null }));
 }
 async function refresh(req, deps) {
-  const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
+  const d = await deviceAuth(req, deps);
+  if (!d) {
+    const m = /^Device ([\w-]+)\./.exec(req.headers.get('authorization') || '');
+    const at = m ? await deletedAt(deps.env.DB, 'd', m[1]) : null;
+    return at != null ? err(410, 'account_deleted', { gen: at }) : err(401, 'device_unauthorized');
+  }
   if (await limited(deps, 'dev:' + d.id, 60, 3600e3)) return err(429, 'rate_limited');
   const rb = await readJson(req).catch(() => null) || {}; await bindAccountDevice(deps, d.sub, rb.device_hint, null);
   await reconcile(deps, d.sub);
@@ -225,6 +305,7 @@ async function removeDevice(req, deps) {
   const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
   const b = await readJson(req); if (!b) return err(400, 'bad_request');
   await run(deps.env.DB, 'UPDATE devices SET revoked_at=? WHERE id=? AND sub=? AND revoked_at IS NULL', deps.now(), String(b.id || '').slice(0, 64), d.sub);
+  await run(deps.env.DB, 'DELETE FROM prov_keys WHERE sub=? AND device_id=?', d.sub, String(b.id || '').slice(0, 64));   /* aparelho removido pela pessoa: os comprovantes dele deixam de valer */
   await logEv(deps.env.DB, d.sub, 'device_remove', deps.now(), { id: String(b.id || '').slice(0, 64) });
   return json({ devices: await listDevices(deps.env.DB, d.sub) });
 }
@@ -371,6 +452,7 @@ async function applyOrder(deps, mo) {
     const paid = pay ? Math.round(+(pay.paid_amount != null ? pay.paid_amount : pay.amount) * 100) : NaN;
     if (!payId || Math.round(+mo.total_amount * 100) !== o.price_cents || paid !== o.price_cents || mo.currency !== 'BRL' || o.currency !== 'BRL') { await logEv(db, o.sub, 'amount_mismatch', now, { order: o.id, payId }); return 'mismatch'; }
     await run(db, "UPDATE orders SET status='paid', mp_payment_id=?, updated_at=? WHERE id=?", payId, now, o.id); await stamp();
+    if (String(o.sub).startsWith('del_')) return 'account_deleted';
     if (!lic) await run(db, "INSERT OR IGNORE INTO licenses(sub,status,price_cents,currency,order_id,payment_id,activated_at,updated_at) VALUES(?, 'active',?,?,?,?,?,?)", o.sub, o.price_cents, 'BRL', o.id, payId, now, now);
     else if (lic.status !== 'active' && lic.status !== 'revoked') await run(db, "UPDATE licenses SET status='active',price_cents=?,currency='BRL',order_id=?,payment_id=?,activated_at=?,updated_at=? WHERE sub=?", o.price_cents, o.id, payId, now, now, o.sub);
     await logEv(db, o.sub, 'license_active', now, { order: o.id });
@@ -443,16 +525,19 @@ async function foodSync(req, deps) {
   const d = await deviceAuth(req, deps); if (!d) return err(401, 'device_unauthorized');
   if (await limited(deps, 'fsync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
   const b = await readJson(req, 300000); if (!b) return err(400, 'bad_request');
+  const gen = await genOf(deps.env.DB, d.sub); if ((b.gen || 0) !== gen) return err(409, 'stale_generation', { gen, sub: d.sub });   /* nada é lido nem gravado */
   const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
   const items = Array.isArray(b.items) ? b.items : []; if (items.length > fcore.FS_MAX_ITEMS) return err(400, 'too_many_items');
   const applied = [], conflicts = [], rejected = [], seen = new Set();
   const view = r => ({ id: r.id, rev: r.rev, del: r.deleted ? 1 : 0, d: r.deleted || !r.data ? null : JSON.parse(r.data) });
+  const semOrigem = await pvEnvelope(db, d, gen, '/v1/foods/sync', b, items, 'last_food'); if (semOrigem) return semOrigem;
   for (const it of items) {
     if (!it || typeof it !== 'object' || !fcore.FS_ID_RE.test(String(it.id || '')) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 64), why: 'item' }); continue; }
     seen.add(it.id); const del = it.del ? 1 : 0; let data = null;
     if (!del) { const c = fcore.fsClean(it.d); if (!c) { rejected.push({ id: it.id, why: 'dados' }); continue; } data = JSON.stringify(c); }
-    const row = await one(db, 'SELECT id,rev,deleted,data FROM food_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
-    if (it.base !== cur) { conflicts.push(view(row)); continue; }
+    const row = await one(db, 'SELECT id,rev,deleted,data,updated_at FROM food_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
+    if (it.imp && row && row.updated_at > it.imp) { conflicts.push(view(row)); continue; }   /* versão de uma cópia mais antiga que a da nuvem */
+    if (it.base !== cur) { if (row) conflicts.push(view(row)); else rejected.push({ id: it.id, why: 'base' }); continue; }
     if (!row) {
       const n = await one(db, 'SELECT COUNT(*) AS n FROM food_sync WHERE sub=? AND deleted=0', d.sub); if (!del && n.n >= fcore.FS_MAX_FOODS) { rejected.push({ id: it.id, why: 'limite' }); continue; }
       await run(db, 'INSERT OR IGNORE INTO food_sync(sub,id,rev,seq,deleted,data,updated_at,by_dev) VALUES(?,?,1,(SELECT COALESCE(MAX(seq),0)+1 FROM food_sync WHERE sub=?),?,?,?,?)', d.sub, it.id, d.sub, del, data, now, d.id);
@@ -466,14 +551,61 @@ async function foodSync(req, deps) {
   const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data FROM food_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq LIMIT ${FOOD_PAGE + 1}`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const more = rows.length > FOOD_PAGE, page = rows.slice(0, FOOD_PAGE);
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM food_sync WHERE sub=?', d.sub);
+  if (await revokedMeanwhile(db, d, gen)) return err(401, 'device_unauthorized');
   return json({ seq: more ? page[page.length - 1].seq : top.s, more, applied, conflicts, rejected, changes: page.map(r => ({ ...view(r), seq: r.seq })) });
 }
 /* Perfil e preferências da conta (migração 0008). Só ids da lista fechada de src/contasync-core.js; o servidor valida tudo de novo e nunca aceita dado clínico.
    Controle otimista por rev: gravação com base diferente da versão atual NÃO sobrescreve, devolve a versão atual para o aparelho decidir. Autorização: aparelho vinculado à conta (segredo do aparelho); o e-mail nunca é prova de acesso. */
+/* ---------- Comprovação de origem ----------
+   Cada aparelho autorizado registra a chave PÚBLICA com que assina. Todo envio com itens precisa da assinatura da chave daquele aparelho, daquela conta e da geração
+   atual, com contador crescente. O manifesto de uma cópia só vale para a conta que o assinou; a exclusão apaga as chaves e com elas todo comprovante anterior.
+   O servidor nunca acredita na conta declarada no corpo ou no arquivo: confere com a conta do aparelho autenticado. */
+const PV_B64 = /^[\w-]+$/, PV_KEYS = 40;
+const pvBytes = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pvOk(pub, msg, sig) {
+  if (typeof sig !== 'string' || sig.length > 100 || !PV_B64.test(sig)) return false;
+  try { const k = await crypto.subtle.importKey('jwk', JSON.parse(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, pvBytes(sig), new TextEncoder().encode(msg)); }
+  catch (e) { return false; }
+}
+/* null = pode gravar; senão, a resposta de recusa (nada é gravado) */
+async function pvEnvelope(db, d, gen, path, b, items, col) {
+  if (!items.length) return null;
+  const p = b.prov; if (!p || typeof p !== 'object') return err(403, 'prov_required');
+  if (typeof p.k !== 'string' || p.k.length > 40 || !Number.isSafeInteger(p.n) || p.n <= 0) return err(403, 'prov_invalid');
+  const row = await one(db, 'SELECT pub FROM prov_keys WHERE kid=? AND sub=? AND device_id=?', p.k, d.sub, d.id);
+  if (!row || !await pvOk(row.pub, pv.pvSync(path, await delHash('s', d.sub), gen, p.k, p.n, items), p.s)) return err(403, 'prov_invalid');
+  if (!await one(db, `UPDATE prov_keys SET ${col}=? WHERE kid=? AND ${col}<? RETURNING kid`, p.n, p.k, p.n)) return err(409, 'prov_replay');
+  return null;
+}
+async function provKey(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
+  if (await limited(deps, 'pkey:' + d.id, 30, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 2000); if (!b || typeof b.x !== 'string' || typeof b.y !== 'string' || !PV_B64.test(b.x) || !PV_B64.test(b.y) || b.x.length !== 43 || b.y.length !== 43) return err(400, 'bad_request');
+  const db = deps.env.DB, gen = await genOf(db, d.sub); if ((b.gen || 0) !== gen) return err(409, 'stale_generation', { gen, sub: d.sub });
+  const pub = JSON.stringify({ kty: 'EC', crv: 'P-256', x: b.x, y: b.y });
+  try { await crypto.subtle.importKey('jwk', JSON.parse(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); } catch (e) { return err(400, 'bad_request'); }
+  const had = await one(db, 'SELECT kid FROM prov_keys WHERE sub=? AND device_id=? AND pub=?', d.sub, d.id, pub); if (had) return json({ ok: true, kid: had.kid });
+  const kid = 'pk_' + rid(12);
+  await run(db, 'INSERT INTO prov_keys(kid,sub,device_id,pub,created_at) VALUES(?,?,?,?,?)', kid, d.sub, d.id, pub, deps.now());
+  await run(db, `DELETE FROM prov_keys WHERE sub=? AND kid NOT IN (SELECT kid FROM prov_keys WHERE sub=? ORDER BY created_at DESC LIMIT ${PV_KEYS})`, d.sub, d.sub);
+  return json({ ok: true, kid });
+}
+/* O manifesto de uma cópia é desta conta, desta geração, e foi assinado por um aparelho que ela autorizou? */
+async function provVerify(req, deps) {
+  const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
+  if (await limited(deps, 'pver:' + d.id, 60, 3600e3)) return err(429, 'rate_limited');
+  const b = await readJson(req, 400000), m = b && b.m; if (!m || typeof m !== 'object' || !m.items || typeof m.items !== 'object') return err(400, 'bad_request');
+  const db = deps.env.DB, gen = await genOf(db, d.sub);
+  if (m.v !== 1 || m.g !== gen || m.c !== await delHash('s', d.sub) || typeof m.k !== 'string' || m.k.length > 40) return json({ ok: false });
+  const row = await one(db, 'SELECT pub FROM prov_keys WHERE kid=? AND sub=?', m.k, d.sub);
+  return json({ ok: !!row && await pvOk(row.pub, pv.pvMan(m), m.s) });
+}
+
 async function userSync(req, deps) {
   const d = await deviceAuth(req, deps); if (!d || !d.sub) return err(401, 'device_unauthorized');
   if (await limited(deps, 'usync:' + d.id, 240, 3600e3)) return err(429, 'rate_limited');
   const b = await readJson(req, 400000); if (!b) return err(400, 'bad_request');
+  const gen = await genOf(deps.env.DB, d.sub); if ((b.gen || 0) !== gen) return err(409, 'stale_generation', { gen, sub: d.sub });   /* nada é lido nem gravado */
   const db = deps.env.DB, now = deps.now(), since = Number.isSafeInteger(b.since) && b.since >= 0 ? b.since : 0;
   const items = Array.isArray(b.items) ? b.items : []; if (items.length > ucore.CPS_MAX_ITEMS) return err(400, 'too_many_items');
   const applied = [], conflicts = [], rejected = [], seen = new Set();
@@ -483,6 +615,7 @@ async function userSync(req, deps) {
     await run(db, 'INSERT INTO user_sync_hist(sub,id,rev,deleted,data,ut,by_dev,cid,why,at) VALUES(?,?,?,?,?,?,?,?,?,?)', d.sub, id, rev, deleted ? 1 : 0, data, ut || 0, dev || null, cid || null, why, now);
     await run(db, 'DELETE FROM user_sync_hist WHERE sub=? AND id=? AND n NOT IN (SELECT n FROM user_sync_hist WHERE sub=? AND id=? ORDER BY n DESC LIMIT 8)', d.sub, id, d.sub, id);
   };
+  const semOrigem = await pvEnvelope(db, d, gen, '/v1/user/sync', b, items, 'last_user'); if (semOrigem) return semOrigem;
   for (const it of items) {
     if (!it || typeof it !== 'object' || !ucore.CPS_ID_OK(it.id) || !Number.isSafeInteger(it.base) || it.base < 0 || seen.has(it.id)) { rejected.push({ id: String((it && it.id) || '').slice(0, 40), why: 'formato' }); continue; }
     seen.add(it.id);
@@ -492,6 +625,7 @@ async function userSync(req, deps) {
     const ut = Number.isFinite(it.ut) && it.ut > 0 ? Math.min(Math.floor(it.ut), now) : now;   /* relógio do aparelho nunca passa do relógio do servidor */
     const row = await one(db, 'SELECT id,rev,deleted,data,ut,cid,by_dev FROM user_sync WHERE sub=? AND id=?', d.sub, it.id), cur = row ? row.rev : 0;
     if (row && cid && row.cid === cid && row.by_dev === d.id) { applied.push({ id: it.id, rev: row.rev, dup: 1 }); continue; }   /* reenvio da mesma alteração (resposta se perdeu): já aplicada */
+    if (it.imp && row && (row.ut || 0) > it.imp) { conflicts.push(view(row)); continue; }   /* versão de uma cópia mais antiga que a da nuvem */
     let write = it.base === cur, resolved = 0;
     if (!write && row && it.base < cur) {   /* edições concorrentes: o servidor decide de forma determinística e guarda a perdedora */
       if (ucore.cpsWins({ ut, dev: d.id }, { ut: row.ut || 0, dev: row.by_dev })) { write = true; resolved = 1; }
@@ -510,6 +644,7 @@ async function userSync(req, deps) {
   }
   const full = since === 0, rows = await all(db, `SELECT id,rev,seq,deleted,data,ut FROM user_sync WHERE sub=? AND seq>? ${full ? '' : 'AND by_dev<>?'} ORDER BY seq`, ...(full ? [d.sub, since] : [d.sub, since, d.id]));
   const top = await one(db, 'SELECT COALESCE(MAX(seq),0) AS s FROM user_sync WHERE sub=?', d.sub);
+  if (await revokedMeanwhile(db, d, gen)) return err(401, 'device_unauthorized');
   return json({ sub: d.sub, seq: top.s, applied, conflicts, rejected, changes: rows.map(r => ({ ...view(r), seq: r.seq })) });
 }
 /* Catálogo oficial: dados públicos de composição de alimentos (TACO, com o crédito ao NEPA/UNICAMP mantido em cada registro; USDA FoodData Central, CC0). Leitura incremental por versão, com limite de frequência por IP. */
@@ -533,14 +668,19 @@ export function createApp(base) {
         if (p === '/v1/guest/start') return await guestStart(req, deps);
         if (p === '/v1/guest/refresh') return await guestRefresh(req, deps);
         if (p === '/v1/logout') return await logout(req, deps);
+        if (p === '/v1/account/delete') return await deleteAccount(req, deps);
         if (p === '/v1/devices/remove') return await removeDevice(req, deps);
         if (p === '/v1/order') return await createOrder(req, deps);
         if (p === '/v1/foods/sync') return await foodSync(req, deps);
         if (p === '/v1/foods/catalog') return await foodCatalog(req, deps);
         if (p === '/v1/user/sync') return await userSync(req, deps);
+        if (p === '/v1/user/key') return await provKey(req, deps);
+        if (p === '/v1/user/verify') return await provVerify(req, deps);
         if (p === '/v1/mp/webhook') return await webhook(req, deps);
       }
       if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);
+      if (req.method === 'GET' && p === '/privacidade') return privacyPage(env);
+      if (req.method === 'GET' && p === '/excluir-conta') return deletionPage(env);
       if (req.method === 'GET' && p === '/v1/health') return json({ ok: true });
       return err(404, 'not_found');
     } catch (e) {

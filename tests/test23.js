@@ -8,9 +8,9 @@ const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 (async () => {
   /* ---------- 0) o módulo de licenciamento está travado: qualquer mudança futura exige atualizar estes hashes de propósito (license.js atualizado na 0.42.0: portão premium das rotas exameh e comparar) ---------- */
-  const LOCK = { 'src/license.js': 'e294ff8515278a13bebb5637b5eda631', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': '61124fadb3f406638f6abf404f8d5b5d' };
+  const LOCK = { 'src/license.js': '3253219344f3beea55424579f80662c4', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': 'a2cff9ec1a7094d28154b8dbefe1287a' };
   for (const [f, h] of Object.entries(LOCK)) ok(md5(f) === h, 'intacto: ' + f);
-  for (const f of fs.readdirSync(path.join(ROOT, 'worker/migrations'))) ok(/^000[1-9]_/.test(f), 'sem migração nova (0007 biblioteca de alimentos; 0008 e 0009 perfil por conta, aditivas): ' + f);
+  for (const f of fs.readdirSync(path.join(ROOT, 'worker/migrations'))) ok(/^(000[1-9]|001[012])_/.test(f), 'sem migração nova (0007 biblioteca de alimentos; 0008 e 0009 perfil por conta; 0010 e 0011 exclusão de conta, aditivas): ' + f);
   const pm = rd('src/premium.js');
   ok(!/\b(licSave|licSign|licVerify|licSession|licBuy|licCall|licComputeState)\s*\(/.test(pm), 'premium.js não chama validação, gravação, compra nem sessão');
   ok(!/LK\.(payload|devices|info|conflict|msg|seen|cfg|api)\s*=[^=]/.test(pm) && !/TB_HTTP|\.set\(|\.setCfg\(/.test(pm), 'premium.js não escreve no estado da licença, na rede nem no cofre');

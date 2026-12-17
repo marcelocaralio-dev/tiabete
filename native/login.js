@@ -1,5 +1,5 @@
 /* GLUXO (APK) · tela de entrada. Login com Google (também libera o backup no Drive) ou uso só neste aparelho.
-   Não há servidor de contas: o login identifica a pessoa no próprio aparelho e liga o backup no Drive dela. */
+   Com Google, o servidor do GLUXO cria a conta (licença e sincronização de perfil, preferências e alimentos) e o app pode copiar para o Drive da pessoa. */
 if (window.TB_PUBLIC && window.TB_DRV && window.TB_SECURE) {
   const SEC = window.TB_SECURE, G = TB_DRV.state;
   let gate = null, ready = false;
@@ -41,11 +41,13 @@ if (window.TB_PUBLIC && window.TB_DRV && window.TB_SECURE) {
     if (!gate) { gate = document.createElement('div'); gate.id = 'tb-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', 'Entrar no GLUXO'); document.body.appendChild(gate); }
     const idField = (window.TB_GOOGLE_CLIENT_ID || '').trim() ? '' : `<div><label class="fl" for="gate-cid">ID do cliente Google (OAuth)</label><input class="in" id="gate-cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com" value="${esc(G.cid || '')}"></div>`;
     gate.innerHTML = `<div>${drop}</div><h1 class="gt">Bem-vindo ao GLUXO</h1>
-      <p>Você tem <b>14 dias de experiência Premium</b> com ou sem conta Google. Seus registros de glicemia ficam guardados <b>neste aparelho</b>; o GLUXO não vê seus dados de saúde.</p>${idField}
+      <p>Você tem <b>14 dias de experiência Premium</b> com ou sem conta Google. Seus registros de glicemia e insulina ficam guardados <b>neste aparelho</b>.</p>${idField}
       <div class="gb"><button class="btn pri full" id="gate-in" ${G.busy ? 'disabled' : ''}>${G.busy ? 'Aguarde…' : 'Entrar com Google'}</button>
       <button class="btn full" id="gate-skip" ${G.busy ? 'disabled' : ''}>Continuar sem conta</button></div>
       ${G.msg ? `<p style="color:var(--red-t)" role="alert">${esc(G.msg)}</p>` : ''}
-      <div class="gn">${shield}<p style="font-size:13.5px"><b>Com Google:</b> cópia opcional no seu Drive, licença vinculada à conta e recuperação ao trocar de aparelho. <b>Sem conta:</b> tudo funciona, mas os dados ficam só neste aparelho; se desinstalar o app, limpar os dados dele ou trocar de celular, só uma cópia exportada por você permite recuperá-los. Você pode entrar com Google depois, sem perder nada.</p></div>
+      <div class="gn">${shield}<p style="font-size:13.5px"><b>Com Google:</b> o GLUXO recebe e-mail e nome, vincula a licença e sincroniza perfil (inclusive peso e altura), preferências e alimentos; a cópia no seu Drive é opcional. <b>Sem conta:</b> tudo funciona e os registros ficam só neste aparelho (o servidor recebe um identificador para o teste gratuito); se desinstalar o app, limpar os dados dele ou trocar de celular, só uma cópia exportada por você permite recuperá-los. Você pode entrar com Google depois, sem perder nada.</p></div>
+      <button type="button" class="gl" data-act="ct-priv">Política de privacidade</button>
+      <p>Contato de privacidade: gluxoapp@gmail.com</p>
       <div class="gn gd">${info}<p style="font-size:12.5px">O app não substitui acompanhamento médico. Em emergência, ligue 192 (SAMU).</p></div>`;
     fit();
   }

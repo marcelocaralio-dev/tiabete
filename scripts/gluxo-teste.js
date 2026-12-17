@@ -200,8 +200,8 @@ const cmds = {
     const g = P('android', 'app', 'build.gradle'); let t = grade();
     const falta = AUTH_DEPS.filter(d => !t.includes(d));
     if (falta.length) { if (!/dependencies\s*\{/.test(t)) falha('Bloco dependencies não encontrado no Gradle.'); t = t.replace(/dependencies\s*\{/, `dependencies {\n${falta.map(d => `    implementation "${d}"`).join('\n')}`); fs.writeFileSync(g, t); }
-    const web = ler(P('config', 'google-web-client-id-teste.txt')).trim();
-    if (!/^[0-9a-z.-]+\.apps\.googleusercontent\.com$/.test(web)) falha('ID do cliente Web inválido em config/google-web-client-id-teste.txt.');
+    const web = (/^GOOGLE_WEB_CLIENT_ID\s*=\s*"([0-9a-z.-]+\.apps\.googleusercontent\.com)"/m.exec(ler(P('worker', 'wrangler.toml'))) || [])[1];
+    if (!web) falha('GOOGLE_WEB_CLIENT_ID não encontrado em worker/wrangler.toml.');
     /* play-services-auth 22 exige Android 7 (API 24). Vale só para o APK de teste; o oficial continua com o mínimo do Capacitor. */
     const v = P('android', 'variables.gradle'), vt = ler(v);
     if (!/minSdkVersion\s*=\s*\d+/.test(vt)) falha('minSdkVersion não encontrado em variables.gradle.');
@@ -255,7 +255,7 @@ const cmds = {
     if (!new RegExp(`applicationId\\s+["']${TESTE.replace(/\./g, '\\.')}["']`).test(g)) falha('applicationId de teste não encontrado no Gradle.');
     if (new RegExp(`applicationId\\s+["']${OFICIAL.replace(/\./g, '\\.')}["']`).test(g)) falha('applicationId OFICIAL encontrado no Gradle do teste.');
     ok('Gradle: applicationId = ' + TESTE);
-    const ns = /namespace\s+["']([^"']+)["']/.exec(g); if (!ns) falha('namespace não encontrado no Gradle.');
+    const ns = /namespace\s*=?\s*["']([^"']+)["']/.exec(g); if (!ns) falha('namespace não encontrado no Gradle.');
     if (ns[1] !== TESTE) falha(`namespace inesperado (${ns[1]}); esperado ${TESTE}.`);
     ok('Gradle: namespace = ' + ns[1]);
     const vc = /versionCode\s+(\d+)/.exec(g), vn = /versionName\s+"([^"]*)"/.exec(g);
@@ -300,7 +300,7 @@ const cmds = {
       'Nome exibido: ' + NOME_TESTE + ' (oficial: ' + NOME_OFICIAL + ')',
       'applicationId no Gradle: ' + ((/applicationId\s+["']([^"']+)["']/.exec(g) || [])[1] || 'n/d'),
       'Assinatura: chave de depuração do runner (nunca a chave do GLUXO oficial); instala em paralelo, não atualiza o oficial.',
-      'Login Google/pagamento por link: só funcionam no app oficial (o teste usa outro esquema de link).'
+      'Login Google: nativa do Android (pacote de teste + SHA-1); identidade pelo cliente Web do projeto. Retorno de pagamento por link usa o esquema de teste.'
     ];
     fs.writeFileSync(path.resolve(arq || 'build-info.txt'), L.join('\n') + '\n'); ok('Resumo gravado.');
   }

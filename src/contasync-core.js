@@ -41,7 +41,7 @@ const cpsCleanField = (id, v) => { const f = id.slice(2), c = cpsCleanPerfil({ [
 const cpsClean = (id, v) => id === 'perfil' ? cpsCleanPerfil(v) : id.startsWith('p:') ? (CPS_ID_OK(id) ? cpsCleanField(id, v) : undefined) : cpsCleanPref(id, v);
 const cpsValid = (id, v) => { if (!CPS_ID_OK(id)) return false; const c = cpsClean(id, v); return c !== undefined && c !== null; };
 const cpsCanon = v => v === null || typeof v !== 'object' ? JSON.stringify(v === undefined ? null : v) : Array.isArray(v) ? '[' + v.map(cpsCanon).join(',') + ']' : '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + cpsCanon(v[k])).join(',') + '}';
-const cpsHash = (id, v) => cpsH(cpsCanon(v));  /* ordem das chaves não muda a impressão digital */
+const cpsHash = (id, v) => cpsH(cpsCanon(v));
 /* marcador de exclusão: valor "ausente" na impressão digital (diferente de "nunca preenchido", que é a falta de registro de base) */
 const CPS_DEL = 'x';
 const cpsHashV = (id, v) => v === undefined ? CPS_DEL : cpsHash(id, v);

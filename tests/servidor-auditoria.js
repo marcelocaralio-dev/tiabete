@@ -1,0 +1,71 @@
+// Auditoria do servidor (Worker + D1 em SQLite local, dados fictícios): logout, multiaparelho, credenciais antigas, isolamento, exclusão interrompida e repetida.
+process.removeAllListeners('warning');
+const fs = require('fs'), path = require('path'), nc = require('crypto');
+const { DatabaseSync } = require('node:sqlite');
+const core = require('../src/licensecore.js');
+const ROOT = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+let fail = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? 'OK    ' : 'FALHA ') + m); if (!c) fail++; };
+const b64u = u => core.licB64u(new Uint8Array(u)), enc = t => new TextEncoder().encode(t);
+function d1() {
+  const db = new DatabaseSync(':memory:'); for (const f of fs.readdirSync(path.join(ROOT, 'worker/migrations')).sort()) db.exec(rd('worker/migrations/' + f));
+  const api = { raw: db, failOn: null, prepare(sql) { return { bind(...a) { const exec = m => { if (api.failOn && api.failOn.test(sql)) throw new Error('falha simulada'); return db.prepare(sql)[m](...a); };
+    return { exec, first: async () => exec('get') || null, all: async () => ({ results: exec('all') }), run: async () => { exec('run'); return {}; } }; } }; },
+    async batch(list) { db.exec('BEGIN'); try { list.forEach(s => s.exec('run')); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+  return api;
+}
+(async () => {
+  const lic = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const g = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const gJwk = Object.assign(await crypto.subtle.exportKey('jwk', g.publicKey), { kid: 'k1', alg: 'RS256', use: 'sig' });
+  const CID = 'app.apps.googleusercontent.com', WEB = 'web.apps.googleusercontent.com', T = { now: Date.UTC(2026, 11, 13, 12) };
+  const tok = async (sub, o = {}) => { const h = b64u(enc(JSON.stringify({ alg: 'RS256', kid: 'k1' }))), p = b64u(enc(JSON.stringify({ iss: 'https://accounts.google.com', aud: o.aud || CID, sub, email: sub + '@x.com', name: 'Nome ' + sub, iat: Math.floor(T.now / 1000) - (o.age || 5), exp: Math.floor(T.now / 1000) + 3000 }))); return `${h}.${p}.${b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', g.privateKey, enc(h + '.' + p)))}`; };
+  let mpOrder = null;
+  const fetchStub = async url => url.includes('oauth2/v3/certs') ? new Response(JSON.stringify({ keys: [gJwk] })) : url.includes('/v1/orders/') && mpOrder ? new Response(JSON.stringify(mpOrder)) : new Response('{}', { status: 500 });
+  const { createApp } = await import('../worker/src/index.js');
+  const toml = rd('worker/wrangler.toml'), OFICIAL = (/^PRIVACY_CONTACT = "([^"]*)"/m.exec(toml) || [])[1];
+  const db = d1(), env = { DB: db, PRIVACY_CONTACT: OFICIAL, GOOGLE_CLIENT_ID: CID, PUBLIC_URL: 'https://w.test', MP_ACCESS_TOKEN: 't', MP_WEBHOOK_SECRET: 's', DEVICE_HMAC_KEY: 'k'.repeat(32), LICENSE_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', lic.privateKey)) };
+  const app = createApp({ fetch: fetchStub, now: () => T.now });
+  const assina = require('./_assina.js')(app, env, db);
+  const call = async (p, body, auth, extra) => { body = await assina(p, body, auth); const r = await app(new Request('https://w.test' + p, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', 'cf-connecting-ip': '1.1.1.1' }, auth ? { authorization: auth } : {}, extra || {}), body: JSON.stringify(body || {}) }), env); return { s: r.status, j: await r.json() }; };
+  const get = async (p, e) => { const r = await app(new Request('https://w.test' + p), Object.assign({}, env, e || {})); return { s: r.status, t: await r.text() }; };
+  const q = (sql, ...a) => db.raw.prepare(sql).all(...a), count = (t, w, ...a) => q(`SELECT COUNT(*) AS n FROM ${t} WHERE ${w}`, ...a)[0].n;
+  const login = async (sub, dev, extra) => { const r = await call('/v1/session', Object.assign({ id_token: await tok(sub), device_id: dev, device_name: 'Cel', install_id: dev, install_secret: 'segredo-' + dev, device_hint: nc.createHash('md5').update(dev).digest('hex').slice(0, 16) }, extra || {})); return { r, auth: r.j.device_secret ? `Device ${dev}.${r.j.device_secret}` : null }; };
+  const food = { name: 'Arroz', basis: 'g', unit: 'g', carb: 28 };
+  const A1 = 'devA1-aaaaaaaaaaaa', A2 = 'devA2-aaaaaaaaaaaa', B1 = 'devB1-bbbbbbbbbbbb';
+  const sy = (a, id, d) => call('/v1/user/sync', { since: 0, items: [{ id, base: 0, d }] }, a.auth);
+  const a1 = await login('sub-A', A1), a2 = await login('sub-A', A2), b1 = await login('sub-B', B1);
+  ok(a1.r.s === 200 && a2.r.s === 200 && a2.r.j.devices.length === 2, 'S1: conta A entra em dois aparelhos; B em um');
+  ok((await sy(a1, 'p:name', 'Ana')).j.applied.length === 1 && (await sy(b1, 'p:name', 'Bia')).j.applied.length === 1, 'S2: sincronização de A e de B');
+  const ra = await call('/v1/user/sync', { since: 0, items: [] }, a2.auth);
+  ok(ra.j.changes.some(c => c.id === 'p:name' && c.d === 'Ana') && !JSON.stringify(ra.j).includes('Bia'), 'S3: o 2º aparelho de A recebe os dados de A e nenhum de B');
+  ok((await call('/v1/user/sync', { since: 0, items: [] }, 'Device ' + A1 + '.segredo-errado-0000000000')).s === 401, 'S4: segredo inventado é recusado');
+  const velho = a1.auth, a1b = await login('sub-A', A1);
+  ok(a1b.r.s === 200 && a1b.auth !== velho && (await call('/v1/refresh', {}, velho)).s === 401 && (await call('/v1/refresh', {}, a1b.auth)).s === 200, 'S5: novo login do aparelho gira o segredo; o antigo deixa de valer');
+  ok((await login('sub-B', A1)).r.s === 409, 'S6: aparelho ativo de A não é assumido por B');
+  const lo = await call('/v1/logout', {}, a2.auth);
+  ok(lo.s === 200 && (await call('/v1/refresh', {}, a2.auth)).s === 401 && (await sy(a2, 'p:x', 1)).s === 401 && (await call('/v1/logout', {}, a2.auth)).s === 401, 'S7: logout revoga o aparelho (refresh e sync recusados; repetir é seguro)');
+  ok((await call('/v1/refresh', {}, a1b.auth)).s === 200 && count('user_sync', "sub='sub-A'") === 1, 'S8: logout de um aparelho não afeta o outro nem apaga dados do servidor');
+  const bOn = await login('sub-B', A2);
+  ok(bOn.r.s === 200 && (await call('/v1/user/sync', { since: 0, items: [] }, a2.auth)).s === 401 && !JSON.stringify((await call('/v1/user/sync', { since: 0, items: [] }, bOn.auth)).j).includes('Ana'), 'S9: aparelho liberado pelo logout passa para B sem expor dados de A, e o segredo antigo de A não vale');
+  const a3 = await login('sub-A', 'devA3-aaaaaaaaaaaa');
+  /* exclusão interrompida e retomada */
+  const delA = async () => call('/v1/account/delete', { id_token: await tok('sub-A'), confirm: 'EXCLUIR' });
+  db.failOn = /DELETE FROM devices/;
+  const f1 = await delA(); db.failOn = null;
+  ok(f1.s === 500 && count('accounts', "sub='sub-A'") === 1 && count('user_sync', "sub='sub-A'") === 1 && count('deleted_accounts', '1') === 0 && (await call('/v1/refresh', {}, a1b.auth)).s === 200, 'S10: falha no meio da exclusão não deixa nada pela metade (reversão total; sessão continua valendo)');
+  const f2 = await delA();
+  ok(f2.s === 200 && f2.j.deleted === true && count('accounts', "sub='sub-A'") === 0 && count('devices', "sub='sub-A'") === 0 && count('prov_keys', "sub='sub-A'") === 0, 'S11: reenvio conclui a exclusão (inclui chaves de origem)');
+  const f3 = await delA();
+  ok(f3.s === 200 && f3.j.already === true && f3.j.gen === f2.j.gen && count('deleted_accounts', "h=?", nc.createHash('sha256').update('tb-del-v1|s|sub-A').digest('hex')) === 1, 'S12: exclusão repetida é idempotente e mantém a mesma geração');
+  for (const a of [a1b, a3]) ok((await call('/v1/refresh', {}, a.auth)).s === 410 && (await sy(a, 'p:y', 1)).s === 401, 'S13: credenciais antigas de A não funcionam após a exclusão');
+  ok((await login('sub-A', 'devA1-aaaaaaaaaaaa')).r.s === 410 && (await login('sub-A', 'devAN-aaaaaaaaaaaa')).r.s === 410, 'S14: login automático (sem recriar) não ressuscita a conta');
+  T.now += 60000;
+  const re = await login('sub-A', 'devAN-aaaaaaaaaaaa', { recreate: true });
+  const gn = re.r.j.gen, ch = await call("/v1/user/sync", { since: 0, gen: gn, items: [] }, re.auth);
+  ok(re.r.s === 200 && gn > 0 && ch.s === 200 && ch.j.changes.length === 0 && count('user_sync', "sub='sub-A'") === 0, 'S15: recriar com a mesma identidade Google começa vazio; nada antigo volta');
+  ok((await call('/v1/user/sync', { since: 0, items: [] }, a1b.auth)).s === 401, 'S16: segredo de aparelho antigo continua inútil na conta recriada');
+  ok(count('user_sync', "sub='sub-B'") === 1 && (await call('/v1/refresh', {}, b1.auth)).s === 200, 'S17: conta B intacta durante todo o ciclo');
+  const stl = await call('/v1/user/sync', { since: 0, items: [{ id: 'p:name', base: 0, d: 'Ana' }] }, re.auth);
+  ok(stl.s === 409 && stl.j.error === 'stale_generation', 'S18: aparelho que não tratou a nova geração é recusado');
+  console.log(fail ? `servidor-auditoria: ${fail} FALHA(S) em ${n}` : `servidor-auditoria ok (${n} verificações)`); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

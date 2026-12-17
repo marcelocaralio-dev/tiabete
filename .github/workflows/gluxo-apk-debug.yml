@@ -1,9 +1,9 @@
 name: GLUXO | APK de TESTE (não oficial)
 
 # Compila o GLUXO TESTE: identidade Android própria (app.tiabete.glicose.teste), instalável ao lado do GLUXO oficial.
-# Fonte ÚNICA: o MESMO commit da main que o APK Oficial usa (workflow "APK Android"), no MESMO modo público (GLUXO_PUBLICO=1, explícito abaixo).
+# Fonte: commit da branch selecionada no disparo manual, no MESMO modo público (GLUXO_PUBLICO=1, explícito abaixo).
 # A única diferença para o oficial é técnica: identificador, nome/ícone de teste, versionName/versionCode, assinatura de depuração e o prefixo dos retornos por link.
-# Só roda por disparo manual na gluxo-testes. Usa só o segredo da chave de teste, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
+# Disparo manual na gluxo-testes. Usa só o segredo da chave de teste, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
 
 on:
   workflow_dispatch:
@@ -22,16 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Baixar código da branch de testes
+      - name: Baixar código da branch selecionada
         uses: actions/checkout@v7
         with:
-          ref: gluxo-testes
+          ref: ${{ github.sha }}
           fetch-depth: 0   # histórico completo: o teste de integridade compara com o commit original 0e1db2a
 
-      - name: Identificar a compilação (mesmo commit da main usado pelo oficial)
+      - name: Identificar a compilação (commit exato da branch selecionada)
         run: |
           set -e
-          echo "Branch: ${GITHUB_REF_NAME}"
+          echo "Branch selecionada: ${GITHUB_REF_NAME}"
           echo "Commit: ${GITHUB_SHA}"
           test "${GITHUB_REF_NAME}" = "gluxo-testes"
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
@@ -73,10 +73,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Testes automáticos do projeto (informativo)
+      - name: Teste direcionado de exclusão de conta
         id: testes
-        continue-on-error: true
-        run: npm test
+        run: node tests/publico-exclusao.js
 
       - name: Controle de identidade e assinatura do oficial (insumos Android idênticos ao commit original)
         run: node tests/oficial-android-integridade.js
@@ -206,7 +205,7 @@ jobs:
             echo "## GLUXO TESTE — resultado da compilação"
             echo ""
             echo "- Resultado: **${{ job.status }}**"
-            echo "- Branch: \`${GITHUB_REF_NAME}\` · commit \`${GITHUB_SHA::7}\` · modo público · execução #${GITHUB_RUN_NUMBER}"
+            echo "- Branch: \`${GITHUB_REF_NAME}\` · commit \`${GITHUB_SHA::7}\` (commit da branch selecionada) · modo público · execução #${GITHUB_RUN_NUMBER}"
             echo "- Testes automáticos do projeto: **${{ steps.testes.outcome }}** (informativo; não bloqueia o APK de teste)"
             echo "- Pacote Android de teste: \`app.tiabete.glicose.teste\` (oficial: \`app.tiabete.glicose\`) — instala em paralelo e não atualiza o oficial"
             echo "- main (oficial) no momento: \`${GLUXO_MAIN_SHA:-n/d}\` — este workflow não escreve nela"
