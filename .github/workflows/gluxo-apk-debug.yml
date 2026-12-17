@@ -3,7 +3,7 @@ name: GLUXO | APK de TESTE (não oficial)
 # Compila o GLUXO TESTE: identidade Android própria (app.tiabete.glicose.teste), instalável ao lado do GLUXO oficial.
 # Fonte ÚNICA: o MESMO commit da main que o APK Oficial usa (workflow "APK Android"), no MESMO modo público (GLUXO_PUBLICO=1, explícito abaixo).
 # A única diferença para o oficial é técnica: identificador, nome/ícone de teste, versionName/versionCode, assinatura de depuração e o prefixo dos retornos por link.
-# Só roda por disparo manual na main. Não usa segredos, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
+# Só roda por disparo manual na gluxo-testes. Não usa segredos, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
 
 on:
   workflow_dispatch:
@@ -18,14 +18,14 @@ concurrency:
 jobs:
   apk-teste:
     name: Compilar GLUXO TESTE (APK de depuração isolado)
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/gluxo-testes'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Baixar código da main
+      - name: Baixar código da branch de testes
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: gluxo-testes
           fetch-depth: 0   # histórico completo: o teste de integridade compara com o commit original 0e1db2a
 
       - name: Identificar a compilação (mesmo commit da main usado pelo oficial)
@@ -33,7 +33,7 @@ jobs:
           set -e
           echo "Branch: ${GITHUB_REF_NAME}"
           echo "Commit: ${GITHUB_SHA}"
-          test "${GITHUB_REF_NAME}" = "main"
+          test "${GITHUB_REF_NAME}" = "gluxo-testes"
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           MAIN_SHA="$(git ls-remote origin refs/heads/main | cut -f1)"
           echo "main no momento da compilação: ${MAIN_SHA:-não encontrada}"
@@ -182,7 +182,7 @@ jobs:
             echo "## GLUXO TESTE — resultado da compilação"
             echo ""
             echo "- Resultado: **${{ job.status }}**"
-            echo "- Branch: \`${GITHUB_REF_NAME}\` · commit \`${GITHUB_SHA::7}\` (mesmo commit do oficial) · modo público · execução #${GITHUB_RUN_NUMBER}"
+            echo "- Branch: \`${GITHUB_REF_NAME}\` · commit \`${GITHUB_SHA::7}\` · modo público · execução #${GITHUB_RUN_NUMBER}"
             echo "- Testes automáticos do projeto: **${{ steps.testes.outcome }}** (informativo; não bloqueia o APK de teste)"
             echo "- Pacote Android de teste: \`app.tiabete.glicose.teste\` (oficial: \`app.tiabete.glicose\`) — instala em paralelo e não atualiza o oficial"
             echo "- main (oficial) no momento: \`${GLUXO_MAIN_SHA:-n/d}\` — este workflow não escreve nela"
