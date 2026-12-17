@@ -3,10 +3,17 @@ name: GLUXO | APK de TESTE (não oficial)
 # Compila o GLUXO TESTE: identidade Android própria (app.tiabete.glicose.teste), instalável ao lado do GLUXO oficial.
 # Fonte: commit da branch selecionada no disparo manual, no MESMO modo público (GLUXO_PUBLICO=1, explícito abaixo).
 # A única diferença para o oficial é técnica: identificador, nome/ícone de teste, versionName/versionCode, assinatura de depuração e o prefixo dos retornos por link.
-# Disparo manual na main ou em etapa1-privacidade-exclusao. Não usa segredos, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
+# Disparo manual ou por push somente em branches explicitamente autorizadas.
+# A Etapa 4 gera apenas APK de teste (applicationId próprio) e PWA pública; não usa a chave oficial,
+# não cria releases e não escreve em nenhuma outra branch.
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - etapa1-privacidade-exclusao
+      - etapa4-google-play-conformidade:
 
 permissions:
   contents: read
@@ -18,7 +25,7 @@ concurrency:
 jobs:
   apk-teste:
     name: Compilar GLUXO TESTE (APK de depuração isolado)
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/etapa1-privacidade-exclusao'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/etapa1-privacidade-exclusao' || github.ref == 'refs/heads/etapa4-google-play-conformidade'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -33,7 +40,7 @@ jobs:
           set -e
           echo "Branch selecionada: ${GITHUB_REF_NAME}"
           echo "Commit: ${GITHUB_SHA}"
-          case "${GITHUB_REF_NAME}" in main|etapa1-privacidade-exclusao) ;; *) echo "Branch não autorizada para este APK de teste."; exit 1 ;; esac
+          case "${GITHUB_REF_NAME}" in main|etapa1-privacidade-exclusao|etapa4-google-play-conformidade) ;; *) echo "Branch não autorizada para este APK de teste."; exit 1 ;; esac
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           MAIN_SHA="$(git ls-remote origin refs/heads/main | cut -f1)"
           echo "main no momento da compilação: ${MAIN_SHA:-não encontrada}"
