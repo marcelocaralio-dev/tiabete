@@ -7,9 +7,31 @@
     "src/hypoepisode.js",
     "src/hypoepisode-core.js",
     "src/saudacao.js",
-    "src/glucoform.js"
+    "src/glucoform.js",
+    "src/descobertas-core.js",
+    "src/descobertas.js",
+    "src/correlacao-core.js",
+    "src/correlacao.js",
+    "src/recorrencia-core.js",
+    "src/recorrencia.js",
+    "src/comparacao-core.js",
+    "src/comparacao.js",
+    "src/relatorios-core.js",
+    "src/relatorios.js",
+    "src/metricas.js",
+    "src/refeicoes-core.js",
+    "src/refeicoes.js",
+    "src/analise-core.js",
+    "src/analise.js",
+    "src/contexto-core.js",
+    "src/contexto.js",
+    "src/conquistas2.js",
+    "src/aictx-core.js",
+    "src/aictx.js"
   ],
-  "excluirCss": [],
+  "excluirCss": [
+    "src/metricas.css"
+  ],
   "proibidos": {
     "simbolos": [
       "blDoseOf",
@@ -21,7 +43,18 @@
       "hypoBanner",
       "hyperBanner",
       "hypoSheet",
-      "heBoot"
+      "heBoot",
+      "hypoEpisodes",
+      "patternNotes",
+      "anHypo",
+      "anModel",
+      "viewPadroes",
+      "askSend",
+      "analyzeExam",
+      "narrPrompt",
+      "rewardCheckRun",
+      "rpDeps",
+      "rfBuild"
     ],
     "textos": [
       "Consuma 15 g",
@@ -44,7 +77,11 @@
       "Hipoglicemia nível 2",
       "Siga o plano de hipoglicemia",
       "Recuperação em andamento",
-      "Episódio ativo"
+      "Episódio ativo",
+      "Episódios de hipoglicemia",
+      "Protocolo de hipoglicemia:",
+      "Sem hipoglicemia",
+      "nota de 0 a 10"
     ]
   },
   "neutros": [
@@ -58,6 +95,10 @@
     },
     {
       "arquivo": "src/publico-neutro-final.js",
+      "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "src/publico-descritivo.js",
       "antesDe": "src/init.js"
     },
     {
@@ -253,6 +294,158 @@
     [
       "Deslizar um alerta para o lado o remove da lista. Alertas de segurança ativos não saem.",
       "Deslizar um alerta para o lado o remove da lista."
+    ],
+    [
+      "n: 'Hipoglicemia' }",
+      "n: 'Abaixo de 70 mg/dL' }"
+    ],
+    [
+      "n: 'Hiperglicemia' }",
+      "n: 'Acima da faixa' }"
+    ],
+    [
+      "hipo: 'Hipoglicemia', glic: 'Glicemia'",
+      "hipo: 'Avisos antigos de glicemia', glic: 'Glicemia'"
+    ],
+    [
+      "row('Hipoglicemia (&lt; 70)'",
+      "row('Abaixo de 70 mg/dL'"
+    ],
+    [
+      "row('Hiperglicemia (acima da faixa)'",
+      "row('Acima da faixa'"
+    ],
+    [
+      "<li>Episódios de hipoglicemia e hiperglicemia</li>",
+      ""
+    ],
+    [
+      "'Hipoglicemia, glicemia muito alta e alertas personalizados são alertas protegidos: aparecem sempre, abrem a bolha e não podem ser filtrados.'",
+      "'Seus alertas personalizados aparecem sempre.'"
+    ],
+    [
+      "'Protocolo de hipoglicemia, alertas e lembretes'",
+      "'Alertas e lembretes'"
+    ],
+    [
+      "Razão insulina/carboidratos e bolus",
+      "Biblioteca de alimentos"
+    ],
+    [
+      "Cálculo de bolus: ainda sem dados neste aparelho",
+      "Alimentos e refeições: ainda sem dados neste aparelho"
+    ],
+    [
+      ", badges, som e vibração da hipoglicemia,",
+      ", badges,"
+    ],
+    [
+      "Bolha de alertas, categorias, badges e som e vibração da hipoglicemia.",
+      "Bolha de alertas, categorias e badges."
+    ],
+    [
+      "Leia exames, pergunte sobre os seus registros e estime carboidratos.",
+      "Preencha os dados nutricionais dos alimentos."
+    ],
+    [
+      "<b>Cálculo de bolus:</b> ainda",
+      "<b>Alimentos e refeições:</b> ainda"
+    ],
+    [
+      "<b>Cálculo de bolus entra na cópia:</b>",
+      "<b>Alimentos e refeições entram na cópia:</b>"
+    ],
+    [
+      "<b>Cálculo de bolus incluído:</b>",
+      "<b>Alimentos e refeições incluídos:</b>"
+    ],
+    [
+      "<b>Este arquivo não traz dados do Cálculo de bolus.</b>",
+      "<b>Este arquivo não traz alimentos nem refeições.</b>"
+    ],
+    [
+      "para ver se os dados do bolus estão",
+      "para ver se esses dados estão"
+    ],
+    [
+      "veja se os dados do bolus estão",
+      "veja se esses dados estão"
+    ],
+    [
+      "add('Cálculo de bolus', null,",
+      "add('Alimentos e refeições', null,"
+    ],
+    [
+      "<li>“Episódio” de hipo ou hiperglicemia é uma medição fora do limite (&lt; 70 ou acima da faixa: &gt; 180, ou &gt; 130 em jejum). O app não agrupa medições em eventos.</li>",
+      ""
+    ],
+    [
+      "<li>Em hipoglicemia ou hiperglicemia, siga o <b>seu plano de cuidados individualizado</b>. Emergência: SAMU 192.</li>",
+      "<li>Em emergência, ligue 192 (SAMU).</li>"
+    ],
+    [
+      "Cálculos e estimativas (bolus, HbA1c estimada, médias)",
+      "Estimativas e médias"
+    ],
+    [
+      "hipoglicemias e ≈ ${fn(c.hyperPer30, 1)} leituras acima da faixa",
+      "medições abaixo de 70 mg/dL e ≈ ${fn(c.hyperPer30, 1)} acima da faixa"
+    ],
+    [
+      "hxKv(`Hipoglicemias (< ${LIM.low})`",
+      "hxKv(`Abaixo de ${LIM.low} mg/dL`"
+    ],
+    [
+      "hxKv('Hiperglicemias (acima da meta)'",
+      "hxKv('Acima da faixa'"
+    ],
+    [
+      "A <b>análise e a interpretação dos exames</b> dependem da integração com a IA. Sem ela, o app não lê os laudos.",
+      "Os exames são guardados como você os cadastra."
+    ],
+    [
+      "O <b>cálculo inteligente de bolus</b> depende",
+      "O <b>preenchimento por IA</b> depende"
+    ],
+    [
+      "exames: 'A IA pode errar. Os resultados não substituem o seu médico.', exame: 'A IA pode errar. Os resultados não substituem o seu médico.', comparar: 'A IA pode errar. Os resultados não substituem o seu médico.',",
+      "exames: 'Estes registros não substituem o laudo nem o seu médico.', exame: 'Estes registros não substituem o laudo nem o seu médico.',"
+    ],
+    [
+      "<li>Resultados da <b>IA</b> podem conter imprecisões. Confira sempre com o laudo e com a sua equipe.</li>",
+      "<li>Dados preenchidos com <b>IA</b> podem conter imprecisões. Confira antes de salvar.</li>"
+    ],
+    [
+      "bHypo: 'a faixa de hipoglicemia'",
+      "bHypo: 'o aviso abaixo de 70 mg/dL'"
+    ],
+    [
+      "<b>Nunca ficam em silêncio:</b> hipoglicemia, glicemia muito alta, medir de novo depois de uma hipoglicemia e alertas pers",
+      "<b>Nunca ficam em silêncio:</b> alertas pers"
+    ],
+    [
+      "Alertas críticos e de hipoglicemia nunca são filtrados.",
+      "Avisos de segurança do aparelho nunca são filtrados."
+    ],
+    [
+      "O aviso visual e o protocolo de hipoglicemia continuam sempre.",
+      "O aviso visual continua sempre."
+    ],
+    [
+      "<span>• Hipoglicemias <b>Card</b></span>",
+      "<span>• Histórico <b>Card</b></span>"
+    ],
+    [
+      "Alertas, lembretes e o protocolo de hipoglicemia seguem gratuitos.",
+      "Alertas e lembretes seguem gratuitos."
+    ],
+    [
+      "a sua pergunta e os registros que a IA consultar para responder (glicemias, insulina, etiquetas e observações), o texto ou a foto do exame e os nomes de alimentos. Do texto do exame saem CPF, e-mail, telefone, endereço e nome do paciente; as fotos",
+      "o nome ou a descrição do alimento e a foto que você escolher. As fotos"
+    ],
+    [
+      "dados de saúde (como glicemias, exames e alimentos) podem ser enviados",
+      "os alimentos que eu descrever ou fotografar podem ser enviados"
     ]
   ]
 }

@@ -13,7 +13,7 @@ GX_F.an_desc = { t: 'Dados · Central de descobertas', o: { on: GXH_ON('Ativar a
 /* categorias (ordem dos recursos = ordem na tela) */
 const GXH_CATS = {
   A: { r: 'gxvis', t: 'Experiência visual', ic: 'eye', d: 'Animações, transições, avisos, vibração e indicadores de progresso: como o GLUXO se move e responde.', fs: ['vis_motion', 'vis_skel', 'vis_micro', 'vis_trans', 'vis_fb', 'vis_hap', 'vis_prog', 'org_home'] },
-  B: { r: 'gxdados', t: 'Inteligência dos dados', ic: 'chart', d: 'Análises por horário e refeição, recorrência, comparação, correlação, descobertas e observações sobre seus registros.', fs: ['an_hor', 'an_ref', 'an_pad', 'an_comp', 'an_ass', 'an_desc', 'ctx_all', 'ctx_ins', 'ctx_pat', 'ctx_sum', 'ctx_ada', 'ctx_priv'] },
+/* @clinico:inicio */  B: { r: 'gxdados', t: 'Inteligência dos dados', ic: 'chart', d: 'Análises por horário e refeição, recorrência, comparação, correlação, descobertas e observações sobre seus registros.', fs: ['an_hor', 'an_ref', 'an_pad', 'an_comp', 'an_ass', 'an_desc', 'ctx_all', 'ctx_ins', 'ctx_pat', 'ctx_sum', 'ctx_ada', 'ctx_priv'] },/* @clinico:fim */
   C: { r: 'gxctxc', t: 'Experiências contextuais', ic: 'bubble', d: 'Bolha de alertas, ações nos avisos, categorias, badges, som e vibração da hipoglicemia, assistência e sugestões nas telas.', fs: ['bubble', 'list', 'acts', 'badge', 'sound', 'c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app', 'ctx_ast', 'ctx_sug', 'ctx_rem'] },
   D: { r: 'gxnav', t: 'Personalização das informações', ic: 'sliders', d: 'Atalhos, pesquisa, gestos, menus, favoritos, fixados e o nível de detalhe do histórico.', fs: ['nav_sc', 'nav_search', 'nav_ptr', 'nav_menu', 'nav_gest', 'org_fav', 'org_pin', 'org_view'] }
 };
@@ -35,27 +35,27 @@ const GXH = {
   vis_prog: ['Indicadores de progresso', 'prog', 'Barras segmentadas ou contínuas com os registros dos últimos 7 dias, o progresso das conquistas, as etapas da importação e a fila de exames.', 'Cartões de progresso aparecem no Início, na Importação e nos Exames, sempre calculados com dados reais.', 'Os cartões de progresso aparecem nas telas escolhidas.', 'Nenhum cartão de progresso adicional.'],
   org_home: ['Formato do Início', 'home', 'Escolhe como os cards da tela inicial são dispostos.', 'Os cards do Início passam a aparecer em grade (duas colunas) ou em lista (uma coluna).'],
 
-  an_hor: ['Análise por horários', 'clock', 'Agrupa suas medições por período do dia e por contexto para mostrar quando a glicemia costuma ficar mais alta ou mais baixa.', 'A tela Análise passa a ter as seções “Análise por horário” e “Horários e períodos do dia”, com agrupamentos e indicadores.', 'Análise: seções por horário disponíveis.', 'Análise: seções por horário ocultas. Seus registros continuam salvos.'],
-  an_ref: ['Análise por refeições', 'meal', 'Compara a glicemia antes e depois de cada refeição registrada.', 'A Análise passa a ter “Análise por refeição” e “Refeições e glicemia”, com a variação medida por tipo de refeição.', 'Análise: seções de refeição disponíveis.', 'Análise: seções de refeição ocultas. Seus registros continuam salvos.'],
-  an_pad: ['Recorrência de eventos', 'repeat', 'Identifica situações glicêmicas que se repetem ao longo do tempo e apresenta seus padrões.', 'A Análise passa a ter a seção “Padrões recorrentes”, com cada padrão e os registros que o sustentam.', 'Análise: seção de padrões recorrentes disponível.', 'Análise: seção de padrões recorrentes oculta.'],
-  an_comp: ['Comparação entre períodos', 'compare', 'Permite comparar seus resultados glicêmicos entre diferentes intervalos de tempo.', 'A Análise passa a ter a seção “Comparação entre períodos”, com o que melhorou e o que piorou entre os intervalos escolhidos.', 'Análise: seção de comparação disponível.', 'Análise: seção de comparação oculta.'],
-  an_ass: ['Correlação entre variáveis', 'link', 'Mostra relações observadas entre a glicemia e outras informações dos seus registros, sem afirmar causa.', 'A Análise passa a ter a seção “Associações entre variáveis”, com a força da relação e a quantidade de pares usados.', 'Análise: seção de associações disponível.', 'Análise: seção de associações oculta.'],
-  an_desc: ['Central de descobertas', 'spark', 'Reúne observações e padrões identificados pelo GLUXO a partir dos seus registros.', 'A Análise passa a ter a seção “Central de descobertas”, logo depois da Visão geral.', 'Análise: seção de descobertas disponível.', 'Análise: seção de descobertas oculta.'],
-  ctx_all: ['Inteligência contextual (chave geral)', 'brain', 'Liga ou desliga de uma vez todas as observações, sugestões, resumos e lembretes contextuais.', 'Desligada, nenhuma observação contextual é calculada nem exibida. Alertas glicêmicos e proteções de segurança continuam ativos.', 'Observações, sugestões e resumos contextuais disponíveis.', 'Nenhuma observação contextual é calculada.'],
-  ctx_ins: ['Insights glicêmicos', 'chart', 'Observações sobre os seus registros, sempre com período, quantidade de medições e critério.', 'Os insights aparecem em “Insights e resumos” e, se você escolher, como um destaque discreto no Início.', 'Insights disponíveis em Insights e resumos.', 'Nenhum insight é calculado.', [GXH_CTX]],
-  ctx_pat: ['Reconhecimento de padrões', 'repeat', 'Associações entre registros (horário, refeição, atividade, etiquetas e eventos) que se repetem o número mínimo de vezes escolhido.', 'A seção Padrões de “Insights e resumos” lista os padrões que atingem o mínimo de ocorrências.', 'Padrões disponíveis em Insights e resumos.', 'Nenhum padrão é calculado.', [GXH_CTX, { ok: () => typeof cxAllow !== 'function' || cxAllow('padroes'), msg: 'Faz parte de “Padrões e observações automáticas”, recurso Premium.' }]],
-  ctx_sum: ['Resumos por período', 'sum', 'Resumo calculado com as mesmas contas da Análise, para 24 horas, 7, 14, 30 dias ou datas escolhidas.', 'Em “Insights e resumos” aparece o resumo do período, com comparação e consistência dos dados, se você escolher.', 'Resumo por período disponível.', 'Nenhum resumo é calculado.', [GXH_CTX]],
-  ctx_ada: ['Adaptação ao uso', 'refresh', 'Usa as telas que você mais abre e as sugestões que aceita ou dispensa para melhorar a relevância das sugestões.', 'As sugestões deixam de repetir o que você já usa e de insistir no que você sempre dispensa. Nada clínico muda.', 'As sugestões se ajustam ao seu uso.', 'As sugestões não aprendem com o seu uso.', [GXH_CTX]],
-  ctx_priv: ['Privacidade e transparência', 'shield', 'Controla o histórico de insights vistos e se os detalhes de “Como foi calculado” já aparecem abertos.', 'Você pode consultar e apagar o histórico, e os critérios de cada observação ficam recolhidos ou abertos.'],
+/* @clinico:inicio */  an_hor: ['Análise por horários', 'clock', 'Agrupa suas medições por período do dia e por contexto para mostrar quando a glicemia costuma ficar mais alta ou mais baixa.', 'A tela Análise passa a ter as seções “Análise por horário” e “Horários e períodos do dia”, com agrupamentos e indicadores.', 'Análise: seções por horário disponíveis.', 'Análise: seções por horário ocultas. Seus registros continuam salvos.'],/* @clinico:fim */
+/* @clinico:inicio */  an_ref: ['Análise por refeições', 'meal', 'Compara a glicemia antes e depois de cada refeição registrada.', 'A Análise passa a ter “Análise por refeição” e “Refeições e glicemia”, com a variação medida por tipo de refeição.', 'Análise: seções de refeição disponíveis.', 'Análise: seções de refeição ocultas. Seus registros continuam salvos.'],/* @clinico:fim */
+/* @clinico:inicio */  an_pad: ['Recorrência de eventos', 'repeat', 'Identifica situações glicêmicas que se repetem ao longo do tempo e apresenta seus padrões.', 'A Análise passa a ter a seção “Padrões recorrentes”, com cada padrão e os registros que o sustentam.', 'Análise: seção de padrões recorrentes disponível.', 'Análise: seção de padrões recorrentes oculta.'],/* @clinico:fim */
+/* @clinico:inicio */  an_comp: ['Comparação entre períodos', 'compare', 'Permite comparar seus resultados glicêmicos entre diferentes intervalos de tempo.', 'A Análise passa a ter a seção “Comparação entre períodos”, com o que melhorou e o que piorou entre os intervalos escolhidos.', 'Análise: seção de comparação disponível.', 'Análise: seção de comparação oculta.'],/* @clinico:fim */
+/* @clinico:inicio */  an_ass: ['Correlação entre variáveis', 'link', 'Mostra relações observadas entre a glicemia e outras informações dos seus registros, sem afirmar causa.', 'A Análise passa a ter a seção “Associações entre variáveis”, com a força da relação e a quantidade de pares usados.', 'Análise: seção de associações disponível.', 'Análise: seção de associações oculta.'],/* @clinico:fim */
+/* @clinico:inicio */  an_desc: ['Central de descobertas', 'spark', 'Reúne observações e padrões identificados pelo GLUXO a partir dos seus registros.', 'A Análise passa a ter a seção “Central de descobertas”, logo depois da Visão geral.', 'Análise: seção de descobertas disponível.', 'Análise: seção de descobertas oculta.'],/* @clinico:fim */
+/* @clinico:inicio */  ctx_all: ['Inteligência contextual (chave geral)', 'brain', 'Liga ou desliga de uma vez todas as observações, sugestões, resumos e lembretes contextuais.', 'Desligada, nenhuma observação contextual é calculada nem exibida. Alertas glicêmicos e proteções de segurança continuam ativos.', 'Observações, sugestões e resumos contextuais disponíveis.', 'Nenhuma observação contextual é calculada.'],/* @clinico:fim */
+/* @clinico:inicio */  ctx_ins: ['Insights glicêmicos', 'chart', 'Observações sobre os seus registros, sempre com período, quantidade de medições e critério.', 'Os insights aparecem em “Insights e resumos” e, se você escolher, como um destaque discreto no Início.', 'Insights disponíveis em Insights e resumos.', 'Nenhum insight é calculado.', [GXH_CTX]],/* @clinico:fim */
+/* @clinico:inicio */  ctx_pat: ['Reconhecimento de padrões', 'repeat', 'Associações entre registros (horário, refeição, atividade, etiquetas e eventos) que se repetem o número mínimo de vezes escolhido.', 'A seção Padrões de “Insights e resumos” lista os padrões que atingem o mínimo de ocorrências.', 'Padrões disponíveis em Insights e resumos.', 'Nenhum padrão é calculado.', [GXH_CTX, { ok: () => typeof cxAllow !== 'function' || cxAllow('padroes'), msg: 'Faz parte de “Padrões e observações automáticas”, recurso Premium.' }]],/* @clinico:fim */
+/* @clinico:inicio */  ctx_sum: ['Resumos por período', 'sum', 'Resumo calculado com as mesmas contas da Análise, para 24 horas, 7, 14, 30 dias ou datas escolhidas.', 'Em “Insights e resumos” aparece o resumo do período, com comparação e consistência dos dados, se você escolher.', 'Resumo por período disponível.', 'Nenhum resumo é calculado.', [GXH_CTX]],/* @clinico:fim */
+/* @clinico:inicio */  ctx_ada: ['Adaptação ao uso', 'refresh', 'Usa as telas que você mais abre e as sugestões que aceita ou dispensa para melhorar a relevância das sugestões.', 'As sugestões deixam de repetir o que você já usa e de insistir no que você sempre dispensa. Nada clínico muda.', 'As sugestões se ajustam ao seu uso.', 'As sugestões não aprendem com o seu uso.', [GXH_CTX]],/* @clinico:fim */
+/* @clinico:inicio */  ctx_priv: ['Privacidade e transparência', 'shield', 'Controla o histórico de insights vistos e se os detalhes de “Como foi calculado” já aparecem abertos.', 'Você pode consultar e apagar o histórico, e os critérios de cada observação ficam recolhidos ou abertos.'],/* @clinico:fim */
 
   bubble: ['Bolha flutuante', 'bubble', 'Botão flutuante que reúne os alertas e lembretes do GLUXO, no lugar de faixas fixas nas telas.', 'Com o modo Bolha ligado, a bolha mostra indicador de novos, contador, animações e posição conforme as opções.', 'Alertas e lembretes ficam na bolha flutuante.', 'Alertas aparecem como faixas nas telas (modo convencional).', [{ ok: () => typeof acBubbleOn === 'function' && acBubbleOn(), msg: 'Vale só com o modo de alertas em “Bolha”.', go: 'lembretes', lb: 'Abrir modo de alertas' }]],
   list: ['Lista e prévias dos alertas', 'list', 'Define como cada alerta aparece na lista da bolha e do histórico e o que acontece ao tocar nele.', 'A lista mostra a prévia do texto, agrupada como você definir. O que abre a bolha sozinha é escolhido em cada categoria, mais abaixo.'],
   acts: ['Ações nos avisos', 'sliders', 'Escolhe se os avisos mostram botões e quais ações extras aparecem. Cada aviso só oferece as ações que fazem sentido para ele.', 'Marcar como lida aparece enquanto o aviso não foi lido, Acessar só quando há uma tela de destino e Remover nunca em aviso ativo protegido. Concluir e Adiar vêm do próprio aviso.', 'Os avisos mostram os botões de ação.', 'Os avisos não mostram botões: tocar na mensagem abre a tela do aviso.'],
   badge: ['Badges de alertas', 'badge', 'Número ou ponto que indica alertas não lidos no menu Mais, no Início e no Histórico.', 'Números ou pontos aparecem nos botões escolhidos enquanto houver alertas não lidos.', 'Os badges aparecem nas áreas marcadas.', 'Nenhum badge de alerta é exibido.'],
-  sound: ['Protocolo de hipoglicemia: som e vibração', 'sound', 'Define o aviso sonoro e a vibração quando surge uma glicemia baixa (abaixo de 70 mg/dL). O aviso visual e o protocolo continuam sempre.', 'Ao surgir uma glicemia baixa, o app toca três bipes e vibra, conforme as opções ligadas.'],
-  ctx_ast: ['Assistência contextual', 'tip', 'Caixa discreta no alto de cada tela com informações sobre o que você está vendo.', 'Nas telas marcadas aparece uma caixa com lembrete, observação, insight ou sugestão, até o limite escolhido.', 'A caixa de assistência aparece nas telas marcadas.', 'Nenhuma caixa de assistência nas telas.', [GXH_CTX]],
-  ctx_sug: ['Sugestões de funcionalidades', 'spark', 'Dicas para descobrir recursos do app, completar registros e preparar relatórios. Nunca insistem e nunca empurram recursos pagos.', 'Uma sugestão por vez aparece na caixa de assistência, com o intervalo escolhido entre uma e outra.', 'Sugestões aparecem na caixa de assistência.', 'Nenhuma sugestão é exibida.', [GXH_CTX]],
-  ctx_rem: ['Lembretes contextuais', 'bell', 'Avisos informativos feitos a partir dos seus registros, só com o app aberto. Não substituem os lembretes que você programou.', 'Quando a situação marcada acontece (por exemplo uma pausa nos registros), um aviso informativo aparece na caixa de assistência.', 'Avisos informativos aparecem com o app aberto.', 'Nenhum lembrete contextual é exibido.', [GXH_CTX]],
+/* @clinico:inicio */  sound: ['Protocolo de hipoglicemia: som e vibração', 'sound', 'Define o aviso sonoro e a vibração quando surge uma glicemia baixa (abaixo de 70 mg/dL). O aviso visual e o protocolo continuam sempre.', 'Ao surgir uma glicemia baixa, o app toca três bipes e vibra, conforme as opções ligadas.'],/* @clinico:fim */
+/* @clinico:inicio */  ctx_ast: ['Assistência contextual', 'tip', 'Caixa discreta no alto de cada tela com informações sobre o que você está vendo.', 'Nas telas marcadas aparece uma caixa com lembrete, observação, insight ou sugestão, até o limite escolhido.', 'A caixa de assistência aparece nas telas marcadas.', 'Nenhuma caixa de assistência nas telas.', [GXH_CTX]],/* @clinico:fim */
+/* @clinico:inicio */  ctx_sug: ['Sugestões de funcionalidades', 'spark', 'Dicas para descobrir recursos do app, completar registros e preparar relatórios. Nunca insistem e nunca empurram recursos pagos.', 'Uma sugestão por vez aparece na caixa de assistência, com o intervalo escolhido entre uma e outra.', 'Sugestões aparecem na caixa de assistência.', 'Nenhuma sugestão é exibida.', [GXH_CTX]],/* @clinico:fim */
+/* @clinico:inicio */  ctx_rem: ['Lembretes contextuais', 'bell', 'Avisos informativos feitos a partir dos seus registros, só com o app aberto. Não substituem os lembretes que você programou.', 'Quando a situação marcada acontece (por exemplo uma pausa nos registros), um aviso informativo aparece na caixa de assistência.', 'Avisos informativos aparecem com o app aberto.', 'Nenhum lembrete contextual é exibido.', [GXH_CTX]],/* @clinico:fim */
 
   nav_sc: ['Atalhos circulares do Início', 'nav', 'Fileira de atalhos redondos no Início para as telas que você mais usa.', 'O Início mostra os atalhos marcados, na ordem e no tamanho escolhidos.', 'O Início mostra a fileira de atalhos.', 'O Início fica sem a fileira de atalhos.'],
   nav_search: ['Pesquisa global', 'search', 'Botão no Início para pesquisar registros, insulinas, observações, exames, HbA1c e telas.', 'O botão “Pesquisar no GLUXO” aparece no Início e busca só nas áreas marcadas.', 'O Início mostra o botão de pesquisa.', 'O botão de pesquisa não aparece no Início.'],
@@ -76,12 +76,12 @@ GXH.c_lem = [GXH_CG.c_lem, 'bell', 'Como os lembretes aparecem na central: abrir
 
 /* legenda de cada opção que não traz texto próprio no registro */
 const GXH_L = {
-  'an_hor.on': 'Quando ativada, a Análise agrupa suas medições por períodos do dia e mostra os horários com mais glicemias elevadas ou baixas.',
-  'an_ref.on': 'Quando ativada, a Análise compara a glicemia antes e depois de cada tipo de refeição que você registrou.',
-  'an_pad.on': 'Quando ativada, a Análise identifica situações glicêmicas que se repetem ao longo do tempo e apresenta seus padrões.',
-  'an_comp.on': 'Quando ativada, a Análise permite comparar seus resultados glicêmicos entre dois intervalos de tempo.',
-  'an_ass.on': 'Quando ativada, a Análise mostra relações observadas entre a glicemia e outras informações registradas, sem afirmar causa.',
-  'an_desc.on': 'Quando ativada, a Análise reúne as observações e os padrões que o GLUXO identificou a partir dos seus registros.',
+/* @clinico:inicio */  'an_hor.on': 'Quando ativada, a Análise agrupa suas medições por períodos do dia e mostra os horários com mais glicemias elevadas ou baixas.',/* @clinico:fim */
+/* @clinico:inicio */  'an_ref.on': 'Quando ativada, a Análise compara a glicemia antes e depois de cada tipo de refeição que você registrou.',/* @clinico:fim */
+/* @clinico:inicio */  'an_pad.on': 'Quando ativada, a Análise identifica situações glicêmicas que se repetem ao longo do tempo e apresenta seus padrões.',/* @clinico:fim */
+/* @clinico:inicio */  'an_comp.on': 'Quando ativada, a Análise permite comparar seus resultados glicêmicos entre dois intervalos de tempo.',/* @clinico:fim */
+/* @clinico:inicio */  'an_ass.on': 'Quando ativada, a Análise mostra relações observadas entre a glicemia e outras informações registradas, sem afirmar causa.',/* @clinico:fim */
+/* @clinico:inicio */  'an_desc.on': 'Quando ativada, a Análise reúne as observações e os padrões que o GLUXO identificou a partir dos seus registros.',/* @clinico:fim */
   'bubble.style': 'Define se o pulso que chama a atenção quando chega um alerta é discreto ou mais evidente. Só tem efeito com “Animações” ligadas.',
   'bubble.side': 'Escolhe onde a bolha fica: onde você soltar, encostada na esquerda ou na direita da tela.',
   'list.tap': 'Define o que acontece ao tocar num alerta da lista: abrir direto a tela relacionada ou mostrar primeiro os botões de ação.',
@@ -177,31 +177,31 @@ const GXH_L = {
   'org_pin.order': 'Define qual seção vem primeiro no Início: Fixados ou Favoritos.',
   'org_view.hview': 'Define se o Histórico mostra os registros em lista ou em cards de duas colunas.',
   'org_view.hdetail': 'Define quantas informações cada registro mostra no Histórico: detalhada ou resumida.',
-  'ctx_ins.compare': 'Compara o período analisado com o período anterior de mesma duração.',
-  'ctx_ins.trend': 'Aponta quando os valores vêm subindo ou descendo ao longo do período.',
-  'ctx_ins.period': 'Observa manhã, tarde e noite separadamente.',
-  'ctx_ins.variab': 'Destaca os períodos do dia em que os valores variam mais.',
-  'ctx_ins.weekday': 'Observa se algum dia da semana se destaca.',
-  'ctx_ins.target': 'Conta as medições acima e abaixo da faixa-alvo configurada.',
-  'ctx_pat.meal': 'Procura padrões ligados às refeições registradas.',
-  'ctx_pat.timing': 'Procura padrões nas medições de antes e depois das refeições.',
-  'ctx_pat.activity': 'Procura padrões ligados à atividade física registrada.',
-  'ctx_pat.marks': 'Procura padrões ligados a etiquetas, dias da semana e recorrências.',
-  'ctx_pat.events': 'Procura padrões ligados a eventos e observações registrados.',
-  'ctx_ast.home': 'Mostra a caixa de assistência na tela Início.',
-  'ctx_ast.hist': 'Mostra a caixa de assistência na tela Histórico.',
-  'ctx_ast.analise': 'Mostra a caixa de assistência na Análise e nos gráficos.',
-  'ctx_ast.metricas': 'Mostra a caixa de assistência na tela Métricas.',
-  'ctx_ast.food': 'Mostra a caixa de assistência nas telas de alimentação e bolus.',
-  'ctx_sug.discover': 'Sugere recursos do app que você ainda não usou.',
-  'ctx_sug.data': 'Sugere completar registros que estão faltando informação.',
-  'ctx_sug.report': 'Sugere preparar relatórios quando houver dados suficientes.',
-  'ctx_rem.gap': 'Define quanto tempo sem registros é considerado uma pausa.',
-  'ctx_rem.report': 'Confere os dados antes de você gerar um relatório e avisa se algo pode estar faltando.',
-  'ctx_sum.range': 'Define o período que o resumo mostra ao abrir.',
-  'ctx_sum.compare': 'Mostra, junto do resumo, o período anterior de mesma duração.',
-  'ctx_sum.attention': 'Lista os registros que merecem uma conferência, como valores fora do comum.',
-  'ctx_sum.quality': 'Mostra a consistência dos dados: quantidade de medições e dias cobertos.'
+/* @clinico:inicio */  'ctx_ins.compare': 'Compara o período analisado com o período anterior de mesma duração.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ins.trend': 'Aponta quando os valores vêm subindo ou descendo ao longo do período.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ins.period': 'Observa manhã, tarde e noite separadamente.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ins.variab': 'Destaca os períodos do dia em que os valores variam mais.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ins.weekday': 'Observa se algum dia da semana se destaca.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ins.target': 'Conta as medições acima e abaixo da faixa-alvo configurada.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_pat.meal': 'Procura padrões ligados às refeições registradas.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_pat.timing': 'Procura padrões nas medições de antes e depois das refeições.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_pat.activity': 'Procura padrões ligados à atividade física registrada.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_pat.marks': 'Procura padrões ligados a etiquetas, dias da semana e recorrências.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_pat.events': 'Procura padrões ligados a eventos e observações registrados.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ast.home': 'Mostra a caixa de assistência na tela Início.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ast.hist': 'Mostra a caixa de assistência na tela Histórico.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ast.analise': 'Mostra a caixa de assistência na Análise e nos gráficos.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ast.metricas': 'Mostra a caixa de assistência na tela Métricas.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ast.food': 'Mostra a caixa de assistência nas telas de alimentação e bolus.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sug.discover': 'Sugere recursos do app que você ainda não usou.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sug.data': 'Sugere completar registros que estão faltando informação.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sug.report': 'Sugere preparar relatórios quando houver dados suficientes.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_rem.gap': 'Define quanto tempo sem registros é considerado uma pausa.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_rem.report': 'Confere os dados antes de você gerar um relatório e avisa se algo pode estar faltando.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sum.range': 'Define o período que o resumo mostra ao abrir.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sum.compare': 'Mostra, junto do resumo, o período anterior de mesma duração.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sum.attention': 'Lista os registros que merecem uma conferência, como valores fora do comum.',/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sum.quality': 'Mostra a consistência dos dados: quantidade de medições e dias cobertos.'/* @clinico:fim */
 };
 ['c_glic', 'c_lem', 'c_reg', 'c_met', 'c_app'].forEach(f => {
   GXH_L[f + '.bubble'] = 'Quando ligado, novos alertas desta categoria abrem a bolha sozinhos. Desligado, só acendem o indicador e entram na lista e no contador.';
@@ -241,13 +241,13 @@ const GXH_FX = {
   'org_view.hsort': { date_desc: 'Histórico dos mais recentes para os mais antigos.', date_asc: 'Histórico dos mais antigos para os mais recentes.', relevance: 'Em cada dia, favoritos e fixados aparecem primeiro.' },
   'org_view.hview': { list: 'Registros em uma coluna.', cards: 'Registros em cards de duas colunas.' },
   'org_view.hdetail': { detailed: 'Cada registro mostra todas as informações.', summary: 'Cada registro mostra só o essencial.' },
-  'ctx_ins.win': { 7: 'Insights sobre os últimos 7 dias, comparados com os 7 anteriores.', 14: 'Insights sobre os últimos 14 dias, comparados com os 14 anteriores.', 30: 'Insights sobre os últimos 30 dias, comparados com os 30 anteriores.' },
-  'ctx_pat.minocc': { 5: 'Mais padrões aparecem, cada um com ao menos 5 repetições.', 8: 'Menos padrões, cada um com ao menos 8 repetições.', 12: 'Só padrões muito repetidos, com ao menos 12 ocorrências.' },
-  'ctx_ast.max': { 1: 'A caixa mostra 1 item por vez.', 2: 'A caixa mostra até 2 itens.', 3: 'A caixa mostra até 3 itens.' },
-  'ctx_sug.freq': { 1: 'Uma sugestão nova por dia, no máximo.', 3: 'Uma sugestão nova a cada 3 dias, no máximo.', 7: 'Uma sugestão nova por semana, no máximo.' },
-  'ctx_rem.gap': { 24: 'Avisa depois de 24 horas sem registro.', 48: 'Avisa depois de 48 horas sem registro.', 72: 'Avisa depois de 72 horas sem registro.' },
-  'ctx_sum.range': { '24h': 'O resumo abre com as últimas 24 horas.', 7: 'O resumo abre com os últimos 7 dias.', 14: 'O resumo abre com os últimos 14 dias.', 30: 'O resumo abre com os últimos 30 dias.' },
-  'ctx_priv.open': { closed: '“Como foi calculado” aparece recolhido.', open: '“Como foi calculado” aparece aberto.' }
+/* @clinico:inicio */  'ctx_ins.win': { 7: 'Insights sobre os últimos 7 dias, comparados com os 7 anteriores.', 14: 'Insights sobre os últimos 14 dias, comparados com os 14 anteriores.', 30: 'Insights sobre os últimos 30 dias, comparados com os 30 anteriores.' },/* @clinico:fim */
+/* @clinico:inicio */  'ctx_pat.minocc': { 5: 'Mais padrões aparecem, cada um com ao menos 5 repetições.', 8: 'Menos padrões, cada um com ao menos 8 repetições.', 12: 'Só padrões muito repetidos, com ao menos 12 ocorrências.' },/* @clinico:fim */
+/* @clinico:inicio */  'ctx_ast.max': { 1: 'A caixa mostra 1 item por vez.', 2: 'A caixa mostra até 2 itens.', 3: 'A caixa mostra até 3 itens.' },/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sug.freq': { 1: 'Uma sugestão nova por dia, no máximo.', 3: 'Uma sugestão nova a cada 3 dias, no máximo.', 7: 'Uma sugestão nova por semana, no máximo.' },/* @clinico:fim */
+/* @clinico:inicio */  'ctx_rem.gap': { 24: 'Avisa depois de 24 horas sem registro.', 48: 'Avisa depois de 48 horas sem registro.', 72: 'Avisa depois de 72 horas sem registro.' },/* @clinico:fim */
+/* @clinico:inicio */  'ctx_sum.range': { '24h': 'O resumo abre com as últimas 24 horas.', 7: 'O resumo abre com os últimos 7 dias.', 14: 'O resumo abre com os últimos 14 dias.', 30: 'O resumo abre com os últimos 30 dias.' },/* @clinico:fim */
+/* @clinico:inicio */  'ctx_priv.open': { closed: '“Como foi calculado” aparece recolhido.', open: '“Como foi calculado” aparece aberto.' }/* @clinico:fim */
 };
 
 /* ícones de traço (24x24), no mesmo estilo dos ícones do menu */

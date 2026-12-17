@@ -9,9 +9,9 @@ if (!basePath || !headPath) {
   process.exit(2);
 }
 const normalize = value => value
-  // Linha que contém somente um marcador clínico: sai junto com a própria quebra de linha,
-  // pois a linha inteira só existe por causa da anotação.
-  .replace(/^[ \t]*\/\*\s*@clinico:(?:inicio|fim)\s*\*\/[ \t]*\n/gm, '')
+  // Linha que contém somente marcadores de build (@clinico e/ou @publico): sai junto com a própria
+  // quebra de linha, pois a linha inteira só existe por causa das anotações.
+  .replace(/^[ \t]*(?:\/\*\s*@clinico:(?:inicio|fim)\s*\*\/|\/\*\s*@publico:(?:(?!\*\/)[\s\S])*\*\/)+[ \t]*\n/gm, '')
   // Marcador na mesma linha do código: sai apenas o comentário.
   .replace(/\/\*\s*@clinico:(?:inicio|fim)\s*\*\//g, '')
   .replace(/\/\*\s*@publico:[\s\S]*?\*\//g, '')

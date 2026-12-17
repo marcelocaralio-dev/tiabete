@@ -11,14 +11,14 @@
 - Recurso de exclusão dentro do app e página externa `/excluir-conta`.
 - Link e contato de privacidade integrados à experiência do app.
 - Exclusão de backup automático Android por `allowBackup=false`.
-- Permissões `POST_NOTIFICATIONS` e `SCHEDULE_EXACT_ALARM`; não há solicitação de `USE_EXACT_ALARM`.
+- Permissões do manifesto auditadas (tabela abaixo); não há solicitação de `USE_EXACT_ALARM`.
 - Build público separado do build oficial, com verificação automatizada de símbolos e textos proibidos.
 
 ### Correção aplicada nesta etapa
 O app público agora exibe em **Mais → Sobre o GLUXO → Avisos importantes** a declaração de que não é dispositivo médico, não diagnostica/trata/cura/previne condições e não substitui profissionais de saúde. O texto também alerta para não usar estimativas/registros para decidir ou alterar doses.
 
 ### Bloqueadores identificados
-1. **Recursos clínicos automáticos de hipoglicemia: removidos da lógica do build público (ver seção abaixo); falta apenas a validação em APK real e a decisão do responsável sobre os itens descritivos retidos.**
+1. **Recursos clínicos automáticos de hipoglicemia: removidos do build público (ver seções abaixo); faltam a validação em APK real e a confirmação dos itens descritivos.**
 2. **Publicação das páginas do Worker não foi validada no ambiente real.** A política e o recurso externo de exclusão existem no código, mas ainda é necessário confirmar que `/privacidade` e `/excluir-conta` estão ativos, acessíveis sem login e funcionam com uma conta Google de teste. Não fazer deploy nesta etapa sem autorização específica.
 3. **Data Safety ainda precisa ser preenchido no Play Console.** O formulário deve refletir os dados transmitidos pelo app e seus serviços opcionais, não apenas os dados armazenados no servidor do GLUXO.
 4. **Health apps declaration é obrigatória.** O GLUXO deve declarar pelo menos gerenciamento de doenças/condições (diabetes) e gerenciamento de medicamentos/tratamento, se mantidos lembretes. A seleção final é feita no Play Console.
@@ -38,9 +38,76 @@ O app público agora exibe em **Mais → Sobre o GLUXO → Avisos importantes** 
 
 **Preservado.** Registro manual de glicemia, histórico e visualização passiva, alimentos, lembretes configurados pelo usuário, notificações não clínicas, dados históricos (nenhuma migração/exclusão) e o aviso "não é dispositivo médico" em Sobre.
 
-**Retido de propósito (descritivo/retrospectivo, decisão pendente do responsável).** Contagens e percentuais por faixa (ex.: "Medições abaixo de 70 mg/dL", TBR/TIR) em Análise, Métricas e Relatórios; listagem "Hipoglicemia (<70)" nos relatórios; conquista "Sem hipoglicemia"; textos estáticos de ajuda/Sobre ("Emergência: SAMU 192"); chaves de configuração inertes (`bHypo`, `bHyper`, `hypoMin`, mapa `AC_SW`) mantidas só para compatibilidade com dados salvos, sem nenhum código que as leia para avisar.
+## Conclusão da Etapa 4: versão descritiva do build público
 
-**Testes (build público).** `tests/publico-hipo.js` (reescrito: ausência do motor/alertas, registro manual, telas abrem sem erro, aviso de dispositivo não médico, sem notificação), `tests/publico-temporizador.js` (reescrito: temporizador do protocolo não existe mais), `tests/publico-ea1c.js` e `tests/publico-est90.js` (removidas só as asserções de classificação por níveis/protocolo, que deixaram de se aplicar), `tests/publico-simbolos.js`, `tests/publico-exclusao.js`, `tests/google-play-conformidade.js`, `tests/test13.js`, `tests/test14.js`. A conformidade total com o Google Play **não** está afirmada: seguem os bloqueadores externos abaixo.
+Vale para o app distribuído (os APKs Oficial e TESTE usam o bundle público). O build de desenvolvimento sem `GLUXO_PUBLICO` não mudou.
+
+### Removido do build público
+Módulos fora do pacote ou trechos marcados, sem rota, botão ou função chamável:
+- Análise e gráficos interpretativos, Central de Métricas, Relatórios personalizados, Descobertas, Correlação, Recorrência, Comparação de períodos, refeição × glicemia, Padrões e inteligência contextual;
+- agrupamento e detecção de episódios, padrões por horário/dia/contexto e acontecimentos automáticos no Início (ficam só os de HbA1c cadastrada);
+- conquistas e recompensas ligadas a valores de glicemia;
+- leitura, resumo, nota e comparação de exames por IA, perguntas à IA sobre os registros e análise de telas por IA;
+- alertas personalizados disparados por valor de glicemia (regras antigas continuam gravadas, sem disparar);
+- planilhas "Hipoglicemia"/"Hiperglicemia", faixas horárias no Excel e dia típico, média por horário e tabelas de episódios no PDF;
+- avaliação por cor/situação dos indicadores e orientação terapêutica nos textos.
+
+### Preservado
+Registro manual de glicemia e insulina, histórico, datas, horários e contextos; resumo descritivo (contagem, dias com registro, média, desvio-padrão, menor, maior e contagem por faixa numérica); HbA1c e exames cadastrados manualmente com a referência informada; esquemas de tratamento; alimentos e refeições (IA só para dados nutricionais); lembretes do usuário; PDF, Excel, CSV, cópia e Drive; conquista "Constância de registro" (dias seguidos com qualquer medição). Dados antigos de recursos removidos continuam no aparelho e entram na cópia e restauração.
+
+### Contagens abaixo de 70 mg/dL: decisão técnica
+Permanecem apenas como contagem e percentual sobre os valores registrados, com o limite numérico no rótulo ("Abaixo de 70 mg/dL"). Não agrupam medições, não buscam horários ou causas, não geram cor de julgamento, alerta, mensagem ou recomendação.
+
+### Itens descritivos que exigem confirmação do responsável
+- HbA1c **estimada** a partir das médias (mantida, com aviso de que não é exame).
+- Nomes de faixa ("baixa", "elevada", "muito elevada") em registros e distribuição.
+- Comparação numérica entre esquemas de tratamento, com texto de que não indica qual é melhor.
+- Se a descrição "Constância de registro" é adequada como única conquista.
+
+### Limitações conhecidas
+- O CSS e algumas chaves de dados do código removido continuam no pacote, sem função que as execute.
+- Textos com a palavra "hipoglicemia" ainda existem no código em nomes de marcações do próprio usuário, chaves de busca e trechos não exibidos.
+- A verificação de texto visível cobre as rotas principais com seções abertas; não cobre todos os diálogos.
+- O PDF foi testado com jsPDF instalado do npm, porque o CDN é bloqueado no ambiente de teste.
+- Nada foi testado em aparelho físico.
+
+## Permissões Android (manifesto gerado)
+
+Nenhuma foi removida: todas têm uso no build público.
+
+| Permissão | Finalidade e funcionalidade | Indispensável / removível | Justificativa |
+|---|---|---|---|
+| INTERNET | login, licença, sincronização, Drive, catálogo, IA, PDF (cdnjs) | indispensável para esses recursos | vem do modelo do Capacitor |
+| POST_NOTIFICATIONS | lembretes do usuário | indispensável no Android 13+ | pedida em tempo de execução |
+| RECEIVE_BOOT_COMPLETED | reagendar lembretes após reiniciar | necessária | também declarada pelo plugin de notificações |
+| SCHEDULE_EXACT_ALARM | lembretes de medição e insulina no horário escolhido | removível só com perda de pontualidade; mantida | negada por padrão no Android 14+; o usuário concede; sem ela o lembrete pode atrasar |
+| WAKE_LOCK (do plugin, no manifesto mesclado) | entregar a notificação agendada | necessária | declarada por `@capacitor/local-notifications` |
+| USE_BIOMETRIC (e USE_FINGERPRINT, da biblioteca AndroidX) | bloqueio do app por digital ou rosto | removível apenas sem o recurso | a biometria não sai do aparelho |
+| VIBRATE | resposta tátil e vibração de avisos | removível com perda do recurso | permissão normal |
+
+Não há permissões de câmera, localização, armazenamento, contatos ou microfone declaradas. O manifesto mesclado final do AAB deve ser conferido no build do CI ou no Play Console.
+
+## Dados: coleta, armazenamento, compartilhamento e exclusão
+
+| Dado | Armazenado | Enviado / compartilhado | Exclusão |
+|---|---|---|---|
+| Glicemias, insulina, exames, HbA1c, refeições, tratamento, lembretes, observações | aparelho | Drive e arquivos, só por ação/configuração do usuário | apagar no app, limpar dados ou desinstalar |
+| Conta (identificador Google, e-mail, nome) | Worker/D1 | Google (login), Cloudflare | Excluir conta |
+| Perfil, preferências, biblioteca de alimentos | aparelho e D1 (sincronização automática com conta) | entre aparelhos do usuário | Excluir conta |
+| Identificadores de instalação/aparelho, ANDROID_ID (guardado como HMAC), modelo, eventos | D1 | Cloudflare | parte sai na exclusão; marcadores antifraude e de exclusão ficam |
+| Pedidos e pagamentos | D1 e Mercado Pago | Mercado Pago | pedidos pagos são mantidos por obrigação legal |
+| Endereço IP | limite de abuso (24 h) e registros da Cloudflare | Cloudflare | expira |
+| Cópias de segurança | Drive do usuário (`drive.file`) | Google | o usuário apaga no Drive; excluir a conta não apaga |
+| Alimento (texto ou foto) para IA | não guardado pelo GLUXO no servidor | provedor escolhido pelo usuário | conforme o provedor |
+
+Não há bibliotecas de anúncios ou rastreamento nas dependências. Detalhes em `PRIVACY.md`.
+
+## Pendências externas
+- Publicar o Worker com a política atualizada (`/privacidade`) e validar `/excluir-conta`.
+- Preencher e enviar Data Safety, Health apps declaration, declaração de funcionalidades e ficha da loja.
+- Testar em aparelho físico: instalação, lembretes com e sem alarme exato, reinício, biometria, login, Drive, exclusão, PDF/Excel.
+- Testar exclusão com D1 real.
+- Confirmar os itens descritivos, o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
 
 ## Matriz preliminar do Data Safety
 
@@ -55,7 +122,7 @@ Esta matriz é um rascunho baseado na política de privacidade e no fluxo de có
 | Dados de pedidos, valores e identificadores de pagamento | Worker GLUXO / Mercado Pago | processamento e suporte a compras |
 | Endereço IP | Cloudflare / Worker | entrega do serviço, segurança e prevenção a abuso |
 | Backup com dados pessoais e de saúde, quando solicitado/ativado | Google Drive do usuário | backup e restauração, iniciado pelo usuário |
-| Perguntas, registros consultados e exames enviados à IA, quando configurada | Provedor de IA escolhido pelo usuário | funcionalidade de IA, processamento sob solicitação |
+| Nome/descrição ou foto de alimento e nomes da biblioteca, quando a IA é configurada | Provedor de IA escolhido pelo usuário | preenchimento de dados nutricionais, sob solicitação |
 
 **Importante:** registros clínicos locais não devem ser marcados como coletados pelo servidor GLUXO quando não saem do aparelho. Porém, cópias enviadas ao Drive e dados enviados a provedores de IA são transmissões para terceiros e precisam ser avaliados no Data Safety, inclusive SDKs/WebViews e processamento opcional.
 
@@ -75,8 +142,10 @@ Uma proposta de texto está em `docs/GOOGLE-PLAY-FICHA.md`. Ela só deve ser pub
 
 ## Validações automatizadas desta etapa
 
-- `tests/google-play-conformidade.js`: verifica presença do aviso na experiência pública, política de privacidade, contato e permissões Android.
-- Workflow `.github/workflows/etapa4-google-play.yml`: instala dependências, executa testes mínimos de privacidade/exclusão, gera o bundle público e executa verificações direcionadas. Não roda regressão completa nem publica artefatos.
+- `tests/oficial-igual.js`: bundle sem `GLUXO_PUBLICO` idêntico ao da branch-base. Normaliza somente: linhas que contêm apenas marcadores `@clinico`/`@publico`, os próprios marcadores e a data/hora do build.
+- `tests/publico-descritivo.js`: registro manual, histórico, ausência de rotas e funções interpretativas, textos visíveis, conquista, Excel, PDF e abertura sem erro.
+- `publico-simbolos`, `publico-temporizador`, `publico-ea1c`, `publico-hipo`, `publico-est90`, `publico-alimentos`, `publico-ia-backup`, `publico-exclusao`, `test13`, `test14`, `google-play-conformidade`.
+- Não houve regressão completa nem geração de APK nesta etapa.
 
 ## Fora do escopo / não executado
 

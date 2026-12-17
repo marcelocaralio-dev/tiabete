@@ -57,6 +57,7 @@ function lastExamBox(opts) {
   return `<div class="card soft le-box"><div class="eyebrow">Seus exames</div><div class="le-list">${h}</div><p class="hint" style="margin:10px 0 0">Com que frequência repetir os exames é uma decisão do seu médico.</p></div>`;
 }
 
+/* @clinico:inicio */
 /* ---------- 2. Variação da refeição (depois − antes, no mesmo dia) ---------- */
 function mealDeltas(recs) {
   const defs = [['cafe', 'Café da manhã', 'jejum (antes)'], ['almoco', 'Almoço', 'antes'], ['jantar', 'Jantar', 'antes']];
@@ -93,6 +94,7 @@ function heatmapCard(recs) {
     <li><span class="lg-k"><b class="lg-tx">—</b></span><span class="lg-d"><b>Traço:</b> nenhuma medição naquele dia e horário.</span></li>
     <li><span class="lg-k"><b class="lg-tx">·</b></span><span class="lg-d"><b>Ponto:</b> menos de ${MIN_BUCKET} medições; a média não é mostrada porque seria pouco confiável.</span></li></ul></div><p class="hint">Linhas: dias da semana. Colunas: faixas de 4 horas (00–04h = da meia-noite às 4 da manhã). Medições sem horário ficam de fora.</p></div>`;
 }
+/* @clinico:fim */
 
 /* ---------- 5. Eventos nos gráficos ---------- */
 const evTs = e => mkTs(e.date, '12:00');
@@ -786,6 +788,7 @@ document.addEventListener('click', e => {
 });
 /* @clinico:fim */
 
+/* @clinico:inicio */
 /* ---------- Conquistas (sistema de recompensa) ---------- */
 const RW_INFO = {
   hypo: { t: 'Sem hipoglicemia', u: 'dias sem hipoglicemia', d: 'nenhuma glicemia abaixo de 70 mg/dL',
@@ -921,6 +924,7 @@ function rwBanner() {
   const cu = cwMeta(l.k), c = cu ? { t: esc(cu.name), ic: cu.icp } : RW_INFO[l.k]; if (!c || !rwOn(l.k)) return '';
   return `<div class="banner rwb" role="status"><div class="row" style="gap:10px;align-items:center;min-width:0"><span class="rw-bi sm">${rwSvg(c.ic, 20)}</span><div><b>Nova conquista: ${cu ? c.t : RW_LBL[l.N] + ' · ' + c.t}</b><div class="dim" style="font-size:14px">${cu ? CW_MS.g : RW_MS[l.N].g}</div></div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="rw-open">Ver</button><button class="btn sm" data-act="rw-dismiss" aria-label="Dispensar">×</button></div></div>`;
 }
+/* @clinico:fim */
 /* ---------- Unidades das chaves -> medição correspondente do histórico ---------- */
 const INS_MATCH = { fast: r => r.context === 'jejum', lunch: r => r.context === 'antes' && r.meal === 'almoco', dinner: r => r.context === 'antes' && r.meal === 'jantar' };
 let linkBusy = false;
@@ -1404,14 +1408,17 @@ document.addEventListener('click', async e => {
 });
 
 /* ---------- Padrões (calculados no aparelho) ---------- */
+/* @clinico:inicio */
 function viewPadroes() {
   const notes = patternNotes(S.records, MARKS, isoDate(new Date()));
   return banners() + prNotice('padroes') + `<p class="hint" style="margin:0 0 12px">Calculadas no seu aparelho com seus registros reais (os de exemplo ficam de fora), só quando há medições suficientes. Mostram coincidências nos números, não causas, e não orientam tratamento.</p>
   ${notes.length ? notes.map(x => `<h2 class="sec">${esc(x.t)}</h2><div class="card"><p style="margin:0">${esc(x.d)}</p><div class="dim" style="font-size:13.5px;margin-top:6px">Base: ${x.n} medições</div></div>`).join('') : '<div class="card"><p class="hint" style="margin:0">Ainda não há medições suficientes para mostrar padrões. Eles precisam de pelo menos 3 ocorrências de cada situação comparada.</p></div>'}</div>
   ${HAS_CLAUDE ? '<button class="btn pri full" style="margin-top:14px" data-act="go" data-r="perguntas">Perguntar ao Claude sobre meus registros</button>' : ''}`;
 }
+/* @clinico:fim */
 
 /* ---------- Perguntas ao Claude sobre o histórico ---------- */
+/* @clinico:inicio */
 const ASK_TIPS = [
   'Compare as 5 últimas glicemias pós-prandiais do jantar e de jejum e me diga se há um padrão entre elas.',
   'Como foi meu jejum nos últimos 14 dias?',
@@ -1505,6 +1512,7 @@ document.addEventListener('click', e => {
   if (el.dataset.act === 'ask-tip') askSend(el.textContent); else { if (askAbort) try { askAbort.abort(); } catch (x) { } S.chat = []; askBusy = false; render(); }
 });
 
+/* @clinico:fim */
 /* (o histórico agora é navegado por mês, dia e categoria: ver histcal.js) */
 
 

@@ -569,7 +569,7 @@ function openRecord(id) {
 }
 
 /* ---------- Análise ---------- */
-function meanBars(rows) {
+/* @clinico:inicio */function meanBars(rows) {
   const ok = rows.filter(r => r.n >= MIN_BUCKET);
   if (!rows.some(r => r.n)) return '<div class="empty">Sem dados.</div>';
   return rows.map(r => r.n >= MIN_BUCKET
@@ -583,11 +583,11 @@ function meanBars(rows) {
       { k: 'txt', c: '↔', t: '<b>Comprimento da barra:</b> proporcional à média, numa escala de 0 a 260 mg/dL.' },
       { k: 'txt', c: '—', t: `<b>Sem barra:</b> menos de ${MIN_BUCKET} medições; a média não é mostrada porque seria pouco confiável.` }
     ]);
-}
-function statsBlock(label, rs) {
+}/* @clinico:fim */
+/* @clinico:inicio */function statsBlock(label, rs) {
   const s = stats(rs);
   return { s, html: `<tr><td>${label}</td><td>${fm(s.mean)}</td><td>${s.n ? f0(s.min) + '–' + f0(s.max) : '—'}</td><td>${s.n}</td><td>${s.hypo}<small>${s.n ? (s.hypo / s.n * 100).toFixed(0) + '%' : '—'}</small></td><td>${s.hyper}<small>${s.n ? (s.hyper / s.n * 100).toFixed(0) + '%' : '—'}</small></td></tr>` };
-}
+}/* @clinico:fim */
 /* compareCardHTML() agora está em analise.js (comparação com atalhos, avisos e visual novo). */
 const fmDMY = ms => fmtDM(ms) + '/' + String(new Date(ms).getFullYear()).slice(2);
 /* viewAnalise() agora está em analise.js (seções temáticas). Os cálculos de meanBars/statsBlock/mealDeltaCard/heatmapCard continuam aqui e em extras.js. */
@@ -914,12 +914,12 @@ function menuGroups() {
      Categoria com um só item vira atalho direto (sem expandir). Cada item continua com a mesma rota e a mesma tela. */
   const G = {
     'g-perfil': { t: 'Perfil e licença', d: 'Foto, dados pessoais, diabetes e licença', items: [['perfil', 'Meu perfil', pfMenuDesc()], ['licenca', 'Licença GLUXO', typeof licMenuDesc === 'function' ? licMenuDesc() : 'Gratuito, teste e licença vitalícia']] },
-    'g-saude': { t: 'Saúde e diabetes', d: 'Hemoglobina glicada, exames e hipoglicemia', items: [['hba1c', 'Hemoglobina glicada', 'Resultados de laboratório e gráfico'], HAS_CLAUDE ? ['exames', 'Exames laboratoriais', 'Enviar exames, ver notas e comparar'] : null, ['hypo', 'Protocolo de hipoglicemia', 'Reavaliar a cada 15 minutos até voltar a 70 mg/dL ou mais', 'hypo-open']] },
+    'g-saude': { t: 'Saúde e diabetes', d: /* @clinico:inicio */'Hemoglobina glicada, exames e hipoglicemia'/* @clinico:fim *//* @publico:'Hemoglobina glicada e exames' */, items: [['hba1c', 'Hemoglobina glicada', 'Resultados de laboratório e gráfico'], HAS_CLAUDE ? ['exames', 'Exames laboratoriais', /* @clinico:inicio */'Enviar exames, ver notas e comparar'/* @clinico:fim *//* @publico:'Registrar e consultar resultados' */] : null/* @clinico:inicio */, ['hypo', 'Protocolo de hipoglicemia', 'Reavaliar a cada 15 minutos até voltar a 70 mg/dL ou mais', 'hypo-open']/* @clinico:fim */] },
     'g-trat': { t: 'Tratamento e insulina', d: 'Medicamentos, horários e doses de insulina', items: [['esquemas', 'Meu tratamento', 'Diabetes, insulinas, medicamentos e histórico'], ['insulinas', 'Histórico de insulinas', 'Cada insulina: períodos, doses, alterações e comparação'], ['linhatempo', 'Linha do tempo terapêutica', 'Início, doses, horários e suspensões ao longo do tempo']] },
     'g-bolus': { t: /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, d: /* @clinico:inicio */'Razão insulina/carboidratos, alimentos e refeições'/* @clinico:fim *//* @publico:'Biblioteca de alimentos e refeições salvas' */, items: [['bolus', /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, /* @clinico:inicio */'Razão insulina/carboidratos, alimentos e refeições'/* @clinico:fim *//* @publico:'Biblioteca de alimentos e refeições salvas' */]] },
     'g-hist': { t: 'Histórico e registros', d: 'Classificar medições, eventos e importação de outros aplicativos', items: [['classificar', 'Classificar medições', 'Jejum, antes e depois da refeição'], ['eventos', 'Eventos', 'Marcar doença, viagem ou rotina nos gráficos'], ['importar', 'Importar de outros aplicativos', 'mySugr, Glooko, Libre, Dexcom, Diabetes:M e outros (CSV, XLSX, JSON), com prévia']] },
-    'g-relat': { t: 'Relatórios e estatísticas', d: 'Relatórios para o médico, padrões e conquistas', items: [['relpers', 'Relatórios personalizados', 'Modelos, período, gráficos, PDF e compartilhar'], ['relatorios', 'Exportação rápida', 'PDF e Excel por período'], ['padroes', 'Padrões', 'Observações automáticas dos seus registros'], ['conquistas', 'Conquistas', 'Marcos de 7, 14, 30 dias e 3 meses']] },
-    'g-ia': { t: 'Inteligência artificial', d: 'Pergunte sobre seus registros e configure a IA', items: [HAS_CLAUDE ? ['perguntas', 'Perguntar ao Claude', 'Pergunte sobre seus registros'] : null, VIEWS.ia ? ['ia', 'Provedor e chave', 'Escolha o provedor, o modelo e a chave'] : null] },
+    'g-relat': { t: 'Relatórios e estatísticas', d: /* @clinico:inicio */'Relatórios para o médico, padrões e conquistas'/* @clinico:fim *//* @publico:'Exportação dos registros e conquistas' */, items: [/* @clinico:inicio */['relpers', 'Relatórios personalizados', 'Modelos, período, gráficos, PDF e compartilhar'], /* @clinico:fim */['relatorios', 'Exportação rápida', 'PDF e Excel por período'], /* @clinico:inicio */['padroes', 'Padrões', 'Observações automáticas dos seus registros'], /* @clinico:fim */['conquistas', 'Conquistas', 'Marcos de 7, 14, 30 dias e 3 meses']] },
+    'g-ia': { t: 'Inteligência artificial', d: 'Pergunte sobre seus registros e configure a IA', items: [/* @clinico:inicio */HAS_CLAUDE ? ['perguntas', 'Perguntar ao Claude', 'Pergunte sobre seus registros'] : null/* @clinico:fim *//* @publico:null */, VIEWS.ia ? ['ia', 'Provedor e chave', 'Escolha o provedor, o modelo e a chave'] : null] },
     'g-dados': { t: 'Cópia de segurança', d: 'Exportar, restaurar, Google Drive e CSV', items: [['backup', 'Cópia de segurança', 'Exportar, restaurar, Google Drive e CSV']] },
     'g-seg': { t: 'Segurança e privacidade', d: 'Bloqueio por PIN, biometria, cópia protegida e privacidade', items: [['seguranca', 'Bloqueio e proteção', 'PIN, biometria, cópia protegida por senha e Drive cifrado'], ['privacidade', 'Privacidade e armazenamento', 'Onde ficam seus dados, armazenamento persistente e apagar perfil']] },
     'g-notif': { t: 'Alertas e lembretes', d: 'Lembretes, notificações, bolha, silêncio e histórico', items: [['lembretes', 'Alertas e lembretes', 'Insulina, medicamentos, medições, alertas personalizados, bolha e silêncio noturno'], ['alertashist', 'Histórico de alertas', 'Consulte avisos anteriores e como terminaram']] },
@@ -979,7 +979,7 @@ function viewSobre() {
 
 /* ================= Roteamento e renderização ================= */
 
-const VIEWS = { config: () => viewConfig(), perfil: () => viewPerfil(), aparencia: viewAparencia, painel: viewPainel, historico: viewHistorico, analise: viewAnalise, mais: viewMais, hba1c: viewHba, esquemas: viewEsquemas, importar: viewImportar, classificar: viewClassificar, relatorios: viewRelatorios, backup: viewBackup, sobre: viewSobre, exames: viewExames, eventos: viewEventos, insulinas: viewInsulinas, conquistas: viewConquistas,  lembretes: viewLembretes, alertashist: () => viewAlertasHist(), padroes: viewPadroes, perguntas: viewPerguntas, exame: viewExame, comparar: viewComparar, seguranca: viewSeguranca, privacidade: viewPrivacidade };
+const VIEWS = { config: () => viewConfig(), perfil: () => viewPerfil(), aparencia: viewAparencia, painel: viewPainel, historico: viewHistorico, analise: viewAnalise, mais: viewMais, hba1c: viewHba, esquemas: viewEsquemas, importar: viewImportar, classificar: viewClassificar, relatorios: viewRelatorios, backup: viewBackup, sobre: viewSobre, exames: viewExames, eventos: viewEventos, insulinas: viewInsulinas, conquistas: viewConquistas,  lembretes: viewLembretes, alertashist: () => viewAlertasHist(),/* @clinico:inicio */ padroes: viewPadroes,/* @clinico:fim *//* @clinico:inicio */ perguntas: viewPerguntas,/* @clinico:fim */ exame: viewExame, comparar: viewComparar, seguranca: viewSeguranca, privacidade: viewPrivacidade };
 /* ---- Aviso de segurança e responsabilidade médica (páginas com exames, bolus, estimativas, IA e tratamento) ---- */
 const SF_SHORT = { exames: 'A IA pode errar. Os resultados não substituem o seu médico.', exame: 'A IA pode errar. Os resultados não substituem o seu médico.', comparar: 'A IA pode errar. Os resultados não substituem o seu médico.', perguntas: 'As respostas da IA podem ter imprecisões e não substituem o seu médico.', hba1c: 'Estimativas não são exame e não decidem tratamento.', bolus: 'Cálculos não substituem o seu médico. Não mude doses por conta própria.', esquemas: 'Doses e remédios só mudam com orientação médica.', painel: 'Ferramenta de apoio ao acompanhamento. Não substitui o seu médico.' };
 function safetyNote(view, route) {

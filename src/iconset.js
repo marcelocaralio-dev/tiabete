@@ -38,7 +38,7 @@
   AC_CIC.hipo = 'hypo'; AC_ACT['hypo-open'] = 'hypo'; AC_ACT['ir-open'] = 'alarm';
   /* conquistas (decoração escolhida pelo usuário mantém a própria paleta; os três marcos seguem os ícones do sistema) */
   const sunDecor = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/>';
-  RW_INFO.fast.ic = P.hourglass; Object.assign(CW_ICONS, { escudo: RW_INFO.hypo.ic, sol: sunDecor, alvo: RW_INFO.norm.ic });
+  /* @clinico:inicio */RW_INFO.fast.ic = P.hourglass; Object.assign(CW_ICONS, { escudo: RW_INFO.hypo.ic, sol: sunDecor, alvo: RW_INFO.norm.ic });/* @clinico:fim */
   /* painel */
   Object.assign(PNI, { hb: P.tube, syringe: SYR });
   /* guia de bolus: as abas Dia (soma) e Alimentos (maçã) usam P.sigma e P.apple, definidos em src/bolus.js (blIc) */

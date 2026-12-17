@@ -55,12 +55,15 @@ jobs:
           node tests/publico-simbolos.js
           node tests/publico-temporizador.js
           node tests/publico-ea1c.js
+          node tests/publico-ia-backup.js
       - name: Testes públicos em navegador
         run: |
           set -e
           node tests/publico-hipo.js
           node tests/publico-est90.js
           node tests/publico-alimentos.js
+          npm install --prefix "$RUNNER_TEMP/pdf" --no-save jspdf@2.5.1 jspdf-autotable@3.8.2
+          GLUXO_PDF_LIBS="$RUNNER_TEMP/pdf/node_modules" node tests/publico-descritivo.js
       - name: Gerar projeto Android e validar manifesto efetivo
         run: |
           set -e

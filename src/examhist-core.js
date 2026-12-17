@@ -162,8 +162,10 @@ function ehLines(series, from) {
     return groups.map(g => `- ${s.name}${multi ? ' [unidade ' + (g[0].unit || 'sem unidade') + ']' : ''}: ` + g.slice(-30).map(p => `${ehBr(p.date)} = ${p.value != null ? ehNumTxt(p.value) : p.text}${p.unit ? ' ' + p.unit : ''}${ehRef(p).text ? ' [ref. informada ' + ehRef(p).text + ']' : ''}${p.lab ? ' [' + p.lab + ']' : ''}${p.note ? ' (obs.: ' + p.note.slice(0, 120) + ')' : ''}`).join(' → ')).join('\n');
   }).join('\n');
 }
+/* @clinico:inicio */
 function ehAiPrompt(kind, series, from, scope) {
   return `Você ajuda uma pessoa adulta que acompanha o diabetes a organizar e entender resultados de exames laboratoriais, no app GLUXO.\nTarefa: ${EH_AI_TASK[kind] || EH_AI_TASK.sobre}\n${EH_AI_RULES}\nEscopo: ${scope || 'exames selecionados'}.\nRESULTADOS CADASTRADOS:\n${ehLines(series, from)}`;
 }
+/* @clinico:fim */
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { ehSeries, ehSlice, ehGroup, ehGroupKey, ehCategory, ehUnit, ehDelta, ehRef, ehSharedRef, ehTrend, ehCompare, ehCheck, ehManualRecord, ehApplyEdit, ehRemove, ehPrimaryUnit, ehOfUnit, ehAiPrompt, EH_CATS };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ehSeries, ehSlice, ehGroup, ehGroupKey, ehCategory, ehUnit, ehDelta, ehRef, ehSharedRef, ehTrend, ehCompare, ehCheck, ehManualRecord, ehApplyEdit, ehRemove, ehPrimaryUnit, ehOfUnit, /* @clinico:inicio */ehAiPrompt, /* @clinico:fim */EH_CATS };

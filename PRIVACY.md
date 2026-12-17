@@ -1,11 +1,11 @@
 # Política de privacidade do GLUXO
 
-Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 15 de dezembro de 2026.
+Aplicativo: **GLUXO** (controle de glicemia). Responsável: Marcelo Gomes Chaves. Última atualização: 17 de dezembro de 2026.
 
 **Resumo:** os registros de saúde (glicemias, insulina, exames, refeições e tratamento) ficam no seu aparelho. Existe um servidor do GLUXO, que recebe dados de conta, licença, teste gratuito, perfil, preferências e a sua biblioteca de alimentos, conforme descrito abaixo. Não há anúncios nem rastreadores de publicidade, e não vendemos dados.
 
 ## 1. O que fica só no aparelho
-Medições de glicemia, aplicações de insulina, exames, HbA1c, refeições, tratamento, razões, lembretes e alertas, eventos e observações, tipo de diabetes, equipe de saúde, PIN e chave de IA. Esses dados não são enviados ao servidor do GLUXO. Eles só saem do aparelho quando você usa o Google Drive, a IA ou exporta/compartilha um arquivo (itens 5 e 6). O backup automático do Android está desativado para o app.
+Medições de glicemia, aplicações de insulina, exames, HbA1c, refeições, tratamento, razões, lembretes e alertas, eventos e observações, tipo de diabetes, equipe de saúde, PIN e chave de IA. Esses dados não são enviados ao servidor do GLUXO. Eles só saem do aparelho quando você usa o Google Drive ou exporta/compartilha um arquivo (itens 5 e 7). A IA recebe apenas o que o item 6 descreve. O backup automático do Android está desativado para o app.
 
 ## 2. O que o servidor do GLUXO recebe
 O servidor roda na Cloudflare (Workers e banco D1).
@@ -45,11 +45,11 @@ A compra da licença é feita no **Mercado Pago**, que coleta os dados de pagame
 O login pede `openid`, `email`, `profile` e `drive.file` (o app só acessa arquivos que ele mesmo criou). As cópias vão do aparelho direto para o **seu** Drive, na pasta "GLUXO Backups", e podem conter dados de saúde. A cópia só é enviada quando você pede ou liga o backup automático.
 
 ## 6. Inteligência artificial (opcional, com a sua chave)
-Desligada até você configurar. O conteúdo vai **direto do aparelho ao provedor que você escolher** (Anthropic, OpenAI, Google, OpenRouter, Mistral, Groq ou outro endereço https), sem passar pelo servidor do GLUXO: a sua pergunta e os registros consultados para respondê-la, o texto ou a foto de um exame, ou os alimentos a estimar. CPF, e-mail e telefone são retirados dos textos; em exames em texto, também campos como nome, nascimento, RG, endereço, convênio e prontuário. Imagens seguem como foram fotografadas. O provedor trata os dados conforme a política dele.
+Desligada até você configurar. No app distribuído, a IA serve **somente para preencher dados nutricionais de alimentos**: o app não lê nem interpreta exames e não analisa os seus registros de saúde com IA. O nome ou a descrição do alimento, ou a foto que você escolher (do alimento ou do rótulo), vai **direto do aparelho ao provedor que você escolher** (Anthropic, OpenAI, Google, OpenRouter, Mistral, Groq ou outro endereço https), sem passar pelo servidor do GLUXO. Junto podem ir nomes de alimentos da sua biblioteca, para ajudar o reconhecimento. As fotos seguem sem localização e sem dados da câmera. O provedor trata os dados conforme a política dele.
 
 ## 7. Outros serviços
-- **cdnjs (Cloudflare):** as bibliotecas de PDF são baixadas só quando você gera PDF ou lê um exame em PDF.
-- **Compartilhamento:** quando você exporta backup, PDF, Excel ou CSV, ou compartilha um relatório, você escolhe o destino.
+- **cdnjs (Cloudflare):** as bibliotecas de PDF são baixadas só quando você gera um PDF.
+- **Compartilhamento:** quando você exporta backup, PDF, Excel ou CSV, ou compartilha um relatório ou texto, você escolhe o destino (por exemplo, o WhatsApp).
 
 Cloudflare, Google, Mercado Pago e os provedores de IA podem processar dados fora do Brasil.
 

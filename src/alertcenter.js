@@ -93,7 +93,7 @@ function acRemCtx(x) { /* qual medição a faixa pedia: botão da faixa -> texto
 }
 const AC_DEST = {
   mem: () => ({ r: 'backup' }),
-  hipo: () => ({ a: 'hypo' }),
+  /* @clinico:inicio */hipo: () => ({ a: 'hypo' }),/* @clinico:fim *//* @publico:hipo: () => ({ a: 'new' }), */
   hiper: () => ({ a: 'new' }),
   conq: () => ({ r: 'conquistas' }),
   drv: () => ({ r: 'backup' }),
@@ -302,7 +302,7 @@ function acNavigate(d) {
   const scrollTo = sel => { if (!sel) return; setTimeout(() => { try { const e = document.querySelector(sel); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }, 80); };
   try {
     if (d.a === 'new') { openSheet(recordForm(null, p.ctx ? { context: p.ctx, meal: p.meal || undefined } : undefined)); return true; } /* mesma tela do botão "Nova medição" */
-    /* @clinico:inicio */if (d.a === 'hypo') { hypoOpen(); return true; }/* @clinico:fim */
+    /* @clinico:inicio */if (d.a === 'hypo') { hypoOpen(); return true; }/* @clinico:fim *//* @publico:if (d.a === 'hypo') { openSheet(recordForm()); return true; } */
     if (d.a === 'irsheet') { if (!hasRoute) return false; go(d.r); const r = p.id && p.day ? irById(p.id) : null; if (r) openSheet(irSheet(r, p.day)); return true; }
     if (d.a === 'record') { if (!hasRoute) return false; go(d.r); if (p.id && S.records.some(x => x.id === p.id)) openRecord(p.id); return true; }
     if (!hasRoute) return false;
