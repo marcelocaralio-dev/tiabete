@@ -176,3 +176,11 @@ function pubResumoExame(x, para, tbl) {
   if (x.items.length) tbl(['Item', 'Resultado', 'Referencia do laudo'], x.items.slice(0, 24).map(i => [i.name, i.value != null ? fn(i.value) + ' ' + (i.unit || '') : (i.text || '-'), i.refText || (i.refLow != null || i.refHigh != null ? `${i.refLow != null ? fn(i.refLow) : ''} - ${i.refHigh != null ? fn(i.refHigh) : ''}` : '-')]));
   if (x.items.length > 24) para(`(+${x.items.length - 24} itens no aplicativo)`, { fs: 8 });
 }
+
+/* ---- Situação frente à referência: SÓ comparação matemática do resultado numérico com os limites numéricos cadastrados naquele resultado.
+   Sem os dois requisitos não há classificação (a situação antiga lida por IA não é usada). Nada é regravado. ---- */
+const pubTemLimite = x => typeof x.value === 'number' && (x.refLow != null || x.refHigh != null);
+const pubEhRef = ehRef;
+ehRef = p => pubEhRef(pubTemLimite(p) ? p : Object.assign({}, p, { flag: 'indeterminado' }));
+const pubItemRow = itemRow;
+itemRow = it => pubItemRow(Object.assign({}, it, { flag: examFlag(Object.assign({}, it, { flagModel: '' })) }));

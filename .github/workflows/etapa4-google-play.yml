@@ -65,6 +65,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pdf" --no-save jspdf@2.5.1 jspdf-autotable@3.8.2
           GLUXO_PDF_LIBS="$RUNNER_TEMP/pdf/node_modules" node tests/publico-descritivo.js
           GLUXO_PDF_LIBS="$RUNNER_TEMP/pdf/node_modules" node tests/publico-hba1c.js
+          node tests/publico-exames.js
       - name: Gerar projeto Android e validar manifesto efetivo
         run: |
           set -e

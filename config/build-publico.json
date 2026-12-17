@@ -471,6 +471,7 @@
     ["'Estimativa matematica indisponivel:", "'HbA1c estimada indisponivel:"],
     ["Notas e textos de exames sao resumos automaticos: confira com os laudos originais.", "Exames conforme cadastrados: confira com os laudos originais."],
     ["Notas e textos de exames são resumos automáticos: confira com os laudos originais.", "Exames conforme cadastrados: confira com os laudos originais."],
-    ["if (labs.length) tbl(['Data', 'HbA1c laboratorial'", "if (labs.length) para(`HbA1c laboratorial: ${fn(labs[0].value, 1)}% (exame de ${fmtDate(labs[0].date)})`, { b: true, fs: 13 }); if (labs.length) tbl(['Data', 'HbA1c laboratorial'"]
+    ["if (labs.length) tbl(['Data', 'HbA1c laboratorial'", "if (labs.length) para(`HbA1c laboratorial: ${fn(labs[0].value, 1)}% (exame de ${fmtDate(labs[0].date)})`, { b: true, fs: 13 }); if (labs.length) tbl(['Data', 'HbA1c laboratorial'"],
+    ["<th>Δ anterior</th><th>Δ primeiro</th>", "<th>Δ anterior<small>variação numérica</small></th><th>Δ primeiro<small>variação numérica</small></th>"]
   ]
 }

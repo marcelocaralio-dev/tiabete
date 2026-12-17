@@ -74,10 +74,14 @@ O resultado laboratorial é o de data de realização mais recente. Sem exame, o
 
 ## Comparação entre exames
 
-Preservada sem alteração de dados ou visual.
+Estrutura visual preservada; dados gravados não são alterados.
 
-### Decisão pendente do responsável
-A tela mostra, além do que consta nos exames, dois cálculos que já existiam: as colunas "Δ anterior" e "Δ primeiro" (diferença e percentual) e a situação "Dentro/Abaixo/Acima da referência", calculada pelo app a partir dos limites cadastrados. Isso conflita com a regra de apresentar só os números e classificações do próprio exame; a remoção muda o visual, que também deve ser preservado. Nada foi alterado até a decisão.
+- **Dentro/Abaixo/Acima:** comparação matemática do resultado numérico com os limites mínimo e máximo cadastrados naquele resultado (limites incluídos em "Dentro"). Não usa faixas do aplicativo. Sem valor numérico ou sem limite numérico, aparece sem classificação, mesmo que exista referência em texto ou situação antiga preenchida por leitura de IA (essa situação não vem comprovadamente do laboratório).
+- **Δ anterior e Δ primeiro:** diferença e percentual entre resultados de mesma unidade, identificados como "variação numérica".
+- Os limites podem ter sido digitados pelo usuário ou transcritos do laudo por leitura de IA em versões completas; convém conferir com o laudo.
+
+### Ponto pendente
+Laudos lidos por IA em versões completas podem ter, no campo de observações do item, um texto interpretativo gerado pela IA. Esse texto continua sendo exibido, porque o campo também guarda observações do próprio usuário e não há como separar com segurança.
 
 ### Limitações conhecidas
 - O CSS e algumas chaves de dados do código removido continuam no pacote, sem função que as execute.
@@ -122,7 +126,7 @@ Não há bibliotecas de anúncios ou rastreamento nas dependências. Detalhes em
 - Preencher e enviar Data Safety, Health apps declaration, declaração de funcionalidades e ficha da loja.
 - Testar em aparelho físico: instalação, lembretes com e sem alarme exato, reinício, biometria, login, Drive, exclusão, PDF/Excel.
 - Testar exclusão com D1 real.
-- Decidir o ponto da comparação entre exames; confirmar o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
+- Decidir sobre as observações antigas geradas por IA; confirmar o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
 
 ## Matriz preliminar do Data Safety
 
@@ -159,7 +163,7 @@ Uma proposta de texto está em `docs/GOOGLE-PLAY-FICHA.md`. Ela só deve ser pub
 
 - `tests/oficial-igual.js`: bundle sem `GLUXO_PUBLICO` idêntico ao da branch-base. Normaliza somente: linhas que contêm apenas marcadores `@clinico`/`@publico`, os próprios marcadores e a data/hora do build.
 - `tests/publico-descritivo.js`: registro manual, histórico, ausência de rotas e funções interpretativas, textos visíveis, conquista, Excel, PDF e abertura sem erro.
-- `publico-simbolos`, `publico-temporizador`, `publico-ea1c`, `publico-hipo`, `publico-est90`, `publico-alimentos`, `publico-ia-backup`, `publico-exclusao`, `publico-hba1c`, `test13`, `test14`, `google-play-conformidade`.
+- `publico-simbolos`, `publico-temporizador`, `publico-ea1c`, `publico-hipo`, `publico-est90`, `publico-alimentos`, `publico-ia-backup`, `publico-exclusao`, `publico-hba1c`, `publico-exames`, `test13`, `test14`, `google-play-conformidade`.
 - Não houve regressão completa nem geração de APK nesta etapa.
 
 ## Fora do escopo / não executado
