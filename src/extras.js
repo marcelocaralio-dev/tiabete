@@ -159,6 +159,7 @@ async function makeSummaryPDF() {
     h2('Exames laboratoriais');
     if (!lastEx) para('Nenhum exame enviado.', { c: MUT });
     else {
+/* @clinico:inicio */
       const sc = e => { const s = examScore(e.items); return s ? fn(s.score, 1) + '/10' : 'sem nota'; };
       para(`Nota (0-10, resumo do app): ` + last2.map(e => `${fmtDate(e.date)} = ${sc(e)}`).join('   |   '), { b: true });
       const C = compareExams(last2);
@@ -175,6 +176,8 @@ async function makeSummaryPDF() {
       const att = (lastEx.attention || []).slice(0, 4), qs = (lastEx.questions || []).slice(0, 4);
       if (att.length) { para('Pontos para conversar (texto gerado por IA a partir do laudo):', { b: true }); att.forEach(t => para('- ' + t, { fs: 8.5 })); }
       if (qs.length) { para('Perguntas para levar a consulta:', { b: true }); qs.forEach(t => para('- ' + t, { fs: 8.5 })); }
+/* @clinico:fim */
+/* @publico: pubResumoExame(lastEx, para, tbl); */
     }
     const ev = S.events.filter(e => e.date >= from).sort((a, b) => a.date.localeCompare(b.date)).slice(-6);
     if (ev.length) { h2('Eventos marcados'); ev.forEach(e => para(`${fmtDate(e.date)} - ${e.text}`, { fs: 8.5 })); }

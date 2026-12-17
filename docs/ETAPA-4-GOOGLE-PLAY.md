@@ -50,7 +50,10 @@ Módulos fora do pacote ou trechos marcados, sem rota, botão ou função chamá
 - leitura, resumo, nota e comparação de exames por IA, perguntas à IA sobre os registros e análise de telas por IA;
 - alertas personalizados disparados por valor de glicemia (regras antigas continuam gravadas, sem disparar);
 - planilhas "Hipoglicemia"/"Hiperglicemia", faixas horárias no Excel e dia típico, média por horário e tabelas de episódios no PDF;
-- avaliação por cor/situação dos indicadores e orientação terapêutica nos textos.
+- nota 0–10, comparação automática e textos gerados no PDF "Resumo para a consulta" (agora só os itens cadastrados do último exame, com a referência do laudo);
+- orientação terapêutica nos textos.
+
+A classificação por cores e faixas (glicemia, indicadores e HbA1c) **permanece** na versão pública, sem alteração, por decisão do responsável.
 
 ### Preservado
 Registro manual de glicemia e insulina, histórico, datas, horários e contextos; resumo descritivo (contagem, dias com registro, média, desvio-padrão, menor, maior e contagem por faixa numérica); HbA1c e exames cadastrados manualmente com a referência informada; esquemas de tratamento; alimentos e refeições (IA só para dados nutricionais); lembretes do usuário; PDF, Excel, CSV, cópia e Drive; conquista "Constância de registro" (dias seguidos com qualquer medição). Dados antigos de recursos removidos continuam no aparelho e entram na cópia e restauração.
@@ -58,11 +61,23 @@ Registro manual de glicemia e insulina, histórico, datas, horários e contextos
 ### Contagens abaixo de 70 mg/dL: decisão técnica
 Permanecem apenas como contagem e percentual sobre os valores registrados, com o limite numérico no rótulo ("Abaixo de 70 mg/dL"). Não agrupam medições, não buscam horários ou causas, não geram cor de julgamento, alerta, mensagem ou recomendação.
 
-### Itens descritivos que exigem confirmação do responsável
-- HbA1c **estimada** a partir das médias (mantida, com aviso de que não é exame).
-- Nomes de faixa ("baixa", "elevada", "muito elevada") em registros e distribuição.
-- Comparação numérica entre esquemas de tratamento, com texto de que não indica qual é melhor.
-- Se a descrição "Constância de registro" é adequada como única conquista.
+## HbA1c: laboratorial e estimada (build público)
+
+| Local | Laboratorial | Estimada |
+|---|---|---|
+| Início (cartão e detalhes), indicador | valor em destaque e data do exame | identificada, "não é exame" |
+| Menu lateral | valor em destaque e data | "HbA1c estimada" |
+| Tela Hemoglobina glicada | cartão principal, histórico e gráfico | resumo visível e seção própria |
+| PDF, resumo para consulta, Excel, texto compartilhado | "HbA1c laboratorial" | identificada como calculada pelos registros (no Excel, planilha própria) |
+
+O resultado laboratorial é o de data de realização mais recente. Sem exame, o app informa que não há resultado laboratorial disponível. A fórmula e os critérios da estimativa não mudaram. O build sem `GLUXO_PUBLICO` não foi alterado.
+
+## Comparação entre exames
+
+Preservada sem alteração de dados ou visual.
+
+### Decisão pendente do responsável
+A tela mostra, além do que consta nos exames, dois cálculos que já existiam: as colunas "Δ anterior" e "Δ primeiro" (diferença e percentual) e a situação "Dentro/Abaixo/Acima da referência", calculada pelo app a partir dos limites cadastrados. Isso conflita com a regra de apresentar só os números e classificações do próprio exame; a remoção muda o visual, que também deve ser preservado. Nada foi alterado até a decisão.
 
 ### Limitações conhecidas
 - O CSS e algumas chaves de dados do código removido continuam no pacote, sem função que as execute.
@@ -107,7 +122,7 @@ Não há bibliotecas de anúncios ou rastreamento nas dependências. Detalhes em
 - Preencher e enviar Data Safety, Health apps declaration, declaração de funcionalidades e ficha da loja.
 - Testar em aparelho físico: instalação, lembretes com e sem alarme exato, reinício, biometria, login, Drive, exclusão, PDF/Excel.
 - Testar exclusão com D1 real.
-- Confirmar os itens descritivos, o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
+- Decidir o ponto da comparação entre exames; confirmar o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
 
 ## Matriz preliminar do Data Safety
 
@@ -144,7 +159,7 @@ Uma proposta de texto está em `docs/GOOGLE-PLAY-FICHA.md`. Ela só deve ser pub
 
 - `tests/oficial-igual.js`: bundle sem `GLUXO_PUBLICO` idêntico ao da branch-base. Normaliza somente: linhas que contêm apenas marcadores `@clinico`/`@publico`, os próprios marcadores e a data/hora do build.
 - `tests/publico-descritivo.js`: registro manual, histórico, ausência de rotas e funções interpretativas, textos visíveis, conquista, Excel, PDF e abertura sem erro.
-- `publico-simbolos`, `publico-temporizador`, `publico-ea1c`, `publico-hipo`, `publico-est90`, `publico-alimentos`, `publico-ia-backup`, `publico-exclusao`, `test13`, `test14`, `google-play-conformidade`.
+- `publico-simbolos`, `publico-temporizador`, `publico-ea1c`, `publico-hipo`, `publico-est90`, `publico-alimentos`, `publico-ia-backup`, `publico-exclusao`, `publico-hba1c`, `test13`, `test14`, `google-play-conformidade`.
 - Não houve regressão completa nem geração de APK nesta etapa.
 
 ## Fora do escopo / não executado

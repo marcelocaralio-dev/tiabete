@@ -446,6 +446,31 @@
     [
       "dados de saúde (como glicemias, exames e alimentos) podem ser enviados",
       "os alimentos que eu descrever ou fotografar podem ser enviados"
-    ]
+    ],
+    ["<h2 class=\"sec\">Último exame de laboratório</h2>", "<h2 class=\"sec\">HbA1c laboratorial · último exame</h2>"],
+    ["if (S.hba.length) { const L = S.hba[S.hba.length - 1], ev", "if (pubHbaLab()) { const L = pubHbaLab(), ev"],
+    ["<div class=\"eyebrow\">${fmtDate(L.date)}${L.lab", "<div class=\"eyebrow\">Resultado laboratorial · exame de ${fmtDate(L.date)}${L.lab"],
+    ["<h2 class=\"sec\">Estimativa (opcional)</h2>", "<h2 class=\"sec\">HbA1c estimada</h2>"],
+    ["label: 'Estimativa aproximada'", "label: 'HbA1c estimada'"],
+    ["<li>Não é HbA1c de laboratório e não deve ser comparada", "<li>É uma estimativa calculada a partir dos seus registros de glicemia, não um resultado laboratorial.</li><li>Não é HbA1c de laboratório e não deve ser comparada"],
+    ["não substitui o exame de laboratório.</div>", "é uma estimativa calculada a partir dos seus registros, não um resultado laboratorial.</div>"],
+    ["{ k: 'hba', t: 'HbA1c estimada', d: 'Estimativa de HbA1c dos últimos 90 dias.' }", "{ k: 'hba', t: 'HbA1c laboratorial e estimada', d: 'Último exame de laboratório e estimativa dos últimos 90 dias.' }"],
+    ["{ k: 'hba', t: 'Hemoglobina glicada (estimativa)', d: 'HbA1c estimada a partir dos últimos 90 dias.' }", "{ k: 'hba', t: 'Hemoglobina glicada (HbA1c)', d: 'Resultado laboratorial e estimativa dos últimos 90 dias.' }"],
+    ["item('Última HbA1c', lab.date", "item('HbA1c laboratorial', lab.date"],
+    ["' · HbA1c ' + pct", "' · HbA1c laboratorial ' + pct"],
+    ["· HbA1c ${x.value}%", "· HbA1c laboratorial ${x.value}%"],
+    ["title: 'Novo resultado de HbA1c'", "title: 'Novo resultado de HbA1c laboratorial'"],
+    ["lab ? `Última HbA1c de laboratório: ${fn(lab.value, 1)}% (${fmtDate(lab.date)})` : ''", "...pubHbaLinhas()"],
+    ["if (D.hba.length) tbl(['Data da coleta', 'HbA1c (%)'", "pubHbaPdf(note, tbl); if (D.hba.length) tbl(['Data da coleta', 'HbA1c laboratorial (%)'"],
+    ["note('Somente resultados de exame. Estimativas calculadas a partir de glicemias capilares não fazem parte deste relatório.');", "note('A tabela de resultados traz somente exames de laboratório. A estimativa não é um exame.');"],
+    ["{ name: 'HbA1c', widths: [16, 12, 28, 40], rows: [['Data da coleta', 'HbA1c (%)'", "pubHbaSheet(), { name: 'HbA1c', widths: [16, 12, 28, 40], rows: [['Data da coleta', 'HbA1c laboratorial (%)'"],
+    ["['Somente resultados laboratoriais. Estimativas não são incluídas.']", "['Somente resultados laboratoriais. A estimativa está na planilha HbA1c estimada.']"],
+    ["'HbA1c (laboratorio)'", "'HbA1c laboratorial'"],
+    ["'Nenhum resultado de laboratorio registrado.'", "'HbA1c laboratorial: nenhum resultado disponivel.'"],
+    ["Estimativa matematica (nao e exame): aprox.", "HbA1c estimada (pelos registros de glicemia; nao e resultado laboratorial): aprox."],
+    ["'Estimativa matematica indisponivel:", "'HbA1c estimada indisponivel:"],
+    ["Notas e textos de exames sao resumos automaticos: confira com os laudos originais.", "Exames conforme cadastrados: confira com os laudos originais."],
+    ["Notas e textos de exames são resumos automáticos: confira com os laudos originais.", "Exames conforme cadastrados: confira com os laudos originais."],
+    ["if (labs.length) tbl(['Data', 'HbA1c laboratorial'", "if (labs.length) para(`HbA1c laboratorial: ${fn(labs[0].value, 1)}% (exame de ${fmtDate(labs[0].date)})`, { b: true, fs: 13 }); if (labs.length) tbl(['Data', 'HbA1c laboratorial'"]
   ]
 }
