@@ -105,6 +105,15 @@ jobs:
           node scripts/gluxo-build-publico.js congelar dist/evidencias
           node scripts/gluxo-build-publico.js equivalencia dist/evidencias
 
+      - name: Verificar presença do card público da Central de Métricas
+        run: |
+          set -e
+          grep -q 'function mtHomeBlock' www/index.html
+          grep -q 'CENTRAL DE MÉTRICAS' www/index.html
+          grep -q 'data-r="licenca"' www/index.html
+          grep -q '.mt-blk' www/index.html
+          echo "Card Premium presente; abre a tela de licença e não carrega o módulo clínico."
+
       - name: Isolar retornos por link no bundle e no manifesto
         run: |
           node scripts/gluxo-teste.js bundle
