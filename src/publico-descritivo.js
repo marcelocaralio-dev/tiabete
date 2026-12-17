@@ -43,7 +43,7 @@ function viewExame() {
   const e = S.exams.find(x => x.id === S.ex.id);
   if (!e) return `<div class="card">${emptyBlock('Exame não encontrado', 'Volte à lista de exames.', '<br><br><button class="btn" data-act="go" data-r="exames">Ver exames</button>')}</div>`;
   return `<div class="card"><div class="eyebrow">${e.date ? fmtDate(e.date) : 'Data não identificada'}${e.lab ? ' · ' + esc(e.lab) : ''}</div><b>${esc(e.title)}</b><div class="row" style="margin-top:12px"><button class="btn sm" data-act="ex-edit" data-id="${e.id}">${e.date ? 'Editar dados' : 'Informar a data'}</button></div></div>
-    <div class="gx-exi-list" style="margin-top:12px">${e.items.map(itemRow).join('')}</div>`;
+    <div class="gx-exi-list" style="margin-top:12px">${pubSemObs(e).items.map(itemRow).join('')}</div>`;
 }
 function viewComparar() { return viewExames(); }
 async function processExamFile() { }
@@ -184,3 +184,21 @@ const pubEhRef = ehRef;
 ehRef = p => pubEhRef(pubTemLimite(p) ? p : Object.assign({}, p, { flag: 'indeterminado' }));
 const pubItemRow = itemRow;
 itemRow = it => pubItemRow(Object.assign({}, it, { flag: examFlag(Object.assign({}, it, { flagModel: '' })) }));
+
+/* ---- Laudos importados (todo exame que não é registro manual): as observações podem ter texto interpretativo da IA e não são exibidas.
+   Continuam gravadas sem alteração (inclusive na cópia de segurança). Nos registros manuais, nada muda. ---- */
+const pubLaudoImportado = e => !!e && e.source !== 'manual';
+const pubSemObs = e => pubLaudoImportado(e) && Array.isArray(e.items) ? Object.assign({}, e, { items: e.items.map(i => i && Object.assign({}, i, { note: '' })) }) : e;
+const pubEhSeries = ehSeries;
+ehSeries = exams => pubEhSeries((exams || []).map(pubSemObs));   /* histórico e comparação */
+const pubEhForm = ehForm;
+ehForm = o => {
+  const h = pubEhForm(o), rec = o && o.p && S.exams.find(e => e.id === o.p.examId);
+  return pubLaudoImportado(rec) ? h.replace(/<div class="field full"><label class="fl" for="eh-o">[\s\S]*?<\/textarea><\/div>/, '') : h;
+};
+const pubEhApplyEdit = ehApplyEdit;
+ehApplyEdit = (rec, idx, f, today) => {   /* sem o campo no formulário, a observação gravada é mantida como estava */
+  const r = pubEhApplyEdit(rec, idx, f, today);
+  if (!r.err && pubLaudoImportado(rec)) { if ('note' in rec.items[idx]) r.rec.items[idx].note = rec.items[idx].note; else delete r.rec.items[idx].note; }
+  return r;
+};

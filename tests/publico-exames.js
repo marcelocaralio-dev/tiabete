@@ -31,6 +31,42 @@ let f = 0, total = 0; const ok = (c, m) => { total++; console.log((c ? 'OK    ' 
   ok(a[3] === '—' && /\+20 \(\+22,2%\)/.test(m[3]) && /−11 \(−10%\)/.test(z[3]) && /\+9 \(\+10%\)/.test(z[4]), 'Δ anterior e Δ primeiro calculados corretamente (' + r.linhas.map(l => l.slice(3).join(' / ')).join(' | ') + ')');
   ok(/variação numérica/.test(r.th) && /não conclusões clínicas/.test(r.nota), 'colunas identificadas como variação numérica');
   ok(r.intacto, 'registros originais dos exames preservados');
+  /* observações: ocultas nos laudos importados, visíveis nos registros manuais, nada apagado */
+  await p.evaluate(async () => {
+    const it = (value, note) => ({ name: 'Ureia', key: 'ureia', value, text: '', unit: 'mg/dL', refLow: 10, refHigh: 50, refText: '', flag: 'normal', flagModel: '', note });
+    const rec = (id, n, source, value, note) => Object.assign({ id, addedAt: n, hash: id, fileName: id, date: isoDate(new Date(addDays(Date.now(), -n))), lab: '', title: 'Ureia', items: [it(value, note)], summary: '', attention: [], questions: [] }, source ? { source } : {});
+    await Store.put('exams', rec('man', 60, 'manual', 30, 'MINHAOBS'));
+    await Store.put('exams', rec('imp', 2, null, 40, 'OBSDAIA'));
+    await loadAll();
+    window.licAllowed = () => true; window.licGate = () => true;
+  });
+  const v = await p.evaluate(async () => {
+    const espera = () => new Promise(r => setTimeout(r, 300));
+    const corpo = () => { const c = document.body.cloneNode(true); c.querySelectorAll('script,style').forEach(e => e.remove()); return c.textContent; };
+    const s = ehSeries(S.exams).by.ureia, out = {};
+    S.eh.key = 'ureia'; S.eh.dper = 'all'; S.eh.sel = s.points.map(x => x.id); go('exameh'); render(); await espera(); out.hist = corpo();
+    S.ex.id = 'imp'; go('exame'); render(); await espera(); out.laudo = corpo();
+    openSheet(ehForm({ p: s.points.find(x => x.examId === 'man') })); out.formMan = (document.querySelector('#eh-o') || {}).value;
+    openSheet(ehForm({ p: s.points.find(x => x.examId === 'imp') })); out.formImp = !!document.querySelector('#eh-o'); out.formTxt = document.querySelector('#eh-form').innerHTML;
+    document.querySelector('#eh-v').value = '45'; document.querySelector('#eh-form').requestSubmit(); await espera(); await espera();
+    const g = (await Store.all('exams')).find(e => e.id === 'imp').items[0]; out.gravado = [g.value, g.note];
+    return out;
+  });
+  ok(!v.hist.includes('OBSDAIA') && v.hist.includes('MINHAOBS'), 'histórico e comparação: só a observação do registro manual');
+  ok(!v.laudo.includes('OBSDAIA') && /Ureia/.test(v.laudo), 'detalhes do laudo importado sem a observação');
+  ok(v.formMan === 'MINHAOBS', 'registro manual: campo de observações continua editável');
+  ok(v.formImp === false && !v.formTxt.includes('OBSDAIA'), 'edição do laudo importado não mostra o campo');
+  ok(v.gravado[0] === 45 && v.gravado[1] === 'OBSDAIA', 'editar o laudo importado mantém a observação gravada');
+  const libs = process.env.GLUXO_PDF_LIBS;
+  if (libs) { await p.addScriptTag({ path: path.join(libs, 'jspdf/dist/jspdf.umd.min.js') }); await p.addScriptTag({ path: path.join(libs, 'jspdf-autotable/dist/jspdf.plugin.autotable.min.js') }); }
+  const saidas = await p.evaluate(async libs => {
+    const out = { share: shareText() }, o = window.outFile, s = window.saveFile; let got;
+    window.outFile = window.saveFile = async (n, data) => { got = await new Blob([data]).text(); return true; };
+    S.rep = { from: isoDate(new Date(addDays(Date.now(), -90))), to: isoDate(new Date()) };
+    for (const fn of libs ? ['makeXLSX', 'makePDF', 'makeSummaryPDF'] : ['makeXLSX']) { got = ''; await window[fn](); out[fn] = got; }
+    window.outFile = o; window.saveFile = s; return out;
+  }, !!libs);
+  ok(Object.entries(saidas).every(([k, t]) => !t.includes('OBSDAIA') && (k === 'share' || t.length > 500)), 'compartilhamento, Excel' + (libs ? ' e PDFs' : '') + ' sem a observação do laudo importado (' + Object.keys(saidas).join(', ') + ')');
   ok(!errs.length, 'sem erros de página (' + errs.slice(0, 4).join(' | ') + ')');
   await b.close(); console.log(f ? f + ' falha(s)' : 'publico-exames ok (' + total + ' verificações)'); process.exit(f ? 1 : 0);
 })();

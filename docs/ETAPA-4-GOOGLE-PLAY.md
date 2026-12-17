@@ -80,8 +80,8 @@ Estrutura visual preservada; dados gravados não são alterados.
 - **Δ anterior e Δ primeiro:** diferença e percentual entre resultados de mesma unidade, identificados como "variação numérica".
 - Os limites podem ter sido digitados pelo usuário ou transcritos do laudo por leitura de IA em versões completas; convém conferir com o laudo.
 
-### Ponto pendente
-Laudos lidos por IA em versões completas podem ter, no campo de observações do item, um texto interpretativo gerado pela IA. Esse texto continua sendo exibido, porque o campo também guarda observações do próprio usuário e não há como separar com segurança.
+### Observações de laudos importados (decisão do responsável)
+Em todo exame que não é registro manual, as observações dos itens não são exibidas (histórico, comparação, detalhes, formulário de edição, PDF, Excel e compartilhamento), porque podem conter interpretação gerada por IA. O dado continua gravado e entra na cópia de segurança; editar o resultado não o altera. Registros manuais não mudam. A pesquisa interna ainda considera o texto gravado para localizar o exame, sem exibi-lo.
 
 ### Limitações conhecidas
 - O CSS e algumas chaves de dados do código removido continuam no pacote, sem função que as execute.
@@ -126,7 +126,7 @@ Não há bibliotecas de anúncios ou rastreamento nas dependências. Detalhes em
 - Preencher e enviar Data Safety, Health apps declaration, declaração de funcionalidades e ficha da loja.
 - Testar em aparelho físico: instalação, lembretes com e sem alarme exato, reinício, biometria, login, Drive, exclusão, PDF/Excel.
 - Testar exclusão com D1 real.
-- Decidir sobre as observações antigas geradas por IA; confirmar o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
+- Confirmar o preenchimento do Data Safety e a avaliação regulatória (responsável do app).
 
 ## Matriz preliminar do Data Safety
 
