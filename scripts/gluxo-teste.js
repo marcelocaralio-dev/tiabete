@@ -28,7 +28,194 @@ const tag = () => {
 const grade = () => ler(P('android', 'app', 'build.gradle'));
 const manifestoF = () => P('android', 'app', 'src', 'main', 'AndroidManifest.xml');
 
+/* Plugin de autorização Google do APK de TESTE (AuthorizationClient). Gravado só aqui: o projeto Android do oficial não o recebe. */
+const AUTH_DEPS = ['com.google.android.gms:play-services-auth:22.0.0', 'androidx.credentials:credentials:1.5.0', 'androidx.credentials:credentials-play-services-auth:1.5.0', 'com.google.android.libraries.identity.googleid:googleid:1.1.1'];
+const AUTH_JAVA = `package app.tiabete.glicose.teste;
+
+import android.accounts.Account;
+import android.app.Activity;
+import android.os.CancellationSignal;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.ClearCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.ClearTokenRequest;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.auth.api.identity.RevokeAccessRequest;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.Scope;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+@CapacitorPlugin(name = "TbGoogleAuth")
+public class TbGoogleAuthPlugin extends Plugin {
+    private ActivityResultLauncher<IntentSenderRequest> launcher;
+    private PluginCall pending;
+    private String lastToken;
+    /* Cliente OAuth "Aplicativo da Web" do mesmo projeto: vira o "aud" do ID token que o servidor valida. */
+    private static final String WEB_CLIENT_ID = "__WEB_CLIENT_ID__";
+
+    private static List<Scope> scopes() {
+        return Arrays.asList(new Scope("https://www.googleapis.com/auth/drive.file"), new Scope("openid"), new Scope("email"), new Scope("profile"));
+    }
+
+    @Override
+    public void load() {
+        launcher = getActivity().registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), result -> {
+            PluginCall call = pending;
+            pending = null;
+            if (call == null) return;
+            if (result.getData() == null) { call.reject("Login cancelado.", "cancelled"); return; }
+            try { deliver(call, Identity.getAuthorizationClient(getActivity()).getAuthorizationResultFromIntent(result.getData())); }
+            catch (ApiException e) { fail(call, e); }
+        });
+    }
+
+    @PluginMethod
+    public void authorize(final PluginCall call) {
+        if (Boolean.TRUE.equals(call.getBoolean("force", false)) && lastToken != null) {
+            String old = lastToken;
+            lastToken = null;
+            Identity.getAuthorizationClient(getActivity()).clearToken(ClearTokenRequest.builder().setToken(old).build())
+                .addOnCompleteListener(task -> request(call));
+        } else request(call);
+    }
+
+    private void request(final PluginCall call) {
+        final boolean interactive = Boolean.TRUE.equals(call.getBoolean("interactive", false));
+        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(scopes()).build();
+        Identity.getAuthorizationClient(getActivity()).authorize(req)
+            .addOnSuccessListener(result -> {
+                if (!result.hasResolution()) { deliver(call, result); return; }
+                if (!interactive) { call.reject("Autorização necessária.", "needs_reauth"); return; }
+                if (pending != null) { call.reject("Login em andamento.", "busy"); return; }
+                pending = call;
+                try { launcher.launch(new IntentSenderRequest.Builder(result.getPendingIntent().getIntentSender()).build()); }
+                catch (Exception e) { pending = null; call.reject("Não foi possível abrir o login do Google.", "drv_auth"); }
+            })
+            .addOnFailureListener(e -> fail(call, e));
+    }
+
+    private void deliver(PluginCall call, AuthorizationResult result) {
+        String token = result.getAccessToken();
+        if (token == null) { call.reject("O Google não entregou o token.", "drv_auth"); return; }
+        lastToken = token;
+        JSObject o = new JSObject();
+        o.put("accessToken", token);
+        JSArray granted = new JSArray();
+        for (String s : result.getGrantedScopes()) granted.put(s);
+        o.put("scopes", granted);
+        call.resolve(o);
+    }
+
+    private void fail(PluginCall call, Exception e) {
+        int code = e instanceof ApiException ? ((ApiException) e).getStatusCode() : -1;
+        String kind = code == 16 ? "cancelled" : code == 7 ? "network" : code == 10 ? "config" : "drv_auth";
+        call.reject("código " + code, kind);
+    }
+
+    /* Identidade da conta (ID token) pelo Credential Manager. Primeiro a conta já autorizada; se não houver, o seletor "Fazer login com o Google". */
+    @PluginMethod
+    public void idToken(final PluginCall call) {
+        GetGoogleIdOption known = new GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(true).setServerClientId(WEB_CLIENT_ID).setAutoSelectEnabled(true).setNonce(UUID.randomUUID().toString()).build();
+        credential(call, new GetCredentialRequest.Builder().addCredentialOption(known).build(), true);
+    }
+
+    private void credential(final PluginCall call, GetCredentialRequest req, final boolean firstTry) {
+        CredentialManager.create(getContext()).getCredentialAsync(getActivity(), req, new CancellationSignal(), ContextCompat.getMainExecutor(getContext()),
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse response) {
+                    Credential c = response.getCredential();
+                    if (!(c instanceof CustomCredential) || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) { call.reject("Credencial inesperada.", "drv_auth"); return; }
+                    try {
+                        JSObject o = new JSObject();
+                        o.put("idToken", GoogleIdTokenCredential.createFrom(((CustomCredential) c).getData()).getIdToken());
+                        call.resolve(o);
+                    } catch (Exception e) { call.reject("Resposta do Google ilegível.", "drv_auth"); }
+                }
+
+                @Override
+                public void onError(GetCredentialException e) {
+                    if (firstTry && e instanceof NoCredentialException) {
+                        GetSignInWithGoogleOption button = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).setNonce(UUID.randomUUID().toString()).build();
+                        credential(call, new GetCredentialRequest.Builder().addCredentialOption(button).build(), false);
+                        return;
+                    }
+                    call.reject(e.getType(), e instanceof GetCredentialCancellationException ? "cancelled" : "config");
+                }
+            });
+    }
+
+    @PluginMethod
+    public void clearIdentity(final PluginCall call) {
+        CredentialManager.create(getContext()).clearCredentialStateAsync(new ClearCredentialStateRequest(), new CancellationSignal(), ContextCompat.getMainExecutor(getContext()),
+            new CredentialManagerCallback<Void, ClearCredentialException>() {
+                @Override
+                public void onResult(Void v) { call.resolve(); }
+
+                @Override
+                public void onError(ClearCredentialException e) { call.reject(e.getType(), "drv_auth"); }
+            });
+    }
+
+    @PluginMethod
+    public void revoke(final PluginCall call) {
+        String email = call.getString("email");
+        if (email == null || email.isEmpty()) { call.reject("Conta não informada.", "drv_auth"); return; }
+        lastToken = null;
+        RevokeAccessRequest req = RevokeAccessRequest.builder().setAccount(new Account(email, "com.google")).setScopes(scopes()).build();
+        Identity.getAuthorizationClient(getActivity()).revokeAccess(req)
+            .addOnSuccessListener(v -> call.resolve())
+            .addOnFailureListener(e -> fail(call, e));
+    }
+}
+`;
+
 const cmds = {
+  autorizacao() {
+    const g = P('android', 'app', 'build.gradle'); let t = grade();
+    const falta = AUTH_DEPS.filter(d => !t.includes(d));
+    if (falta.length) { if (!/dependencies\s*\{/.test(t)) falha('Bloco dependencies não encontrado no Gradle.'); t = t.replace(/dependencies\s*\{/, `dependencies {\n${falta.map(d => `    implementation "${d}"`).join('\n')}`); fs.writeFileSync(g, t); }
+    const web = ler(P('config', 'google-web-client-id-teste.txt')).trim();
+    if (!/^[0-9a-z.-]+\.apps\.googleusercontent\.com$/.test(web)) falha('ID do cliente Web inválido em config/google-web-client-id-teste.txt.');
+    /* play-services-auth 22 exige Android 7 (API 24). Vale só para o APK de teste; o oficial continua com o mínimo do Capacitor. */
+    const v = P('android', 'variables.gradle'), vt = ler(v);
+    if (!/minSdkVersion\s*=\s*\d+/.test(vt)) falha('minSdkVersion não encontrado em variables.gradle.');
+    fs.writeFileSync(v, vt.replace(/minSdkVersion\s*=\s*(\d+)/, (m, n) => 'minSdkVersion = ' + Math.max(24, +n)));
+    const dir = P('android', 'app', 'src', 'main', 'java', ...TESTE.split('.')), main = path.join(dir, 'MainActivity.java');
+    let j = ler(main);
+    if (!j.includes('registerPlugin(TbGoogleAuthPlugin.class)')) {
+      if (!/super\.onCreate\(savedInstanceState\);/.test(j)) falha('onCreate não encontrado no MainActivity.');
+      j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TbGoogleAuthPlugin.class);\n        super.onCreate(savedInstanceState);'); fs.writeFileSync(main, j);
+    }
+    fs.writeFileSync(path.join(dir, 'TbGoogleAuthPlugin.java'), AUTH_JAVA.replace('__WEB_CLIENT_ID__', web));
+    if (!ler(P('www', 'index.html')).includes('window.TB_GNATIVE.connect(')) falha('O bundle não chama a autorização nativa.');
+    ok('Autorização Google nativa (AuthorizationClient) adicionada ao APK de teste.');
+  },
   identidade() {
     const f = P('capacitor.config.json'), c = JSON.parse(ler(f));
     if (c.appId !== OFICIAL) falha(`capacitor.config.json já não tem o identificador oficial (${c.appId}). Interrompido por segurança.`);

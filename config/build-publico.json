@@ -57,6 +57,10 @@
     {
       "arquivo": "src/publico-hba1c.js",
       "antesDe": "src/init.js"
+    },
+    {
+      "arquivo": "native/google-nativo.js",
+      "antesDe": "native/drive.js"
     }
   ],
   "substituicoes": [

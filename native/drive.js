@@ -51,7 +51,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     return gcall(TOK, Object.assign({ method: 'POST' }, form(Object.assign({ client_id: G.cid }, params))), 20000);
   }
   let tokFlight = null; /* uma renovação por vez: chamadas simultâneas esperam a mesma resposta */
-  function accessToken(force) {
+  function accessToken(force) {/* @publico:if (window.TB_GNATIVE) return window.TB_GNATIVE.token(G, SEC, force); */
     if (!force && G.access && Date.now() < G.exp - 60000) return Promise.resolve(G.access);
     return tokFlight || (tokFlight = accessToken0().finally(() => { tokFlight = null; }));
   }
@@ -181,7 +181,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     },
   };
 
-  async function connect() {
+  async function connect() {/* @publico:if (window.TB_GNATIVE) return window.TB_GNATIVE.connect(G, SEC, notify); */
     const cidEl = document.getElementById('g-cid') || document.getElementById('gate-cid'); if (cidEl) { G.cid = cidEl.value.trim(); if (G.cid) await SEC.setCfg('g-client', G.cid); }
     if (!G.cid) { G.msg = 'Informe o ID do cliente Google.'; render(); notify(); return; }
     const B = P('Browser'); if (!B) { G.msg = 'Entrar com o Google só funciona no aplicativo Android do GLUXO. Na versão web/PWA seus dados ficam neste aparelho; use “Exportar cópia” para guardá-los.'; render(); notify(); return; }
@@ -213,7 +213,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
     if (G.busy) return;
     closeSheet(); G.busy = true; G.msg = ''; render();
     try {
-      let rt = null; try { rt = await SEC.get('g-refresh'); } catch (e) { }
+      let rt = null; try { rt = await SEC.get('g-refresh'); } catch (e) { }/* @publico:if (window.TB_GNATIVE) { await window.TB_GNATIVE.revoke(G); rt = null; } */
       if (rt) { try { await withTimeout(http('https://oauth2.googleapis.com/revoke', Object.assign({ method: 'POST' }, form({ token: rt }))), 6000); } catch (e) { } }
       await SEC.del('g-refresh');
     } catch (e) {
@@ -242,7 +242,7 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
        not_connected · needs_reauth (o Google recusou a renovação) · no_id_token · google_error · network. */
   let idFlight = null;
   async function idTokenNow() {
-    await G.ready;
+    await G.ready;/* @publico:if (window.TB_GNATIVE) return window.TB_GNATIVE.idToken(G, SEC); */
     if (G.idToken && Date.now() - (G.idAt || 0) < 45 * 60000) return G.idToken;
     let rt = null; try { rt = await SEC.get('g-refresh'); } catch (e) { }
     if (!rt) { G.conn = false; G.idErr = { code: 'not_connected', msg: 'Entre com a sua conta Google para iniciar o teste ou usar a licença.' }; return null; }

@@ -3,7 +3,7 @@ name: GLUXO | APK de TESTE (não oficial)
 # Compila o GLUXO TESTE: identidade Android própria (app.tiabete.glicose.teste), instalável ao lado do GLUXO oficial.
 # Fonte ÚNICA: o MESMO commit da main que o APK Oficial usa (workflow "APK Android"), no MESMO modo público (GLUXO_PUBLICO=1, explícito abaixo).
 # A única diferença para o oficial é técnica: identificador, nome/ícone de teste, versionName/versionCode, assinatura de depuração e o prefixo dos retornos por link.
-# Só roda por disparo manual na gluxo-testes. Não usa segredos, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
+# Só roda por disparo manual na gluxo-testes. Usa só o segredo da chave de teste, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
 
 on:
   workflow_dispatch:
@@ -53,6 +53,23 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # Usa a mesma chave debug do desenvolvedor para que a impressão SHA-1
+      # cadastrada no cliente OAuth Android permaneça estável entre execuções.
+      - name: Configurar chave debug estável do GLUXO TESTE
+        env:
+          GLUXO_TEST_DEBUG_KEYSTORE: ${{ secrets.GLUXO_TEST_DEBUG_KEYSTORE }}
+        run: |
+          set -e
+          if [ -z "$GLUXO_TEST_DEBUG_KEYSTORE" ]; then
+            echo "::error::Cadastre o segredo GLUXO_TEST_DEBUG_KEYSTORE com o debug.keystore do desenvolvedor (Base64)."
+            exit 1
+          fi
+          # Sem isto o Gradle do runner procura a chave em outra pasta e gera uma nova (SHA-1 diferente do cadastrado).
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android"
+          printf '%s' "$GLUXO_TEST_DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | grep -E 'SHA1:|SHA-1:'
+
       - name: Instalar dependências
         run: npm ci
 
@@ -88,6 +105,9 @@ jobs:
           npx cap sync android
           node scripts/gluxo-teste.js manifesto
 
+      - name: Autorização Google nativa (só no APK de teste)
+        run: node scripts/gluxo-teste.js autorizacao
+
       - name: Versão do APK de teste
         run: node scripts/gluxo-teste.js versao
 
@@ -115,6 +135,10 @@ jobs:
           node scripts/gluxo-teste.js verificar-apk "$RUNNER_TEMP/badging.txt"
           node scripts/gluxo-build-publico.js verificar-apk "$GLUXO_APK" teste dist/evidencias
           "$BT/apksigner" verify --print-certs "$GLUXO_APK" | head -3
+          KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | sed -n 's/.*SHA1: *//p' | tr -d ':' | tr 'A-F' 'a-f')"
+          APK_SHA1="$("$BT/apksigner" verify --print-certs "$GLUXO_APK" | sed -n 's/.*certificate SHA-1 digest: *//p' | head -1)"
+          test -n "$KEY_SHA1" && test "$KEY_SHA1" = "$APK_SHA1" || { echo "::error::O APK não foi assinado com a chave de teste cadastrada (SHA-1 do APK: $APK_SHA1)."; exit 1; }
+          echo "Assinatura do APK = chave de teste cadastrada: $APK_SHA1"
           (cd dist && sha256sum "$(basename "$GLUXO_APK")" | tee "$(basename "$GLUXO_APK").sha256")
           node scripts/gluxo-teste.js info dist/build-info.txt
           node scripts/gluxo-build-publico.js origem dist/build-info.txt

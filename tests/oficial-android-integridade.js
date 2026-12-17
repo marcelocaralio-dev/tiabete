@@ -29,6 +29,6 @@ ok(/Preparar projeto Android \(bundle web em modo público\)\n        env:\n    
 /* 4) Lista de tudo que a Etapa 2 alterou fora de src/tests/config (para documentação) */
 const alt = git(['diff', '--name-only', REF, '--', '.', ':!src', ':!tests', ':!config']).trim().split('\n').filter(Boolean);
 console.log('Alterados fora de src/tests/config: ' + alt.join(', '));
-ok(alt.every(f => f.startsWith('deploy/gluxo-worker/public/') || PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.github/workflows/gluxo-apk-debug.yml', 'scripts/gluxo-teste.js', 'scripts/gluxo-build-publico.js', 'CLAUDE.md', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql', 'worker/migrations/0009_user_sync_v2.sql']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
+ok(alt.every(f => f.startsWith('deploy/gluxo-worker/public/') || PUBLICOS.concat(['native/native.js', 'native/drive.js', '.github/workflows/android.yml', '.github/workflows/gluxo-publico-teste.yml', '.github/workflows/gluxo-apk-debug.yml', 'scripts/gluxo-teste.js', 'native/google-nativo.js', 'scripts/gluxo-build-publico.js', 'CLAUDE.md', '.gitignore', 'worker/src/index.js', 'worker/migrations/0008_user_sync.sql', 'worker/migrations/0009_user_sync_v2.sql']).includes(f)), 'nenhum outro componente fora da lista conhecida foi alterado');
 console.log('ESCOPO: arquivos-fonte e bundle web. O APK oficial NÃO foi compilado nem comparado.');
 process.exit(falhas ? 1 : 0);
