@@ -29,7 +29,7 @@ function gxoRes(it) {
   if (it.t === 'rec') { const r = S.records.find(x => String(x.id) === k); return r ? { label: `${typeof fn === 'function' ? fn(r.glucose, 1) : r.glucose} mg/dL`, sub: `${fmtDate(r.date)}${r.noTime ? '' : ' ' + r.time}`, ts: r.ts, open: () => openRecord(r.id) } : null; }
   if (it.t === 'screen') return TITLES[k] && VIEWS[k] ? { label: TITLES[k], sub: 'Tela', ts: 0, open: () => go(k) } : null;
   if (it.t === 'card') { const c = IN_CARDS.find(x => x.k === k); return c ? { label: c.t, sub: 'Card do Início', ts: 0, open: () => go('painel') } : null; }
-  if (it.t === 'goal') { const g = typeof RW_INFO !== 'undefined' && RW_INFO[k]; return g ? { label: g.t, sub: 'Meta ou conquista', ts: 0, open: () => go('conquistas') } : null; }
+  if (it.t === 'goal') { const g = typeof RW_INFO !== 'undefined' && RW_INFO[k] && !rwDeleted(k); return g ? { label: rwName(k), sub: 'Meta ou conquista', ts: 0, open: () => go('conquistas') } : null; }
   if (it.t === 'event') { const e = (S.events || []).find(x => String(x.id) === k); return e ? { label: String(e.text || 'Observação').slice(0, 60), sub: fmtDate(e.date), ts: new Date((e.date || '') + 'T12:00:00').getTime() || 0, open: () => go('eventos') } : null; }
   if (it.t === 'food') { const f = ((S.bl && S.bl.foods) || []).find(x => String(x.id) === k); return f ? { label: f.name, sub: 'Alimento', ts: 0, open: () => go(VIEWS.bolus ? 'bolus' : 'mais') } : null; }
   return null;
@@ -89,7 +89,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 /* ---------- Início: seções Fixados e Favoritos (entre o Resumo glicêmico e os cards; a Central de Métricas segue no final) ---------- */
 const gxoItem = (it, rm, extra) => { const r = gxoRes(it); return r ? `<div class="gxo-it"><button type="button" class="gxo-open" data-gxo="open" data-t="${it.t}" data-k="${esc(it.k)}"><b>${esc(r.label)}</b><small>${esc(extra || r.sub)}</small></button>${rm ? `<button type="button" class="gxo-x" data-gxo="${rm}" data-t="${it.t}" data-k="${esc(it.k)}" aria-label="${rm === 'pin' ? 'Desafixar' : 'Remover dos favoritos'}: ${esc(r.label)}" title="${rm === 'pin' ? 'Desafixar' : 'Remover dos favoritos'}">✕</button>` : ''}</div>` : ''; };
-function gxoGoalSub(k) { try { const e = rwEval()[k], s = e ? e.streak : 0, N = RW_STEPS.find(n => n > s) || RW_STEPS[RW_STEPS.length - 1]; return s > 0 ? `${Math.min(s, N)} de ${N} dias` : 'Meta ou conquista'; } catch (e) { return 'Meta ou conquista'; } }
+function gxoGoalSub(k) { try { const e = rwEval()[k], s = e ? e.streak : 0, N = rwSteps(k).find(n => n > s) || rwSteps(k)[rwSteps(k).length - 1]; return s > 0 ? `${Math.min(s, N)} de ${N} ${rwUnit(k)}` : 'Meta ou conquista'; } catch (e) { return 'Meta ou conquista'; } }
 function gxoHomeHTML() {
   if (gxhLocked('org_pin')) return '';
   gxoSweep();
@@ -220,7 +220,7 @@ function gxoPicker(mode) {
   const sections = [];
   if (gxoCan(kind, 'screen')) sections.push(['screen', Object.entries(TITLES).filter(([r]) => VIEWS[r] && !['painel', 'favoritos', 'gxorg', 'exame', 'exameh', 'comparar', 'metrica'].includes(r) && (r !== 'exames' || gxLic('exames'))).map(([r, t]) => [r, t, '']).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))]);
   if (gxoCan(kind, 'card')) sections.push(['card', IN_CARDS.map(c => [c.k, c.t, ''])]);
-  if (gxoCan(kind, 'goal') && typeof RW_INFO !== 'undefined') sections.push(['goal', Object.keys(RW_INFO).map(k => [k, RW_INFO[k].t, ''])]);
+  if (gxoCan(kind, 'goal') && typeof RW_INFO !== 'undefined') sections.push(['goal', rwStdKeys().map(k => [k, rwName(k), ''])]);
   if (gxoCan(kind, 'event') && kind === 'fav') sections.push(['event', (S.events || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15).map(e => [String(e.id), String(e.text || 'Observação').slice(0, 60), fmtDate(e.date)])]);
   if (gxoCan(kind, 'rec')) sections.push(['rec', S.records.filter(r => !isEx(r)).slice().sort((a, b) => b.ts - a.ts).slice(0, 15).map(r => [String(r.id), `${r.glucose} mg/dL`, `${fmtDate(r.date)}${r.noTime ? '' : ' ' + r.time}`])]);
   const body = sections.map(([t, l]) => l.length ? `<h3>${cats[t]}</h3>` + l.map(([k, n, s]) => `<button type="button" class="menu-item gxo-pk${on(t, k) ? ' on' : ''}" data-gxo="${kind}" data-t="${t}" data-k="${esc(k)}" data-pick="1" aria-pressed="${on(t, k)}"><b>${esc(n)}</b>${s ? `<small>${esc(s)}</small>` : ''}<span class="gxo-ck" aria-hidden="true">${on(t, k) ? '✓' : '+'}</span></button>`).join('') : '').join('');

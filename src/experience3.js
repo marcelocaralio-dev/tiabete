@@ -147,8 +147,8 @@ function gxvGoals() {
   if (typeof rewardEval !== 'function' || typeof RW_INFO === 'undefined' || typeof rwEval !== 'function') return '';
   let ev; try { ev = rwEval(); } catch (e) { return ''; }
   const l = Object.keys(RW_INFO).filter(k => rwOn(k) && ev[k] && ev[k].streak > 0).map(k => {
-    const s = ev[k].streak, N = RW_STEPS.find(n => n > s) || RW_STEPS[RW_STEPS.length - 1], v = Math.min(s, N);
-    return `<div class="gxv-gl"><div class="row sp"><span>${RW_INFO[k].t}</span><span class="num">${v} de ${N} dias</span></div>${gxvSeg({ n: N, v, label: `${RW_INFO[k].t}: ${v} de ${N} dias até o próximo marco` })}</div>`;
+    const s = ev[k].streak, N = rwSteps(k).find(n => n > s) || rwSteps(k)[rwSteps(k).length - 1], v = Math.min(s, N);
+    return `<div class="gxv-gl"><div class="row sp"><span>${esc(rwName(k))}</span><span class="num">${v} de ${N} ${rwUnit(k)}</span></div>${gxvSeg({ n: N, v, label: `${rwName(k)}: ${v} de ${N} ${rwUnit(k)} até o próximo marco` })}</div>`;
   }).join('');
   return l ? `<section class="card gxv-pg" aria-label="Progresso das conquistas"><b>Conquistas em andamento</b>${l}</section>` : '';
 }

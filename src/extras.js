@@ -829,7 +829,7 @@ const RW_TROPHY = '<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5v1a3 3 0 
 function rwState() { S.rw = S.rw || {}; S.rw.got = S.rw.got || {}; return S.rw; }
 /* Devolve true só se a gravação foi concluída (uma comemoração nunca é exibida sem o registro dela estar salvo). */
 const rwSave = async () => { try { await Store.put('meta', { id: 'rewards', value: S.rw }); return true; } catch (e) { return false; } };
-const rwEval = () => rewardEval(S.records, isoDate(new Date()), rwSkips());
+const rwEval = () => { const today = isoDate(new Date()), sk = rwSkips(), ev = rewardEval(S.records, today, sk); for (const k of Object.keys(ev)) ev[k] = rwStdEval(k, ev[k], S.records, today, sk[k]); return ev; };
 /* Registro de apresentação das comemorações (S.rw, meta 'rewards'; vai no backup junto com o restante):
      got[chave]   = dia em que a conquista foi desbloqueada (já existia)
      pend[chave]  = 1 enquanto o desbloqueio foi gravado mas a comemoração ainda NÃO foi exibida
@@ -859,7 +859,7 @@ async function rwCheckRun() {
   for (const k of Object.keys(st.shown)) if (!st.got[k]) { delete st.shown[k]; dirty = true; }
   for (const k of Object.keys(st.pend)) if (!st.got[k] || st.shown[k]) { delete st.pend[k]; dirty = true; }
   // quebra: selo que não vale mais no ciclo atual sai de "got" (fica bloqueado) e vai para o histórico; um novo desbloqueio depois disso é genuinamente novo
-  for (const k of Object.keys(RW_INFO)) for (const N of RW_STEPS) { const key = k + '-' + N; if (rwOn(k) && st.got[key] && !ev[k].ach[N]) { st.hist.push({ k, N, date: st.got[key], brokeAt: today }); delete st.got[key]; delete st.shown[key]; delete st.pend[key]; rwSess.delete(key); dirty = true; } }
+  for (const k of Object.keys(RW_INFO)) for (const N of rwSteps(k)) { const key = k + '-' + N; if (rwOn(k) && st.got[key] && !ev[k].ach[N]) { st.hist.push({ k, N, date: st.got[key], brokeAt: today }); delete st.got[key]; delete st.shown[key]; delete st.pend[key]; rwSess.delete(key); dirty = true; } }
   if (cwCheck(st, q, today, false)) dirty = true; /* personalizadas perdidas (só remove selo) */
   try { if (typeof rwRecSync === 'function' && rwRecSync(st, ev)) dirty = true; } catch (e) { console.error(e); } /* recorde pessoal: só sobe, independe de avisos */
   if (dirty) await rwSave();
@@ -871,7 +871,7 @@ async function rwCheckRun() {
   if (cwCheck(st, q, today, true)) dirty = true;
   for (const k of Object.keys(RW_INFO)) {
     if (!rwOn(k)) continue;
-    RW_STEPS.filter(N => ev[k].ach[N] && !st.got[k + '-' + N]).forEach(N => { st.got[k + '-' + N] = today; st.pend[k + '-' + N] = 1; dirty = true; });
+    rwSteps(k).filter(N => ev[k].ach[N] && !st.got[k + '-' + N]).forEach(N => { st.got[k + '-' + N] = today; st.pend[k + '-' + N] = 1; dirty = true; });
   }
   st.init = true;
   /* fila: só o que foi desbloqueado, ainda não foi apresentado e não está na fila/exibido nesta sessão (personalizadas primeiro, como antes) */
@@ -879,7 +879,7 @@ async function rwCheckRun() {
   for (const x of cwEvalAll()) if (x.on && waiting(x.key)) q.push({ k: x.key, N: x.c.goal, keys: [x.key] });
   for (const k of Object.keys(RW_INFO)) {
     if (!rwOn(k)) continue;
-    const ps = RW_STEPS.filter(N => waiting(k + '-' + N)); if (ps.length) q.push({ k, N: Math.max(...ps), keys: ps.map(N => k + '-' + N) });
+    const ps = rwSteps(k).filter(N => waiting(k + '-' + N)); if (ps.length) q.push({ k, N: Math.max(...ps), keys: ps.map(N => k + '-' + N) });
   }
   q.forEach(x => x.keys.forEach(key => rwSess.add(key)));
   if (q.length) { st.last = { k: q[q.length - 1].k, N: q[q.length - 1].N, ts: Date.now() }; dirty = true; }
@@ -911,14 +911,14 @@ function rwFx(box, kind, count) {
 function rwCelebrate(k, N, done, auto) {
   closeRw(true);
   const cu = cwMeta(k); if (!cu && !RW_INFO[k]) { if (done) done(); return; }
-  const c = cu ? { t: esc(cu.name), ic: cu.icp } : RW_INFO[k], m = cu ? { ...CW_MS, m: cu.c.desc ? esc(cu.c.desc) : 'Você chegou lá. Continue assim!' } : RW_MS[N], big = !cu && N >= 90;
+  const c = cu ? { t: esc(cwCap(cu.name)), ic: cu.icp } : { t: esc(cwCap(rwName(k))), ic: rwIcon(k) }, m = cu ? { ...CW_MS, m: cu.c.desc ? esc(cwCap(cu.c.desc)) : 'Você chegou lá. Continue assim!' } : rwStepMsg(k, N), big = !cu && rwUnit(k) === 'dias' && N >= 90;
   const bg = document.createElement('div'); bg.className = 'rw-bg rw-m' + N + ' rw-k-' + (cu ? 'custom' : k); bg.id = 'rw-bg'; bg.setAttribute('role', 'alertdialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-label', m.g);
   bg.innerHTML = `<div class="rw-fx" aria-hidden="true"></div><div class="rw-card">
     <div class="rw-medal"><span class="rw-ring"></span><span class="rw-ring r2"></span><span class="rw-core">${rwSvg(c.ic, 44)}</span>${big ? `<span class="rw-crown">${rwSvg(RW_TROPHY, 26)}</span>` : ''}</div>
-    <div class="rw-lbl">${cu ? 'Minha conquista · ' + c.t : RW_LBL[N] + ' · ' + c.t}</div>
+    <div class="rw-lbl">${cu ? 'Minha conquista · ' + c.t : rwStepLbl(k, N) + ' · ' + c.t}</div>
     <h2 class="rw-g">${m.g}</h2>
     <p class="rw-m">${m.m}</p>
-    <p class="rw-d">${cu ? esc(cwRule(cu.c)) + ' Pelos seus registros.' : `Foram ${N} dias seguidos com ${c.d}, pelos seus registros.`}</p>
+    <p class="rw-d">${cu ? esc(cwRule(cu.c)) + ' Pelos seus registros.' : !rwStdChanged(k) ? `Foram ${N} dias seguidos com ${RW_INFO[k].d}, pelos seus registros.` : esc(rwStdRule(rwStdCfg(k))) + ' Pelos seus registros.'}</p>
     <button class="btn pri full" id="rw-ok" autofocus>Continuar</button>
     <button class="btn full" id="rw-see" style="margin-top:8px">Ver minhas conquistas</button></div>`;
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
@@ -938,8 +938,8 @@ function closeRw(silent) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#rw-bg')) closeRw(); });
 function rwBanner() {
   const l = S.rw && S.rw.last; if (!l || Date.now() - l.ts > DAY || (S.rw.seen === l.ts)) return '';
-  const cu = cwMeta(l.k), c = cu ? { t: esc(cu.name), ic: cu.icp } : RW_INFO[l.k]; if (!c || !rwOn(l.k)) return '';
-  return `<div class="banner rwb" role="status"><div class="row" style="gap:10px;align-items:center;min-width:0"><span class="rw-bi sm">${rwSvg(c.ic, 20)}</span><div><b>Nova conquista: ${cu ? c.t : RW_LBL[l.N] + ' · ' + c.t}</b><div class="dim" style="font-size:14px">${cu ? CW_MS.g : RW_MS[l.N].g}</div></div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="rw-open">Ver</button><button class="btn sm" data-act="rw-dismiss" aria-label="Dispensar">×</button></div></div>`;
+  const cu = cwMeta(l.k), c = cu ? { t: esc(cwCap(cu.name)), ic: cu.icp } : rwIsStd(l.k) ? { t: esc(cwCap(rwName(l.k))), ic: rwIcon(l.k) } : null; if (!c || !rwOn(l.k)) return '';
+  return `<div class="banner rwb" role="status"><div class="row" style="gap:10px;align-items:center;min-width:0"><span class="rw-bi sm">${rwSvg(c.ic, 20)}</span><div><b>Nova conquista: ${cu ? c.t : rwStepLbl(l.k, l.N) + ' · ' + c.t}</b><div class="dim" style="font-size:14px">${cu ? CW_MS.g : rwStepMsg(l.k, l.N).g}</div></div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="rw-open">Ver</button><button class="btn sm" data-act="rw-dismiss" aria-label="Dispensar">×</button></div></div>`;
 }
 /* ---------- Unidades das chaves -> medição correspondente do histórico ---------- */
 const INS_MATCH = { fast: r => r.context === 'jejum', lunch: r => r.context === 'antes' && r.meal === 'almoco', dinner: r => r.context === 'antes' && r.meal === 'jantar' };
@@ -1076,7 +1076,7 @@ async function applyBackupState(st, replace, errs) {
   await run('rewards', 'Conquistas', validObj, async r => {
     if (!validObj(r.got)) throw new Error('invalid');
     const cur = rwState(); cwRestore(r, !!replace);
-    if (!replace) for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-(7|14|30|90)$/.test(k) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d;
+    if (!replace) for (const [k, d] of Object.entries(r.got)) if (/^(hypo|fast|norm)-\d{1,4}$/.test(k) && !rwDeleted(k.split('-')[0]) && typeof d === 'string' && (!cur.got[k] || d < cur.got[k])) cur.got[k] = d;
     cur.init = true; await rwSave();
     const saved = await Store.get('meta', 'rewards'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.rw)) throw new Error('readback');
   });

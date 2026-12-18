@@ -24,6 +24,59 @@ const CW_ICONS = {
 const CW_MS = { g: 'Conquista alcançada!', fx: 'confetti', c: 30 };
 const rwKeyOf = id => 'c:' + id;
 
+/* ---------- Conquistas padrão: edição e exclusão ----------
+   S.rw.std[chave] = { name, desc, cat, type, min, lo, hi, scope, from, ic, steps, u }   só existe se a pessoa editou a padrão
+   S.rw.del[chave] = instante da exclusão   a padrão excluída não volta ao reiniciar o app
+   Enquanto a regra de contagem for a original, vale o cálculo original (rewardEval). */
+const cwCap = s => { s = String(s || ''); return s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1); };
+const rwIsStd = k => Object.prototype.hasOwnProperty.call(RW_INFO, k);
+const rwDeleted = k => !!(rwState().del || {})[k];
+const rwStdKeys = () => Object.keys(RW_INFO).filter(k => !rwDeleted(k));
+function rwStdBase(k) {
+  return { name: RW_INFO[k].t, desc: cwCap(RW_INFO[k].d) + '.', cat: 'glicemia', type: 'seq', min: 1, lo: k === 'hypo' ? LIM.low : null, hi: k === 'fast' ? FAST.high : k === 'norm' ? LIM.high : null,
+    scope: k === 'fast' ? 'jejum' : 'todas', from: '', ic: { hypo: 'escudo', fast: 'sol', norm: 'alvo' }[k], steps: RW_STEPS.slice() };
+}
+const rwStdCfg = k => (rwState().std || {})[k] || rwStdBase(k);
+const rwRuleOf = c => [c.type, c.lo, c.hi, c.scope, c.type === 'hab' ? c.min : 1, c.from].join('|');
+const rwStdChanged = k => rwRuleOf(rwStdCfg(k)) !== rwRuleOf(rwStdBase(k));
+const rwSteps = k => rwStdCfg(k).steps;
+const rwName = k => rwStdCfg(k).name;
+const rwIcon = k => { const c = rwStdCfg(k); return c.ic === rwStdBase(k).ic ? RW_INFO[k].ic : CW_ICONS[c.ic]; };
+const rwUnit = k => rwStdCfg(k).type === 'cont' ? 'medições' : 'dias';
+const rwStepLbl = (k, N) => rwUnit(k) === 'dias' ? (RW_LBL[N] || N + (N === 1 ? ' dia' : ' dias')) : N + (N === 1 ? ' medição' : ' medições');
+const rwStepMsg = (k, N) => rwUnit(k) === 'dias' && RW_MS[N] ? RW_MS[N] : { ...CW_MS, m: 'Mais um marco alcançado. Continue assim!' };
+function rwStdRule(c) {
+  const sc = { todas: '', jejum: ' de jejum', antes: ' antes da refeição', depois: ' depois da refeição' }[c.scope] || '';
+  const cond = c.lo != null && c.hi != null ? `entre ${c.lo} e ${c.hi} mg/dL` : c.lo != null ? `em ${c.lo} mg/dL ou mais` : `em até ${c.hi} mg/dL`;
+  const from = c.from ? ` Conta a partir de ${fmtDate(c.from)}.` : '';
+  if (c.type === 'cont') return `Total de medições${sc} ${cond}.${from}`;
+  if (c.type === 'hab') return `Dias seguidos com pelo menos ${c.min} ${c.min > 1 ? 'medições' : 'medição'}${sc} por dia.`.replace('mediçãoões', 'medições') + from;
+  return `Dias seguidos em que todas as medições${sc} ficam ${cond}.${from}`;
+}
+/* ajusta o resultado original às edições (regra e marcos) */
+function rwStdEval(k, base, records, todayIso, skip) {
+  const c = rwStdCfg(k), last = c.steps[c.steps.length - 1]; let e = base;
+  if (rwStdChanged(k)) { const r = cwEval({ ...c, goal: last, from: c.from || '1970-01-01' }, records, todayIso, skip); e = { ...r, n: r.seen, streak: c.type === 'cont' ? r.n : r.streak }; }
+  const ach = {}; for (const N of c.steps) ach[N] = e.streak >= N;
+  const state = c.type === 'cont' ? (e.streak >= last ? 'concluida' : e.streak > 0 ? 'andamento' : 'aguardando') : e.streak > 0 ? (e.streak >= last ? 'concluida' : e.cycles > 0 ? 'reiniciada' : 'andamento') : e.state;
+  return { ...e, ach, state };
+}
+function rwStdClean(k, c) {
+  const b = rwStdBase(k); c = c && typeof c === 'object' ? c : {};
+  const x = cwClean({ ...b, ...c, id: k });
+  const steps = [...new Set((Array.isArray(c.steps) ? c.steps : b.steps).map(v => Math.round(+v)).filter(v => v >= 1 && v <= (x.type === 'cont' ? 5000 : 365)))].sort((a, z) => a - z).slice(0, 4);
+  return { name: x.name, desc: x.desc, cat: x.cat, type: x.type, min: x.min, lo: x.lo, hi: x.hi, scope: x.scope, from: /^\d{4}-\d{2}-\d{2}$/.test(c.from || '') ? c.from : '', ic: x.ic, steps: steps.length ? steps : b.steps, u: +c.u || 0 };
+}
+/* remove tudo o que pertence a UMA conquista padrão (as outras não são tocadas) */
+function rwStdWipe(s, k) {
+  const mine = x => x === k || String(x).startsWith(k + '-');
+  for (const o of [s.got, s.shown, s.pend]) if (o) Object.keys(o).filter(mine).forEach(x => delete o[x]);
+  for (const o of [s.rec, s.off, s.pause, s.std]) if (o) delete o[k];
+  if (s.hist) s.hist = s.hist.filter(h => h.k !== k); if (s.last && s.last.k === k) delete s.last;
+  if (typeof rwSess !== 'undefined') [...rwSess].filter(mine).forEach(x => rwSess.delete(x));
+}
+function rwStdDelete(k) { const s = rwState(); rwStdWipe(s, k); s.del = s.del || {}; s.del[k] = Date.now(); }
+
 /* ---------- Recorde pessoal (maior sequência de dias seguidos de CADA conquista) ----------
    S.rw.rec[chave] = { n, end, sig, u }   chave = hypo | fast | norm | c:ID (uma entrada por conquista; nunca compartilhada)
    n = recorde em dias; end = último dia dessa sequência (AAAA-MM-DD); sig = regra de contagem de quando foi registrado; u = quando foi gravado.
@@ -34,8 +87,8 @@ const rwKeyOf = id => 'c:' + id;
    Se o usuário muda a REGRA de contagem de uma personalizada (tipo, limites, medições que contam, mínimo por dia, data inicial), o recorde antigo era de outra
    regra: ele é recalculado com a regra nova (a meta em dias não entra nisso). */
 const rwRecSigOf = c => c ? [c.type, c.lo, c.hi, c.scope, c.min, c.from].join('|') : '';
-const rwRecApplies = key => { const m = cwMeta(key); return m ? m.c.type !== 'cont' : /^(hypo|fast|norm)$/.test(key); };
-const rwRecSig = key => { const m = cwMeta(key); return m ? rwRecSigOf(m.c) : ''; };
+const rwRecApplies = key => { const m = cwMeta(key); return m ? m.c.type !== 'cont' : rwIsStd(key) && rwStdCfg(key).type !== 'cont'; };
+const rwRecSig = key => { const m = cwMeta(key); return m ? rwRecSigOf(m.c) : rwIsStd(key) && rwStdChanged(key) ? rwRuleOf(rwStdCfg(key)) : ''; };
 const dayIso = d => new Date(d * 86400000).toISOString().slice(0, 10);
 function rwRecStored(key) { const r = (rwState().rec || {})[key]; return r && Number.isInteger(r.n) && r.n > 0 && (r.sig || '') === rwRecSig(key) ? r : null; }
 /* recorde a exibir = o maior entre o guardado, o do histórico e a sequência atual */
@@ -69,7 +122,7 @@ function rwRecHtml(key, e) {
 /* ---------- estado ---------- */
 const cwList = () => { const s = rwState(); if (!Array.isArray(s.cust)) s.cust = []; return s.cust; };
 const cwFind = id => cwList().find(c => c.id === id);
-const rwOn = key => !(rwState().off || {})[key];
+const rwOn = key => !(rwState().off || {})[key] && !(rwState().del || {})[key];
 function cwClean(c) {
   c = c || {}; const n = (x, a, b, d) => { x = Math.round(+x); return isFinite(x) && x >= a && x <= b ? x : d; }, ok = x => x === null || x === undefined || x === '' ? null : n(x, 20, 600, null);
   const type = CW_TYPES[c.type] ? c.type : 'seq'; let lo = ok(c.lo), hi = ok(c.hi);
@@ -86,8 +139,8 @@ function cwRule(c) {
   const cond = c.lo != null && c.hi != null ? `entre ${c.lo} e ${c.hi} mg/dL` : c.lo != null ? `de ${c.lo} mg/dL ou mais` : `de até ${c.hi} mg/dL`;
   const from = `Conta a partir de ${fmtDate(c.from)}.`;
   if (c.type === 'seq') return `${c.goal} dia${c.goal > 1 ? 's' : ''} seguido${c.goal > 1 ? 's' : ''} em que todas as medições${sc} ficam ${cond}. Dia sem medição interrompe a sequência. ${from}`;
-  if (c.type === 'cont') return `Registrar ${c.goal} medição${c.goal > 1 ? 'ões' : ''}${sc} ${c.goal > 1 ? 'dentro do limite' : 'dentro do limite'}: ${cond}. ${from}`;
-  return `${c.goal} dia${c.goal > 1 ? 's' : ''} seguido${c.goal > 1 ? 's' : ''} com pelo menos ${c.min} medição${c.min > 1 ? 'ões' : ''}${sc} registrada${c.min > 1 ? 's' : ''} por dia. ${from}`;
+  if (c.type === 'cont') return `Registrar ${c.goal} ${c.goal > 1 ? 'medições' : 'medição'}${sc} dentro do limite: ${cond}. ${from}`;
+  return `${c.goal} dia${c.goal > 1 ? 's' : ''} seguido${c.goal > 1 ? 's' : ''} com pelo menos ${c.min} ${c.min > 1 ? 'medições' : 'medição'}${sc} registrada${c.min > 1 ? 's' : ''} por dia. ${from}`;
 }
 
 /* ---------- pausa (desativada = não conta) ---------- */
@@ -103,7 +156,7 @@ function rwSetOn(key, on) {
   else { s.off[key] = 1; if (!open) iv.push([t, null]); }
   if (!iv.length) delete s.pause[key];
 }
-const rwAllKeys = () => [...Object.keys(RW_INFO), ...cwList().map(c => rwKeyOf(c.id))];
+const rwAllKeys = () => [...rwStdKeys(), ...cwList().map(c => rwKeyOf(c.id))];
 
 /* ---------- motor das personalizadas ---------- */
 const cwRel = c => ({ jejum: r => r.context === 'jejum', antes: r => r.context === 'antes', depois: r => r.context === 'depois' }[c.scope] || (() => true));
@@ -147,72 +200,73 @@ function cwCheck(st, q, today, canNotify) {
 /* ---------- visual ---------- */
 const cwSw = (key, on, name) => `<label class="cw-sw"><span>${on ? 'Ativa' : 'Desativada'}</span><input type="checkbox" class="swt" role="switch" data-act="cw-tgl" data-k="${key}" ${on ? 'checked' : ''} aria-label="${esc(name)}: ${on ? 'ativa' : 'desativada'}"></label>`;
 function cwCustomCard(x) {
-  const { c, e, on, key } = x, st = rwState(), got = st.got[key], pct = Math.min(100, Math.round(e.prog / c.goal * 100)), unit = c.type === 'cont' ? 'medições' : 'dias seguidos';
+  const { c, e, on, key } = x, st = rwState(), got = st.got[key], pct = Math.min(100, Math.round(e.prog / c.goal * 100)), unit = c.type === 'cont' ? 'Medições' : 'Dias seguidos';
   const todayNote = e.today === 'pending' && c.type === 'seq' ? ' Hoje está aguardando validação: só entra quando o dia terminar.' : e.today === 'bad' ? ' Hoje já teve uma medição fora do limite.' : '';
   let prog;
   if (!on) prog = `<p class="hint" style="margin:8px 0 0">Desativada: o progresso fica pausado e nada é contado ou avisado. Os dias desativados não entram na conta quando você ligar de novo.</p>`;
   else if (!e.seen) prog = `<p class="hint" style="margin:8px 0 0">Ainda sem medições que se encaixem. A contagem começa em ${fmtDate(c.from)}.</p>`;
   else if (e.done) prog = `<p class="hint" style="margin:8px 0 0"><b style="color:var(--good)">Conquista alcançada!</b>${got ? ' Em ' + fmtDate(got) + '.' : ''}${c.type === 'cont' ? '' : ' A sequência atual é de ' + e.streak + ' dia' + (e.streak > 1 ? 's' : '') + '.'}${todayNote}</p>`;
-  else prog = `<div class="rw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${e.prog}"><i style="width:${pct}%"></i></div><div class="dim" style="font-size:14px;margin-top:4px">${e.state === 'quebrada' ? `Sequência de ${e.prev} dia${e.prev > 1 ? 's' : ''} encerrada em ${fmtDate(new Date(e.brokeOn * 86400000).toISOString().slice(0, 10)).slice(0, 5)}. A nova contagem começa quando um dia for cumprido por inteiro.` : `Faltam ${c.goal - e.prog} ${c.type === 'cont' ? 'medição(ões)' : 'dia(s)'} para a meta (${e.prog} de ${c.goal}).`}${todayNote}</div>`;
+  else prog = `<div class="rw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${e.prog}"><i style="width:${pct}%"></i></div><div class="dim" style="font-size:14px;margin-top:4px">${e.state === 'quebrada' ? `Sequência de ${e.prev} dia${e.prev > 1 ? 's' : ''} encerrada em ${fmtDate(new Date(e.brokeOn * 86400000).toISOString().slice(0, 10)).slice(0, 5)}. A nova contagem começa quando um dia for cumprido por inteiro.` : `${c.goal - e.prog === 1 ? 'Falta' : 'Faltam'} ${c.goal - e.prog} ${c.type === 'cont' ? (c.goal - e.prog === 1 ? 'medição' : 'medições') : (c.goal - e.prog === 1 ? 'dia' : 'dias')} para a meta (${e.prog} de ${c.goal}).`}${todayNote}</div>`;
   const stLbl = !on ? 'Desativada' : RW_ST[e.state];
-  return `<h2 class="sec">${esc(c.name)}</h2><div class="card cw-card cw-mine${on ? '' : ' cw-off'}${on && e.done ? ' cw-done' : ''}">
+  return `<h2 class="sec">${esc(cwCap(c.name))}</h2><div class="card cw-card cw-mine${on ? '' : ' cw-off'}${on && e.done ? ' cw-done' : ''}">
     <div class="cw-top"><span class="cw-tag mine">Minha</span><span class="cw-tag">${CW_CATS[c.cat]}</span>${cwSw(key, on, c.name)}</div>
-    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0">${c.desc ? `<div style="font-size:15px;overflow-wrap:anywhere">${esc(c.desc)}</div>` : ''}<div class="dim" style="font-size:14px;margin-top:2px">${esc(cwRule(c))}</div><div class="rw-meta"><span class="rw-st ${on ? e.state : 'aguardando'}">${stLbl}</span>${rwRecHtml(key, e)}</div></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0">${c.desc ? `<div style="font-size:15px;overflow-wrap:anywhere">${esc(cwCap(c.desc))}</div>` : ''}<div class="dim" style="font-size:14px;margin-top:2px">${esc(cwRule(c))}</div><div class="rw-meta"><span class="rw-st ${on ? e.state : 'aguardando'}">${stLbl}</span>${rwRecHtml(key, e)}</div></div>
       <div style="text-align:right;flex:none"><div class="num" style="font-family:var(--f-display);font-size:30px;font-weight:500;line-height:1;color:${on && e.prog > 0 ? 'var(--good)' : 'var(--mut)'}">${e.prog}</div><div class="dim" style="font-size:13px">${unit}</div></div></div>${prog}
-    <div class="rw-bds one">${got && e.done || got ? `<button class="rw-bd on" data-act="rw-play" data-k="${key}" data-n="${c.goal}" aria-label="${esc(c.name)}, conquistada em ${fmtDate(got)}. Toque para rever a comemoração"><span class="rw-bi">${rwSvg(CW_ICONS[c.ic], 22)}</span><b>${esc(c.name)}</b><small>${fmtDate(got).slice(0, 5)}</small></button>` : `<div class="rw-bd" aria-label="${esc(c.name)}, ainda não conquistada"><span class="rw-bi">${rwSvg(CW_ICONS[c.ic], 22)}</span><b>${esc(c.name)}</b><small>bloqueada</small></div>`}</div>
+    <div class="rw-bds one">${got && e.done || got ? `<button class="rw-bd on" data-act="rw-play" data-k="${key}" data-n="${c.goal}" aria-label="${esc(c.name)}, conquistada em ${fmtDate(got)}. Toque para rever a comemoração"><span class="rw-bi">${rwSvg(CW_ICONS[c.ic], 22)}</span><b>${esc(cwCap(c.name))}</b><small>${fmtDate(got).slice(0, 5)}</small></button>` : `<div class="rw-bd" aria-label="${esc(c.name)}, ainda não conquistada"><span class="rw-bi">${rwSvg(CW_ICONS[c.ic], 22)}</span><b>${esc(cwCap(c.name))}</b><small>Bloqueada</small></div>`}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="cw-edit" data-id="${esc(c.id)}">Editar</button></div></div>`;
 }
 function viewConquistas() {
-  const st = rwState(), ev = rwEval(), cs = cwEvalAll(), stdOn = Object.keys(RW_INFO).filter(rwOn), actC = cs.filter(x => x.on);
-  const nGot = stdOn.reduce((a, k) => a + RW_STEPS.filter(N => ev[k].ach[N]).length, 0) + actC.filter(x => x.e.done).length, total = stdOn.length * RW_STEPS.length + actC.length;
-  const nOn = stdOn.length + actC.length, nAll = Object.keys(RW_INFO).length + cs.length;
-  const std = Object.keys(RW_INFO).map(k => {
-    const c = RW_INFO[k], e = ev[k], on = rwOn(k), nxt = RW_STEPS.find(N => !e.ach[N]);
+  const st = rwState(), ev = rwEval(), cs = cwEvalAll(), keys = rwStdKeys(), stdOn = keys.filter(rwOn), actC = cs.filter(x => x.on);
+  const nGot = stdOn.reduce((a, k) => a + rwSteps(k).filter(N => ev[k].ach[N]).length, 0) + actC.filter(x => x.e.done).length, total = stdOn.reduce((a, k) => a + rwSteps(k).length, 0) + actC.length;
+  const nOn = stdOn.length + actC.length, nAll = keys.length + cs.length;
+  const std = keys.map(k => {
+    const c = rwStdCfg(k), e = ev[k], on = rwOn(k), steps = c.steps, nxt = steps.find(N => !e.ach[N]), cont = c.type === 'cont', ic = rwIcon(k), name = cwCap(c.name);
+    const desc = rwStdChanged(k) ? [c.desc === rwStdBase(k).desc ? '' : c.desc, rwStdRule(c)].filter(Boolean) : [c.desc].filter(Boolean);
     let prog;
     const todayNote = e.today === 'pending' ? ' Hoje está aguardando validação: só entra quando o dia terminar.' : e.today === 'bad' ? ' Hoje já teve uma medição fora do limite.' : '';
     if (!on) prog = `<p class="hint" style="margin:8px 0 0">Desativada: o progresso fica pausado e nada é contado ou avisado. Os dias desativados não entram na conta quando você ligar de novo.</p>`;
-    else if (!e.n) prog = `<p class="hint" style="margin:6px 0 0">${k === 'fast' ? 'Ainda sem medições de jejum registradas.' : 'Ainda sem medições registradas.'}</p>`;
+    else if (!e.n) prog = `<p class="hint" style="margin:6px 0 0">${c.scope === 'jejum' ? 'Ainda sem medições de jejum registradas.' : 'Ainda sem medições registradas.'}</p>`;
     else if (nxt === undefined) prog = `<p class="hint" style="margin:6px 0 0"><b style="color:var(--good)">Todas as conquistas desta categoria foram alcançadas. Excelente!</b>${todayNote}</p>`;
     else {
       const pct = Math.min(100, Math.round(e.streak / nxt * 100));
-      const msg = e.state === 'quebrada' ? `Sequência de ${e.prev} dia${e.prev > 1 ? 's' : ''} encerrada em ${fmtDate(new Date(e.brokeOn * 86400000).toISOString().slice(0, 10)).slice(0, 5)}. A nova contagem começa quando um dia for cumprido por inteiro. Os selos ficam bloqueados até você conquistar de novo.${todayNote}`
-        : `Faltam ${nxt - e.streak} dia${nxt - e.streak > 1 ? 's' : ''} para ${RW_LBL[nxt]}.${todayNote}`;
+      const left = nxt - e.streak, msg = e.state === 'quebrada' ? `Sequência de ${e.prev} dia${e.prev > 1 ? 's' : ''} encerrada em ${fmtDate(new Date(e.brokeOn * 86400000).toISOString().slice(0, 10)).slice(0, 5)}. A nova contagem começa quando um dia for cumprido por inteiro. Os selos ficam bloqueados até você conquistar de novo.${todayNote}`
+        : `${left === 1 ? 'Falta' : 'Faltam'} ${left} ${cont ? (left === 1 ? 'medição' : 'medições') : (left === 1 ? 'dia' : 'dias')} para ${rwStepLbl(k, nxt)}.${todayNote}`;
       prog = `<div class="rw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${nxt}" aria-valuenow="${Math.min(e.streak, nxt)}"><i style="width:${pct}%"></i></div><div class="dim" style="font-size:14px;margin-top:4px">${msg}</div>`;
     }
-    const badges = RW_STEPS.map(N => {
+    const badges = steps.map(N => {
       const got = e.ach[N] ? (st.got[k + '-' + N] || isoDate(new Date())) : null;
-      return got ? `<button class="rw-bd on" data-act="rw-play" data-k="${k}" data-n="${N}" aria-label="${RW_LBL[N]}, conquistado em ${fmtDate(got)}. Toque para rever a comemoração"><span class="rw-bi">${rwSvg(c.ic, 22)}</span><b>${RW_LBL[N]}</b><small>${fmtDate(got).slice(0, 5)}</small></button>`
-        : `<div class="rw-bd" aria-label="${RW_LBL[N]}, ainda não conquistado"><span class="rw-bi">${rwSvg(c.ic, 22)}</span><b>${RW_LBL[N]}</b><small>bloqueado</small></div>`;
+      return got ? `<button class="rw-bd on" data-act="rw-play" data-k="${k}" data-n="${N}" aria-label="${rwStepLbl(k, N)}, conquistada em ${fmtDate(got)}. Toque para rever a comemoração"><span class="rw-bi">${rwSvg(ic, 22)}</span><b>${rwStepLbl(k, N)}</b><small>${fmtDate(got).slice(0, 5)}</small></button>`
+        : `<div class="rw-bd" aria-label="${rwStepLbl(k, N)}, ainda não conquistada"><span class="rw-bi">${rwSvg(ic, 22)}</span><b>${rwStepLbl(k, N)}</b><small>Bloqueada</small></div>`;
     }).join('');
     const stLbl = on ? RW_ST[e.state] : 'Desativada';
-    return `<h2 class="sec">${c.t}</h2><div class="card cw-card${on ? '' : ' cw-off'}${on && e.state === 'concluida' ? ' cw-done' : ''}"><div class="cw-top"><span class="cw-tag std">Padrão</span>${cwSw(k, on, c.t)}</div><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="dim" style="font-size:14px">${c.d}</div><div class="rw-meta"><span class="rw-st ${on ? e.state : 'aguardando'}">${stLbl}</span>${rwRecHtml(k, e)}</div></div><div style="text-align:right"><div class="num" style="font-family:var(--f-display);font-size:30px;font-weight:500;line-height:1;color:${on && e.streak > 0 ? 'var(--good)' : 'var(--mut)'}">${e.streak}</div><div class="dim" style="font-size:13px">${e.streak === 1 ? 'dia seguido' : 'dias seguidos'}</div></div></div>${prog}<div class="rw-bds">${badges}</div></div>`;
+    return `<h2 class="sec">${esc(name)}</h2><div class="card cw-card${on ? '' : ' cw-off'}${on && e.state === 'concluida' ? ' cw-done' : ''}"><div class="cw-top"><span class="cw-tag std">Padrão</span><span class="cw-tag">${CW_CATS[c.cat]}</span>${cwSw(k, on, name)}</div><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0">${desc.map(t => `<div class="dim" style="font-size:14px;overflow-wrap:anywhere">${esc(cwCap(t))}</div>`).join('')}<div class="rw-meta"><span class="rw-st ${on ? e.state : 'aguardando'}">${stLbl}</span>${rwRecHtml(k, e)}</div></div><div style="text-align:right"><div class="num" style="font-family:var(--f-display);font-size:30px;font-weight:500;line-height:1;color:${on && e.streak > 0 ? 'var(--good)' : 'var(--mut)'}">${e.streak}</div><div class="dim" style="font-size:13px">${cont ? (e.streak === 1 ? 'Medição' : 'Medições') : e.streak === 1 ? 'Dia seguido' : 'Dias seguidos'}</div></div></div>${prog}<div class="rw-bds">${badges}</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="cw-std-edit" data-id="${k}">Editar</button></div></div>`;
   }).join('');
-  const master = `<div class="card cw-master"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${nOn} de ${nAll} conquistas ativas</b><div class="dim" style="font-size:14px">${nOn === nAll ? 'Todas estão contando.' : nOn ? 'As desativadas ficam pausadas.' : 'Todas estão pausadas.'}</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="cw-all-on" ${nOn === nAll ? 'disabled' : ''}>Ativar todas</button><button class="btn sm" data-act="cw-all-off" ${nOn === 0 ? 'disabled' : ''}>Desativar todas</button></div></div></div><button class="btn pri full" data-act="cw-new" style="margin:10px 0 0">+ Criar nova conquista</button>`;
+  const master = `<div class="card cw-master"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${nAll ? `${nOn} de ${nAll} conquistas ativas` : 'Nenhuma conquista'}</b><div class="dim" style="font-size:14px">${!nAll ? 'Crie uma para começar.' : nOn === nAll ? 'Todas estão contando.' : nOn ? 'As desativadas ficam pausadas.' : 'Todas estão pausadas.'}</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="cw-all-on" ${nOn === nAll ? 'disabled' : ''}>Ativar todas</button><button class="btn sm" data-act="cw-all-off" ${nOn === 0 ? 'disabled' : ''}>Desativar todas</button></div></div></div><button class="btn pri full" data-act="cw-new" style="margin:10px 0 0">+ Criar nova conquista</button>`;
   const mine = cs.length ? cs.map(cwCustomCard).join('') : `<h2 class="sec">Minhas conquistas</h2><div class="card"><div class="empty">Você ainda não criou nenhuma. Toque em “Criar nova conquista” para escolher a sua meta.</div></div>`;
   const sum = TBCards.j({ cls: 'gx-cw-sum', stats: [{ label: 'Conquistadas', value: nGot + '/' + total, tone: nGot ? 'pos' : 'neu' }, { label: 'Ativas', value: nOn + '/' + nAll, tone: nOn ? 'brand' : 'neu' }, { label: 'Minhas', value: cs.length, tone: 'neu' }], footHtml: total ? TBCards.prog(total ? nGot / total * 100 : 0, 'pos') : '' });
-  const how = TBCards.g({ title: 'Como funcionam as conquistas', sub: 'Regras, contagem e avisos', tone: 'brand' }, `<p class="hint" style="margin:0 0 12px">Marcos de 7, 14, 30 dias e 3 meses, mais as conquistas que você mesmo criar. Cada conquista de dias seguidos também guarda o seu <b>recorde pessoal</b> (troféu): a maior sequência que você já alcançou naquela conquista. Ele só sobe e não é perdido quando a sequência atual quebra. Contam só os seus registros reais (os dados de exemplo ficam de fora). Um dia só vale depois de terminar; dia sem medição não conta e interrompe a sequência. Ao interromper, a contagem volta a zero e os selos ficam bloqueados até a conquista acontecer de novo. ${total ? (nGot ? `Você já tem <b>${nGot}</b> de ${total} conquistas ativas.` : 'Você ainda não tem conquistas ativas alcançadas — a primeira dos marcos padrão sai com 7 dias seguidos.') : 'Todas estão desativadas.'} É um incentivo baseado no que você registra, não um diagnóstico nem uma orientação de tratamento. Metas e ajustes ficam com a sua equipe médica. O aviso de comemoração pode ser ligado ou desligado em Alertas (“Avisar conquistas”).</p>`);
+  const how = TBCards.g({ title: 'Como funcionam as conquistas', sub: 'Regras, contagem e avisos', tone: 'brand' }, `<p class="hint" style="margin:0 0 12px">Conquistas padrão (que você pode editar ou excluir) e as que você mesmo criar. Cada conquista de dias seguidos também guarda o seu <b>recorde pessoal</b> (troféu): a maior sequência que você já alcançou naquela conquista. Ele só sobe e não é perdido quando a sequência atual quebra. Contam só os seus registros reais (os dados de exemplo ficam de fora). Um dia só vale depois de terminar; dia sem medição não conta e interrompe a sequência. Ao interromper, a contagem volta a zero e os selos ficam bloqueados até a conquista acontecer de novo. ${total ? (nGot ? `Você já tem <b>${nGot}</b> de ${total} conquistas ativas.` : 'Você ainda não alcançou nenhuma conquista ativa.') : 'Não há conquistas ativas.'} É um incentivo baseado no que você registra, não um diagnóstico nem uma orientação de tratamento. Metas e ajustes ficam com a sua equipe médica. O aviso de comemoração pode ser ligado ou desligado em Alertas (“Avisar conquistas”).</p>`);
   return banners() + sum + how + `<div style="height:12px"></div>${master}${std}${mine}`;
 }
 
 /* ---------- formulário (criar / editar) ---------- */
-function cwForm(c, isNew) {
+function cwForm(c, isNew, std) {
   const sel = (id, obj, cur) => `<select class="in" id="${id}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
   const cm = c.lo != null && c.hi != null ? 'both' : c.hi != null ? 'hi' : 'lo', hab = c.type === 'hab';
-  return `<h3 style="margin:0 0 10px">${isNew ? 'Criar nova conquista' : 'Editar conquista'}</h3><div class="stack" style="gap:12px" data-cw-id="${esc(c.id)}" data-cw-created="${c.created}">
+  return `<h3 style="margin:0 0 10px">${isNew ? 'Criar nova conquista' : 'Editar conquista'}</h3><div class="stack" style="gap:12px" data-cw-id="${esc(c.id)}" data-cw-created="${c.created || 0}" data-cw-std="${std || ''}">
   <div class="field"><label class="fl" for="cw-name">Nome da conquista</label><input class="in" id="cw-name" maxlength="40" value="${isNew ? '' : esc(c.name)}" placeholder="ex.: Semana de jejum tranquilo" autofocus></div>
   <div class="field"><label class="fl" for="cw-desc">Descrição e objetivo (opcional)</label><textarea class="in" id="cw-desc" rows="2" maxlength="200" placeholder="Para que serve esta meta?">${esc(c.desc)}</textarea></div>
   <div class="field"><label class="fl" for="cw-cat">Categoria</label>${sel('cw-cat', CW_CATS, c.cat)}</div>
   <div class="field"><label class="fl" for="cw-type">Tipo de meta</label>${sel('cw-type', CW_TYPES, c.type)}</div>
-  <div class="field"><label class="fl" for="cw-goal" id="cw-goal-l">${c.type === 'cont' ? 'Quantas medições' : 'Quantos dias seguidos'}</label><input class="in" id="cw-goal" inputmode="numeric" value="${c.goal}"></div>
+  ${std ? `<div class="field"><span class="fl" id="cw-goal-l">${c.type === 'cont' ? 'Marcos (medições)' : 'Marcos (dias seguidos)'}</span><div class="row" style="gap:8px">${[0, 1, 2, 3].map(i => `<input class="in cw-step" style="flex:1;min-width:0;text-align:center" inputmode="numeric" aria-label="Marco ${i + 1}" value="${c.steps[i] || ''}">`).join('')}</div><p class="hint" style="margin:6px 0 0">Até 4 marcos. Deixe em branco o que não quiser usar.</p></div>` : `<div class="field"><label class="fl" for="cw-goal" id="cw-goal-l">${c.type === 'cont' ? 'Quantas medições' : 'Quantos dias seguidos'}</label><input class="in" id="cw-goal" inputmode="numeric" value="${c.goal}"></div>`}
   <div class="field" id="cw-minf" ${hab ? '' : 'hidden'}><label class="fl" for="cw-min">Mínimo de medições por dia</label><input class="in" id="cw-min" inputmode="numeric" value="${c.min}"></div>
   <div class="field"><label class="fl" for="cw-scope">Quais medições contam</label>${sel('cw-scope', CW_SCOPES, c.scope)}</div>
   <div id="cw-condf" ${hab ? 'hidden' : ''} class="stack" style="gap:12px"><div class="field"><label class="fl" for="cw-cm">Condição da glicemia</label><select class="in" id="cw-cm"><option value="lo" ${cm === 'lo' ? 'selected' : ''}>Não ficar abaixo de…</option><option value="hi" ${cm === 'hi' ? 'selected' : ''}>Não passar de…</option><option value="both" ${cm === 'both' ? 'selected' : ''}>Ficar entre…</option></select></div>
     <div class="row" style="gap:10px"><div class="field grow" id="cw-lof" ${cm === 'hi' ? 'hidden' : ''}><label class="fl" for="cw-lo">De (mg/dL)</label><input class="in" id="cw-lo" inputmode="numeric" value="${c.lo != null ? c.lo : 70}"></div><div class="field grow" id="cw-hif" ${cm === 'lo' ? 'hidden' : ''}><label class="fl" for="cw-hi">Até (mg/dL)</label><input class="in" id="cw-hi" inputmode="numeric" value="${c.hi != null ? c.hi : 180}"></div></div></div>
-  <div class="field"><label class="fl" for="cw-from">Começar a contar em</label><input class="in" type="date" id="cw-from" value="${c.from}" max="${isoDate(new Date())}"></div>
+  <div class="field"><label class="fl" for="cw-from">Começar a contar em</label><input class="in" type="date" id="cw-from" value="${c.from}" max="${isoDate(new Date())}">${std ? '<p class="hint" style="margin:6px 0 0">Em branco: considera todo o histórico.</p>' : ''}</div>
   <div class="field"><span class="fl" id="cw-icl">Ícone</span><div class="cw-ics" role="radiogroup" aria-labelledby="cw-icl">${Object.keys(CW_ICONS).map(k => `<label class="cw-ic" title="${k}"><input type="radio" name="cw-ic" value="${k}" ${c.ic === k ? 'checked' : ''}><span>${rwSvg(CW_ICONS[k], 24)}</span></label>`).join('')}</div></div>
   <div class="card" style="margin:0"><div class="eyebrow">Como será desbloqueada</div><p id="cw-prev" class="hint" style="margin:6px 0 0"></p></div>
   <div class="row" style="gap:8px"><button class="btn grow" data-act="cw-cancel">Cancelar</button><button class="btn pri grow" data-act="cw-save">Salvar</button></div>
-  ${isNew ? '' : '<button class="btn danger full" data-act="cw-del" data-id="' + esc(c.id) + '">Excluir</button>'}</div>`;
+  ${isNew ? '' : '<button class="btn danger full" data-act="' + (std ? 'cw-std-del' : 'cw-del') + '" data-id="' + esc(c.id) + '">Excluir</button>'}</div>`;
 }
 function cwRead() {
   const box = document.querySelector('[data-cw-id]'), g = id => (document.getElementById(id) || {}).value || '', type = g('cw-type'), cm = g('cw-cm'), ic = document.querySelector('input[name="cw-ic"]:checked');
@@ -224,7 +278,19 @@ function cwSync() {
   const g = id => (document.getElementById(id) || {}).value || '', type = g('cw-type'), cm = g('cw-cm'), sh = (id, on) => { const el = document.getElementById(id); if (el) el.hidden = !on; };
   sh('cw-minf', type === 'hab'); sh('cw-condf', type !== 'hab'); sh('cw-lof', cm !== 'hi'); sh('cw-hif', cm !== 'lo');
   const l = document.getElementById('cw-goal-l'); if (l) l.textContent = type === 'cont' ? 'Quantas medições' : 'Quantos dias seguidos';
-  const p = document.getElementById('cw-prev'); if (p) p.textContent = cwRule(cwRead());
+  const std = box.dataset.cwStd; if (l && std) l.textContent = type === 'cont' ? 'Marcos (medições)' : 'Marcos (dias seguidos)';
+  const p = document.getElementById('cw-prev'); if (p) { if (std) { const c = rwStdRead(std); p.textContent = `${rwStdRule(c)} Marcos: ${c.steps.join(', ')}.`; } else p.textContent = cwRule(cwRead()); }
+}
+function rwStdRead(k) {
+  const c = cwRead(), g = id => (document.getElementById(id) || {}).value || '';
+  return rwStdClean(k, { ...c, from: g('cw-from'), steps: [...document.querySelectorAll('.cw-step')].map(i => i.value).filter(v => v.trim()) });
+}
+/* Valida o formulário (mesmas regras para padrão e personalizada). */
+function cwValid(type) {
+  const g = id => (document.getElementById(id) || {}).value || '';
+  if (!g('cw-name').trim()) { toast('Dê um nome para a conquista.'); return false; }
+  if (type !== 'hab') { const lo = g('cw-lo'), hi = g('cw-hi'), cm = g('cw-cm'); if ((cm !== 'hi' && !(+lo >= 20 && +lo <= 600)) || (cm !== 'lo' && !(+hi >= 20 && +hi <= 600))) { toast('Informe valores de glicemia em mg/dL (de 20 a 600).'); return false; } if (cm === 'both' && +lo >= +hi) { toast('O valor inicial precisa ser menor que o final.'); return false; } }
+  return true;
 }
 document.addEventListener('change', e => { if (e.target.closest('[data-cw-id]')) cwSync(); });
 document.addEventListener('input', e => { if (e.target.closest('[data-cw-id]')) cwSync(); });
@@ -233,12 +299,23 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act^="cw-"]'); if (!el) return; const act = el.dataset.act, id = el.dataset.id;
   if (act === 'cw-new') { if (cwList().length >= CW_MAX) { toast('Limite de ' + CW_MAX + ' conquistas personalizadas.'); return; } openSheet(cwForm(cwClean({ name: '', type: 'seq', goal: 7, lo: 70 }), true)); cwSync(); }
   else if (act === 'cw-edit') { const c = cwFind(id); if (c) { openSheet(cwForm(c, false)); cwSync(); } }
+  else if (act === 'cw-std-edit') { if (rwIsStd(id) && !rwDeleted(id)) { openSheet(cwForm({ ...rwStdCfg(id), id }, false, id)); cwSync(); } }
+  else if (act === 'cw-std-del') {
+    if (el.dataset.armed !== '1') { el.dataset.armed = '1'; el.textContent = 'Toque de novo para excluir'; setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = 'Excluir'; } }, 4000); return; }
+    rwStdDelete(id); await cwDone('Conquista excluída.');
+  }
   else if (act === 'cw-cancel') closeSheet();
   else if (act === 'cw-save') {
-    const c = cwRead(), nm = (document.getElementById('cw-name') || {}).value || '';
-    if (!nm.trim()) { toast('Dê um nome para a conquista.'); return; }
+    const c = cwRead();
+    const std = document.querySelector('[data-cw-id]').dataset.cwStd;
+    if (!cwValid(c.type)) return;
+    if (std) {
+      const max = c.type === 'cont' ? 5000 : 365, marks = [...document.querySelectorAll('.cw-step')].map(i => i.value.trim()).filter(Boolean);
+      if (!marks.length || marks.some(v => !(Number.isInteger(+v) && +v >= 1 && +v <= max))) { toast('Informe ao menos um marco, de 1 a ' + max + '.'); return; }
+      const n = rwStdRead(std), s = rwState(); s.std = s.std || {}; n.u = Date.now(); s.std[std] = n; delete (s.del || {})[std];
+      await cwDone('Conquista atualizada.'); return;
+    }
     const gl = +document.getElementById('cw-goal').value; if (!(gl >= 1)) { toast('Informe a meta (um número maior que zero).'); return; }
-    if (c.type !== 'hab') { const lo = document.getElementById('cw-lo').value, hi = document.getElementById('cw-hi').value, cm = document.getElementById('cw-cm').value; if ((cm !== 'hi' && !(+lo >= 20)) || (cm !== 'lo' && !(+hi >= 20))) { toast('Informe valores de glicemia em mg/dL (de 20 a 600).'); return; } if (cm === 'both' && +lo >= +hi) { toast('O valor inicial precisa ser menor que o final.'); return; } }
     c.u = Date.now(); const L = cwList(), i = L.findIndex(x => x.id === c.id);
     const ruleChanged = i >= 0 && rwRecSigOf(L[i]) !== rwRecSigOf(c) && c.type !== 'cont' && !!(rwState().rec || {})[rwKeyOf(c.id)];
     if (i >= 0) L[i] = c; else { if (L.length >= CW_MAX) { toast('Limite de ' + CW_MAX + ' conquistas personalizadas.'); return; } L.push(c); }
@@ -261,7 +338,14 @@ function cwRestore(r, replace) {
   const cur = rwState(), inc = (Array.isArray(r.cust) ? r.cust : []).filter(c => c && typeof c === 'object').slice(0, CW_MAX).map(cwClean);
   const offIn = r.off && typeof r.off === 'object' ? r.off : {}, pauseIn = r.pause && typeof r.pause === 'object' ? r.pause : {};
   const okIv = a => (Array.isArray(a) ? a : []).filter(x => Array.isArray(x) && Number.isInteger(x[0]) && (x[1] === null || Number.isInteger(x[1]))).slice(-60).map(x => [x[0], x[1]]);
-  const validKey = k => /^(hypo|fast|norm)$/.test(k) || (k.startsWith('c:') && inc.some(c => rwKeyOf(c.id) === k));
+  /* padrões editadas/excluídas: na substituição vale o arquivo; na mescla vale o registro mais recente */
+  { const stdIn = r.std && typeof r.std === 'object' ? r.std : {}, delIn = r.del && typeof r.del === 'object' ? r.del : {};
+    if (replace) { cur.std = {}; cur.del = {}; } cur.std = cur.std || {}; cur.del = cur.del || {};
+    for (const k of Object.keys(RW_INFO)) {
+      if (stdIn[k] && !cur.del[k]) { const n = rwStdClean(k, stdIn[k]); if (!cur.std[k] || n.u > (cur.std[k].u || 0)) cur.std[k] = n; }
+      if (+delIn[k] > 0 && (replace || !cur.std[k] || +delIn[k] > (cur.std[k].u || 0))) { rwStdWipe(cur, k); cur.del[k] = +delIn[k]; }
+    } }
+  const validKey = k => (rwIsStd(k) && !(cur.del || {})[k]) || (k.startsWith('c:') && inc.some(c => rwKeyOf(c.id) === k));
   const fresh = new Set();
   if (replace) { cur.cust = inc; cur.off = {}; cur.pause = {}; }
   else { const L = cwList(); for (const c of inc) { const i = L.findIndex(x => x.id === c.id); if (i < 0) { if (L.length < CW_MAX) { L.push(c); fresh.add(rwKeyOf(c.id)); } } else if (c.u > (L[i].u || 0)) { L[i] = c; fresh.add(rwKeyOf(c.id)); } } }
