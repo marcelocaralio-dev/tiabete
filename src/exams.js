@@ -15,7 +15,8 @@ const exLaudos = () => S.exams.filter(e => e.source !== 'manual');
 const exSorted = () => exLaudos().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.addedAt || 0) - (a.addedAt || 0));
 
 /* ---------- acesso ao Claude (capacidade "sample") ---------- */
-async function getSample() { try { return iaWrap(window.claude && window.claude.use ? await window.claude.use('sample') : null); } catch (e) { return null; } }
+/* Toda IA do app nasce amarrada a um módulo registrado (src/aipolicy-core.js): sem módulo, sem IA. As permissões são aplicadas na chamada, não só no prompt. */
+async function getSample(mod) { try { if (!mod || typeof aipBind !== 'function') return null; const s = iaWrap(window.claude && window.claude.use ? await window.claude.use('sample') : null); return s ? aipBind(mod, s) : s; } catch (e) { return null; } }
 /* ---- Dependência da IA: estado e cartão de orientação (exames e bolus) ---- */
 /* 'ok' = IA configurada (se está funcionando, quem diz é o estado central) · 'notcfg' = falta configurar (app Android) · 'none' = indisponível neste ambiente.
    A configuração e o estado vêm de src/iastatus.js: a mesma fonte da etiqueta, do perfil e do painel da IA (nada é consultado aqui). */
@@ -26,7 +27,7 @@ function aiState() {
 }
 function aiCard(ctx) {
   const st = aiState();
-  if (st === 'ok') return iaCardHtml(ctx);
+  if (st === 'ok') return (typeof aipWarnHTML === 'function' ? aipWarnHTML(ctx === 'exames' ? 'exames' : 'bolus') : '') + iaCardHtml(ctx);
   const canCfg = !!(typeof VIEWS !== 'undefined' && VIEWS.ia);
   const need = ctx === 'exames'
     ? 'A <b>análise e a interpretação dos exames</b> dependem da integração com a IA. Sem ela, o app não lê os laudos.'
@@ -110,7 +111,7 @@ ${EXAM_RULES}
 ${text ? '\nLAUDO:\n' + text : ''}`;
 }
 async function analyzeExam(src, signal) {
-  const sample = await getSample(); if (!sample) throw { code: 'not_declared' };
+  const sample = await getSample('exames'); if (!sample) throw { code: 'not_declared' };
   const opts = { modelTier: 'default', cache: false, signal };
   if (src.images) opts.images = src.images;
   const raw = await sample.json(examPrompt(src.text ? redact(src.text).slice(0, 150000) : ''), opts);
@@ -121,7 +122,7 @@ async function analyzeExam(src, signal) {
 function setQ(q, patch) { Object.assign(q, patch); if (S.route === 'exames') render(); }
 async function processExamFile(file, q) {
   try {
-    const sample = await getSample();
+    const sample = await getSample('exames');
     if (!sample) { setQ(q, { st: 'erro', msg: 'O Claude não está disponível neste visualizador, então não consigo analisar o exame.' }); return; }
     let lim = null; try { lim = (await sample.limits()).images || null; } catch (e) { }
     let src, hash;
@@ -347,7 +348,7 @@ async function genNarrative() {
   const C = compareExams(S.exams.filter(e => selIds().includes(e.id))); if (C.multi.length < 1) { toast('Não há itens em comum para comparar.'); return; }
   const key = cmpKey(); S.ex.narrBusy = true; render();
   try {
-    const sample = await getSample(); if (!sample) throw { code: 'not_declared' };
+    const sample = await getSample('exames'); if (!sample) throw { code: 'not_declared' };
     let last = '';
     const r = await sample(narrPrompt(C), { modelTier: 'default', cache: false, onText: ({ text }) => { last = text; const el = $('#ex-narr'); if (el && S.route === 'comparar') el.textContent = text; } });
     S.ex.narr[key] = (r && r.text || last || '').trim();

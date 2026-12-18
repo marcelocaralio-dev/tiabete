@@ -46,10 +46,10 @@ async function faiRun(key, q, force) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { e.st = 'offline'; faiRefresh(); return; }
   FAI.inflight[key] = true;
   try {
-    const sample = await getSample();
+    const sample = await getSample('busca_alimento');
     if (!sample) { e.st = 'err'; e.msg = 'A IA não está disponível agora. Cadastre o alimento à mão.'; return; }
     e.st = 'loading'; e.msg = ''; faiRefresh();
-    const raw = await sample.json(faiPrompt(q, typeof blFoodHints === 'function' ? blFoodHints(q) : ''), { modelTier: 'default' });
+    const raw = await sample.json(faiPrompt(q, typeof blFoodHints === 'function' ? blFoodHints(q) : ''), { modelTier: 'default', userText: q });
     const res = faiValidate(raw, q);
     if (!res.ok) { e.st = 'err'; e.msg = res.msg; } /* resposta inválida nunca é guardada nem oferecida */
     else { S.bl.fcache = faiCachePut(S.bl.fcache, key, res, Date.now()); blSave(); faiApply(e, res); }
@@ -198,7 +198,7 @@ function faiPhotoBar(ctx) {
 /* o modelo configurado lê imagens? Sem a informação do provedor, tenta mesmo assim (a recusa vira mensagem clara) */
 async function faiProbe() {
   if (FAI.img !== undefined) return; FAI.img = true;
-  try { const sm = await getSample(), lim = sm && sm.limits ? await sm.limits() : null; if (lim && typeof lim === 'object' && !lim.images) FAI.img = false; } catch (e) { }
+  try { const sm = await getSample('foto_alimento'), lim = sm && sm.limits ? await sm.limits() : null; if (lim && typeof lim === 'object' && !lim.images) FAI.img = false; } catch (e) { }
   document.querySelectorAll('.fai-pbar').forEach(el => { el.hidden = !faiPhotoOn(); });
 }
 function faiPhotoPaint() { document.querySelectorAll('.fai-pres').forEach(el => { el.innerHTML = faiPhotoCard(el.dataset.ctx); }); }
@@ -214,7 +214,7 @@ async function faiPhotoRun(file, ctx) {
   try {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { P.st = 'offline'; return; }
     if (!/^image\//.test(file.type || '')) { P.st = 'err'; P.msg = 'Escolha um arquivo de imagem (JPEG, PNG ou WebP).'; return; }
-    const sample = await getSample(); if (!sample) { P.st = 'err'; P.msg = 'A IA não está disponível agora. Escreva o nome do alimento.'; return; }
+    const sample = await getSample('foto_alimento'); if (!sample) { P.st = 'err'; P.msg = 'A IA não está disponível agora. Escreva o nome do alimento.'; return; }
     let lim = null; try { lim = sample.limits ? (await sample.limits()).images || null : null; } catch (e) { }
     if (lim && lim.maxInputBytes && file.size > lim.maxInputBytes) { P.st = 'err'; P.msg = 'A foto é grande demais para o modelo configurado. Tire outra foto, com menos resolução.'; return; }
     const raw = await sample.json(faiPhotoPrompt(), { modelTier: 'default', cache: false, images: [file] });
