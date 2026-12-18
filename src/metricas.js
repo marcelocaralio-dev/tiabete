@@ -12,7 +12,7 @@
    · Registros de exemplo ficam de fora.
    · Referências: Consenso Internacional de Tempo na Faixa (Battelino et al., Diabetes Care 2019). Os limites de "Atenção" e
      "Fora da meta" são escolha deste projeto (mesma lógica do indicador geral, ambient.js) e precisam de validação clínica.
-   · Licenciamento: usa SOMENTE licAllowed('metricas') (license.js; recurso listado em LIC_PREMIUM e exclusivo da licença vitalícia).
+   · Licenciamento: usa SOMENTE licAllowed('metricas') (license.js; recurso listado em LIC_PREMIUM e liberado no teste de 14 dias e na licença vitalícia).
      Este módulo não lê nem grava nada do licenciamento. Cálculo, telas e o reflexo no indicador geral passam pelo mesmo portão.
    · Os dados de saúde só são LIDOS (S.records). Só a preferência de metas é gravada (meta "metrics-cfg"), sem dado de saúde. */
 
@@ -357,7 +357,7 @@ function mtHomeBlock() {
     <span class="mt-blk-msg">Entenda seu controle glicêmico além da média.</span>
     <span class="mt-blk-sub">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas.</span>
     <span class="mt-chips" aria-hidden="true">${chips}</span>
-    <span class="mt-cta"><span class="mt-cta-t">Explorar minhas métricas${open ? '' : '<small>Recurso exclusivo da licença vitalícia</small>'}</span>${mtSvg('arrow', 'mt-cta-a')}</span>
+    <span class="mt-cta"><span class="mt-cta-t">Explorar minhas métricas${open ? '' : '<small>Recurso Premium</small>'}</span>${mtSvg('arrow', 'mt-cta-a')}</span>
   </button>`;
 }
 
@@ -375,13 +375,12 @@ function mtPresentation() {
     <section class="mt-ph"><span class="mt-ph-ic">${mtSvg('central')}<span class="mt-ph-lk">${mtSvg('lock')}</span></span>
       <span class="mt-prem big">${mtSvg('lock')}PREMIUM · LICENÇA VITALÍCIA</span>
       <h2 class="mt-ph-t">Entenda seu controle glicêmico além da média.</h2>
-      <p class="mt-ph-p">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas. A Central de Métricas é uma área exclusiva de quem tem a licença vitalícia do GLUXO.</p></section>
+      <p class="mt-ph-p">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas. A Central de Métricas faz parte do Premium: fica liberada durante o teste de 14 dias e com a licença vitalícia.</p></section>
     <h2 class="mt-eh">Os indicadores</h2>
     <div class="mt-list">${MT_GROUPS.map(gr => `<div class="mt-li"><span class="mt-ico lk">${mtSvg(gr.i)}<span class="mt-lk">${mtSvg('lock')}</span></span><span class="mt-li-t"><b>${gr.t}<small>${gr.keys.length} ${gr.keys.length === 1 ? 'indicador' : 'indicadores'}</small></b><span>${exg[gr.k]}</span></span></div>`).join('')}</div>
     <h2 class="mt-eh">O que você ganha</h2>
     <div class="mt-why">${Object.values(why).map(w => `<div><b>${w[0]}</b><span>${w[1]}</span></div>`).join('')}</div>
     <section class="mt-buy"><p class="mt-buy-p"><b>Pagamento único, sem mensalidade.</b> Vale em até 2 aparelhos. Depois da confirmação do pagamento, a Central é liberada sozinha neste aparelho, sem reinstalar e sem novo cadastro.</p>
-      ${st === 'trial_active' ? '<p class="mt-buy-n">O teste de 14 dias não inclui a Central de Métricas: ela é exclusiva da licença vitalícia.</p>' : ''}
       <button type="button" class="btn pri full mt-buy-b" data-act="go" data-r="licenca">Conhecer a licença vitalícia</button>
       <p class="mt-buy-f"><b>Continuam gratuitos:</b> registrar glicemia e insulina, consultar o histórico e exportar os seus dados. Nada muda neles.</p></section></div>`;
 }

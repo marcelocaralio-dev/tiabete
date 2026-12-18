@@ -78,16 +78,16 @@ const lic = (st, over) => {
 };
 const A = c => c.run('licAllowed("metricas")');
 ok(A(lic({ st: 'lifetime_active' })) === true, 'vitalícia ativa: Central liberada');
-ok(A(lic({ st: 'trial_active' })) === false && lic({ st: 'trial_active' }).run('licAllowed("bolus")') === true, 'teste de 14 dias: Central bloqueada (bolus continua liberado)');
-ok(A(lic({ st: 'payment_pending' })) === false && A(lic({ st: 'refunded' })) === false && A(lic({ st: 'revoked' })) === false && A(lic({ st: 'trial_expired' })) === false, 'pendente, reembolsada, revogada, expirada: bloqueada');
+ok(A(lic({ st: 'trial_active' })) === true && lic({ st: 'trial_active' }).run('licAllowed("bolus")') === true, 'teste de 14 dias: Central liberada junto com todo o Premium');
+ok(A(lic({ st: 'payment_pending' })) === lic({ st: 'payment_pending' }).run('licAllowed("bolus")') && A(lic({ st: 'refunded' })) === false && A(lic({ st: 'revoked' })) === false && A(lic({ st: 'trial_expired' })) === false, 'reembolsada, revogada, expirada: bloqueada; pagamento pendente segue a mesma regra dos demais recursos Premium');
 ok(A(lic(null)) === false, 'sem licença: bloqueada');
 ok(A(lic({ st: 'lifetime_active', vexp: Date.now() - 1000 })) === false, 'token vitalício vencido sem internet (fora da tolerância): bloqueada');
 ok(A(lic({ st: 'lifetime_active', vexp: Date.now() + 864e5 * 25 })) === true, 'vitalícia dentro da tolerância offline de 30 dias: liberada (sem servidor)');
 const fs0 = lic({ st: 'lifetime_active' }); fs0.run('LK.loaded = false'); ok(A(fs0) === false, 'enquanto o token é lido o premium espera');
 const ok1 = lic({ st: 'lifetime_active' }); ok1.run('LK.cfg = false; LK.dev = false'); ok(A(ok1) === false, 'produção sem servidor configurado: bloqueada');
 ok(['registrar-glicemia', 'historico', 'exportar-excel', 'exportar-csv', 'backup'].every(f => lic(null).run(`licAllowed("${f}")`) === true), 'registrar, histórico e exportar seguem gratuitos sem licença');
-ok(Object.keys(lic(null).run('LIC_PREMIUM')).includes('metricas') && lic(null).run('LIC_LIFETIME.metricas') === true && Object.keys(lic(null).run('LIC_PREMIUM')).length === 7, 'registrada em LIC_PREMIUM; nenhuma outra função virou premium');
-ok(/Exclusivo da licença vitalícia/.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')), 'tela de licença lista a Central como exclusiva da vitalícia');
+ok(Object.keys(lic(null).run('LIC_PREMIUM')).includes('metricas') && Object.keys(lic(null).run('LIC_LIFETIME')).length === 0 && Object.keys(lic(null).run('LIC_PREMIUM')).length === 7, 'registrada em LIC_PREMIUM; nenhuma outra função virou premium');
+ok(!/Exclusivo da licença vitalícia|não faz parte do teste/.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')) && /Central de Métricas/.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')), 'tela de licença lista a Central entre os recursos Premium, sem exclusividade da vitalícia');
 /* módulo de métricas obedece ao portão: bundle e ambiente */
 const gctx = vm.createContext({ ...L, ...HELP, module: { exports: {} }, localStorage: undefined, console, S: { records: (() => { const t0 = Date.now(), r = []; for (let d = 0; d < 100; d++) for (let h = 0; h < 2; h++) { const ts = new Date(new Date(t0).getFullYear(), new Date(t0).getMonth(), new Date(t0).getDate() - d, 8 + h * 6).getTime(); r.push({ id: d + '_' + h, glucose: d < 7 ? 100 : d < 30 ? 250 : 40, ts, date: L.isoDate(new Date(ts)), time: '08:00', source: 'manual' }); } return r; })(), mt: {} }, VIEWS: {}, TITLES: {}, document: { addEventListener() {} } });
 gctx.licAllowed = () => false; vm.runInContext(fs.readFileSync(ROOT + '/src/ambient.js', 'utf8'), gctx); vm.runInContext(fs.readFileSync(ROOT + '/src/metricas.js', 'utf8'), gctx);

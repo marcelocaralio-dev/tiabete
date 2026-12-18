@@ -141,7 +141,7 @@ function d1() {
   /* 5b) primeiro acesso como visitante */
   const V = { cfg: guestCfg(), dev: 'dev-guest0000000001' }; u = makeClient(V); await boot(u);
   ok(u.run('licStatus()') === 'trial_active' && premAll(u) && freeAll(u), 'PRIMEIRO ACESSO COMO VISITANTE: 14 dias Premium liberados e gratuito normal');
-  ok(!u.run("licAllowed('metricas')"), 'regra aprovada mantida: a Central de Métricas continua exclusiva da licença vitalícia');
+  ok(u.run("licAllowed('metricas')") === true, 'teste de 14 dias ativo: a Central de Métricas está liberada (todo o Premium)');
   const te0 = u.run('LK.payload.te'); ok(te0 === T.now + 336 * H && u.run('LK.payload.guest') === true, 'fim do teste = 336 h depois do início registrado pelo servidor');
   ok(u.sent[0][0] === '/v1/guest/start' && Object.keys(u.sent[0][1]).sort().join() === 'install_id,install_secret', 'o app envia ao servidor só o id e o segredo aleatórios da instalação');
   ok(!/\bimei\b|\bserial\b|android_id|macaddress|getdeviceid|advertisingid|getimei/i.test((rd('src/license.js') + rd('native/migrate.js')).replace(/\/\*[\s\S]*?\*\//g, '')), 'nenhum identificador invasivo do aparelho no código de licença/migração');
