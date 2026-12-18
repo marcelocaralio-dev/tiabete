@@ -139,6 +139,10 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   await sleep(300);
   ok(await pg.evaluate(() => !document.querySelector('.mt-blk').classList.contains('locked')), 'vitalícia: bloco liberado sem recarregar');
   await pg.click('.mt-blk'); await sleep(900);
+  const col0 = await pg.evaluate(() => ({ n: document.querySelectorAll('.mt-g').length, open: document.querySelectorAll('.mt-g-hd[aria-expanded="true"]').length, vis: document.querySelectorAll('.mt-g-bd:not([hidden])').length }));
+  ok(col0.n >= 1 && col0.open === 0 && col0.vis === 0, 'cards da Central iniciam SEMPRE recolhidos');
+  await pg.evaluate(() => document.querySelectorAll('.mt-g-hd').forEach(b => b.click())); await sleep(300);
+  ok(await pg.evaluate(() => document.querySelectorAll('.mt-g-bd:not([hidden])').length === document.querySelectorAll('.mt-g').length), 'tocar nos cards da Central expande o conteúdo');
   const c1 = await pg.evaluate(() => ({ r: S.route, rows: document.querySelectorAll('.mt-row:not(.mt-nc)').length, tir: document.querySelector('.mt-tir .mt-ring-c b').textContent, txt: document.querySelector('#view').innerText, ov: document.documentElement.scrollWidth > innerWidth + 1 }));
   ok(c1.r === 'metricas' && c1.rows === 5 && /50/.test(c1.tir) && !c1.ov, 'Central abre com os cinco indicadores, TIR=50% (2 de 4 por dia na faixa), sem rolagem horizontal (' + c1.tir + ')');
   ok(/Análise glicêmica avançada/.test(c1.txt) && /Central de Métricas/i.test(c1.txt) && /percentuais das suas medições/.test(c1.txt), 'títulos e aviso de percentual de medições');
@@ -159,7 +163,9 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   await pg.click('h1.pg button'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'metricas', 'voltar do detalhe leva à Central');
   await pg.click('h1.pg button'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'painel', 'voltar da Central leva ao Início');
   /* metas */
-  await pg.evaluate(() => go('metricas')); await sleep(300); await pg.click('[data-act="mt-cfg"]'); await sleep(300);
+  await pg.evaluate(() => go('metricas')); await sleep(300);
+  ok(await pg.evaluate(() => document.querySelectorAll('.mt-g').length >= 1 && document.querySelectorAll('.mt-g-bd:not([hidden])').length === 0), 'ao voltar à Central depois de sair dela, os cards voltam recolhidos');
+  await pg.click('[data-act="mt-cfg"]'); await sleep(300);
   await pg.click('input[value="gestacao"]'); await pg.click('[data-act="mt-cfg-save"]'); await sleep(500);
   ok(await pg.evaluate(() => /63–140/.test(document.querySelector('.mt-per').innerText) && MT_CFG.preset === 'gestacao'), 'trocar o perfil de metas atualiza a faixa');
   await pg.reload(); await sleep(1500); try { await pg.getByText('Continuar sem conta').click({ timeout: 1500 }); } catch (e) { }

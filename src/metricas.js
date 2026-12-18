@@ -667,7 +667,7 @@ function mtGroups(B) {
     else if (gr.k === 'evo') body = mtEvoTile(B);
     else body = mtRegTile(B);
     if (!body) return '';
-    const col = !!(S.mt.col && S.mt.col[gr.k]);
+    const col = !(S.mt.exp && S.mt.exp[gr.k]);   /* os cards iniciam SEMPRE recolhidos */
     return `<section class="mt-panel mt-g" data-g="${gr.k}"><button type="button" class="mt-g-hd" data-act="mt-grp" data-g="${gr.k}" aria-expanded="${!col}"><span class="mt-g-ic">${mtSvg(gr.i)}</span><span class="mt-g-t"><b>${gr.t}</b><small>${gr.s}</small></span><span class="mt-g-n">${gr.keys.length}</span>${mtSvg('chev', 'mt-svg mt-g-ch')}</button><div class="mt-g-bd"${col ? ' hidden' : ''}>${body}</div></section>`;
   }).join('');
 }
@@ -871,7 +871,8 @@ async function mtCfgSave() {
 }
 
 /* ---------------------------------------------------------------- registro e eventos */
-S.mt = { period: 30, sel: 'tir', col: {} };
+S.mt = { period: 30, sel: 'tir', exp: {} };
+function mtReset() { S.mt.exp = {}; }
 mtLoadPrefs();
 (function () {
   VIEWS.metricas = viewMetricas; VIEWS.metrica = viewMetrica; TITLES.metricas = 'Central de Métricas';
@@ -886,7 +887,7 @@ document.addEventListener('click', e => {
     else if (!MT_PERIODS.includes(p)) return;
     S.mt.period = p; mtSavePrefs(); render();
   }
-  else if (a === 'mt-grp') { const body = el.parentElement && el.parentElement.querySelector('.mt-g-bd'); if (!body) return; const open = body.hidden; body.hidden = !open; el.setAttribute('aria-expanded', String(open)); S.mt.col = S.mt.col || {}; S.mt.col[el.dataset.g] = !open; }
+  else if (a === 'mt-grp') { const body = el.parentElement && el.parentElement.querySelector('.mt-g-bd'); if (!body) return; const open = body.hidden; body.hidden = !open; el.setAttribute('aria-expanded', String(open)); S.mt.exp = S.mt.exp || {}; S.mt.exp[el.dataset.g] = open; }
   else if (a === 'mt-cmp') { if (mtAllowed()) mtCmpSheet(); }
   else if (a === 'mt-custom-save') mtCustomSave();
   else if (a === 'mt-cmp-save') mtCmpSave();

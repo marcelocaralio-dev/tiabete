@@ -3,14 +3,11 @@
    dia típico, mapa de calor, contextos, refeições, janelas fixas e comparação) continuam sendo os mesmos e agora vivem dentro das seções;
    os novos (horário/contexto, hipo/hiper, variabilidade, recorrência, associações, descobertas) vêm de analise-core.js.
    Só as seções abertas são desenhadas na hora; as demais são montadas quando a pessoa as abre (desempenho). */
-const AN_LS = 'tb-ana-open', AN_DEF_OPEN = ['visao', 'desc'];
+/* Os cards da Análise iniciam SEMPRE recolhidos: o estado de abertura vale só enquanto a pessoa está na tela (nada é gravado) e volta a recolhido ao sair dela. */
 let anMemo = { key: '', M: null }, anOpenSet = null;
-function anOpen() {
-  if (anOpenSet) return anOpenSet;
-  let a = null; try { a = JSON.parse(localStorage.getItem(AN_LS) || 'null'); } catch (e) { }
-  anOpenSet = new Set(Array.isArray(a) ? a.filter(x => typeof x === 'string') : AN_DEF_OPEN); return anOpenSet;
-}
-function anOpenSave() { try { localStorage.setItem(AN_LS, JSON.stringify([...anOpen()])); } catch (e) { } }
+function anOpen() { return anOpenSet || (anOpenSet = new Set()); }
+function anOpenSave() { }
+function anReset() { anOpenSet = new Set(); }
 
 /* ---------- modelo (calculado sob demanda e guardado) ---------- */
 function anModel() {
@@ -283,7 +280,7 @@ function anBodyTmp(M) {
   if (T.W.invalid) return h + '<div id="an-tm-det" class="an-tm-det"></div>';
   if (!T.W.cur.length) return h + anEmpty('Sem medições neste intervalo', 'Escolha outro intervalo para ver a análise por horário.') + '<div id="an-tm-det" class="an-tm-det"></div>';
   h += `<p class="an-tm-sum"><b class="num">${T.total}</b> medições em <b class="num">${T.days}</b> dia${T.days === 1 ? '' : 's'}${T.W.prev ? ` · período anterior: <b class="num">${T.W.prev.length}</b>` : ''}${T.noTimeN && st.src === 'hora' ? ` · ${T.noTimeN} sem horário` : ''}</p>`;
-  if (T.quality.length) h += `<details class="an-ev an-q" ${T.quality.length <= 2 ? 'open' : ''}><summary>Qualidade dos dados (${T.quality.length} aviso${T.quality.length > 1 ? 's' : ''})</summary><ul class="an-wl" role="note">${T.quality.map(q => `<li>${esc(q)}</li>`).join('')}</ul></details>`;
+  if (T.quality.length) h += `<details class="an-ev an-q"><summary>Qualidade dos dados (${T.quality.length} aviso${T.quality.length > 1 ? 's' : ''})</summary><ul class="an-wl" role="note">${T.quality.map(q => `<li>${esc(q)}</li>`).join('')}</ul></details>`;
   if (!withData.length) return h + anEmpty('Nenhum período com medições', 'Os períodos selecionados não têm registros neste intervalo.') + '<div id="an-tm-det" class="an-tm-det"></div>';
   h += `<h3 class="an-sub">Períodos que merecem atenção</h3>${T.hl.length ? `<div class="an-cards">${T.hl.map(anTmHL).join('')}</div>` : anEmpty('Nenhum destaque claro', 'Destaques exigem períodos com ao menos 5 medições em 2 ou mais dias, e mais de uma ocorrência. Uma medição isolada nunca é destacada.')}`;
   h += `<h3 class="an-sub">Cartões por período</h3><div class="an-tps">${vis.map(g => anTmCard(g, st, T)).join('')}</div>`;

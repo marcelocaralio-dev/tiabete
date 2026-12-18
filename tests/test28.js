@@ -70,7 +70,8 @@ ok(!/Math\.random/.test(core) && !/tempo (real )?(dentro|na) (da )?faixa/i.test(
   const q = (pg, s) => pg.evaluate(s => document.querySelectorAll(s).length, s), tx = (pg, s) => pg.evaluate(s => (document.querySelector(s) || {}).textContent || '', s);
   await run('muitos registros', seed, async pg => {
     ok(await q(pg, '.an-sec') === 14 && await q(pg, '.an-nv') === 14, 'ui: 14 seções e 14 atalhos de navegação (inclui Horários e períodos do dia)');
-    ok(await q(pg, '.an-sec.open') === 2 && await q(pg, '#an-visao .an-kpi') >= 6 && await q(pg, '.an-sec:not(.open) .an-b:not([hidden])') === 0, 'ui: só Visão geral e Descobertas abertas; as demais recolhidas e sem conteúdo (desempenho)');
+    ok(await q(pg, '.an-sec.open') === 0 && await q(pg, '.an-sec .an-b:not([hidden])') === 0 && await q(pg, '.an-sec') >= 14, 'ui: TODOS os cards da Análise iniciam recolhidos e sem conteúdo (desempenho)');
+    await pg.click('#an-visao .an-h'); await sleep(200); ok(await q(pg, '.an-sec.open') === 1 && await q(pg, '#an-visao .an-kpi') >= 6, 'ui: Visão geral abre ao tocar');
     ok(/Coef. de variação/i.test(await tx(pg, '#an-visao')) && /não\s*é o tempo real dentro da faixa/i.test(await tx(pg, '#an-visao')), 'ui: visão geral traz CV e a nota de proporção ≠ tempo');
     await pg.click('[data-act="an-go"][data-k="hor"]'); await sleep(300); ok(await q(pg, '#an-hor .an-slot') === 9 && await q(pg, '#an-hor .hm') >= 1, 'ui: navegação abre a seção e monta cartões por contexto e mapa de calor');
     for (const id of ['ctrl', 'hipo', 'hiper', 'var', 'ref', 'comp', 'pad', 'ass', 'evo', 'desc']) await pg.click(`[data-act="an-toggle"][data-k="${id}"]`).catch(() => { }); await sleep(300);
@@ -86,9 +87,10 @@ ok(!/Math\.random/.test(core) && !/tempo (real )?(dentro|na) (da )?faixa/i.test(
     ok(await q(pg, '#an-comp .an-cr') >= 8 && await q(pg, '#an-comp .an-ab') === 1, 'ui: comparação automática (atual × anterior) com linhas de indicadores');
     await pg.click('[data-act="an-preset"][data-v="w30"]'); await sleep(200); ok(await pg.evaluate(() => !!S.ana.A.from && !!S.ana.B.from) && await q(pg, '#an-comp .an-cr') >= 8, 'ui: comparação pronta 30 × 30 e datas preenchidas');
     await pg.fill('#a-from', '2020-01-01'); await pg.fill('#a-to', '2020-01-31'); await sleep(200); ok(/menos de 3 medições|Não há como comparar/.test(await tx(pg, '#cmp')), 'ui: período manual sem dados é explicado');
-    /* reabrir mantém seções abertas */
-    const open = await pg.evaluate(() => [...document.querySelectorAll('.an-sec.open')].map(e => e.dataset.an).join()); await pg.reload(); await sleep(900); try { await pg.getByText('Continuar sem conta').click({ timeout: 800 }); } catch (e) { } await pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } }); await pg.addStyleTag({ content: '#rw-bg{display:none!important;pointer-events:none!important}' });
-    ok(typeof open === 'string', 'ui: estado de abertura é lido do armazenamento');
+    /* reabrir NÃO mantém seções abertas: sempre recolhidas */
+    await pg.click('#an-visao .an-h'); const open = await pg.evaluate(() => [...document.querySelectorAll('.an-sec.open')].map(e => e.dataset.an).join()); await pg.reload(); await sleep(900); try { await pg.getByText('Continuar sem conta').click({ timeout: 800 }); } catch (e) { } await pg.evaluate(() => { for (const i of ['tb-gate', 'tb-splash']) { const e = document.getElementById(i); if (e) e.remove(); } }); await pg.addStyleTag({ content: '#rw-bg{display:none!important;pointer-events:none!important}' });
+    await pg.evaluate(() => go('analise')); await sleep(400);
+    ok(/visao/.test(open) && await pg.evaluate(() => S.route) === 'analise' && await q(pg, '.an-sec') >= 14 && await q(pg, '.an-sec.open') === 0, 'ui: após recarregar, os cards voltam recolhidos (nada é lembrado)');
     /* temas */
     await pg.evaluate(() => { window.licAllowed = () => true; S.route = 'analise'; render(); }); await pg.click('[data-act="an-all"]'); for (const th of ['dark', 'light']) { await pg.evaluate(t => setTheme(t), th); await sleep(200);
       const lum = await pg.evaluate(() => { const L = a => (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]) / 255, c = getComputedStyle(document.querySelector('.an-note')).color.match(/\d+/g).map(Number), b = getComputedStyle(document.querySelector('.an-sec')).backgroundColor.match(/\d+/g).map(Number); return Math.abs(L(c) - L(b)); }); ok(lum > 0.25, 'ui: tema ' + th + ': contraste do texto (' + lum.toFixed(2) + ')'); }
