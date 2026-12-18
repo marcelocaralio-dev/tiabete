@@ -347,18 +347,18 @@ function blAiErr(e) {
 async function blAiMeal(meal) {
   if (S.blUi.busy) return; const k = meal, inp = $('#bl-ai-' + k), text = inp && inp.value.trim();
   if (!text) { S.blUi.msg[k] = { t: 'Descreva o que vai comer, com as quantidades.', err: 1 }; render(); return; }
-  const sample = await getSample(); if (!sample) { S.blUi.msg[k] = { t: 'A IA não está disponível aqui. Cadastre os alimentos à mão.', err: 1 }; render(); return; }
+  const sample = await getSample('busca_alimento'); if (!sample) { S.blUi.msg[k] = { t: 'A IA não está disponível aqui. Cadastre os alimentos à mão.', err: 1 }; render(); return; }
   S.blUi.busy = true; S.blUi.msg[k] = { t: 'Identificando os alimentos… pode levar alguns segundos.' }; render();
   const prompt = `Você é uma tabela de composição de alimentos (TACO e USDA). O usuário descreveu uma refeição: "${text.replace(/"/g, "'")}". Separe cada alimento ou bebida citado e informe a composição média de 100 g de cada um. Se o preparo não for citado, assuma o mais comum no Brasil. Use valores realistas e coerentes entre si. Alimentos já cadastrados que podem ser os citados: ${blFoodHints(text) || 'nenhum'}. Se um item for o mesmo alimento de um cadastrado, devolva em "nome" exatamente o nome cadastrado. Responda somente com um objeto JSON neste formato: {"itens": [{"nome": "nome curto em português com o preparo", "kcal": 155, "carb": 1.1, "fibras": 0, "prot": 13, "gord": 11, "gramas": 100, "unidades": 2}]}. kcal, carb (carboidratos totais em g), fibras, prot e gord são para 100 g. "gramas" é o peso total citado em gramas; se veio em unidades ou medidas caseiras (copo = 200 ml, colher de sopa, fatia, pão francês = 50 g, ovo = 50 g), estime o peso comestível. "unidades" é o número de unidades citado, ou null. Se não houver quantidade, use null em "gramas" e "unidades". No máximo 15 itens. Se o texto não tiver alimentos, responda {"erro": "motivo curto"}.`;
   try {
-    const d = await sample.json(prompt, { modelTier: 'default' });
+    const d = await sample.json(prompt, { modelTier: 'default', userText: text });
     const list = d && Array.isArray(d.itens) ? d.itens.slice(0, 15) : null;
     if (!list || !list.length || d.erro) throw { code: 'refused' };
     const nn = v => { v = parseFloat(v); return isNaN(v) || v < 0 ? 0 : v; };
     const mm = blM(true); let tc = 0, nq = 0, n = 0, extra = 0;
     list.forEach((x, i) => {
       if (!x || !x.nome) return;
-      let f = { id: 'f' + Date.now().toString(36) + i, name: String(x.nome).slice(0, 60), basis: 'g', unit: 'g', gpu: 0, kcal: nn(x.kcal), carb: nn(x.carb), prot: nn(x.prot), fat: nn(x.gord), fiber: nn(x.fibras), est: true, at: Date.now(), usr: true };
+      let f = { id: 'f' + Date.now().toString(36) + i, name: String(x.nome).slice(0, 60), basis: 'g', unit: 'g', gpu: 0, kcal: nn(x.kcal), carb: nn(x.carb), prot: nn(x.prot), fat: nn(x.gord), fiber: nn(x.fibras), est: true, at: Date.now(), usr: true, src: { k: 'ia', ref: '', conf: 'baixa', ts: Date.now(), q: String(text).slice(0, 60) } };
       if (f.fiber > f.carb) f.fiber = f.carb;
       const ex = S.bl.foods.find(y => y.name.toLowerCase() === f.name.toLowerCase()); if (ex) f = ex; else { S.bl.foods.push(f); extra++; }
       const grams = Math.round(nn(x.gramas) * 10) / 10, un = nn(x.unidades), item = f.basis === 'g' ? { f: f.id, q: grams } : f.gpu > 0 ? { f: f.id, q: grams, u: 'g' } : { f: f.id, q: un > 0 ? un : 1 };
@@ -374,14 +374,14 @@ async function blAi(meal) {
   if (meal) return blAiMeal(meal);
   if (S.blUi.busy) return; const k = meal || 'lib', inp = $('#bl-ai-' + k), text = inp && inp.value.trim();
   if (!text) { S.blUi.msg[k] = { t: meal ? 'Digite o alimento e a quantidade.' : 'Digite o nome do alimento.', err: 1 }; render(); return; }
-  const sample = await getSample(); if (!sample) { S.blUi.msg[k] = { t: 'O Claude não está disponível aqui. Cadastre o alimento à mão.', err: 1 }; render(); return; }
+  const sample = await getSample('busca_alimento'); if (!sample) { S.blUi.msg[k] = { t: 'O Claude não está disponível aqui. Cadastre o alimento à mão.', err: 1 }; render(); return; }
   S.blUi.busy = true; S.blUi.msg[k] = { t: 'Calculando… pode levar alguns segundos.' }; render();
   const prompt = `Você é uma tabela de composição de alimentos (TACO e USDA). Pedido do usuário: "${text.replace(/"/g, "'")}". Identifique o alimento e informe a composição média de 100 g dele. Se o preparo não for citado, assuma o mais comum no Brasil (cozido, grelhado ou pronto para comer). Use valores realistas e coerentes entre si. Alimentos já cadastrados que podem ser os citados: ${blFoodHints(text) || 'nenhum'}. Se o pedido for o mesmo alimento de um deles, devolva em "nome" exatamente o nome cadastrado. Responda somente com um objeto JSON neste formato: {"nome": "nome curto em português com o preparo", "kcal": 155, "carb": 1.1, "fibras": 0, "prot": 13, "gord": 11, "gramas": 50, "unidades": 1}. kcal, carb (carboidratos totais em g), fibras, prot e gord são para 100 g, sem unidades. "gramas" é o peso total pedido em gramas; se o pedido veio em unidades ou medidas caseiras, estime o peso comestível médio (1 ovo cozido = 50). "unidades" é o número de unidades pedidas, ou null se o pedido não falou em unidades. Se o pedido não tiver quantidade, use null em "gramas" e "unidades". Se o texto não for um alimento, responda {"erro": "motivo curto"}.`;
   try {
-    const d = await sample.json(prompt, { modelTier: 'default' });
+    const d = await sample.json(prompt, { modelTier: 'default', userText: text });
     if (!d || d.erro) throw { code: 'refused' };
     const nn = v => { v = parseFloat(v); return isNaN(v) || v < 0 ? 0 : v; };
-    let f = { id: 'f' + Date.now().toString(36), name: String(d.nome || text).slice(0, 60), basis: 'g', unit: 'g', gpu: 0, kcal: nn(d.kcal), carb: nn(d.carb), prot: nn(d.prot), fat: nn(d.gord), fiber: nn(d.fibras), est: true, at: Date.now(), usr: true };
+    let f = { id: 'f' + Date.now().toString(36), name: String(d.nome || text).slice(0, 60), basis: 'g', unit: 'g', gpu: 0, kcal: nn(d.kcal), carb: nn(d.carb), prot: nn(d.prot), fat: nn(d.gord), fiber: nn(d.fibras), est: true, at: Date.now(), usr: true, src: { k: 'ia', ref: '', conf: 'baixa', ts: Date.now(), q: String(text).slice(0, 60) } };
     if (f.fiber > f.carb) f.fiber = f.carb;
     const ex = S.bl.foods.find(x => x.name.toLowerCase() === f.name.toLowerCase()); if (ex) f = ex; else S.bl.foods.push(f);
     let msg;

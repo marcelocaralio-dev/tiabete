@@ -94,7 +94,7 @@ function ehDetail() {
   const sel = S.eh.sel.map(id => s.points.find(p => p.id === id)).filter(Boolean);
   h += `<div id="eh-cmp">${ehCompareHtml(sel)}</div>`;
   /* IA */
-  h += `<h2 class="sec">Apoio da IA</h2>${aiState() === 'ok' ? `<div class="card"><p class="hint" style="margin:0 0 10px">A IA usa só os resultados cadastrados acima. Não faz diagnóstico nem indica tratamento.</p><div class="stack" style="gap:8px">${[['sobre', 'O que este exame mede e termos'], ['mudancas', 'Mudanças entre os resultados'], ['consulta', 'Perguntas para a consulta'], ['compartilhar', 'Resumo para compartilhar']].map(([k, l]) => `<button class="btn full" data-act="eh-ai" data-kind="${k}" ${S.eh.busy ? 'disabled' : ''}>${S.eh.busy === k ? 'Gerando…' : l}</button>`).join('')}</div><div id="eh-out">${S.eh.last && S.eh.last.endsWith('|' + s.key) ? ehOut(S.eh.last) : ''}</div></div>` : aiCard('exames')}`;
+  h += `<h2 class="sec">Apoio da IA</h2>${aiState() === 'ok' ? `<div class="card">${typeof aipWarnHTML === 'function' ? aipWarnHTML('exames') : ''}<p class="hint" style="margin:0 0 10px">A IA usa só os resultados cadastrados acima. Não faz diagnóstico nem indica tratamento.</p><div class="stack" style="gap:8px">${[['sobre', 'O que este exame mede e termos'], ['mudancas', 'Mudanças entre os resultados'], ['consulta', 'Perguntas para a consulta'], ['compartilhar', 'Resumo para compartilhar']].map(([k, l]) => `<button class="btn full" data-act="eh-ai" data-kind="${k}" ${S.eh.busy ? 'disabled' : ''}>${S.eh.busy === k ? 'Gerando…' : l}</button>`).join('')}</div><div id="eh-out">${S.eh.last && S.eh.last.endsWith('|' + s.key) ? ehOut(S.eh.last) : ''}</div></div>` : aiCard('exames')}`;
   h += `<p class="hint" style="margin-top:16px">Organização das informações que você cadastrou. Referências variam conforme laboratório e método, e não são um diagnóstico. Converse com seu médico sobre qualquer resultado.</p>`;
   return h;
 }
@@ -152,7 +152,7 @@ async function ehAsk(kind, all) {
   const nk = (all ? 'geral|*' : (kind + '|' + s.key)), box = () => $(all ? '#eh-out-all' : '#eh-out');
   S.eh.busy = all ? 'geral' : kind; S.eh.last = nk; render();
   try {
-    const sample = await getSample(); if (!sample) throw { code: 'not_declared' };
+    const sample = await getSample('exames'); if (!sample) throw { code: 'not_declared' };
     let last = '';
     const r = await sample(ehAiPrompt(all ? 'compartilhar' : kind, list, from, all ? 'todos os exames cadastrados' : s.name), { modelTier: 'default', cache: false, onText: ({ text }) => { last = text; const el = $('#eh-txt'); if (el) el.textContent = text; } });
     const t = (r && r.text || last || '').trim(); if (t) S.eh.narr[nk] = t; else delete S.eh.narr[nk];

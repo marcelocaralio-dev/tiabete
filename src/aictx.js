@@ -118,6 +118,8 @@ function aicBuild(id) {
 }
 
 /* ---------- painel ---------- */
+/* Aviso fixo da janela de IA (texto de src/aipolicy-core.js), sempre dentro da própria janela e nunca só em termos de uso */
+function aipWarnHTML(id) { return typeof aipWarnOf === 'function' ? `<div class="aip-warn" role="note"><b>Aviso</b><p>${esc(aipWarnOf(id))}</p></div>` : ''; }
 const aicSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
 const aicFp = () => typeof IAS !== 'undefined' ? IAS.fp || '' : '';
 function aicBlocksHTML(parsed) { return parsed.blocks.map(b => `<div class="aic-b k-${b.k}"><span class="aic-t">${esc(AIC_LABELS[b.k])}</span>${askFmt(b.text)}</div>`).join(''); }
@@ -134,7 +136,7 @@ function aicResHTML(id) {
   if (g.ok && x.parsed.unlabeled) h += '<p class="an-note">A IA não separou a resposta em blocos: leia tudo como interpretação, não como dado do aplicativo.</p>';
   if (r.truncated) h += '<p class="aic-warn-l">Resposta incompleta: foi cortada pelo limite do modelo. Pergunte de novo de forma mais específica.</p>';
   g.warn.forEach(w => { h += `<p class="aic-warn-l">${esc(AIC_WARN_MSG[w])}</p>`; });
-  h += `<p class="aic-meta">Base: ${esc(ctx.periodo)} · ${ctx.n_registros} registro(s)${r.cached ? ' · resposta reaproveitada (mesmos dados)' : ''}${x.env && x.env.cut ? ' · parte dos dados foi omitida por tamanho' : ''}</p>`;
+  h += `<p class="aic-meta">Origem: ${esc(ctx.origem || 'registros do GLUXO')} · Operação: ${esc(AIC_AREAS[ctx.area] && AIC_AREAS[ctx.area].op || 'consulta e organização dos registros')}</p><p class="aic-meta">Base: ${esc(ctx.periodo)} · ${ctx.n_registros} registro(s)${r.cached ? ' · resposta reaproveitada (mesmos dados)' : ''}${x.env && x.env.cut ? ' · parte dos dados foi omitida por tamanho' : ''}</p>`;
   h += `<details class="aic-d"><summary>O que foi enviado à IA</summary><p class="an-note">Só este resumo calculado e a sua pergunta, sem nome, CPF, e-mail ou telefone. O envio é para o provedor que você configurou.</p><pre class="aic-pre">${esc(JSON.stringify(x.env.sent, null, 1).slice(0, 6000))}</pre></details>`;
   h += aicUsedHTML(ctx);
   h += `<div class="aic-act"><button type="button" class="btn sm" data-aic="copy" data-id="${id}">Copiar</button><button type="button" class="btn sm" data-aic="again" data-id="${id}">Perguntar de novo</button><button type="button" class="btn sm" data-aic="chat" data-id="${id}">Continuar na conversa</button></div>`;
@@ -144,7 +146,7 @@ function aicPanelHTML(area) {
   const id = aicEff(area), A = AIC_AREAS[id], st = S.aic, open = !!st.open[area];
   let h = `<details class="aic" data-aic-area="${area}" ${open ? 'open' : ''}><summary><span class="aic-i">${aicSvg}</span><span class="aic-s"><b>Entender com IA</b><small>${esc(AIC_AREAS[area].t)}</small></span></summary>`;
   if (!open) return h + '</details>';
-  h += '<div class="aic-body">';
+  h += '<div class="aic-body">' + aipWarnHTML(id);
   if (area === 'analise') h += `<div class="aic-chips" role="group" aria-label="O que explicar">${AIC_SUBS.map(([k, l]) => `<button type="button" class="aic-chip" data-aic="sub" data-k="${k}" aria-pressed="${st.sub === k}">${l}</button>`).join('')}</div>`;
   const ctx = aicBuild(id), ai = aiState(), off = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (!ctx) h += '<p class="hint">Não consegui montar o resumo desta tela agora.</p>';
@@ -178,14 +180,14 @@ async function aicAsk(area, question, fresh) {
   const ctx = aicBuild(id); if (!ctx || ctx.vazio) return;
   const sc = aicScope(question); if (sc.blocked) { st.res[id] = { scope: sc.msg }; aicPaint(); return; }
   if (navigator.onLine === false) { st.res[id] = { err: 'Sem conexão com a internet. Tente de novo quando voltar a rede.' }; aicPaint(); return; }
-  const sample = await getSample(); if (!sample) { st.res[id] = { err: 'A IA não está disponível aqui. Configure em Mais → Inteligência artificial.' }; aicPaint(); return; }
+  const sample = await getSample(id); if (!sample) { st.res[id] = { err: 'A IA não está disponível aqui. Configure em Mais → Inteligência artificial.' }; aicPaint(); return; }
   const env = aicEnvelope(id, question, ctx, { today: fmtDate(isoDate(new Date())) }), key = aicKey(id, question, ctx, aicFp());
   st.busy = id; st.abort = typeof AbortController !== 'undefined' ? new AbortController() : null; aicPaint();
   try {
-    const r = await AIC_RUN.run(key, async () => { const o = await sample(env.prompt, { modelTier: 'default', cache: false, signal: st.abort && st.abort.signal }); return { text: (o && o.text) || '', truncated: !!(o && o.truncated) }; }, { fresh });
+    const r = await AIC_RUN.run(key, async () => { const o = await sample(env.prompt, { modelTier: 'default', cache: false, userText: question, signal: st.abort && st.abort.signal }); return { text: (o && o.text) || '', truncated: !!(o && o.truncated) }; }, { fresh });
     if (!String(r.text).trim()) throw { aiMsg: 'A IA não devolveu texto. Tente de novo.' };
     const g = aicGuard(r.text); st.res[id] = { ctx, env, r, g, parsed: aicParse(g.text) };
-  } catch (e) { if (!(e && e.code === 'aborted')) st.res[id] = { err: e && e.aiMsg ? e.aiMsg : sampleErrMsg(e) }; else delete st.res[id]; }
+  } catch (e) { if (e && (e.code === 'ai_policy_denied' || e.code === 'ai_policy_blocked')) st.res[id] = { scope: e.aiMsg }; else if (!(e && e.code === 'aborted')) st.res[id] = { err: e && e.aiMsg ? e.aiMsg : sampleErrMsg(e) }; else delete st.res[id]; }
   st.busy = null; st.abort = null; aicPaint();
 }
 window.addEventListener('tb-ai-config', () => { try { AIC_RUN.reset(); S.aic.res = {}; } catch (e) { } });

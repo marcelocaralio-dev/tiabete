@@ -33,3 +33,7 @@ details.aic[open] > summary { border-bottom: 1px solid var(--line); }
 .aic-d { margin: 0; } .aic-d > summary { cursor: pointer; font-size: 14px; color: var(--mut); min-height: 32px; }
 .aic-disc { margin: 0; font-size: 13px; color: var(--mut); }
 .aic-ctxchip { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14.5px; color: var(--mut); flex-wrap: wrap; }
+/* Aviso fixo das janelas de IA (texto em src/aipolicy-core.js) */
+.aip-warn { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--mut2, var(--line)); border-radius: 10px; background: var(--s1); color: var(--fg); }
+.aip-warn b { display: block; font-size: 13px; margin-bottom: 2px; }
+.aip-warn p { margin: 0; font-size: 13px; line-height: 1.4; }
