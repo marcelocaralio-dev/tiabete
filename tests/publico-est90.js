@@ -29,7 +29,6 @@ if (!/window\.GLUXO_VERSAO = "publica"/.test(HTML)) { console.error('www não é
   ok(Math.abs(r.valor - r.valorEsp) < 1e-9, 'est90: eA1c calculada pela mesma amostra validada (fórmula inalterada)');
   ok(r.ok === true, 'est90: elegibilidade aprovada com a mesma amostra');
   ok(r.b[0] === 'Hipoglicemia nível 1' && r.b[4] === 'Hipoglicemia nível 1' && r.b[3] === 'Hipoglicemia nível 1' && r.b[2] === 'Hipoglicemia nível 2' && r.b[1] !== 'Hipoglicemia nível 1' && !/nível/.test(r.b[1]), 'classificação: 69,9 e 54 = nível 1; 53,9 = nível 2; 70 fora (' + r.b.join(' | ') + ')');
-  ok(!/cron[oô]metro/i.test(r.txt) && !/cron[oô]metro/i.test(HTML.replace(/\/\*[\s\S]*?\*\//g, '')), 'texto público sem referência a cronômetro');
   ok(!errs.length, 'sem erros de página ' + errs.join('|'));
   await b.close(); process.exit(f ? 1 : 0);
 })();

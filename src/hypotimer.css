@@ -1,0 +1,45 @@
+/* Protocolo de hipoglicemia (app público): cronômetro circular manual, convite opcional e botões com área de toque confortável (mínimo 48 px). */
+.hpt { display: flex; flex-direction: column; align-items: stretch; gap: 16px; margin: 14px 0; padding: 18px 14px; border-radius: 22px; background: var(--s2); border: 1px solid var(--line); color: var(--fg); }
+.hc .hpt { margin: 0; background: rgba(255, 255, 255, .035); }
+:root[data-theme="light"] .hc .hpt { background: var(--s2); }
+.hpt-h { margin: 0; text-align: center; font: 800 24px/1.25 var(--f-body); color: var(--fg); }
+.hpt-h2 { margin: 22px 0 10px; font: 800 22px/1.25 var(--f-body); color: var(--fg); }
+.hpt-modes, .hpt-pre { display: flex; gap: 8px; }
+.hpt-pre { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hpt-modes button, .hpt-pre button { flex: 1 1 0; min-width: 0; min-height: 64px; padding: 0 4px; white-space: nowrap; border-radius: 14px; border: 1px solid var(--line); background: var(--s1); color: var(--fg); font: 700 19px/1.2 var(--f-body); text-align: center; }
+.hpt-pre button { font-size: 18px; }
+.hpt [aria-pressed="true"] { background: linear-gradient(180deg, var(--hy-a, #F0202F), var(--hy-b, #B30D1B)); border-color: var(--hy-c, #FF5361); color: #fff; }
+.hpt .hc-tm { margin: 2px auto; }
+.hpt .hc-tn { color: var(--fg); font-size: clamp(44px, 14vw, 58px); }
+.hpt .hc-tl { color: var(--mut); text-align: center; }
+.hpt .hc-tm.due .hc-tn { color: var(--red-t, #FF5361); }
+.hpt-msg { margin: 0; min-height: 0; text-align: center; font: 800 22px/1.35 var(--f-body); color: var(--fg); }
+.hpt-msg:empty { display: none; }
+.hpt-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hpt-b { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 64px; padding: 0 6px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--s1); color: var(--fg); font: 800 19px/1.2 var(--f-body); text-align: center; }
+.hpt-b.pri { background: linear-gradient(180deg, var(--hy-a, #F0202F), var(--hy-b, #B30D1B)); border-color: var(--hy-c, #FF5361); color: #fff; }
+.hpt-b.end { border-color: var(--red); color: var(--red-t, var(--red)); }
+.hpt-b:disabled { opacity: .45; }
+.hpt-b:active:not(:disabled), .hpt-modes button:active, .hpt-pre button:active { transform: scale(.97); }
+.hpt button:focus-visible { outline: 3px solid var(--brand-l, #fff); outline-offset: 2px; }
+.hpt-end { margin: 0; text-align: center; font: 700 21px/1.4 var(--f-body); }
+.hpt-note { margin: 0; text-align: center; font-size: 17px; line-height: 1.5; color: var(--mut); }
+@media (max-width: 300px) { .hpt-ctl { grid-template-columns: 1fr; } }
+.hpt .hc-tl { font-size: 15px; }
+/* A escala do app (zoom ≈ 0,775) reduz medidas em CSS; por isso 64 px de CSS equivalem a cerca de 50 dp. */
+/* conteúdo educativo */
+.hpt-info { padding: 16px 16px; margin: 14px 0; border-radius: 18px; background: var(--s2); border: 1px solid var(--line); color: var(--fg); }
+.hc .hpt-info { margin: 0; background: rgba(255, 255, 255, .045); }
+:root[data-theme="light"] .hc .hpt-info { background: var(--s2); }
+.hpt-info h3 { margin: 0 0 10px; font: 800 22px/1.25 var(--f-body); }
+.hpt-info p { margin: 10px 0 0; font-size: 20px; line-height: 1.55; }
+.hpt-info p.dim { font-size: 17px; }
+#hypo-sheet .hc-em, #hypo-sheet > .hc-em { margin: 14px 0; }
+.hc .hc-em { margin: 0; }
+/* convite opcional */
+.hpi-q { margin: 8px 0; font-size: 22px; line-height: 1.45; }
+.hpi-h { margin: 0 0 6px; font-size: 18px; line-height: 1.5; }
+#hy-inv .hr-b .btn { min-height: 64px; font-size: 19px; }
+/* botões do protocolo com pelo menos 48 px de altura */
+#hypo-sheet .btn, #hypo-form .btn, .he-dlg .btn, .he-dlg .btn.full, #hypo-sheet .btn.full, .he-evd ~ .btn.full { min-height: 64px; font-size: 18px; }
+#hypo-sheet .hy-in { min-height: 64px; font-size: 22px; }

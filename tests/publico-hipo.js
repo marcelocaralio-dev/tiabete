@@ -1,4 +1,4 @@
-/* Hipoglicemia no build PÚBLICO: classificação, alerta, episódio e emergência preservados; sem orientação de tratamento, cronômetro ou aviso automático. Requer playwright e www público. */
+/* Hipoglicemia no build PÚBLICO: classificação, alerta, episódio e emergência preservados; sem orientação de tratamento nem aviso automático; o cronômetro manual é testado em publico-cronometro.js. Requer playwright e www público. */
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('playwright-core')); }   /* no CI: playwright-core + o Chrome do runner */
 const EXE = process.env.GLUXO_CHROME || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
@@ -15,7 +15,7 @@ if (!/window\.GLUXO_VERSAO = "publica"/.test(HTML)) { console.error('www não é
     const txt = [hypoBanner(), st ? hypoCardHTML(st) : '', hypoSheet(), hypoProtoBody('orient'), hypoProtoBody('tratar'), hypoProtoBody('que')].join(' ');
     o.alerta = /Hipoglicemia/.test(txt); o.emergencia = /SAMU 192/.test(txt); o.plano = /plano de hipoglicemia combinado com seu médico|plano combinado com seu médico/.test(txt);
     o.proibidos = ['15 g', 'O que fazer agora', 'Como tratar', 'colheres', 'suco', 'Meça', 'Reavali', 'Próxima medição'].filter(s => txt.includes(s));
-    o.minutos = /\d+ min/.test(txt); o.marca3 = !!MARKS.hipo3; o.estat = typeof hypoEpisodes === 'function' && hypoEpisodes(S.records).length === 1 && typeof pubHipoNiveisContagem === 'function'; o.abas = HY_TABS.map(t => t[1]); o.semTimer = typeof hypoLeft === 'undefined' && typeof HYPO_STEP === 'undefined';
+    o.minutos = /Reavali|intervalo configurado/.test(txt); o.marca3 = !!MARKS.hipo3; o.estat = typeof hypoEpisodes === 'function' && hypoEpisodes(S.records).length === 1 && typeof pubHipoNiveisContagem === 'function'; o.abas = HY_TABS.map(t => t[1]); o.semTimer = typeof hypoLeft === 'undefined' && typeof HYPO_STEP === 'undefined';
     try { o.ep = typeof heEpisodes === 'function' ? 'ok' : 'n/d'; } catch (e) { }
     return o;
   });
