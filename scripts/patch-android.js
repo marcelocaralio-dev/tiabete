@@ -484,9 +484,13 @@ public class TbSettingsPlugin extends Plugin {
                                 w.setAttributes(lp);
                             }
                         }
-                        call.resolve();
+                        JSObject info = new JSObject();
+                        info.put("padTop", decor.getPaddingTop());
+                        info.put("sdk", Build.VERSION.SDK_INT);
+                        info.put("glow", glowS);
+                        call.resolve(info);
                     } catch (Exception e) {
-                        call.reject("systemBars failed");
+                        call.reject("systemBars failed: " + e);
                     }
                 }
             });

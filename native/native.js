@@ -371,11 +371,21 @@ if (NATIVE) {
   setTimeout(permWatch, 8000);
   /* Barra de status integrada ao app: fundo da janela = cor do cabeçalho (--bg), ícones brancos no tema escuro e escuros no claro (contraste). O Capacitor refaz o estilo ao girar a tela
      ou mudar o modo do sistema; por isso a sincronização também roda nesses eventos. */
+  /* DIAGNÓSTICO TEMPORÁRIO (será removido): mostra por alguns segundos o que o aparelho informa sobre a barra de status. */
+  const barsDbg = msg => {
+    try {
+      const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);width:0;visibility:hidden';
+      document.body.appendChild(pr); const envTop = pr.getBoundingClientRect().height; pr.remove();
+      let box = document.getElementById('bars-dbg');
+      if (!box) { box = document.createElement('div'); box.id = 'bars-dbg'; box.style.cssText = 'position:fixed;left:6px;right:6px;bottom:120px;z-index:99999;background:rgba(0,0,0,.88);color:#fff;font:11px/1.35 monospace;padding:8px;border:1px solid #888;border-radius:6px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(box); setTimeout(() => { try { box.remove(); } catch (e) { } }, 25000); }
+      box.textContent = 'BARRA v4aae72a+dbg\n' + msg + '\nenv(top)=' + envTop.toFixed(1) + ' var=' + getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top') + '\n' + (navigator.userAgent.match(/Chrome\/[\d.]+/) || ['?'])[0];
+    } catch (e) { }
+  };
   const barsSync = (() => {
     let t = 0;
     const run = () => {
       try {
-        const TS = capP('TbSettings'); if (!TS || typeof TS.systemBars !== 'function') return;
+        const TS = capP('TbSettings'); if (!TS || typeof TS.systemBars !== 'function') { barsDbg('SEM METODO systemBars (plugin=' + !!TS + ')'); return; }
         const d = document.documentElement, claro = d.getAttribute('data-theme') === 'light';
         let bg = (getComputedStyle(d).getPropertyValue('--bg') || '').trim();
         if (!/^#[0-9a-f]{6}$/i.test(bg)) bg = claro ? '#F6F2F0' : '#08070A';
@@ -389,7 +399,8 @@ if (NATIVE) {
             glow = '#' + h(a * 255) + h(m[1]) + h(m[2]) + h(m[3]);
           }
         }
-        const p = TS.systemBars({ bg, light: claro, glow }); if (p && p.catch) p.catch(() => { });
+        const p = TS.systemBars({ bg, light: claro, glow });
+        if (p && p.then) p.then(r => barsDbg('ok ' + JSON.stringify(r) + ' bg=' + bg + ' amb=' + d.getAttribute('data-amb')), e => barsDbg('ERRO ' + (e && (e.message || e)))); 
       } catch (e) { }
     };
     return () => { clearTimeout(t); t = setTimeout(run, 60); };
