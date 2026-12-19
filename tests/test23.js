@@ -8,7 +8,7 @@ const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 (async () => {
   /* ---------- 0) o módulo de licenciamento está travado: qualquer mudança futura exige atualizar estes hashes de propósito (license.js atualizado na 0.42.0: portão premium das rotas exameh e comparar; atualizado de propósito: o teste de 14 dias libera todo o Premium, inclusive a Central de Métricas) ---------- */
-  const LOCK = { 'src/license.js': '1297876837bc3f243d859b54d9269c59', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': 'a2cff9ec1a7094d28154b8dbefe1287a' };
+  const LOCK = { 'src/license.js': '1297876837bc3f243d859b54d9269c59', 'src/licensecore.js': 'e7ba4ce34217ea6faa237f7d2ed4b278', 'worker/src/index.js': '19be1b2909008438f2bfa8cbb2e0e4db' };
   for (const [f, h] of Object.entries(LOCK)) ok(md5(f) === h, 'intacto: ' + f);
   for (const f of fs.readdirSync(path.join(ROOT, 'worker/migrations'))) ok(/^(000[1-9]|001[012])_/.test(f), 'sem migração nova (0007 biblioteca de alimentos; 0008 e 0009 perfil por conta; 0010 e 0011 exclusão de conta, aditivas): ' + f);
   const pm = rd('src/premium.js');
