@@ -119,6 +119,7 @@ function irStatus() {
   const n = irNative(), st = window.TB_IR_ST, b = [];
   if (n) {
     if (!st) return { lvl: 'info', t: 'Verificando as notificações do celular…', d: '', b };
+    if (st.perm === 'unknown') return { lvl: 'info', t: 'Verificando as notificações do celular…', d: '', b };
     if (st.perm !== 'granted') {
       b.push(st.perm === 'prompt' ? ['ir-perm', 'Permitir notificações', 1] : ['ir-settings', 'Abrir configurações do aparelho', 1]);
       return { lvl: 'bad', t: 'Notificações desativadas', d: st.perm === 'prompt' ? 'O GLUXO ainda não tem permissão. Sem ela, os lembretes não tocam.' : 'O Android está bloqueando os avisos do GLUXO. Ative-os nas configurações para os lembretes tocarem com o app fechado.', b };
@@ -142,6 +143,8 @@ function irStatusBox() {
 async function irStatusRefresh() {
   const n = irNative(); if (n) { try { window.TB_IR_ST = await n.status(); } catch (e) { window.TB_IR_ST = { perm: 'prompt', exact: 'na', battery: null, pending: 0 }; } }
   const el = document.getElementById('ir-status'); if (el) el.innerHTML = irStatusBox();
+  /* leitura do Android ainda não funcionou: nova tentativa em 3 s (até 6 vezes), sem mostrar "desativadas" por engano */
+  if (window.TB_IR_ST && window.TB_IR_ST.perm === 'unknown' && (window.__irUnk = (window.__irUnk || 0) + 1) <= 6) setTimeout(() => { try { irStatusRefresh(); } catch (e) { } }, 3000); else if (window.TB_IR_ST && window.TB_IR_ST.perm !== 'unknown') window.__irUnk = 0;
   if (typeof lbOverviewRefresh === 'function') lbOverviewRefresh();
 }
 

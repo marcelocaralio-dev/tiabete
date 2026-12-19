@@ -44,7 +44,7 @@ function apChipOf(id) {
   const s = apState(), c = s.c;
   if (id === 'rec') {
     const st = window.TB_IR_ST, n = typeof irNative === 'function' ? irNative() : null, phone = alPhoneOn();
-    if (phone && n && st && st.perm !== 'granted') return { t: 'Falta permitir', cls: 'bad' };
+    if (phone && n && st && st.perm !== 'granted' && st.perm !== 'unknown') return { t: 'Falta permitir', cls: 'bad' };
     const k = (phone && !!n ? 1 : 0) + (acBubbleOn() ? 1 : 0) + (alInapp() ? 1 : 0);
     return k ? { t: k + (k === 1 ? ' canal ligado' : ' canais ligados'), cls: 'ok' } : { t: 'Só segurança', cls: 'warn' };
   }
@@ -303,15 +303,25 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('change', e => {
   const el = e.target.closest && e.target.closest('[data-k="chPhone"],[data-k="chInapp"]'); if (!el || S.route !== 'lembretes') return;
-  setTimeout(() => { try { alChFreeze(); acRefresh(); apChips(); render(); if (el.dataset.k === 'chPhone' && el.checked) apPermNudge(); } catch (x) { } }, 150);
+  setTimeout(() => { try { alChFreeze(); acRefresh(); apChips(); render(); if (el.dataset.k === 'chPhone' && el.checked) apPhoneOnFlow(); } catch (x) { } }, 150);
 });
 document.addEventListener('click', e => { const el = e.target.closest('[data-act="ca-tgl"],[data-act="ca-new"]'); if (el && S.route === 'lembretes') setTimeout(() => { try { apChips(); } catch (x) { } }, 120); });
 /* nova tentativa de gravar as preferências de alertas (falha anterior) */
 document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-act="al-retry"]'); if (!b) return; const ok = await alRetryAll(); if (ok) toast('Tudo salvo.'); try { render(); } catch (x) { } });
+/* Ao LIGAR "Notificações no celular": se o Android ainda não deu permissão, pede na hora (antes só avisava); depois refaz os agendamentos. */
+async function apPhoneOnFlow() {
+  try {
+    const n = typeof irNative === 'function' ? irNative() : null; if (!n) return;
+    let st = window.TB_IR_ST; try { st = await n.status(); window.TB_IR_ST = st; } catch (e) { }
+    if (st && (st.perm === 'prompt' || st.perm === 'unknown')) { try { await n.request(); } catch (e) { } try { window.TB_IR_ST = await n.status(); } catch (e) { } }
+    try { irSync(100); } catch (e) { } try { if (typeof window.tbCfgReady === 'function') window.tbCfgReady(); } catch (e) { } try { irStatusRefresh(); } catch (e) { }
+  } catch (e) { }
+  apPermNudge();
+}
 /* permissão do Android: avisa quando o que a pessoa ligou ainda não pode tocar com o app fechado */
 function apPermNudge() {
   try {
     const n = typeof irNative === 'function' ? irNative() : null, st = window.TB_IR_ST;
-    if (alPhoneOn() && n && st && st.perm && st.perm !== 'granted') { S.lbOpen.rec = true; toast('Falta permitir as notificações do Android para este aviso tocar com o app fechado. Veja “Como você quer receber os avisos?”.'); }
+    if (alPhoneOn() && n && st && st.perm && st.perm !== 'granted' && st.perm !== 'unknown') { S.lbOpen.rec = true; toast('Falta permitir as notificações do Android para este aviso tocar com o app fechado. Veja “Como você quer receber os avisos?”.'); }
   } catch (e) { }
 }

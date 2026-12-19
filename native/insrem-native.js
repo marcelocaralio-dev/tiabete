@@ -6,12 +6,16 @@
 if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   const LN = () => capP('LocalNotifications'), TBS = () => capP('TbSettings');
   const CH = 'insrem', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig';
-  let busy = false, again = false, force = false, setupDone = false;
+  let busy = false, again = false, force = false, setupDone = false, unkTries = 0;
   const sigs = () => { try { return JSON.parse(localStorage.getItem(SIG_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const saveSigs = o => { try { localStorage.setItem(SIG_KEY, JSON.stringify(o)); } catch (e) { } };
+  /* Falha ao LER a permissão (ponte do Android ainda não pronta na abertura) não é "negada": tenta de novo e, se continuar falhando, devolve 'unknown'. */
   async function permission() {
     const ln = LN(); if (!ln) return 'denied';
-    try { const p = (await ln.checkPermissions()).display; return p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : 'prompt'; } catch (e) { return 'denied'; }
+    for (let i = 0; i < 3; i++) {
+      try { const p = (await ln.checkPermissions()).display; return p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : 'prompt'; } catch (e) { await new Promise(r => setTimeout(r, 400 * (i + 1))); }
+    }
+    return 'unknown';
   }
   async function setup() {
     if (setupDone) return; const ln = LN(); if (!ln) return;
@@ -21,6 +25,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   }
   async function status() {
     const st = { perm: 'denied', sys: null, blocked: [], exact: 'na', battery: null, pending: 0, want: 0, at: Date.now() }, ln = LN(); if (!ln) return st;
+    st.perm = 'unknown'; /* só vira concedida/negada/pendente quando a leitura do Android funcionar */
     /* leitura real do Android (permissão, bloqueio do sistema e dos canais, horário exato, bateria): a mesma do diagnóstico geral */
     try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; } } catch (e) { }
     try { st.pending = ((await ln.getPending()).notifications || []).filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX).length; } catch (e) { }
@@ -36,7 +41,9 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     if (window.TB_EXPECT) window.TB_EXPECT.ir = all.map(n => ({ id: n.nid, at: n.snooze ? n.at : 0 }));
     const pendIds = new Set(pend.map(n => n.id)), live = window.tbLiveAlarms ? await window.tbLiveAlarms(all.map(n => n.nid)) : null, stale = pend.filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX && !wantIds.has(n.id)).map(n => ({ id: n.id }));
     if (stale.length) { try { await ln.cancel({ notifications: stale }); } catch (e) { } }
-    if (all.length && (await permission()) === 'granted') {
+    const perm = all.length ? await permission() : 'none';
+    if (perm !== 'unknown') unkTries = 0;
+    if (perm === 'granted') {
       await setup();
       const old = force ? {} : sigs(), next = {}, todo = [];
       for (const n of all) {
@@ -47,7 +54,8 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
       }
       if (todo.length) await (window.tbLnSchedule || (l => ln.schedule({ notifications: l })))(todo);
       saveSigs(next);
-    } else saveSigs({});
+    } else if (perm === 'unknown' && unkTries < 6) { unkTries++; setTimeout(() => { sync(); }, 5000); /* leitura falhou: mantém o que já está agendado e tenta de novo */ }
+    else saveSigs({});
     force = false;
   }
   async function sync() {

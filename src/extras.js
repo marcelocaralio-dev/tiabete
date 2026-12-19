@@ -10,6 +10,8 @@ const alCfg = () => ({ ...AL_DEF, ...(S.alerts || {}) });
 /* Canais de recebimento (etapa 3). Três escolhas independentes: notificações do celular (chPhone), bolha (S.ac.mode) e avisos dentro das telas (chInapp).
    chInapp nasceu depois: sem valor salvo, herda o comportamento antigo (faixas só quando a bolha estava desligada). Alertas de segurança NÃO dependem destas escolhas. */
 const alPhoneOn = () => alCfg().chPhone !== false;
+/* Histórico curto (20 itens) de quando "Notificações no celular" mudou e por quê (toque ou valor lido na abertura). Aparece no diagnóstico; ajuda a achar o que desliga. */
+function alTrace(s, v) { try { const k = 'tb-chtrace', a = JSON.parse(localStorage.getItem(k) || '[]'), last = a[a.length - 1]; if (s === 'abertura' && last && last.v === v) return; a.push({ t: Date.now(), s, v: !!v }); localStorage.setItem(k, JSON.stringify(a.slice(-20))); } catch (e) { } }
 const alInapp = () => { const v = (S.alerts || {}).chInapp; return typeof v === 'boolean' ? v : !(S.ac && S.ac.mode === 'bubble'); };
 function alChFreeze() { if (typeof (S.alerts || {}).chInapp !== 'boolean') S.alerts = { ...alCfg(), chInapp: alInapp() }; }
 /* Gravação das preferências de alertas (meta "alerts").
@@ -1463,7 +1465,7 @@ function icsDefault(k) {
 document.addEventListener('change', async e => {
   const el = e.target.closest('.al-on, .al-sel, .al-tm'); if (!el) return;
   const k = el.dataset.k; S.alerts = alCfg();
-  if (el.classList.contains('al-on')) S.alerts[k] = el.checked;
+  if (el.classList.contains('al-on')) { S.alerts[k] = el.checked; if (k === 'chPhone') alTrace('toque', el.checked); }
   else if (el.classList.contains('al-sel')) S.alerts[k] = +el.value;
   else if (/^\d\d:\d\d$/.test(el.value)) S.alerts[k] = el.value;
   if (await alSave()) toast('Preferência salva.');

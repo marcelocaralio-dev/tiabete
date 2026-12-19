@@ -108,7 +108,7 @@ if (NATIVE) {
     return p.display === 'granted';
   }
   /* Só confere (nunca abre o pedido do Android): usado nas sincronizações automáticas, que não podem surpreender a pessoa com um diálogo. */
-  const hasPerm = async () => { const ln = LN(); if (!ln) return false; try { return (await ln.checkPermissions()).display === 'granted'; } catch (e) { return false; } };
+  const hasPerm = async () => { const ln = LN(); if (!ln) return false; for (let i = 0; i < 2; i++) { try { return (await ln.checkPermissions()).display === 'granted'; } catch (e) { await new Promise(r => setTimeout(r, 400)); } } return false; };
   /* Alarme exato negado pelo Android: o plugin de notificações abriria a tela "Alarmes e lembretes" a CADA agendamento (inclusive os automáticos, ao abrir/retomar o app) e deixaria a sincronização esperando.
      Com o exato negado, agenda como aproximado (o diagnóstico já avisa que pode atrasar). Quem quiser o exato usa o botão "Permitir horários exatos" do diagnóstico. */
   async function exactAllowed() {
@@ -422,7 +422,9 @@ if (NATIVE) {
   async function diagRaw() {
     const ln = LN(), r = { perm: 'denied', sysEnabled: null, blocked: [], exact: 'na', battery: null, expected: null, pending: null };
     if (!ln) return r;
-    try { const p = (await ln.checkPermissions()).display; r.perm = p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : 'prompt'; } catch (e) { }
+    r.perm = 'unknown'; /* leitura que falha não pode virar "negada" */
+    for (let i = 0; i < 3 && r.perm === 'unknown'; i++) { try { const p = (await ln.checkPermissions()).display; r.perm = p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : 'prompt'; } catch (e) { await new Promise(x => setTimeout(x, 400 * (i + 1))); } }
+    try { r.trace = JSON.parse(localStorage.getItem('tb-chtrace') || '[]'); } catch (e) { }
     try { const t = capP('TbSettings'), st = t && await t.status(); if (st) { r.sysEnabled = st.notifications !== false; if (typeof st.battery === 'boolean') r.battery = st.battery; if (typeof st.exact === 'boolean') r.exact = st.exact ? 'granted' : 'denied'; } } catch (e) { }
     if (r.exact === 'na') { try { const x = await ln.checkExactNotificationSetting(); r.exact = x.exact_alarm === 'granted' ? 'granted' : 'denied'; } catch (e) { } }
     try { r.blocked = ((await ln.listChannels()).channels || []).filter(c => CH_IDS.includes(c.id) && c.importance === 0).map(c => c.name || c.id); } catch (e) { }

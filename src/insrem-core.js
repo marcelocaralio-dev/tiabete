@@ -243,9 +243,12 @@ function ntDiagnose(raw, pre) {
   const add = (k, lvl, t) => L.push({ k, lvl, t }), ex = typeof r.expected === 'number' ? r.expected : null, pe = typeof r.pending === 'number' ? r.pending : null;
   let title = '';
   /* a preferência do usuário (ligada/desligada) é um estado À PARTE da permissão do Android: revogar a permissão nunca desliga a preferência */
-  if (r.pref === true) add('pref', 'ok', 'Sua preferência: notificações no celular ligadas' + (r.perm && r.perm !== 'granted' ? ' (continua ligada; falta a permissão do Android)' : ''));
+  if (r.pref === true) add('pref', 'ok', 'Sua preferência: notificações no celular ligadas' + (r.perm && r.perm !== 'granted' && r.perm !== 'unknown' ? ' (continua ligada; falta a permissão do Android)' : ''));
   else if (r.pref === false) add('pref', 'note', 'Sua preferência: notificações no celular desligadas por você (nenhum lembrete é agendado)');
-  if (r.perm === 'granted') add('perm', 'ok', 'Permissão: concedida');
+  if (Array.isArray(r.trace) && r.trace.length) { const p2 = n => String(n).padStart(2, '0'); add('trace', 'note', 'Histórico da preferência: ' + r.trace.slice(-4).map(x => { const d = new Date(x.t); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ' + x.s + ' ' + (x.v ? 'ligada' : 'desligada'); }).join(' · ')); }
+  const unk = r.perm === 'unknown';
+  if (unk) { add('perm', 'note', 'Permissão: verificando…'); title = 'Verificando as notificações…'; }
+  else if (r.perm === 'granted') add('perm', 'ok', 'Permissão: concedida');
   else if (r.perm === 'prompt') { add('perm', 'bad', 'Permissão: ainda não concedida'); B.push([a('perm'), 'Permitir notificações', 1]); title = 'Notificações ainda não permitidas'; }
   else { add('perm', 'bad', 'Permissão: negada no Android'); B.push([a('settings'), 'Abrir configurações de notificações', 1]); title = 'Notificações desativadas'; }
   if (r.perm === 'granted') {
@@ -257,7 +260,7 @@ function ntDiagnose(raw, pre) {
   else if (r.exact === 'granted') add('exact', 'ok', 'Horário exato: permitido');
   if (r.battery === false) { add('battery', 'note', 'Bateria: otimização ativa. Em alguns celulares (Xiaomi, Samsung, Motorola) isso pode atrasar ou impedir avisos'); B.push([a('battery'), 'Ajustar bateria', 0]); }
   else if (r.battery === true) add('battery', 'ok', 'Bateria: sem restrição');
-  if (ex === null) add('sched', 'note', 'Agendamento: verificando…');
+  if (unk || ex === null) add('sched', 'note', 'Agendamento: verificando…');
   else if (ex === 0) add('sched', 'note', 'Agendamento: nenhum lembrete ligado agora');
   else {
     const n = Math.min(pe || 0, ex);
@@ -265,9 +268,9 @@ function ntDiagnose(raw, pre) {
     else { add('sched', 'warn', 'Agendamento: só ' + n + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android'); if (r.perm === 'granted') B.push([a('resync'), 'Refazer agendamento', 0]); title = title || (n === 0 ? 'Avisos ainda não agendados' : 'Alguns avisos não estão agendados'); }
   }
   B.push([a('test'), 'Testar com o app fechado', 0]);
-  const lvl = L.some(x => x.lvl === 'bad') ? 'bad' : L.some(x => x.lvl === 'warn') ? 'warn' : ex > 0 ? 'ok' : 'info';
-  if (lvl === 'ok') title = 'Permitidas e agendadas'; else if (lvl === 'info') title = 'Nenhum lembrete ligado agora';
-  const d = lvl === 'ok' ? 'O Android permite e os avisos estão na fila. Só o teste com o app fechado confirma que eles chegam.' : lvl === 'info' ? 'Ligue um lembrete para ele ser agendado.' : '';
+  const lvl = L.some(x => x.lvl === 'bad') ? 'bad' : L.some(x => x.lvl === 'warn') ? 'warn' : unk ? 'info' : ex > 0 ? 'ok' : 'info';
+  if (!unk) { if (lvl === 'ok') title = 'Permitidas e agendadas'; else if (lvl === 'info') title = 'Nenhum lembrete ligado agora'; }
+  const d = unk ? '' : lvl === 'ok' ? 'O Android permite e os avisos estão na fila. Só o teste com o app fechado confirma que eles chegam.' : lvl === 'info' ? 'Ligue um lembrete para ele ser agendado.' : '';
   return { lvl, t: title, d, lines: L, b: B };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { IR_TYPES, IR_MEALS, IR_WIN_MIN, IR_ID_MIN, IR_ID_MAX, IR_SNOOZE, irTime, irDays, irEffDays, irMealGuess, irClean, irItem, irReconcile, irMissing, irNextAt, irKey, irKeyParse, irOccId, irOccs, irMatched, irOccStatus, irStateRid, irPrune, irDue, irNextShown, irText, irTipo, irIdMap, irNotifPlan, irSnoozes, irActive, irStatusOf, irPausedWhy, irAllTimes, irRealTimes, irDedupe, irGroups, irLogKind, irFmtNext, irPlanItem, ntDiagnose };
