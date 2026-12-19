@@ -658,39 +658,70 @@ async function foodCatalog(req, deps) {
   return json({ ver: top.v, items: page.map(r => ({ id: r.id, cv: r.cver, d: JSON.parse(r.data) })), next: more && last ? { since: last.cver, after: last.id } : null });
 }
 /* Não existem rotas administrativas: preço e configuração só mudam por "wrangler d1 execute" (exige login na sua conta Cloudflare). */
+const CORS_ORIGINS = new Set(['https://gluxo.marcelocaralio.workers.dev']);
+const CORS_METHODS = new Set(['GET', 'POST']);
+const CORS_HEADERS = new Set(['authorization', 'content-type']);
+function corsResponse(req, response, preflight = false) {
+  const origin = req.headers.get('origin');
+  if (!origin || !CORS_ORIGINS.has(origin)) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', origin);
+  const vary = new Set((headers.get('Vary') || '').split(',').map(x => x.trim()).filter(Boolean));
+  vary.add('Origin');
+  if (preflight) {
+    headers.set('Access-Control-Allow-Methods', 'GET, POST');
+    headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    headers.set('Access-Control-Max-Age', '86400');
+    vary.add('Access-Control-Request-Method');
+    vary.add('Access-Control-Request-Headers');
+  }
+  headers.set('Vary', [...vary].join(', '));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+function corsPreflight(req) {
+  const origin = req.headers.get('origin');
+  if (!origin || !CORS_ORIGINS.has(origin)) return err(403, 'cors_origin_denied');
+  const method = String(req.headers.get('access-control-request-method') || '').toUpperCase();
+  if (!CORS_METHODS.has(method)) return corsResponse(req, err(405, 'cors_method_denied'), true);
+  const requested = (req.headers.get('access-control-request-headers') || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (requested.some(h => !CORS_HEADERS.has(h))) return corsResponse(req, err(403, 'cors_headers_denied'), true);
+  return corsResponse(req, new Response(null, { status: 204 }), true);
+}
 export function createApp(base) {
   return async function handle(req, env, fetchImpl, nowImpl) {
     const deps = { env, fetch: fetchImpl || base.fetch, now: nowImpl || base.now }, url = new URL(req.url), p = url.pathname;
+    if (req.method === 'OPTIONS') return corsPreflight(req);
+    let response;
     try {
       if (req.method === 'POST') {
-        if (p === '/v1/session') return await session(req, deps);
-        if (p === '/v1/refresh') return await refresh(req, deps);
-        if (p === '/v1/guest/start') return await guestStart(req, deps);
-        if (p === '/v1/guest/refresh') return await guestRefresh(req, deps);
-        if (p === '/v1/logout') return await logout(req, deps);
-        if (p === '/v1/account/delete') return await deleteAccount(req, deps);
-        if (p === '/v1/devices/remove') return await removeDevice(req, deps);
-        if (p === '/v1/order') return await createOrder(req, deps);
-        if (p === '/v1/foods/sync') return await foodSync(req, deps);
-        if (p === '/v1/foods/catalog') return await foodCatalog(req, deps);
-        if (p === '/v1/user/sync') return await userSync(req, deps);
-        if (p === '/v1/user/key') return await provKey(req, deps);
-        if (p === '/v1/user/verify') return await provVerify(req, deps);
-        if (p === '/v1/mp/webhook') return await webhook(req, deps);
-      }
-      if (req.method === 'GET' && p === '/v1/return') return returnPage(url, env);
-      if (req.method === 'GET' && p === '/privacidade') return privacyPage(env);
-      if (req.method === 'GET' && p === '/excluir-conta') return deletionPage(env);
-      if (req.method === 'GET' && p === '/v1/health') return json({ ok: true });
-      return err(404, 'not_found');
+        if (p === '/v1/session') response = await session(req, deps);
+        else if (p === '/v1/refresh') response = await refresh(req, deps);
+        else if (p === '/v1/guest/start') response = await guestStart(req, deps);
+        else if (p === '/v1/guest/refresh') response = await guestRefresh(req, deps);
+        else if (p === '/v1/logout') response = await logout(req, deps);
+        else if (p === '/v1/account/delete') response = await deleteAccount(req, deps);
+        else if (p === '/v1/devices/remove') response = await removeDevice(req, deps);
+        else if (p === '/v1/order') response = await createOrder(req, deps);
+        else if (p === '/v1/foods/sync') response = await foodSync(req, deps);
+        else if (p === '/v1/foods/catalog') response = await foodCatalog(req, deps);
+        else if (p === '/v1/user/sync') response = await userSync(req, deps);
+        else if (p === '/v1/user/key') response = await provKey(req, deps);
+        else if (p === '/v1/user/verify') response = await provVerify(req, deps);
+        else if (p === '/v1/mp/webhook') response = await webhook(req, deps);
+      } else if (req.method === 'GET' && p === '/v1/return') response = returnPage(url, env);
+      else if (req.method === 'GET' && p === '/privacidade') response = privacyPage(env);
+      else if (req.method === 'GET' && p === '/excluir-conta') response = deletionPage(env);
+      else if (req.method === 'GET' && p === '/v1/health') response = json({ ok: true });
+      if (!response) response = err(404, 'not_found');
     } catch (e) {
-  console.error('Worker error:', {
-    path: p,
-    name: e?.name || 'Error',
-    message: String(e?.message || 'unknown').slice(0, 300)
-  });
-  return err(500, 'server_error');
-}
+      console.error('Worker error:', {
+        path: p,
+        name: e?.name || 'Error',
+        message: String(e?.message || 'unknown').slice(0, 300)
+      });
+      response = err(500, 'server_error');
+    }
+    return corsResponse(req, response);
   };
 }
 const app = createApp({ fetch: (...a) => fetch(...a), now: () => Date.now() });

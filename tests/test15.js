@@ -22,6 +22,29 @@ function d1() {
   const { createApp } = await import(ROOT + '/worker/src/index.js');
   const db = d1(), env = { DB: db, GOOGLE_CLIENT_ID: CID, PUBLIC_URL: 'https://w.test', MP_ACCESS_TOKEN: 't', MP_WEBHOOK_SECRET: 's', LICENSE_PRIVATE_JWK: JSON.stringify(privJwk) };
   const app = createApp({ fetch: fetchStub, now: () => T.now });
+  /* CORS do PWA: preflight autorizado, origens e cabeçalhos não autorizados recusados. */
+  const PWA_ORIGIN = 'https://gluxo.marcelocaralio.workers.dev';
+  const preflight = await app(new Request('https://w.test/v1/guest/start', { method: 'OPTIONS', headers: {
+    origin: PWA_ORIGIN, 'access-control-request-method': 'POST',
+    'access-control-request-headers': 'authorization,content-type'
+  } }), env);
+  ok(preflight.status === 204, 'CORS1: preflight POST do PWA autorizado');
+  ok(preflight.headers.get('access-control-allow-origin') === PWA_ORIGIN, 'CORS2: origem autorizada é refletida sem wildcard');
+  ok(/authorization/i.test(preflight.headers.get('access-control-allow-headers') || '') && /content-type/i.test(preflight.headers.get('access-control-allow-headers') || ''), 'CORS3: só os cabeçalhos necessários são liberados');
+  ok(/access-control-request-headers/i.test(preflight.headers.get('vary') || ''), 'CORS4: cache varia conforme cabeçalhos solicitados');
+  const foreign = await app(new Request('https://w.test/v1/guest/start', { method: 'OPTIONS', headers: {
+    origin: 'https://site-nao-autorizado.example', 'access-control-request-method': 'POST',
+    'access-control-request-headers': 'authorization,content-type'
+  } }), env);
+  ok(foreign.status === 403 && !foreign.headers.has('access-control-allow-origin'), 'CORS5: origem externa recusada');
+  const badHeader = await app(new Request('https://w.test/v1/guest/start', { method: 'OPTIONS', headers: {
+    origin: PWA_ORIGIN, 'access-control-request-method': 'POST',
+    'access-control-request-headers': 'authorization,x-unsafe-header'
+  } }), env);
+  ok(badHeader.status === 403, 'CORS6: cabeçalho não autorizado recusado');
+  const actual = await app(new Request('https://w.test/v1/health', { headers: { origin: PWA_ORIGIN } }), env);
+  ok(actual.status === 200 && actual.headers.get('access-control-allow-origin') === PWA_ORIGIN, 'CORS7: respostas reais da API incluem CORS autorizado');
+
   const call = (m, p, body, auth, e) => app(new Request('https://w.test' + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, auth ? { authorization: auth } : {}), body: JSON.stringify(body || {}) }), e || env);
   /* usuário que JÁ pagou (licença vitalícia ativa), como no caso real; este aparelho ainda não tem sessão */
   const SUB = 'u-vitalicio'; db.raw.prepare('INSERT INTO accounts(sub,email,name,created_at,trial_started_at) VALUES(?,?,?,?,?)').run(SUB, SUB + '@x.com', 'T', T.now - 40 * 864e5, T.now - 40 * 864e5);
