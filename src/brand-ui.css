@@ -5,8 +5,11 @@
 :root[data-theme="light"] .gx-plate { background: #08070A; padding: 4px 10px; box-shadow: 0 2px 10px rgba(28, 23, 25, .18); }
 .gx-logo { display: block; height: 30px; width: auto; user-select: none; -webkit-user-drag: none; }
 .logo .gx-logo { height: 40px; margin-block: -4px; }  /* maior que o antigo, mas sem aumentar a altura do topo */
-:root[data-theme="light"] .logo .gx-plate { margin: -4px 0 -4px -10px; }
-:root[data-theme="light"] .logo .gx-logo { height: 34px; margin-block: 0; }  /* a placa do tema claro não altera a altura do topo */
+/* Cabeçalho no tema claro: sem placa escura; usa a versão do logotipo com as letras pretas (assets/brand/web-logo-completo-claro.png, mesmo desenho; a gota e o vermelho não mudam). */
+.gxh-l { display: none; }
+:root[data-theme="light"] .logo .gx-plate { background: transparent; box-shadow: none; padding: 0; margin: 0; }
+:root[data-theme="light"] .logo .gxh-d { display: none; }
+:root[data-theme="light"] .logo .gxh-l { display: block; }
 .about-gx { display: flex; justify-content: center; padding: 6px 0 2px; } .about-gx .gx-logo { height: 64px; }
 .gx-hero { width: min(78vw, 380px); height: auto; }
 

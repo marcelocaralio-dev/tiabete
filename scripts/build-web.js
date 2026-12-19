@@ -48,7 +48,7 @@ if (PUBLICO) {
   fs.writeFileSync(path.join(root, '.publico-fonte.js'), js);   /* só para depuração local (ignorado pelo git) */
 }   /* trechos clínicos marcados dentro de arquivos que permanecem */
 /* Logotipo oficial GLUXO (assets/brand/web-logo-completo.png) embutido como data URI, uma única vez. */
-js = js.replace('%%GX_LOGO_FULL%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-logo-completo.png')).toString('base64')).replace('%%GX_DROP%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-gota.png')).toString('base64'));
+js = js.replace('%%GX_LOGO_FULL%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-logo-completo.png')).toString('base64')).replace('%%GX_LOGO_FULL_LIGHT%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-logo-completo-claro.png')).toString('base64')).replace('%%GX_DROP%%', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets', 'brand', 'web-gota.png')).toString('base64'));
 /* Fotografia de fundo da tela de entrada (native/login.js). */
 js = js.replace('%%GX_LOGIN_BG%%', () => fs.readFileSync(path.join(root, 'assets', 'brand', 'login-fundo.jpg')).toString('base64'));
 for (const [a, b] of APK_TEXT) js = js.replace(a, b);
