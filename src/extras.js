@@ -10,6 +10,10 @@ const alCfg = () => ({ ...AL_DEF, ...(S.alerts || {}) });
 /* Canais de recebimento (etapa 3). Três escolhas independentes: notificações do celular (chPhone), bolha (S.ac.mode) e avisos dentro das telas (chInapp).
    chInapp nasceu depois: sem valor salvo, herda o comportamento antigo (faixas só quando a bolha estava desligada). Alertas de segurança NÃO dependem destas escolhas. */
 const alPhoneOn = () => alCfg().chPhone !== false;
+/* Escolha explícita (toque) de "Notificações no celular" guardada num espelho à parte (localStorage). Se o banco aparecer com outro valor sem um toque, o espelho vale e corrige o banco (init.js). */
+const alChMirror = () => { try { const m = JSON.parse(localStorage.getItem('tb-chpref') || 'null'); return m && typeof m.v === 'boolean' ? m : null; } catch (e) { return null; } };
+/* Qualquer gravação de chPhone=false que NÃO veio de um toque (o espelho diz ligado) é registrada com as funções que a chamaram. */
+(function () { const _pm = Store.putMany; Store.putMany = function (st, arr) { try { if (st === 'meta' && Array.isArray(arr)) for (const o of arr) if (o && o.id === 'alerts' && o.value && o.value.chPhone === false) { const m = alChMirror(); if (m && m.v === true) alTrace('gravou desligada por: ' + String(new Error().stack || '').split('\n').slice(2, 16).map(x => (/at\s+(?:async\s+)?([^\s(]+)/.exec(x) || [])[1] || '?').filter(n => !/Store|computed|^Object\.put$|^Promise|^new$/.test(n)).slice(0, 5).join('<'), false); } } catch (e) { } return _pm.apply(this, arguments); }; })();
 /* Histórico curto (20 itens) de quando "Notificações no celular" mudou e por quê (toque ou valor lido na abertura). Aparece no diagnóstico; ajuda a achar o que desliga. */
 function alTrace(s, v) { try { const k = 'tb-chtrace', a = JSON.parse(localStorage.getItem(k) || '[]'), last = a[a.length - 1]; if (s === 'abertura' && last && last.v === v) return; a.push({ t: Date.now(), s, v: !!v }); localStorage.setItem(k, JSON.stringify(a.slice(-20))); } catch (e) { } }
 const alInapp = () => { const v = (S.alerts || {}).chInapp; return typeof v === 'boolean' ? v : !(S.ac && S.ac.mode === 'bubble'); };
@@ -1465,7 +1469,7 @@ function icsDefault(k) {
 document.addEventListener('change', async e => {
   const el = e.target.closest('.al-on, .al-sel, .al-tm'); if (!el) return;
   const k = el.dataset.k; S.alerts = alCfg();
-  if (el.classList.contains('al-on')) { S.alerts[k] = el.checked; if (k === 'chPhone') alTrace('toque', el.checked); }
+  if (el.classList.contains('al-on')) { S.alerts[k] = el.checked; if (k === 'chPhone') { alTrace('toque', el.checked); try { localStorage.setItem('tb-chpref', JSON.stringify({ v: el.checked, t: Date.now() })); } catch (e) { } } }
   else if (el.classList.contains('al-sel')) S.alerts[k] = +el.value;
   else if (/^\d\d:\d\d$/.test(el.value)) S.alerts[k] = el.value;
   if (await alSave()) toast('Preferência salva.');
