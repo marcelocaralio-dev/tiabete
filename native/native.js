@@ -369,6 +369,27 @@ if (NATIVE) {
   }
   window.tbPermWatch = permWatch;
   setTimeout(permWatch, 8000);
+  /* Barra de status integrada ao app: fundo da janela = cor do cabeçalho (--bg), ícones brancos no tema escuro e escuros no claro (contraste). O Capacitor refaz o estilo ao girar a tela
+     ou mudar o modo do sistema; por isso a sincronização também roda nesses eventos. */
+  const barsSync = (() => {
+    let t = 0;
+    const run = () => {
+      try {
+        const TS = capP('TbSettings'); if (!TS || typeof TS.systemBars !== 'function') return;
+        const d = document.documentElement, claro = d.getAttribute('data-theme') === 'light';
+        let bg = (getComputedStyle(d).getPropertyValue('--bg') || '').trim();
+        if (!/^#[0-9a-f]{6}$/i.test(bg)) bg = claro ? '#F6F2F0' : '#08070A';
+        const p = TS.systemBars({ bg, light: claro }); if (p && p.catch) p.catch(() => { });
+      } catch (e) { }
+    };
+    return () => { clearTimeout(t); t = setTimeout(run, 60); };
+  })();
+  try {
+    barsSync();
+    new MutationObserver(barsSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('resize', barsSync); window.addEventListener('orientationchange', barsSync);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) barsSync(); });
+  } catch (e) { }
   const AP = capP('App'); if (AP && AP.addListener) AP.addListener('resume', () => { tzCheck(); permWatch(); remResync(); setTimeout(diagFill, 800); postClean(); postSync(); hypoSync(); planSync(); try { caSync(); } catch (e) { } setTimeout(() => { try { if (typeof drvAuto === 'function') drvAuto(); } catch (e) { } }, 1500); });
   /* A faixa da falha foi dispensada, ou a cópia deu certo: tira a notificação do sistema (a mesma falha não fica na bandeja depois de resolvida). */
   window.drvNativeAck = async function () { const ln = LN(); if (!ln) return; try { await ln.cancel({ notifications: [{ id: 998 }] }); } catch (e) { } try { await ln.removeDeliveredNotifications({ notifications: [{ id: 998 }] }); } catch (e) { } };

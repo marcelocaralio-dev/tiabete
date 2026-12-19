@@ -48,6 +48,24 @@ if (fs.existsSync(g)) {
   fs.writeFileSync(f, t); console.log('Tema de lançamento do Android ajustado para preto (#000000).');
 })();
 
+/* Barra de status integrada ao GLUXO (edge-to-edge): no tema de execução (AppTheme.NoActionBar, aplicado pelo Capacitor depois da abertura) a barra de status fica
+   TRANSPARENTE e o fundo da janela passa a ser o do app (#08070A, tema escuro padrão; o tema ativo é sincronizado em tempo de execução por TbSettings.systemBars).
+   Sem isso o Android mostra o cinza padrão do AppCompat atrás/sobre a barra. Não mexe na barra de navegação, no tema de lançamento nem em cores de componentes. Idempotente. */
+(function statusBarTheme() {
+  const f = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res', 'values', 'styles.xml');
+  if (!fs.existsSync(f)) { console.warn('styles.xml não encontrado; barra de status não ajustada.'); return; }
+  let t = fs.readFileSync(f, 'utf8');
+  const m = /<style\s+name="AppTheme\.NoActionBar"([^>]*)>([\s\S]*?)<\/style>/.exec(t);
+  if (!m) { console.warn('Estilo AppTheme.NoActionBar não encontrado; barra de status não ajustada.'); return; }
+  if (m[2].includes('gluxo-statusbar')) { console.log('Barra de status transparente já aplicada.'); return; }
+  const inner = m[2].replace(/\s*<item\s+name="android:(?:statusBarColor|windowDrawsSystemBarBackgrounds|windowBackground)">[^<]*<\/item>/g, '');
+  const items = ['    <!-- gluxo-statusbar -->', '    <item name="android:statusBarColor">@android:color/transparent</item>',
+    '    <item name="android:windowDrawsSystemBarBackgrounds">true</item>', '    <item name="android:windowBackground">#FF08070A</item>'];
+  const blk = '<style name="AppTheme.NoActionBar"' + m[1] + '>' + inner.replace(/\s+$/, '') + '\n' + items.join('\n') + '\n    </style>';
+  t = t.slice(0, m.index) + blk + t.slice(m.index + m[0].length);
+  fs.writeFileSync(f, t); console.log('Barra de status transparente aplicada em AppTheme.NoActionBar.');
+})();
+
 // Fontes do app iguais às da versão web: ignora o "tamanho da fonte" do Android dentro do WebView (textZoom 100%).
 (function findMain(dir) {
   if (!fs.existsSync(dir)) return;
@@ -341,11 +359,15 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.Window;
+import android.view.WindowManager;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.view.WindowCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -370,6 +392,42 @@ public class TbSettingsPlugin extends Plugin {
         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         i.setData(Uri.parse("package:" + getContext().getPackageName()));
         return launch(i);
+    }
+
+    /* Barra de status integrada ao app: fundo da janela na cor do cabeçalho (bg), barra transparente, ícones brancos no tema escuro (light=false) e escuros no claro (light=true),
+       e conteúdo liberado para a área do recorte de câmera nas bordas curtas. Não mexe na barra de navegação nem nos insets (continuam com o Capacitor). */
+    @PluginMethod
+    public void systemBars(final PluginCall call) {
+        final String bg = call.getString("bg", "#08070A");
+        final boolean light = Boolean.TRUE.equals(call.getBoolean("light", false));
+        try {
+            getActivity().runOnUiThread(new Runnable() {
+                @SuppressWarnings("deprecation")
+                @Override
+                public void run() {
+                    try {
+                        Window w = getActivity().getWindow();
+                        int c;
+                        try { c = Color.parseColor(bg); } catch (Exception e) { c = Color.parseColor("#08070A"); }
+                        w.getDecorView().setBackgroundColor(c);
+                        w.setStatusBarColor(Color.TRANSPARENT);
+                        WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightStatusBars(light);
+                        if (Build.VERSION.SDK_INT >= 28) {
+                            WindowManager.LayoutParams lp = w.getAttributes();
+                            if (lp.layoutInDisplayCutoutMode != WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) {
+                                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                                w.setAttributes(lp);
+                            }
+                        }
+                        call.resolve();
+                    } catch (Exception e) {
+                        call.reject("systemBars failed");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            call.reject("systemBars failed");
+        }
     }
 
     @PluginMethod
