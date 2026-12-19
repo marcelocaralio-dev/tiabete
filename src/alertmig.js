@@ -14,6 +14,7 @@ async function alMigRun(opt) {
   amBusy = true;
   try {
     const metas = await Store.all('meta'), find = id => metas.find(x => x.id === id), has = id => !!find(id), val = id => (find(id) || {}).value;
+    const alSnap = amCanon(S.alerts); /* foto das preferências em memória: se a pessoa mexer enquanto a migração grava, a escolha dela vale */
     const next = amMigrate({ alerts: S.alerts, hasAlerts: has('alerts'), ir: S.ir, ca: S.ca, icsPref: S.icsPref, bubble: !!(S.ac && S.ac.mode === 'bubble'), def: AL_DEF, icsKeys: ICS_ITEMS.map(x => x.k), mkId: uid });
     /* o que realmente precisa ser reescrito: só as chaves que já existiam gravadas e diferem da versão limpa */
     const todo = [];
@@ -24,7 +25,9 @@ async function alMigRun(opt) {
     const mark = find('alerts-mig'), res = { ok: true, changes: next.changes, written: todo.map(t => t.id) };
     if (todo.length) {
       if (!has('alerts-mig-orig')) { const data = {}; for (const t of todo) data[t.id] = val(t.id); await Store.put('meta', { id: 'alerts-mig-orig', v: AM_VERSION, at: Date.now(), data }); }
-      for (const t of todo) await Store.put('meta', { id: t.id, value: t.value });
+      /* a pessoa mudou uma preferência durante a migração: não grava a versão antiga por cima (a próxima abertura migra de novo, é idempotente) */
+      if (amCanon(S.alerts) !== alSnap) { const i = todo.findIndex(t => t.id === 'alerts'); if (i >= 0) todo.splice(i, 1); }
+      for (const t of todo.slice()) { if (t.id === 'alerts' && amCanon(S.alerts) !== alSnap) { todo.splice(todo.indexOf(t), 1); continue; } await Store.put('meta', { id: t.id, value: t.value }); }
       /* confirmação: relê do armazenamento e confere, uma a uma */
       const after = await Store.all('meta'), bad = todo.filter(t => !amSame((after.find(x => x.id === t.id) || {}).value, t.value));
       if (bad.length) {
@@ -32,7 +35,7 @@ async function alMigRun(opt) {
         return { ok: false, changes: next.changes, failed: bad.map(t => t.id) };
       }
       /* só agora a memória passa a usar a versão migrada (e os agendamentos se refazem a partir dela) */
-      if (todo.some(t => t.id === 'alerts')) S.alerts = next.alerts;
+      if (todo.some(t => t.id === 'alerts') && amCanon(S.alerts) === alSnap) S.alerts = next.alerts;
       if (todo.some(t => t.id === 'ins-rem')) { irLoad(next.ir); try { irSync(300); } catch (e) { } }
       if (todo.some(t => t.id === 'custom-alerts')) { caLoad(next.ca); try { caSync(); } catch (e) { } }
       if (todo.some(t => t.id === 'ics-pref')) S.icsPref = next.icsPref;

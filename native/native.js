@@ -80,7 +80,7 @@ if (NATIVE) {
     const el = document.getElementById('nt-diag'); if (!el) return;
     if (!LN()) { el.innerHTML = '<p class="hint" style="margin:0">Notificações não estão disponíveis neste aparelho.</p>'; return; }
     try {
-      const d = ntDiagnose(await diagRaw(), 'nt'), tr = await testReport();
+      const d = ntDiagnose(Object.assign(await diagRaw(), { pref: alPhoneOn() }), 'nt'), tr = await testReport();
       el.innerHTML = `<div class="ir-st ${d.lvl}" role="status"><span class="ir-dot" aria-hidden="true"></span><div><b>${esc(d.t)}</b>${d.d ? `<small>${esc(d.d)}</small>` : ''}</div></div>`
         + `<div class="hint" style="margin:10px 0 0;line-height:1.55">${d.lines.map(x => `<div>${DOT[x.lvl] || '·'} ${esc(x.t)}</div>`).join('')}</div>`
         + `<div class="stack" style="gap:8px;margin-top:12px">${d.b.map(([a, l, pr]) => `<button class="btn ${pr ? 'pri ' : ''}full" data-act="${a}">${esc(l)}</button>`).join('')}</div>`

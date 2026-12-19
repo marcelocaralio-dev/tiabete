@@ -124,7 +124,7 @@ function irStatus() {
       return { lvl: 'bad', t: 'Notificações desativadas', d: st.perm === 'prompt' ? 'O GLUXO ainda não tem permissão. Sem ela, os lembretes não tocam.' : 'O Android está bloqueando os avisos do GLUXO. Ative-os nas configurações para os lembretes tocarem com o app fechado.', b };
     }
     /* permissão, bloqueio do Android, horário exato, bateria e agendamento são verificados separados; "permitido" nunca vira "funcionando" */
-    return ntDiagnose({ perm: st.perm, sysEnabled: st.sys, blocked: st.blocked, exact: st.exact, battery: st.battery, expected: st.want, pending: st.pending }, 'ir');
+    return ntDiagnose({ perm: st.perm, sysEnabled: st.sys, blocked: st.blocked, exact: st.exact, battery: st.battery, expected: st.want, pending: st.pending, pref: alPhoneOn() }, 'ir');
   }
   const supported = typeof Notification !== 'undefined', perm = supported ? Notification.permission : 'unsupported';
   const lim = 'Este navegador não consegue agendar avisos para quando o app está fechado: eles só aparecem com o GLUXO aberto. Para receber com o app fechado, use o aplicativo Android.';

@@ -242,6 +242,9 @@ function ntDiagnose(raw, pre) {
   const r = raw || {}, a = k => (pre || 'nt') + '-' + k, L = [], B = [], blocked = Array.isArray(r.blocked) ? r.blocked : [];
   const add = (k, lvl, t) => L.push({ k, lvl, t }), ex = typeof r.expected === 'number' ? r.expected : null, pe = typeof r.pending === 'number' ? r.pending : null;
   let title = '';
+  /* a preferência do usuário (ligada/desligada) é um estado À PARTE da permissão do Android: revogar a permissão nunca desliga a preferência */
+  if (r.pref === true) add('pref', 'ok', 'Sua preferência: notificações no celular ligadas' + (r.perm && r.perm !== 'granted' ? ' (continua ligada; falta a permissão do Android)' : ''));
+  else if (r.pref === false) add('pref', 'note', 'Sua preferência: notificações no celular desligadas por você (nenhum lembrete é agendado)');
   if (r.perm === 'granted') add('perm', 'ok', 'Permissão: concedida');
   else if (r.perm === 'prompt') { add('perm', 'bad', 'Permissão: ainda não concedida'); B.push([a('perm'), 'Permitir notificações', 1]); title = 'Notificações ainda não permitidas'; }
   else { add('perm', 'bad', 'Permissão: negada no Android'); B.push([a('settings'), 'Abrir configurações de notificações', 1]); title = 'Notificações desativadas'; }

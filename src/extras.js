@@ -12,7 +12,44 @@ const alCfg = () => ({ ...AL_DEF, ...(S.alerts || {}) });
 const alPhoneOn = () => alCfg().chPhone !== false;
 const alInapp = () => { const v = (S.alerts || {}).chInapp; return typeof v === 'boolean' ? v : !(S.ac && S.ac.mode === 'bubble'); };
 function alChFreeze() { if (typeof (S.alerts || {}).chInapp !== 'boolean') S.alerts = { ...alCfg(), chInapp: alInapp() }; }
-async function alSave() { try { await Store.put('meta', { id: 'alerts', value: S.alerts }); } catch (e) { } }
+/* Gravação das preferências de alertas (meta "alerts").
+   Antes: os erros eram engolidos e o app mostrava "Preferência salva." mesmo sem gravar; a escolha voltava ao valor antigo ao reabrir. Além disso, uma
+   gravação que falhava na 1ª tentativa era refeita 150 ms depois com o objeto ANTIGO e podia sobrescrever a escolha mais nova.
+   Agora: (1) fila única: só uma gravação por vez; (2) cada gravação usa a FOTO MAIS RECENTE de S.alerts no momento de gravar (várias chamadas seguidas viram uma só, a última prevalece);
+   (3) relê do banco e confere; (4) tenta de novo uma vez; (5) devolve true/false e deixa S.alSaveFail preenchido enquanto não gravou (a tela avisa e oferece nova tentativa). */
+S.alSaveFail = null;
+let alSaveRun = null, alSaveAgain = false;
+async function alSaveOnce() {
+  const snap = JSON.parse(JSON.stringify(S.alerts || {}));
+  let err = null;
+  for (let i = 0; i < 2; i++) {
+    try {
+      await Store.put('meta', { id: 'alerts', value: snap });
+      const back = await Store.get('meta', 'alerts');
+      if (!back || JSON.stringify(back.value) !== JSON.stringify(snap)) throw new Error('readback');
+      return null;
+    } catch (e) { err = e; }
+  }
+  return err;
+}
+function alSave() {
+  alSaveAgain = true;
+  if (!alSaveRun) alSaveRun = (async () => {
+    let err = null;
+    try { while (alSaveAgain) { alSaveAgain = false; err = await alSaveOnce(); } } finally { alSaveRun = null; }
+    const was = !!S.alSaveFail;
+    S.alSaveFail = err ? { at: Date.now(), msg: String((err && err.message) || err) } : null;
+    try {
+      if (err) toast('Não foi possível salvar esta preferência. Ela vale agora, mas pode se perder se você fechar o app. Tente de novo em Alertas e lembretes.');
+      else if (was) toast('Preferências salvas.');
+    } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent('tb-alerts-saved', { detail: { ok: !err } })); } catch (e) { }
+    return !err;
+  })();
+  return alSaveRun;
+}
+/* Gravação pendente (falhou antes): tenta de novo quando o app volta para a tela e ao sair dela */
+document.addEventListener('visibilitychange', () => { if (S.alSaveFail && !alSaveRun) alSave(); });
 const hasRealData = () => S.records.some(r => !isEx(r)) || S.exams.length > 0 || S.hba.some(x => !isEx(x) && x.source !== 'exame') || blDirty() || plHas();
 function backupExternalAt() { return Math.max(S.backupHistory.deviceAt || 0, S.backupHistory.driveAt || 0); }
 function backupBanner() {
@@ -1392,7 +1429,7 @@ document.addEventListener('change', async e => {
   if (el.classList.contains('al-on')) S.alerts[k] = el.checked;
   else if (el.classList.contains('al-sel')) S.alerts[k] = +el.value;
   else if (/^\d\d:\d\d$/.test(el.value)) S.alerts[k] = el.value;
-  await alSave(); toast('Preferência salva.');
+  if (await alSave()) toast('Preferência salva.');
 });
 const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 /* Dobra linhas longas em 75 bytes (RFC 5545) sem cortar caractere acentuado */
