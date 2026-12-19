@@ -89,3 +89,6 @@ button.is-lock, [role="button"].is-lock { pointer-events: none; }
 
 /* ---------- "Tomei agora" depois de registrado: verde apagado e bloqueado até a regra de cada insulina liberar ---------- */
 .ins-card .ins-side .ins-act.ins-lockd[disabled], .ins-card .ins-act.ins-lockd[disabled] { background: linear-gradient(145deg, #1d5c38, #15472b); border-color: #2b7a4b; color: rgba(255,255,255,.7); box-shadow: none; opacity: 1; cursor: not-allowed; }
+
+/* Tema claro: botão desabilitado continua claramente apagado, mas com texto legível (contraste ≥ 3:1). */
+:root[data-theme="light"] .btn[disabled]:not(.ins-act) { opacity: .6; }

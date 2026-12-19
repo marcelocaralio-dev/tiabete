@@ -31,3 +31,6 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet[data-gl], .sheet[data-gl] .glu-in, .sheet[data-gl] .in, .sheet[data-gl] details.more, .sheet[data-gl] .btn, .sheet[data-gl] .mk span { transition: none; }
 }
+
+/* Campo de glicemia: o foco já aparece no contêiner (.glu-in:focus-within). O contorno global de foco do input desenhava uma segunda caixa por dentro. */
+.glu-in input:focus, .glu-in input:focus-visible { outline: none; }
