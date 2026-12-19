@@ -379,14 +379,24 @@ if (NATIVE) {
         const d = document.documentElement, claro = d.getAttribute('data-theme') === 'light';
         let bg = (getComputedStyle(d).getPropertyValue('--bg') || '').trim();
         if (!/^#[0-9a-f]{6}$/i.test(bg)) bg = claro ? '#F6F2F0' : '#08070A';
-        const p = TS.systemBars({ bg, light: claro }); if (p && p.catch) p.catch(() => { });
+        /* Brilho do indicador geral (mesma cor que neon.css aplica no topo), só quando há estado ambiente na tela. */
+        let glow = '';
+        const am = ({ normal: '--amb-ok', attention: '--amb-warn', critical: '--amb-bad' })[d.getAttribute('data-amb')];
+        if (am) {
+          const m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)/.exec(getComputedStyle(d).getPropertyValue(am) || '');
+          if (m) {
+            const a = m[4] === undefined ? 1 : (String(m[4]).endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4])), h = n => ('0' + Math.max(0, Math.min(255, Math.round(+n))).toString(16)).slice(-2);
+            glow = '#' + h(a * 255) + h(m[1]) + h(m[2]) + h(m[3]);
+          }
+        }
+        const p = TS.systemBars({ bg, light: claro, glow }); if (p && p.catch) p.catch(() => { });
       } catch (e) { }
     };
     return () => { clearTimeout(t); t = setTimeout(run, 60); };
   })();
   try {
     barsSync();
-    new MutationObserver(barsSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(barsSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-amb'] });
     window.addEventListener('resize', barsSync); window.addEventListener('orientationchange', barsSync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) barsSync(); });
   } catch (e) { }

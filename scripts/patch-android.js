@@ -359,11 +359,21 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import androidx.core.app.NotificationManagerCompat;
@@ -394,12 +404,63 @@ public class TbSettingsPlugin extends Plugin {
         return launch(i);
     }
 
+    /* Fundo da janela: cor do app + o mesmo brilho dos cantos do topo (neon.css, .top). Aparece atrás da barra de status quando o Android encaixa o WebView
+       abaixo dela (padding do topo da janela); o centro do brilho fica na borda de cima do WebView, igual ao de .top, então a luz continua sem emenda. */
+    private static class GlowBg extends Drawable {
+        private final View host;
+        private final int bg, glow;
+        private final float ry;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GlowBg(View host, int bg, int glow, float ry) {
+            this.host = host;
+            this.bg = bg;
+            this.glow = glow;
+            this.ry = ry;
+        }
+
+        @Override
+        public void draw(Canvas cv) {
+            Rect r = getBounds();
+            p.setShader(null);
+            p.setColor(bg);
+            cv.drawRect(r, p);
+            int pad = host.getPaddingTop();
+            int a = Color.alpha(glow);
+            if (pad <= 0 || a == 0) return;
+            float rx = 0.62f * r.width();
+            int cr = Color.red(glow), cg = Color.green(glow), cb = Color.blue(glow);
+            int mid = Color.argb(Math.round(a * 0.38f), cr, cg, cb);
+            int end = Color.argb(0, cr, cg, cb);
+            for (int i = 0; i < 2; i++) {
+                RadialGradient rg = new RadialGradient(0f, 0f, rx, new int[] { glow, mid, end }, new float[] { 0f, 0.42f, 1f }, Shader.TileMode.CLAMP);
+                Matrix m = new Matrix();
+                m.setScale(1f, ry / rx);
+                m.postTranslate(i == 0 ? r.left : r.right, pad);
+                rg.setLocalMatrix(m);
+                p.setShader(rg);
+                cv.drawRect(r.left, 0f, r.right, pad + 2f, p);
+            }
+            p.setShader(null);
+        }
+
+        @Override
+        public void setAlpha(int alpha) { }
+
+        @Override
+        public void setColorFilter(ColorFilter cf) { }
+
+        @Override
+        public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
     /* Barra de status integrada ao app: fundo da janela na cor do cabeçalho (bg), barra transparente, ícones brancos no tema escuro (light=false) e escuros no claro (light=true),
        e conteúdo liberado para a área do recorte de câmera nas bordas curtas. Não mexe na barra de navegação nem nos insets (continuam com o Capacitor). */
     @PluginMethod
     public void systemBars(final PluginCall call) {
         final String bg = call.getString("bg", "#08070A");
         final boolean light = Boolean.TRUE.equals(call.getBoolean("light", false));
+        final String glowS = call.getString("glow", "");
         try {
             getActivity().runOnUiThread(new Runnable() {
                 @SuppressWarnings("deprecation")
@@ -409,7 +470,11 @@ public class TbSettingsPlugin extends Plugin {
                         Window w = getActivity().getWindow();
                         int c;
                         try { c = Color.parseColor(bg); } catch (Exception e) { c = Color.parseColor("#08070A"); }
-                        w.getDecorView().setBackgroundColor(c);
+                        int gc = 0;
+                        if (glowS != null && glowS.length() > 0) { try { gc = Color.parseColor(glowS); } catch (Exception e) { gc = 0; } }
+                        View decor = w.getDecorView();
+                        float ry = 217f * getActivity().getResources().getDisplayMetrics().density;
+                        decor.setBackground(new GlowBg(decor, c, gc, ry));
                         w.setStatusBarColor(Color.TRANSPARENT);
                         WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightStatusBars(light);
                         if (Build.VERSION.SDK_INT >= 28) {
