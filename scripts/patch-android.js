@@ -408,12 +408,14 @@ public class TbSettingsPlugin extends Plugin {
        abaixo dela (padding do topo da janela); o centro do brilho fica na borda de cima do WebView, igual ao de .top, então a luz continua sem emenda. */
     private static class GlowBg extends Drawable {
         private final View host;
+        private final View web;
         private final int bg, glow;
         private final float ry;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        GlowBg(View host, int bg, int glow, float ry) {
+        GlowBg(View host, View web, int bg, int glow, float ry) {
             this.host = host;
+            this.web = web;
             this.bg = bg;
             this.glow = glow;
             this.ry = ry;
@@ -425,7 +427,13 @@ public class TbSettingsPlugin extends Plugin {
             p.setShader(null);
             p.setColor(bg);
             cv.drawRect(r, p);
+            /* Altura da faixa = onde o WebView realmente começa na janela. No Android 14 o app é encaixado abaixo da barra sem padding na janela (padding 0), então medir o padding não serve. */
             int pad = host.getPaddingTop();
+            if (web != null) {
+                int[] loc = new int[2];
+                web.getLocationInWindow(loc);
+                if (loc[1] > pad) pad = loc[1];
+            }
             int a = Color.alpha(glow);
             if (pad <= 0 || a == 0) return;
             float rx = 0.62f * r.width();
@@ -474,7 +482,7 @@ public class TbSettingsPlugin extends Plugin {
                         if (glowS != null && glowS.length() > 0) { try { gc = Color.parseColor(glowS); } catch (Exception e) { gc = 0; } }
                         View decor = w.getDecorView();
                         float ry = 217f * getActivity().getResources().getDisplayMetrics().density;
-                        decor.setBackground(new GlowBg(decor, c, gc, ry));
+                        decor.setBackground(new GlowBg(decor, getBridge().getWebView(), c, gc, ry));
                         w.setStatusBarColor(Color.TRANSPARENT);
                         WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightStatusBars(light);
                         if (Build.VERSION.SDK_INT >= 28) {
