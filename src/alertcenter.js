@@ -20,7 +20,7 @@ let acSaveT = null;
 const AC_MIR = 'tb-acb';
 function acMirrorWrite() { try { S.ac.ts = Date.now(); localStorage.setItem(AC_MIR, JSON.stringify({ mode: S.ac.mode, pos: S.ac.pos, hidden: S.ac.hidden, ts: S.ac.ts })); } catch (e) { } }
 function acMirrorRead() { try { const m = JSON.parse(localStorage.getItem(AC_MIR) || 'null'); return m && typeof m === 'object' && isFinite(m.ts) ? m : null; } catch (e) { return null; } }
-async function acStoreNow() { try { await Store.put('meta', { id: 'alert-center', value: { mode: S.ac.mode, pos: S.ac.pos, hidden: S.ac.hidden, ts: S.ac.ts || Date.now(), items: S.ac.items.slice(0, AC_MAX).map(({ html, ...r }) => r) } }); } catch (e) { } }
+function acStoreNow() { return msSave('alert-center', 'a bolha de alertas', () => ({ mode: S.ac.mode, pos: S.ac.pos, hidden: S.ac.hidden, ts: S.ac.ts || Date.now(), items: S.ac.items.slice(0, AC_MAX).map(({ html, ...r }) => r) }), false); }
 function acSave(now) { acMirrorWrite(); clearTimeout(acSaveT); if (now) { acStoreNow(); return; } acSaveT = setTimeout(acStoreNow, 250); }
 const acFlush = () => { if (acSaveT) { clearTimeout(acSaveT); acSaveT = null; acStoreNow(); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) acFlush(); }); addEventListener('pagehide', acFlush);

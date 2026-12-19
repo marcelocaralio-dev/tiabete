@@ -48,8 +48,45 @@ function alSave() {
   })();
   return alSaveRun;
 }
-/* Gravação pendente (falhou antes): tenta de novo quando o app volta para a tela e ao sair dela */
-document.addEventListener('visibilitychange', () => { if (S.alSaveFail && !alSaveRun) alSave(); });
+/* Gravação confiável das DEMAIS configurações de alertas e lembretes (insulina, tratamento, alertas personalizados, confirmações do dia, bolha, lembretes diários).
+   Mesmo método de alSave: fila por chave, foto mais recente no momento de gravar, releitura e conferência, nova tentativa, resultado true/false e aviso quando falha.
+   msPut grava UMA vez (com conferência) e devolve null ou o erro: serve também para quem precisa saber se gravou ANTES de agendar algo no Android. */
+S.msFail = {};
+const msRun = {}, msAgain = {}, msReg = {};
+async function msPut(id, value, verify) {
+  let err = null;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const snap = JSON.parse(JSON.stringify(value === undefined ? null : value));
+      await Store.put('meta', { id, value: snap });
+      if (verify !== false) { const back = await Store.get('meta', id); if (!back || JSON.stringify(back.value) !== JSON.stringify(snap)) throw new Error('readback'); }
+      return null;
+    } catch (e) { err = e; }
+  }
+  return err;
+}
+function msSave(id, label, get, verify) {
+  msReg[id] = { label, get, verify }; msAgain[id] = true;
+  if (!msRun[id]) msRun[id] = (async () => {
+    let err = null;
+    try { while (msAgain[id]) { msAgain[id] = false; err = await msPut(id, get(), verify); } } finally { msRun[id] = null; }
+    const was = !!S.msFail[id];
+    if (err) { S.msFail[id] = { at: Date.now(), msg: String((err && err.message) || err), label }; if (!was) { try { toast('Não foi possível salvar ' + label + '. A alteração vale agora, mas pode se perder se você fechar o app. Tente de novo em Alertas e lembretes.'); } catch (e) { } } }
+    else { delete S.msFail[id]; if (was) { try { toast('Alteração salva: ' + label + '.'); } catch (e) { } } }
+    try { window.dispatchEvent(new CustomEvent('tb-alerts-saved', { detail: { ok: !err, id } })); } catch (e) { }
+    return !err;
+  })();
+  return msRun[id];
+}
+const alAnyFail = () => !!S.alSaveFail || Object.keys(S.msFail).length > 0;
+async function alRetryAll() {
+  let ok = true;
+  if (S.alSaveFail) ok = (await alSave()) && ok;
+  for (const id of Object.keys(S.msFail)) { const r = msReg[id]; if (r) ok = (await msSave(id, r.label, r.get, r.verify)) && ok; }
+  return ok;
+}
+/* Gravação pendente (falhou antes): tenta de novo quando o app volta para a tela */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && alAnyFail() && !alSaveRun) alRetryAll(); });
 const hasRealData = () => S.records.some(r => !isEx(r)) || S.exams.length > 0 || S.hba.some(x => !isEx(x) && x.source !== 'exame') || blDirty() || plHas();
 function backupExternalAt() { return Math.max(S.backupHistory.deviceAt || 0, S.backupHistory.driveAt || 0); }
 function backupBanner() {

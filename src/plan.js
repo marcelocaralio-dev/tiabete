@@ -43,7 +43,7 @@ function plClean(v) {
   return { updated: isFinite(+v.updated) && +v.updated > 0 ? +v.updated : 0, log: lg, types: (Array.isArray(v.types) ? v.types : []).filter(t => PL_TYPES.some(x => x[0] === t)), insulin: arr(v.insulin), archive: (Array.isArray(v.archive) ? v.archive : []).filter(x => x && typeof x === 'object' && typeof x.id === 'string' && x.id).slice(-60).map(x => ({ ...plItem0(x), id: x.id, removed: +x.removed || 0 })), meds: arr(v.meds), checks: arr(v.checks), others: (Array.isArray(v.others) ? v.others : []).filter(x => x && typeof x === 'object').slice(0, 30).map(x => ({ id: typeof x.id === 'string' && x.id ? x.id.slice(0, 40) : uid(), name: String(x.name || '').slice(0, 80), notes: String(x.notes || '').slice(0, 200) })), pump: { model: String(p.model || '').slice(0, 60), notes: String(p.notes || '').slice(0, 300), siteDays: [2, 3, 4, 5].includes(+p.siteDays) ? +p.siteDays : 3, lastChange: /^\d{4}-\d\d-\d\d$/.test(p.lastChange || '') ? p.lastChange : '', siteTime: plTime(p.siteTime) ? p.siteTime : '08:00', alarm: !!p.alarm } };
 }
 function plLoad(v) { S.plan = plClean(v); if (typeof thRebase === 'function') thRebase(); /* nova base da linha do tempo: troca de dados não gera eventos */ }
-const plSave = async meta => { try { if (typeof thCapture === 'function') thCapture(meta); /* linha do tempo: registra o que mudou (antes × depois) */ S.plan.updated = Date.now(); await Store.put('meta', { id: 'plan', value: S.plan }); } catch (e) { } };
+const plSave = async meta => { try { if (typeof thCapture === 'function') thCapture(meta); /* linha do tempo: registra o que mudou (antes × depois) */ S.plan.updated = Date.now(); return await msSave('plan', 'o tratamento', () => S.plan); } catch (e) { return false; } };
 const plHas = () => S.plan.types.length || S.plan.insulin.length || S.plan.meds.length || S.plan.checks.length || S.plan.others.length || S.plan.pump.model || S.plan.pump.notes || S.plan.pump.lastChange || (S.plan.archive || []).length;
 /* Item ativo = fora da suspensão e já confirmado pela pessoa (itens de modelo ficam como sugestão até serem confirmados). Horários "a confirmar" (guess) são valores padrão, não prescritos. */
 const plActive = it => !!it && !it.paused && !it.sug;
@@ -72,7 +72,7 @@ function planAlarms(day) {
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
 /* Estado do dia dos avisos, gravado no banco (antes ficava só na memória e voltava ao abrir o app): "Feito" e adiamento do tratamento, "Dispensar" da medição. */
-async function adSave() { if (!S.adReady) return; try { await Store.put('meta', { id: 'alert-day', value: { day: S.planDone.day, plan: S.planDone.map, rem: S.remOff } }); } catch (e) { } }
+async function adSave() { if (!S.adReady) return; return msSave('alert-day', 'a confirmação dos avisos do dia', () => ({ day: S.planDone.day, plan: S.planDone.map, rem: S.remOff })); }
 function adLoad(v) {
   if (!v || typeof v !== 'object') return; const d = isoDate(new Date());
   if (v.day === d && v.plan && typeof v.plan === 'object') { const m = {}; for (const [k, x] of Object.entries(v.plan)) if (x === 1 || (typeof x === 'number' && isFinite(x))) m[k] = x; S.planDone = { day: d, map: m }; }
@@ -311,9 +311,9 @@ document.addEventListener('click', async e => {
         const res = await doseConfirm({ kind: plAlarmKind(al), name: it && it.name, occ, insulin: it && it.name, insId: it ? it.id : '', sched: al.time, src: 'tratamento' }); if (res.dup && !res.rec) return;
         toast(res.dup ? 'Esta aplicação já estava registrada. Nada foi duplicado.' : 'Aplicação registrada no histórico. A dose não foi preenchida.');
       }
-      S.planDone.map[k] = 1; await adSave(); render();
+      S.planDone.map[k] = 1; await adSave(); try { if (typeof window.tbPlanAck === 'function') window.tbPlanAck(k); } catch (e) { } render(); /* uma confirmação vale em todos os canais: some também da bandeja do Android */
     }
-    else if (a === 'pl-snooze') { plDoneRoll(); S.planDone.map[el.dataset.k] = Date.now() + 10 * 60000; await adSave(); render(); toast('Aviso adiado por 10 minutos.'); }
+    else if (a === 'pl-snooze') { plDoneRoll(); S.planDone.map[el.dataset.k] = Date.now() + 10 * 60000; await adSave(); try { if (typeof window.tbPlanAck === 'function') window.tbPlanAck(el.dataset.k); if (window.tbPlanSync) window.tbPlanSync(); } catch (e) { } render(); toast('Aviso adiado por 10 minutos.'); }
     else if (a === 'pl-pump-now') { S.plan.pump.lastChange = isoDate(new Date()); await plSave(); render(); toast('Troca registrada.'); }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
 });

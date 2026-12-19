@@ -12,6 +12,8 @@ if (!x.includes('app.tiabete.glicose"')) {
 }
 /* Receptor que apaga a notificação "medir 2 h depois" se ninguém mediu em 10 minutos */
 if (!x.includes('.ExpireReceiver')) x = x.replace('</application>', '    <receiver android:name=".ExpireReceiver" android:exported="false" />\n    </application>');
+/* Mudança de fuso horário ou de hora: o plugin de notificações só refaz os alarmes no reinício. Este receptor reaproveita a restauração dele (recalcula o próximo disparo no fuso novo). */
+if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
 if (/android:allowBackup="true"/.test(x)) x = x.replace('android:allowBackup="true"', 'android:allowBackup="false"');
 fs.writeFileSync(f, x);
 console.log('AndroidManifest.xml ajustado.');
@@ -56,7 +58,7 @@ if (fs.existsSync(g)) {
     let j = fs.readFileSync(f, 'utf8');
     const pk = (/package\s+([\w.]+)\s*;/.exec(j) || [])[1];
     if (!pk) { console.warn('Pacote do MainActivity não encontrado; plugins nativos não registrados.'); return; }
-    writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); writeBackupExport(path.dirname(f), pk);
+    writeTimeReceiver(path.dirname(f), pk); writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); writeBackupExport(path.dirname(f), pk);
     if (!j.includes('setTextZoom') && /extends\s+BridgeActivity\s*\{\s*\}/.test(j)) {
       j = j.replace(/extends\s+BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setTextZoom(100);\n        getBridge().getWebView().getSettings().setUseWideViewPort(true);\n        getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);\n    }\n}');
     }
@@ -76,6 +78,39 @@ if (fs.existsSync(g)) {
 })(path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'java'));
 
 
+function writeTimeReceiver(dir, pk) {
+  fs.writeFileSync(path.join(dir, 'TbTimeReceiver.java'), `package ${pk};
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver;
+
+public class TbTimeReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        try {
+            new LocalNotificationRestoreReceiver().onReceive(context, intent);
+        } catch (Exception e) {
+            /* sem efeito: o app refaz os agendamentos na próxima abertura */
+        }
+    }
+}
+`);
+}
+/* Repetições (lembretes diários e semanais): depois de cada disparo o plugin reagenda o próximo com alarme que NÃO acorda o aparelho e NÃO atravessa o modo de economia (Doze).
+   Aqui o reagendamento passa a usar a mesma forma do primeiro agendamento (acorda e atravessa o Doze). Troca de texto simples e idempotente no código do plugin, antes da compilação. */
+function patchLocalNotifications() {
+  const f = path.join(__dirname, '..', 'node_modules', '@capacitor', 'local-notifications', 'android', 'src', 'main', 'kotlin', 'com', 'capacitorjs', 'plugins', 'localnotifications', 'TimedNotificationPublisher.kt');
+  if (!fs.existsSync(f)) { console.warn('TimedNotificationPublisher.kt não encontrado; reagendamento das repetições mantido como no plugin.'); return; }
+  let k = fs.readFileSync(f, 'utf8'), n = 0;
+  const swap = (a, b) => { if (k.includes(a)) { k = k.split(a).join(b); n++; } };
+  swap('alarmManager.setExact(AlarmManager.RTC, trigger, pendingIntent)', 'alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)');
+  swap('alarmManager.set(AlarmManager.RTC, trigger, pendingIntent)', 'alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)');
+  fs.writeFileSync(f, k);
+  console.log(n ? 'Plugin de notificações: reagendamento das repetições ajustado (' + n + ' troca(s)).' : 'Plugin de notificações: reagendamento já estava ajustado.');
+}
+patchLocalNotifications();
 /* Plugin nativo mínimo: agenda e cancela a "expiração" de uma notificação (remove da bandeja após N ms). */
 function writeExpire(dir, pk) {
   fs.writeFileSync(path.join(dir, 'ExpireReceiver.java'), `package ${pk};
@@ -303,6 +338,7 @@ function writeSettings(dir, pk) {
   fs.writeFileSync(path.join(dir, 'TbSettingsPlugin.java'), `package ${pk};
 
 import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -310,11 +346,13 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher;
 
 @CapacitorPlugin(name = "TbSettings")
 public class TbSettingsPlugin extends Plugin {
@@ -365,6 +403,28 @@ public class TbSettingsPlugin extends Plugin {
             i.setData(Uri.parse("package:" + getContext().getPackageName()));
         }
         if (launch(i) || openDetails()) call.resolve(); else call.reject("Não foi possível abrir as configurações");
+    }
+
+    /* Quais destes ids têm MESMO um alarme no Android? A lista "pendentes" do plugin de notificações vem do que ele gravou, não do AlarmManager: depois de "forçar parada" ou se o reagendamento falhar, ela ainda lista o alarme que não existe mais. */
+    @PluginMethod
+    public void alarmsExist(PluginCall call) {
+        try {
+            JSArray ids = call.getArray("ids");
+            JSArray out = new JSArray();
+            Context c = getContext();
+            int fl = PendingIntent.FLAG_NO_CREATE;
+            if (Build.VERSION.SDK_INT >= 31) fl |= PendingIntent.FLAG_MUTABLE;
+            for (int i = 0; ids != null && i < ids.length(); i++) {
+                int id = ids.getInt(i);
+                PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(c, TimedNotificationPublisher.class), fl);
+                if (pi != null) out.put(id);
+            }
+            JSObject o = new JSObject();
+            o.put("ids", out);
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject("alarmsExist: " + e.getMessage());
+        }
     }
 
     @PluginMethod

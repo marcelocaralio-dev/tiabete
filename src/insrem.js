@@ -7,7 +7,7 @@ S.ir = irClean(null, uid); S.irReady = false; S._irSeen = {}; window.TB_IR_ST = 
 const irNative = () => (typeof window !== 'undefined' && window.TB_IR_NATIVE) || null;
 let irAdSig = null;
 const irSave = async () => {
-  try { await Store.put('meta', { id: 'ins-rem', value: S.ir }); } catch (e) { }
+  try { await msSave('ins-rem', 'os lembretes de insulina', () => S.ir); } catch (e) { }
   if (typeof window.tbRemResync === 'function') window.tbRemResync(); /* a basal do lembrete diário não pode soar duas vezes com a da seção de insulina */
   const sg = irCoverSig(); if (irAdSig !== null && sg !== irAdSig && window.tbPlanSync) window.tbPlanSync(); irAdSig = sg; /* o conjunto de horários com lembrete próprio mudou: os alarmes antigos do tratamento saem (sem duplicar) */
 };
@@ -198,14 +198,16 @@ document.addEventListener('click', async e => {
     else if (a === 'ir-del') {
       const r = irById(el.dataset.id); if (!r) return;
       if (el.dataset.ask !== '1') { const t0 = el.textContent; el.dataset.ask = '1'; el.textContent = 'Toque de novo para excluir'; setTimeout(() => { if (el.isConnected) { el.dataset.ask = ''; el.textContent = t0; } }, 4000); return; }
+      const idm = irIdMap(S.ir); /* ids do Android ANTES de excluir: depois o lembrete some do mapa e a notificação já entregue ficaria na bandeja */
       S.ir.items = S.ir.items.filter(x => x.id !== r.id); for (const k of Object.keys(S.ir.state)) if (irStateRid(k) === r.id) delete S.ir.state[k];
-      await irSave(); if (n) n.clear(r.id); irSync(150); closeSheet(); render(); toast('Lembrete excluído.');
+      await irSave(); if (n) n.clear(r.id, idm); irSync(150); closeSheet(); render(); toast('Lembrete excluído.');
     }
     else if (a === 'ir-clean') {
       const gone = S.ir.items.filter(r => r.flag === 'removed' || r.flag === 'timegone' || irStatusOf(r, S.plan) === 'removed'), ids = new Set(gone.map(r => r.id)); if (!ids.size) return;
       if (el.dataset.ask !== '1') { const t0 = el.textContent; el.dataset.ask = '1'; el.textContent = 'Toque de novo para excluir ' + ids.size; setTimeout(() => { if (el.isConnected) { el.dataset.ask = ''; el.textContent = t0; } }, 4000); return; }
+      const idm = irIdMap(S.ir);
       S.ir.items = S.ir.items.filter(r => !ids.has(r.id)); for (const k of Object.keys(S.ir.state)) if (ids.has(irStateRid(k))) delete S.ir.state[k];
-      await irSave(); if (n) ids.forEach(id => n.clear(id)); irSync(150); render(); toast(ids.size + ' lembrete' + (ids.size === 1 ? ' excluído' : 's excluídos') + '. O tratamento não foi alterado.');
+      await irSave(); if (n) ids.forEach(id => n.clear(id, idm)); irSync(150); render(); toast(ids.size + ' lembrete' + (ids.size === 1 ? ' excluído' : 's excluídos') + '. O tratamento não foi alterado.');
     }
     else if (a === 'ir-make') { const c = await irMake(el.dataset.item); if (c) { await irSave(); irSync(150); render(); toast(c + ' lembrete' + (c === 1 ? '' : 's') + ' criado' + (c === 1 ? '' : 's') + '.'); } }
     else if (a === 'ir-make-all') { let c = 0; for (const m of irMissing(S.ir, S.plan)) c += await irMake(m.it.id); if (c) { await irSave(); irSync(150); render(); toast(c + ' lembrete' + (c === 1 ? '' : 's') + ' criado' + (c === 1 ? '' : 's') + '.'); } }

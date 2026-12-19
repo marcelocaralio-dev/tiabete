@@ -34,18 +34,18 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));
     let pend = []; try { pend = (await ln.getPending()).notifications || []; } catch (e) { }
     if (window.TB_EXPECT) window.TB_EXPECT.ir = all.map(n => ({ id: n.nid, at: n.snooze ? n.at : 0 }));
-    const pendIds = new Set(pend.map(n => n.id)), stale = pend.filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX && !wantIds.has(n.id)).map(n => ({ id: n.id }));
+    const pendIds = new Set(pend.map(n => n.id)), live = window.tbLiveAlarms ? await window.tbLiveAlarms(all.map(n => n.nid)) : null, stale = pend.filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX && !wantIds.has(n.id)).map(n => ({ id: n.id }));
     if (stale.length) { try { await ln.cancel({ notifications: stale }); } catch (e) { } }
     if (all.length && (await permission()) === 'granted') {
       await setup();
       const old = force ? {} : sigs(), next = {}, todo = [];
       for (const n of all) {
         const sig = JSON.stringify([n.title, n.body, n.snooze ? n.at : [n.weekday, n.hour, n.minute]]); next[n.nid] = sig;
-        if (old[n.nid] === sig && pendIds.has(n.nid)) continue;
+        if (old[n.nid] === sig && pendIds.has(n.nid) && (!live || live.has(n.nid))) continue; /* só vale se o alarme existe de verdade no Android */
         const schedule = n.snooze ? { at: new Date(n.at), allowWhileIdle: true } : { on: n.weekday ? { weekday: n.weekday, hour: n.hour, minute: n.minute } : { hour: n.hour, minute: n.minute }, allowWhileIdle: true };
         todo.push({ id: n.nid, title: n.title, body: n.body, largeBody: n.largeBody, channelId: CH, actionTypeId: AT, extra: n.extra, schedule });
       }
-      if (todo.length) await ln.schedule({ notifications: todo });
+      if (todo.length) await (window.tbLnSchedule || (l => ln.schedule({ notifications: l })))(todo);
       saveSigs(next);
     } else saveSigs({});
     force = false;
@@ -66,8 +66,8 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     sync: f => { if (f) force = true; return sync(); },
     status, request,
     /* tira da bandeja os avisos já entregues deste lembrete (o agendamento recorrente não é mexido) */
-    clear: async rid => {
-      const ln = LN(); if (!ln) return; const ids = irIdMap(S.ir), list = [0, 1, 2, 3, 4, 5, 6, 'a', 'z'].map(w => ids[rid + '#' + w]).filter(Boolean).map(id => ({ id }));
+    clear: async (rid, idm) => {
+      const ln = LN(); if (!ln) return; const ids = idm || irIdMap(S.ir), list = [0, 1, 2, 3, 4, 5, 6, 'a', 'z'].map(w => ids[rid + '#' + w]).filter(Boolean).map(id => ({ id }));
       try { if (list.length) await ln.removeDeliveredNotifications({ notifications: list }); } catch (e) { }
     },
     openSettings: async () => { const t = TBS(); try { if (t) { await t.openNotifications(); return; } } catch (e) { } guide('Abra Configurações do Android → Apps → GLUXO → Notificações e ative.'); },

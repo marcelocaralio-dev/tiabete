@@ -6,7 +6,7 @@
 S.ca = { rules: [], state: { once: {}, seen: {}, dis: {}, rec: {} }, seeded: false };
 S._caList = [];
 const caQuiet = () => { const c = alCfg(); return { on: !!c.quiet, from: c.qFrom, to: c.qTo }; };
-async function caSave() { try { await Store.put('meta', { id: 'custom-alerts', value: S.ca }); } catch (e) { } }
+function caSave() { return msSave('custom-alerts', 'os alertas personalizados', () => S.ca); }
 function caLoad(v) {
   const st = (v && v.state) || {};
   /* o aviso de exemplo antigo (“Dia de perna”, criado pelo app) citava ajuste de insulina: se o texto original não foi editado, vira o lembrete neutro */
