@@ -371,17 +371,21 @@ if (NATIVE) {
   setTimeout(permWatch, 8000);
   /* Barra de status integrada ao app: fundo da janela = cor do cabeçalho (--bg), ícones brancos no tema escuro e escuros no claro (contraste). O Capacitor refaz o estilo ao girar a tela
      ou mudar o modo do sistema; por isso a sincronização também roda nesses eventos. */
+  let barsLast = '';
   const barsSync = (() => {
-    let t = 0;
-    const run = () => {
+    let t = 0, forcar = false;
+    const run = force => {
       try {
         const TS = capP('TbSettings'); if (!TS || typeof TS.systemBars !== 'function') return;
-        const d = document.documentElement, claro = d.getAttribute('data-theme') === 'light';
-        let bg = (getComputedStyle(d).getPropertyValue('--bg') || '').trim();
+        const d = document.documentElement;
+        /* Splash e tela de entrada: barra preta e lisa (o brilho só aparece a partir da tela inicial). */
+        const capa = !!(document.getElementById('tb-splash') || document.getElementById('tb-gate'));
+        const claro = !capa && d.getAttribute('data-theme') === 'light';
+        let bg = capa ? '#000000' : (getComputedStyle(d).getPropertyValue('--bg') || '').trim();
         if (!/^#[0-9a-f]{6}$/i.test(bg)) bg = claro ? '#F6F2F0' : '#08070A';
         /* Brilho do indicador geral (mesma cor que neon.css aplica no topo), só quando há estado ambiente na tela. */
         let glow = '';
-        const am = ({ normal: '--amb-ok', attention: '--amb-warn', critical: '--amb-bad' })[d.getAttribute('data-amb')];
+        const am = capa ? null : ({ normal: '--amb-ok', attention: '--amb-warn', critical: '--amb-bad' })[d.getAttribute('data-amb')];
         if (am) {
           const m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)/.exec(getComputedStyle(d).getPropertyValue(am) || '');
           if (m) {
@@ -389,16 +393,19 @@ if (NATIVE) {
             glow = '#' + h(a * 255) + h(m[1]) + h(m[2]) + h(m[3]);
           }
         }
+        /* Só chama o nativo quando algo mudou (ou a pedido, após girar a tela / voltar ao app): chamadas repetidas mexem nos insets da janela. */
+        const chave = bg + '|' + claro + '|' + glow; if (!force && chave === barsLast) return; barsLast = chave;
         const p = TS.systemBars({ bg, light: claro, glow }); if (p && p.catch) p.catch(() => { });
       } catch (e) { }
     };
-    return () => { clearTimeout(t); t = setTimeout(run, 60); };
+    return force => { if (force === true) forcar = true; clearTimeout(t); t = setTimeout(() => { const f = forcar; forcar = false; run(f); }, 60); };
   })();
   try {
-    barsSync();
-    new MutationObserver(barsSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-amb'] });
-    window.addEventListener('resize', barsSync); window.addEventListener('orientationchange', barsSync);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) barsSync(); });
+    barsSync(true);
+    new MutationObserver(() => barsSync()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-amb'] });
+    new MutationObserver(() => barsSync()).observe(document.body, { childList: true });  /* splash / tela de entrada saindo */
+    window.addEventListener('orientationchange', () => { barsSync(true); setTimeout(() => barsSync(true), 500); });  /* sem 'resize': o teclado dispara resize em sequência */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) barsSync(true); });
   } catch (e) { }
   const AP = capP('App'); if (AP && AP.addListener) AP.addListener('resume', () => { tzCheck(); permWatch(); remResync(); setTimeout(diagFill, 800); postClean(); postSync(); hypoSync(); planSync(); try { caSync(); } catch (e) { } setTimeout(() => { try { if (typeof drvAuto === 'function') drvAuto(); } catch (e) { } }, 1500); });
   /* A faixa da falha foi dispensada, ou a cópia deu certo: tira a notificação do sistema (a mesma falha não fica na bandeja depois de resolvida). */
