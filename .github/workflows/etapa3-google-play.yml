@@ -1,4 +1,4 @@
-name: GLUXO | Etapa 3 - Android Google Play
+name: pacote-google-play
 # Pipeline da migração Capacitor 8: API 36, APK de site, AAB de Play e PWA pública.
 
 on:
