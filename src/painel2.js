@@ -66,11 +66,11 @@ function pnTrat() {
   if (!p.types.length) return { big, unit, sub: 'Escolha como você trata o diabetes.', lines: [] };
   if (on('insulina')) {
     try { insRoll(); } catch (e) { }
-    const b = basalInfo(), done = ['fast', 'lunch', 'dinner'].filter(k => S.ins[k]).length, sk = skipped('basal');
+    const b = basalInfo(), activeIns = (p.insulin || []).filter(x => !x.paused && !x.sug && (x.name || (x.times || []).length)), sk = skipped('basal');
     if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
     else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${basalDayLab(S.ins.basalTs)} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
     else { big = '—'; unit = 'basal sem contagem'; }
-    lines.push(`Rápida hoje: ${done} de 3`);
+    lines.push(`Insulinas cadastradas: ${activeIns.length}`);
   }
   if (on('remedios')) { const n = p.meds.filter(x => x.name || x.times.length).length; lines.push(`Medicamentos: ${n || 'nenhum'} cadastrado${n === 1 ? '' : 's'}`); if (big === '—' && !on('insulina')) { big = String(n); unit = n === 1 ? 'medicamento' : 'medicamentos'; } }
   if (on('bomba')) lines.push('Bomba de insulina');
