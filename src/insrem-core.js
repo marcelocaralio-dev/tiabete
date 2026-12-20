@@ -182,7 +182,7 @@ function irGroups(ir, plan, now) {
   const g = { attention: [], active: [], off: [] };
   for (const r of ir.items) {
     const st = irStatusOf(r, plan), act = irActive(ir, r, plan), e = { r, st, why: st === 'paused' ? irPausedWhy(r, plan) : '', next: act ? irNextShown(ir, r, now) : null };
-    if (st) g.attention.push(e); else if (act) g.active.push(e); else g.off.push(e);
+    if (st && !(st === 'paused' && ['suspended', 'alarm', 'time'].includes(e.why))) g.attention.push(e); else if (act) g.active.push(e); else g.off.push(e);
   }
   const by = (a, b) => (a.next || 9e15) - (b.next || 9e15) || a.r.time.localeCompare(b.r.time);
   g.active.sort(by); g.off.sort((a, b) => a.r.time.localeCompare(b.r.time)); g.attention.sort((a, b) => a.r.time.localeCompare(b.r.time));

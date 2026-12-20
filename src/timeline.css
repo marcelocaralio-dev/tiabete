@@ -60,7 +60,7 @@
 .th-gn b { font: 500 26px/1.1 var(--f-display); letter-spacing: -.03em; }
 .th-gn small { color: var(--mut); font-size: 13px; }
 .th-gs .th-r { font-size: 13.5px; padding: 3px 0; flex-wrap: wrap; gap: 2px 8px; }
-.th-warn { color: var(--red-l); margin: 8px 0 0; }
+.th-warn { color: var(--mut); font-weight: 600; margin: 8px 0 0; }
 .th-delta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
 .th-delta b { font-size: 16px; }
 .th-strip { width: 100%; height: auto; margin-top: 10px; display: block; }

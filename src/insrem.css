@@ -5,7 +5,7 @@
 .ir-st small{display:block;color:var(--mut);font-size:14px;line-height:1.45;margin-top:2px}
 .ir-dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px;background:var(--mut2);box-shadow:0 0 0 3px var(--s2)}
 .ir-st.ok .ir-dot{background:var(--good-st)}
-.ir-st.warn .ir-dot{background:#E0A100}
+.ir-st.warn .ir-dot{background:var(--meal-y)}
 .ir-st.bad .ir-dot{background:var(--red)}
 .ir-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .ir-r{border:1px solid var(--line);border-radius:14px;background:var(--s1);padding:10px 12px;display:flex;flex-direction:column;gap:10px}

@@ -145,7 +145,7 @@ function plBadges(it) {
   if (it.paused) b.push(it.end ? '<span class="tag">⏹ Encerrado</span>' : '<span class="tag">⏸ Suspenso</span>'); if (it.sug) b.push('<span class="tag warn">A confirmar</span>');
   if ((it.guess || []).length) b.push('<span class="tag warn">Horário a confirmar</span>');
   if (!(it.name || '').trim()) b.push('<span class="tag warn">Falta o nome</span>');
-  return b.length ? `<span class="pl-bd">${b.join('')}</span>` : '';
+  return b.length ? `<span class="pl-bds">${b.join('')}</span>` : '';
 }
 /* lembretes associados ao item (cadastro do tratamento e lembretes de insulina) */
 function plRemInfo(it) {
@@ -324,9 +324,9 @@ document.addEventListener('change', async e => {
   if (t.dataset.ptype) { const k = t.dataset.ptype; S.plan.types = t.checked ? [...new Set([...S.plan.types, k])] : S.plan.types.filter(x => x !== k); await plSave(); render(); return; }
   if (t.dataset.pp) { const k = t.dataset.pp, p = S.plan.pump; if (k === 'alarm') p.alarm = t.checked; else if (k === 'siteDays') p.siteDays = +t.value; else if (k === 'siteTime') p.siteTime = plTime(t.value) ? t.value : p.siteTime; else p[k] = t.value; await plSave(); if (k === 'lastChange' || k === 'siteDays') render(); return; }
   const k = t.dataset.pl; if (!k) return; const box = t.closest('.pl-it'); if (!box) return; const sec = box.dataset.sec, it = S.plan[sec].find(x => x.id === box.dataset.id); if (!it) return;
-  if (k === 'name') { plLog('Renomeou: ' + (it.name || 'item') + ' → ' + (t.value.trim() || 'sem nome')); it.name = t.value.trim().slice(0, 80); const b = box.querySelector('[data-pl-name]'); if (b) b.textContent = it.name || 'Sem nome'; }
+  if (k === 'name') { if (t.value.trim() === (it.name || '')) return; plLog('Renomeou: ' + (it.name || 'item') + ' → ' + (t.value.trim() || 'sem nome')); it.name = t.value.trim().slice(0, 80); const b = box.querySelector('[data-pl-name]'); if (b) b.textContent = it.name || 'Sem nome'; }
   else if (k === 'dose') it.dose = t.value.slice(0, 120); else if (k === 'notes') it.notes = t.value.slice(0, 200);
-  else if (k === 'time') { if (plTime(t.value)) { const old = it.times[+t.dataset.i]; it.times[+t.dataset.i] = t.value; it.times.sort(); it.off = (it.off || []).filter(x => x !== old); it.guess = (it.guess || []).filter(x => x !== old && x !== t.value); plLog('Alterou horário de: ' + (it.name || 'item')); } else return; }
+  else if (k === 'time') { if (plTime(t.value)) { const old = it.times[+t.dataset.i]; if (t.value !== old && it.times.includes(t.value)) { t.value = old; toast('Este horário já está na lista.'); return; } if (t.value === old) return; it.times[+t.dataset.i] = t.value; it.times.sort(); it.off = (it.off || []).filter(x => x !== old); it.guess = (it.guess || []).filter(x => x !== old && x !== t.value); plLog('Alterou horário de: ' + (it.name || 'item')); await plSave(); S.planOpen[it.id] = true; render(); return; } else return; }
   else if (k === 'day') { const set = new Set(it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6]); t.checked ? set.add(+t.dataset.d) : set.delete(+t.dataset.d); if (!set.size) { t.checked = true; toast('Deixe pelo menos um dia marcado, ou desligue o alarme.'); return; } it.days = set.size === 7 ? [] : [...set].sort(); }
   else if (k === 'gate-on') { it.gate = { on: t.checked, min: it.gate && it.gate.min ? it.gate.min : null }; plLog((t.checked ? 'Definiu condição de registro em: ' : 'Removeu a condição de registro de: ') + (it.name || 'item')); await plSave(); render(); return; }
   else if (k === 'gate-min') { const v = Math.round(Number(String(t.value).replace(',', '.'))); if (!(v >= 40 && v <= 600)) { toast('Informe um valor entre 40 e 600 mg/dL.'); return; } it.gate = { on: true, min: v }; plLog('Condição de registro de ' + (it.name || 'item') + ': glicemia a partir de ' + v); }
@@ -363,9 +363,12 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-act
 /* ----- Painel: card "Meu tratamento" (muda conforme o que foi configurado em Meu tratamento) ----- */
 function plCheckDone(t) { const [h, m] = t.split(':').map(Number), a = mkTs(isoDate(new Date()), t); return S.records.some(r => !isEx(r) && !r.noTime && r.date === isoDate(new Date()) && r.ts >= a - 30 * 60000 && r.ts <= a + 90 * 60000); }
 function plChips(it, sec) {
-  if (!it.times.length) return '<span class="dim" style="font-size:14px">Só quando necessário</span>';
+  const tl = (it.times || []).filter(t => !(it.guess || []).includes(t) && !(it.off || []).includes(t)), dow = new Date().getDay();
+  if (!(it.times || []).length) return '<span class="dim" style="font-size:14px">Só quando necessário</span>';
+  if ((it.days || []).length && !it.days.includes(dow)) return '<span class="dim" style="font-size:14px">Sem horários hoje</span>';
+  if (!tl.length) return '<span class="dim" style="font-size:14px">Horários desligados ou a confirmar</span>';
   plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
-  return it.times.map(t => {
+  return tl.map(t => {
     const key = it.id + '@' + t, done = sec === 'checks' ? plCheckDone(t) : S.planDone.map[key] === 1, [h, mi] = t.split(':').map(Number), late = !done && m >= h * 60 + mi + 30;
     return sec === 'checks' ? `<span class="btn sm pl-chip ${done ? 'pri' : ''} ${late ? 'late' : ''}">${done ? '✓ ' : ''}${t}</span>` : `<button class="btn sm pl-chip ${done ? 'pri' : ''} ${late ? 'late' : ''}" data-act="pl-tgl" data-k="${esc(key)}" aria-pressed="${done}">${done ? '✓ ' : ''}${t}</button>`;
   }).join('');
@@ -381,7 +384,7 @@ function plPumpToday() {
 }
 /* Resumo compacto do Início: só o que já foi cadastrado (sem categorias vazias). */
 function trSummary() {
-  const p = S.plan, rows = [], nm = l => l.filter(x => x.name).map(x => esc(x.name));
+  const p = S.plan, rows = [], nm = l => l.filter(x => x.name && !x.paused && !x.sug).map(x => esc(x.name));
   const dl = dbLabel(S.profile || {}); if (dl) rows.push(['Diabetes', esc(dl)]);
   const ins = p.types.includes('insulina') ? nm(p.insulin) : []; if (ins.length) rows.push(['Insulinas', ins.join(' · ')]);
   const med = p.types.includes('remedios') ? nm(p.meds) : []; if (med.length) rows.push(['Medicamentos', med.join(' · ')]);
@@ -400,7 +403,7 @@ function treatmentCard() {
   if (on('bomba')) h += plPumpToday();
   const ck = p.checks.filter(x => plActive(x) && x.times.length);
   if (ck.length) h += plTodayCard('Medições programadas · hoje', 'checks', ck, 'Marcam sozinhas quando você registra uma glicemia perto do horário.');
-  h += `<div class="card" style="margin-top:12px"><button class="btn pri full tr-edit" data-act="go" data-r="esquemas">EDITAR MEU TRATAMENTO</button><p class="hint" style="margin:10px 0 0">O GLUXO não substitui a consulta com a sua equipe de saúde. Siga o que ela indicou; o app só organiza e lembra.</p></div>`;
+  h += `<div class="card" style="margin-top:12px"><button class="btn pri full tr-edit" data-act="go" data-r="esquemas">Editar Meu tratamento</button><p class="hint" style="margin:10px 0 0">O GLUXO não substitui a consulta com a sua equipe de saúde. Siga o que ela indicou; o app só organiza e lembra.</p></div>`;
   return h;
 }
 document.addEventListener('click', async e => {

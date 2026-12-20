@@ -30,7 +30,7 @@ function thCapture(meta) {
   } catch (e) { console.error(e); }
 }
 const thRebase = () => { TH.rebase = true; };
-function thRefresh() { try { if (S.route === 'linhatempo' && !document.getElementById('sheet-bg')) { const l = document.getElementById('th-list'); if (l) l.innerHTML = thListHTML(); } } catch (e) { } }
+function thRefresh() { try { if (S.route === 'linhatempo' && !document.getElementById('sheet-bg')) { const l = document.getElementById('th-list'); if (l) { l.innerHTML = thListHTML(); const c = document.getElementById('th-count'); if (c) { const v = thVisible(); c.textContent = v.list.length + ' de ' + v.all.length + (v.all.length === 1 ? ' evento' : ' eventos'); } } } } catch (e) { } }
 /* cópia de segurança */
 const thExport = () => TH.ready && TH.events.length ? { since: TH.since, events: TH.events } : undefined;
 async function thImport(h, replace) {
@@ -63,6 +63,7 @@ function thCard(e) {
 function thListHTML() {
   const { all, list } = thVisible(), n = list.length;
   if (!all.length) return `<div class="card">${emptyBlock('Nenhum evento ainda', 'A linha do tempo começa agora: cada alteração que você fizer em Meu tratamento (dose, horário, suspensão, troca de insulina) passa a ser registrada aqui, sem digitar de novo. Esquemas cadastrados com data também aparecem. Nada é inventado para o passado.')}</div>`;
+  if (TH.f.range === 'custom' && TH.f.from && TH.f.to && TH.f.from > TH.f.to) return `<div class="card">${emptyBlock('Período invertido', 'A data “De” está depois da data “Até”. Ajuste as datas.')}</div>`;
   if (!n) return `<div class="card">${emptyBlock('Nenhum evento neste filtro', 'Mude o filtro ou o período para ver mais eventos.')}</div>`;
   const show = list.slice(0, TH.shown); let h = '', cur = null;
   show.forEach(e => { const k = thMonthKey(e); if (k !== cur) { if (cur !== null) h += '</ul>'; cur = k; const c = list.filter(x => thMonthKey(x) === k).length; h += `<h3 class="th-m" id="th-m-${k}">${thMonthTxt(k)}<small>${c} ${c === 1 ? 'evento' : 'eventos'}</small></h3><ul class="th-ul">`; } h += thCard(e); });
@@ -81,7 +82,7 @@ function viewLinhaTempo() {
   h += `<div class="th-actions"><button class="btn pri" data-act="th-new">Registrar evento</button><button class="btn" data-act="th-top">Mais recentes</button></div>`;
   h += `<div id="th-list">${thListHTML()}</div>`;
   h += `<details class="th-leg"><summary>Como ler esta linha do tempo</summary><div class="hint"><p>Círculos cheios marcam mudanças de situação (início, suspensão, retomada, troca, esquema, encerramento); círculos vazios, ajustes de dose, de horário e outros registros. Verde: início ou retomada · âmbar: dose · rosa: horário, tipo ou troca · cinza: suspensão · vermelho: encerramento.</p>
-    <p>${since ? `O registro automático de alterações começou em <b>${since}</b>: antes disso aparecem só os esquemas com data, o log de texto antigo e o que você mesmo registrar. ` : ''}Eventos “parciais” vêm do log de texto antigo e não têm dose nem horário. Remover ou mudar o tratamento atual nunca apaga eventos passados.</p></div></details>`;
+    <p>${since ? `O registro automático de alterações começou em <b>${since}</b>: antes disso aparecem só os esquemas com data, o log de texto antigo e o que você mesmo registrar. ` : ''}Eventos “parciais” vêm do log de texto antigo e não têm dose nem horário. Remover ou mudar o tratamento atual nunca apaga eventos passados. São guardados até ${TH_MAX} eventos; ao passar disso, os mais antigos saem.</p></div></details>`;
   return h;
 }
 TITLES.linhatempo = 'Linha do tempo terapêutica'; MI.linhatempo = '<path d="M6 3v18"/><circle cx="6" cy="7" r="2.2"/><circle cx="6" cy="16" r="2.2"/><path d="M11 7h9M11 16h6"/>'; VIEWS.linhatempo = viewLinhaTempo;
@@ -140,14 +141,14 @@ function thInsLog(e) {
   if (!e.itemId || e.sec !== 'insulin' || e.ts == null) return '';
   const L = (S.inslog || []).filter(x => x.insId === e.itemId && !x.example && Number.isFinite(x.ts)); if (!L.length) return '';
   const D = 864e5, B = e.dateOnly ? thStartOfDay(e.ts) : e.ts, b = L.filter(x => x.ts < B && x.ts >= B - TH.days * D), a = L.filter(x => x.ts >= B && x.ts <= B + TH.days * D);
-  const u = arr => { const v = arr.filter(x => typeof x.units === 'number'); return v.length ? ' (dose média ' + fn(v.reduce((s, x) => s + x.units, 0) / v.length, 1) + ' U em ' + v.length + ')' : ''; };
+  const u = arr => { const v = arr.filter(x => typeof x.units === 'number'); return v.length ? ' (dose média ' + fn(v.reduce((s, x) => s + x.units, 0) / v.length, 1) + ' Ui em ' + v.length + ')' : ''; };
   return `<b>Aplicações registradas desta insulina</b> (histórico de insulinas): ${b.length} antes${u(b)} · ${a.length} depois${u(a)}.`;
 }
 function thStrip(g) {
   const pts = g.ptsBefore.concat(g.ptsAfter); if (pts.length < 3) return '';
   const D = 864e5, W = 320, H = 96, x0 = g.B - g.days * D, x1 = Math.min(g.A0 + g.days * D, Date.now()), pad = 6;
   const lo = Math.min(40, ...pts.map(p => p[1])), hi = Math.min(400, Math.max(250, ...pts.map(p => p[1]))), X = t => pad + (t - x0) / (x1 - x0 || 1) * (W - 2 * pad), Y = v => H - pad - (Math.min(v, hi) - lo) / (hi - lo) * (H - 2 * pad);
-  const dots = pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" class="${p[1] < LIM.low ? 'lo' : p[1] > LIM.high ? 'hi' : 'ok'}"/>`).join('');
+  const dots = pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" class="${p[1] < LIM.low ? 'lo' : p[1] > (p[2] ? FAST.high : LIM.high) ? 'hi' : 'ok'}"/>`).join('');
   return `<svg class="th-strip" viewBox="0 0 ${W} ${H}" role="img" aria-label="Medições antes e depois do evento: ${g.before.n} antes e ${g.after.n} depois"><rect x="${pad}" y="${Y(LIM.high).toFixed(1)}" width="${W - 2 * pad}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}" class="band"/><line x1="${X(g.B).toFixed(1)}" x2="${X(g.B).toFixed(1)}" y1="${pad}" y2="${H - pad}" class="ev"/>${dots}</svg><div class="th-strip-l"><span>${g.days} d antes</span><span>evento</span><span>depois</span></div>`;
 }
 
@@ -172,7 +173,7 @@ document.addEventListener('submit', async ev => {
   const id = ev.target.dataset.id, old = id ? TH.events.find(x => x.id === id) : null, err = m => { $('#th-err').textContent = m; };
   const d = $('#th-d').value, t = $('#th-t').value; if (!thDateOk(d)) return err('Informe a data.'); if (d > isoDate(new Date())) return err('A data não pode ser futura.');
   if (t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return err('Hora inválida.');
-  const note = ($('#th-o').value || '').trim().slice(0, 300), ts = t ? thMk(d, t) : thMk(d, '00:00'), man = !old || old.origin === 'manual';
+  const note = ($('#th-o').value || '').trim().slice(0, 300), ts = t ? thMk(d, t) : thMk(d, '00:00'), man = !old || old.origin === 'manual'; if (t && ts > Date.now() + 60000) return err('Esse horário ainda não chegou.');
   let o;
   if (man) {
     const name = ($('#th-n').value || '').trim().slice(0, 80); if (name.length < 2) return err('Informe o medicamento ou a insulina.');
