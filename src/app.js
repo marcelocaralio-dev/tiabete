@@ -357,7 +357,7 @@ function viewPainelClassic() {
   const all = S.records;
   if (!all.length) {
     return h + `<div class="card red"><div class="eyebrow">Bem-vindo</div><div class="hero-n" style="font-size:30px;margin:12px 0 8px">Comece por aqui</div><p class="hint" style="color:var(--fg);margin:0 0 16px">Importe o arquivo de outro aplicativo de glicemia ou registre uma medição. Os dados ficam só neste aparelho.</p>
-    <div class="big-cta"><button class="btn pri full" data-act="go" data-r="importar">Importar de outros aplicativos</button><button class="btn full" data-act="new">Nova medição</button></div></div>`;
+    <div class="big-cta"><button class="btn pri full" data-act="go" data-r="importar">Importar de outros aplicativos</button><button class="btn full" data-act="new">Nova medição</button></div></div>` + (typeof treatmentCard === 'function' ? treatmentCard() : '');
   }
   h += prNotice('painel');
   const last = all[all.length - 1];
@@ -648,18 +648,18 @@ function schemeForm(x) {
 }
 function schemeStats(sc) {
   const recs = S.records.filter(r => schemeOf(r, S.schemes) === sc.id), st = stats(recs);
-  const end = sc.end || isoDate(new Date()), days = Math.max(1, Math.round((mkTs(end, '00:00') - mkTs(sc.start, '00:00')) / DAY) + 1);
+  const today = isoDate(new Date()), end = sc.end || today, days = sc.start > today ? 0 : Math.max(1, Math.round((mkTs(end, '00:00') - mkTs(sc.start, '00:00')) / DAY) + 1);
   return { ...st, days, perDay: st.n / days, recs };
 }
 function viewEsquemas() {
   let h = banners() + planCards() + `<button class="btn full" data-act="go" data-r="linhatempo" style="margin-top:12px">Ver linha do tempo terapêutica</button><h2 class="sec">Esquemas anteriores e comparação</h2>${trVigenteCard()}<p class="hint" style="margin:0 0 12px">Cadastre cada esquema com suas datas. As medições entram no esquema pelo período de uso (ou pela escolha no registro). O app só compara resultados: não recomenda mudanças.</p><button class="btn pri full" data-act="sch-new">Novo esquema</button>`;
   if (!S.schemes.length) return h + `<div class="card" style="margin-top:12px">${emptyBlock('Nenhum esquema', 'Cadastre o esquema atual e os anteriores para poder compará-los.')}</div>`;
   h += `<h2 class="sec">Esquemas cadastrados</h2><div class="gx-sch-list">` + [...S.schemes].reverse().map(x => {
-    const act = !x.end || x.end >= isoDate(new Date()), ss = schemeStats(x);
-    return TBCards.c({ el: 'button', cls: 'gx-sch', tone: act ? 'pos' : 'neu', attrs: `data-act="sch-edit" data-id="${x.id}"`, eyebrow: `${fmtDate(x.start)} → ${x.end ? fmtDate(x.end) : 'em uso'}`, title: x.name,
+    const today = isoDate(new Date()), future = !!x.start && x.start > today, act = !future && (!x.end || x.end >= today), ss = schemeStats(x);
+    return TBCards.c({ el: 'button', cls: 'gx-sch', tone: act ? 'pos' : 'neu', attrs: `data-act="sch-edit" data-id="${x.id}"`, eyebrow: `${fmtDate(x.start)} → ${future ? 'início programado' : x.end ? fmtDate(x.end) : 'em uso'}`, title: x.name,
       metaHtml: ss.n ? `${ss.n} medições · média ${fm(ss.mean)} mg/dL` : 'Sem medições neste período',
       chipsHtml: `${x.basalInsulin ? `<span class="tag">Basal: ${esc(x.basalInsulin)}${x.basalDose ? ' ' + esc(x.basalDose) : ''}</span>` : ''}${x.rapidInsulin ? `<span class="tag">Rápida: ${esc(x.rapidInsulin)}</span>` : ''}${x.example ? '<span class="tag warn">Exemplo</span>' : ''}`,
-      right: { html: act ? '<span class="badge high">Em uso</span>' : '<span class="badge">Encerrado</span>' } });
+      right: { html: future ? '<span class="badge">Programado</span>' : act ? '<span class="badge high">Em uso</span>' : '<span class="badge">Encerrado</span>' } });
   }).join('') + `</div>`;
   const rows = S.schemes.map(sc => ({ sc, ...schemeStats(sc) }));
   h += `<h2 class="sec">Comparação de resultados</h2>`;
