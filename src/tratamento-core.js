@@ -73,6 +73,10 @@ function trResume(plan, now, mk) {
       if ((it.days || []).length && !it.days.includes(dow)) continue;
       for (const t of trTimes(it)) { const ts = mk(ds, t); if (ts > now) cand.push({ ts, t, name: it.name || 'Sem nome', lb, day: d === 0 ? 'hoje' : 'amanhã' }); }
     }
+    for (const it of (plan.checks || [])) {
+      if (!trLive(it) || (it.days || []).length && !it.days.includes(dow)) continue;
+      for (const t of trTimes(it)) { const ts = mk(ds, t); if (ts > now) cand.push({ ts, t, name: it.name || 'Medição programada', lb: 'Medição', day: d === 0 ? 'hoje' : 'amanhã' }); }
+    }
   }
   out.next = cand.sort((a, b) => a.ts - b.ts).slice(0, 3);
   return out;
