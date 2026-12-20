@@ -649,7 +649,7 @@ function schemeForm(x) {
 function schemeStats(sc) {
   const recs = S.records.filter(r => schemeOf(r, S.schemes) === sc.id), st = stats(recs);
   const today = isoDate(new Date()), end = sc.end || today, days = sc.start > today ? 0 : Math.max(1, Math.round((mkTs(end, '00:00') - mkTs(sc.start, '00:00')) / DAY) + 1);
-  return { ...st, days, perDay: st.n / days, recs };
+  return { ...st, days, perDay: days ? st.n / days : 0, recs };
 }
 function viewEsquemas() {
   let h = banners() + planCards() + `<button class="btn full" data-act="go" data-r="linhatempo" style="margin-top:12px">Ver linha do tempo terapêutica</button><h2 class="sec">Esquemas anteriores e comparação</h2>${trVigenteCard()}<p class="hint" style="margin:0 0 12px">Cadastre cada esquema com suas datas. As medições entram no esquema pelo período de uso (ou pela escolha no registro). O app só compara resultados: não recomenda mudanças.</p><button class="btn pri full" data-act="sch-new">Novo esquema</button>`;
