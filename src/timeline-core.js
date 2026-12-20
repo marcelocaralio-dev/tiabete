@@ -94,15 +94,32 @@ function thDiff(prev, cur, now) {
    Não gera eventos por item nem valores: só devolve um resumo contado, e a data real é desconhecida. Campos que o retrato antigo não tinha são ignorados (evita falso alarme entre versões). */
 function thDrift(prev, cur) {
   if (!prev || typeof prev !== 'object' || !prev.items || !cur || !cur.items) return '';
-  let add = 0, rem = 0, chg = 0;
+  let add = 0, rem = 0, chg = 0, config = 0;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const fields = ['sec', 'name', 'role', 'dose', 'times', 'days', 'paused', 'sug', 'gate', 'start', 'end'];
   for (const id of Object.keys(cur.items)) {
     const c = cur.items[id], p = prev.items[id];
     if (!p) { if (!c.sug) add++; continue; }
-    if (p.sug || c.sug) continue;
-    if (['name', 'dose', 'paused'].some(k => k in p && p[k] !== c[k]) || ('times' in p && String(p.times) !== String(c.times)) || ('days' in p && p.days !== c.days)) chg++;
+    /* Sugestões continuam fora do tratamento; só a transição entre pendente e confirmado conta.
+       Campos ausentes em retratos antigos são ignorados para manter compatibilidade entre versões. */
+    if (p.sug && c.sug) continue;
+    if (p.sug !== c.sug) { chg++; continue; }
+    const changed = fields.filter(k => k !== 'sug').some(k => k in p && !same(p[k], c[k]));
+    if (changed) chg++;
   }
   for (const id of Object.keys(prev.items)) if (!cur.items[id] && !prev.items[id].sug) rem++;
-  const parts = [add && add + (add === 1 ? ' item novo' : ' itens novos'), rem && rem + (rem === 1 ? ' item removido' : ' itens removidos'), chg && chg + (chg === 1 ? ' item alterado' : ' itens alterados')].filter(Boolean);
+  /* Configurações globais também fazem parte do retrato. Só comparar quando existiam na versão salva. */
+  if ('types' in prev && !same(prev.types || [], cur.types || [])) config++;
+  if (prev.pump && cur.pump) {
+    if ('model' in prev.pump && prev.pump.model !== cur.pump.model) config++;
+    if ('last' in prev.pump && prev.pump.last !== cur.pump.last) config++;
+  }
+  const parts = [
+    add && add + (add === 1 ? ' item novo' : ' itens novos'),
+    rem && rem + (rem === 1 ? ' item removido' : ' itens removidos'),
+    chg && chg + (chg === 1 ? ' item alterado' : ' itens alterados'),
+    config && config + (config === 1 ? ' configuração alterada' : ' configurações alteradas')
+  ].filter(Boolean);
   return parts.join(', ');
 }
 /* ---------- eventos gravados: limpeza e acréscimo ---------- */
