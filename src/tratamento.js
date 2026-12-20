@@ -82,7 +82,7 @@ function trManageCards() {
 }
 /* esquema vigente (Meu tratamento) ligado ao histórico de esquemas, sem duplicar dados */
 function trVigenteCard() {
-  const r = trResume(S.plan, Date.now(), mkTs), today = isoDate(new Date()), em = (S.schemes || []).filter(x => !x.end || x.end >= today);
+  const r = trResume(S.plan, Date.now(), mkTs), today = isoDate(new Date()), em = (S.schemes || []).filter(x => (!x.start || x.start <= today) && (!x.end || x.end >= today));
   if (!r.ins && !r.meds) return '';
   const first = (S.plan.log || [])[0];
   return `<div class="card tc-vig"><div class="eyebrow">Esquema vigente · Meu tratamento</div><p style="margin:8px 0 0"><b>${r.active}</b> item(ns) ativo(s) · ${r.ins} insulina(s) · ${r.meds} outro(s) medicamento(s)</p><p class="hint" style="margin:6px 0 0">${first ? ((S.plan.log || []).length >= 100 ? 'Histórico guarda só as últimas 100 alterações (a mais antiga: ' : 'Primeira alteração registrada: ') + trFmtTs(first.ts) + ((S.plan.log || []).length >= 100 ? ')' : '') + '. ' : 'Início deste tratamento não registrado. '}${r.upd ? 'Atualizado em ' + trFmtTs(r.upd) + '.' : ''}</p>${em.length ? `<p class="hint" style="margin:6px 0 0">Esquema cadastrado em uso: <b>${esc(em[em.length - 1].name)}</b> (${fmtDate(em[em.length - 1].start)} → em uso). Os dois mostram a mesma fase, vistas de ângulos diferentes: nada é copiado.</p>` : '<p class="hint" style="margin:6px 0 0">Para comparar períodos, cadastre este tratamento como um esquema com datas (botão abaixo). Os esquemas anteriores continuam guardados.</p>'}</div>`;
