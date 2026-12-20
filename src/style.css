@@ -1010,8 +1010,6 @@ body.acb-drag { overscroll-behavior: none; }
 @media (prefers-reduced-motion: reduce) { .mx-b, .mx > .mx-h .chv, .mx-in { transition: none; } }
 .mx-h .mi-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--brand-rgb), .12); border: 1px solid rgba(var(--brand-rgb), .28); }
 .mx-h .mi-ic svg { width: 23px; height: 23px; stroke: var(--brand-l); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.mx-solo > .mx-h .chv { transform: none; stroke: var(--mut); }
-.mx-solo > .mx-h:active { background: var(--s2); }
 
 /* ===== Painel em cards (painel2.js) ===== */
 .pn-sw { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: -2px 0 10px; font-size: 12.5px; color: var(--mut); font-family: var(--f-mono); letter-spacing: .04em; }
