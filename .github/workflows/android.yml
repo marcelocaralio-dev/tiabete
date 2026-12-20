@@ -1,4 +1,4 @@
-name: APK Android
+name: apk-oficial
 
 on:
   workflow_dispatch:
