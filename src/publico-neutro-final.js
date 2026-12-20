@@ -67,5 +67,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-hi]'); if (!b) return; const o = document.getElementById('hy-inv'); if (o) o.remove();
   if (b.dataset.hi === 'open') hypoOpen();
 });
+/* "Ver orientações": painel próprio com o conteúdo educativo e de emergência (antes fixo na tela principal do protocolo). Botão Fechar usa data-he="proto-x". */
+function hypoProtoDialog() {
+  if (typeof heDialog !== 'function') return;
+  heDialog('hy-proto', `<h2 class="hr-t"><span>${hyIc('book', 26)}</span>Ver orientações</h2><div class="hpt-edu">${hypoEduHTML()}</div><button type="button" class="btn full" data-he="proto-x" style="margin-top:14px">Fechar</button>`);
+}
 function hypoOpen() { htFresh(); if (document.getElementById('rec-form')) glHypoOver(); else openSheet(hypoSheet()); }
 async function hypoAfterSave(rec) { if (!rec || typeof heOnSaved !== 'function') return; const k = await heOnSaved(rec); if (k === 'start' || k === 'attach') hypoInvite(rec); else if (k === 'recovery') heAskRecovery(rec); }

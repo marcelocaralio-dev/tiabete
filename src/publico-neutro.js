@@ -91,7 +91,6 @@ function hypoCardHTML(st) {
     </div>
     ${act ? '' : `<div class="hc-wait"><b>Aguardando confirmação</b><span>A glicemia voltou a ${LIM.low} mg/dL ou mais. Confirme a recuperação ou continue registrando.</span></div>`}
     ${htHTML()}
-    ${hypoEduHTML()}
     <div class="hc-ac">
       <button type="button" class="hc-a main" data-he="reg">${hyIc('plus', 34)}<span>Registrar glicemia</span></button>
       <button type="button" class="hc-a" data-he="proto">${hyIc('book', 30)}<span>Ver orientações</span></button>
