@@ -1,14 +1,33 @@
-// test91: linha do tempo: diferença entre o retrato gravado e o tratamento salvo (thDrift) não inventa eventos por item.
+// test91: diferenças do retrato da Linha do tempo, incluindo campos clínicos e configurações globais.
 const T = require('../src/timeline-core.js');
-let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('FALHOU:', m); } else console.log('ok   ', m); };
-const plan = (o = {}) => ({ types: ['insulina'], insulin: [{ id: 'a', name: 'Lantus', role: 'basal', dose: '10', times: ['22:00'], days: [] }], meds: [], others: [], ...o });
+let fail = 0, n = 0;
+const ok = (c, m) => { n++; if (!c) { fail++; console.log('FALHOU:', m); } else console.log('ok   ', m); };
+const item = (o = {}) => ({ id: 'a', name: 'Lantus', role: 'basal', dose: '10', times: ['22:00'], days: [], ...o });
+const plan = (o = {}) => ({ types: ['insulina'], insulin: [item()], meds: [], others: [], pump: { model: '', lastChange: '' }, ...o });
 const base = T.thSnap(plan());
-ok(T.thDrift(base, T.thSnap(plan())) === '', 'retrato igual ao tratamento: sem marcador');
+const drift = p => T.thDrift(base, T.thSnap(p));
+ok(drift(plan()) === '', 'retrato igual ao tratamento: sem marcador');
 ok(T.thDrift(null, T.thSnap(plan())) === '' && T.thDrift({}, T.thSnap(plan())) === '', 'sem retrato gravado: sem marcador');
-ok(/1 item alterado/.test(T.thDrift(base, T.thSnap(plan({ insulin: [{ id: 'a', name: 'Lantus', role: 'basal', dose: '12', times: ['22:00'], days: [] }] })))), 'dose mudou fora do registro: resumo contado');
-ok(/1 item removido/.test(T.thDrift(base, T.thSnap(plan({ insulin: [] })))), 'item removido fora do registro');
-ok(/1 item novo/.test(T.thDrift(base, T.thSnap(plan({ insulin: plan().insulin.concat([{ id: 'b', name: 'Lispro', role: 'rapida', dose: '4', times: ['12:00'], days: [] }]) })))), 'item novo fora do registro');
-ok(T.thDrift(base, T.thSnap(plan({ insulin: plan().insulin.concat([{ id: 'c', name: 'Modelo', role: 'rapida', sug: true, times: ['08:00'] }]) }))) === '', 'item de modelo "a confirmar" não conta');
-const old = JSON.parse(JSON.stringify(base)); delete old.items.a.dose; delete old.items.a.days;
-ok(T.thDrift(old, T.thSnap(plan())) === '', 'retrato de versão antiga sem campos novos: sem falso alarme');
-console.log(fail ? 'FALHAS: ' + fail : 'test91 ok (' + n + ' verificações)'); process.exit(fail ? 1 : 0);
+ok(/1 item alterado/.test(drift(plan({ insulin: [item({ dose: '12' })] }))), 'dose alterada fora do registro');
+ok(/1 item alterado/.test(drift(plan({ insulin: [item({ role: 'rapida' })] }))), 'tipo de insulina alterado fora do registro');
+ok(/1 item alterado/.test(drift(plan({ insulin: [item({ gate: { on: true, min: 140 } })] }))), 'condição de registro alterada fora do registro');
+ok(/1 item alterado/.test(drift(plan({ insulin: [item({ start: '2026-01-02' })] }))), 'data de início alterada fora do registro');
+ok(/1 item alterado/.test(drift(plan({ insulin: [item({ end: '2026-02-02' })] }))), 'data de encerramento alterada fora do registro');
+ok(/1 item alterado/.test(drift(plan({ meds: [item()] , insulin: [] }))), 'item movido entre seções');
+ok(/1 item alterado/.test(T.thDrift(T.thSnap(plan({ insulin: [item({ sug: true })] })), base)), 'item de modelo confirmado fora do registro');
+ok(/1 item removido/.test(drift(plan({ insulin: [] }))), 'item removido fora do registro');
+ok(/1 item novo/.test(drift(plan({ insulin: [item(), { id: 'b', name: 'Lispro', role: 'rapida' }] }))), 'item novo fora do registro');
+ok(T.thDrift(base, T.thSnap(plan({ insulin: [item(), { id: 'c', name: 'Modelo', role: 'rapida', sug: true }] }))) === '', 'novo item de modelo a confirmar não conta');
+const suggested = T.thSnap(plan({ insulin: [item({ sug: true, name: 'Modelo antigo' })] }));
+ok(T.thDrift(suggested, T.thSnap(plan({ insulin: [item({ sug: true, name: 'Modelo editado', dose: '8' })] }))) === '', 'edição de item ainda pendente não gera marcador');
+
+ok(/1 configuração alterada/.test(drift(plan({ types: ['insulina', 'bomba'] }))), 'tipos de tratamento alterados');
+ok(/1 configuração alterada/.test(drift(plan({ pump: { model: 'Modelo X', lastChange: '' } }))), 'modelo da bomba alterado');
+ok(/1 configuração alterada/.test(drift(plan({ pump: { model: '', lastChange: '2026-03-01' } }))), 'data da troca da bomba alterada');
+ok(/2 configurações alteradas/.test(drift(plan({ types: ['insulina', 'bomba'], pump: { model: 'Modelo X', lastChange: '' } }))), 'múltiplas configurações globais alteradas');
+const old = JSON.parse(JSON.stringify(base));
+for (const k of ['role', 'gate', 'start', 'end', 'sec']) delete old.items.a[k];
+delete old.types; delete old.pump;
+ok(T.thDrift(old, T.thSnap(plan())) === '', 'retrato antigo sem campos novos: sem falso alarme');
+console.log(fail ? 'FALHAS: ' + fail : 'test91 ok (' + n + ' verificações)');
+process.exit(fail ? 1 : 0);
