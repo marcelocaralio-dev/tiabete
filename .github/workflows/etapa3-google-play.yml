@@ -35,9 +35,9 @@ jobs:
           set -e
           test "$GITHUB_REF" = "refs/heads/pacote-google-play"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git fetch --no-tags origin main
-          git merge-base --is-ancestor origin/main HEAD
-          echo "Origem validada: main atual; branch isolada, sem escrita na main"
+          git fetch --no-tags origin apk-oficial
+          git merge-base --is-ancestor origin/apk-oficial HEAD
+          echo "Origem validada: apk-oficial atual; branch isolada, sem escrita na apk-oficial"
 
       - name: Configurar Node.js
         uses: actions/setup-node@v7

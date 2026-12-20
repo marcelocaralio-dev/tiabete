@@ -5,7 +5,7 @@ const cp = require('child_process'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), REF = '0e1db2a';
 const git = a => cp.execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) falhas++; };
-try { git(['cat-file', '-e', REF + '^{commit}']); } catch (e) { try { git(['fetch', '--quiet', 'origin', 'main']); git(['cat-file', '-e', REF + '^{commit}']); } catch (x) { console.error('Commit de referência ' + REF + ' indisponível (use fetch-depth: 0).'); process.exit(2); } }
+try { git(['cat-file', '-e', REF + '^{commit}']); } catch (e) { try { git(['fetch', '--quiet', 'origin', 'apk-oficial']); git(['cat-file', '-e', REF + '^{commit}']); } catch (x) { console.error('Commit de referência ' + REF + ' indisponível (use fetch-depth: 0).'); process.exit(2); } }
 const tira = s => s.replace(/\$\{''\/\* @publico:[^*]*\*\/\}/g, '').replace(/\$\{\/\* @clinico:(inicio|fim) \*\/''\}/g, '').replace(/^\/\* @clinico:(inicio|fim) \*\/\n/gm, '').replace(/\/\* @(clinico:(inicio|fim)|publico:)[^*]*\*\//g, '');
 const PUBLICOS = ['scripts/build-web.js', 'scripts/gluxo-publico.js', 'scripts/build-pwa.js'];   /* build-pwa.js só gera a PWA (pwa/), não alimenta o APK */   /* únicos arquivos de scripts/ alterados na Etapa 2 (só mudam o modo público) */
 /* LIBERADOS (2026-12-19, autorizado pelo responsável): correções de alarmes/lembretes (alarmsExist, receiver de hora/fuso, Doze, de-duplicação). Deixam de ser comparados ao original; o oficial passa a usá-los. */
