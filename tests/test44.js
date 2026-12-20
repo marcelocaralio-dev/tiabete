@@ -41,6 +41,9 @@ ok(T.trLastUnits(plan.insulin[1], [{ insId: 'b', units: 28 }], false, 'lunch') =
 const r = T.trResume(plan, mk(day, '10:00'), mk);
 ok(r.ins === 8 && r.meds === 1 && r.paused === 1 && r.tbd === 2 && r.upd === mk(day, '10:00'), 'resumo reflete o cadastro real');
 ok(r.next.length === 3 && r.next[0].t === '12:00', 'próximos horários só de itens ativos e confirmados');
+const checkPlan = { ...plan, checks: [{ id: 'ck', name: 'Glicemia programada', times: ['10:30'], days: [] }] };
+const checkResume = T.trResume(checkPlan, mk(day, '10:00'), mk);
+ok(checkResume.next.some(x => x.lb === 'Medição' && x.name === 'Glicemia programada' && x.t === '10:30'), 'medições programadas entram nos próximos horários do resumo');
 /* exportação */
 const tx = T.trExportText(plan, [{ name: 'Esq 1', start: '2026-01-01', end: '2026-06-01', basalInsulin: 'Basal X' }], {});
 ok(/Basal X/.test(tx) && /\[SUSPENSO\]/.test(tx) && /HISTÓRICO DE ALTERAÇÕES/.test(tx) && /ESQUEMAS CADASTRADOS/.test(tx) && !/NaN|undefined/.test(tx), 'exportação organizada e sem dados inventados');
