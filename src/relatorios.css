@@ -23,6 +23,7 @@
 .rp-doc{background:#fff;color:#1e181b;border-radius:10px;padding:18px 16px;box-shadow:0 6px 24px var(--shadow);font-size:13.5px;line-height:1.5}
 .rp-hd{background:#08070a;margin:-18px -16px 14px;padding:14px 16px;border-radius:10px 10px 0 0;border-bottom:3px solid #ff2e3e}
 .rp-brand{font:700 22px var(--f-display);color:#fff}.rp-brand i{font-style:normal;color:#ff2e3e}.rp-hd small{color:#b9afb4;font-size:10.5px;letter-spacing:.06em}
+:root[data-theme="light"] .rp-hd{background:transparent;border-bottom-color:#d4162a}:root[data-theme="light"] .rp-brand{color:#1e181b}:root[data-theme="light"] .rp-brand i{color:#d4162a}:root[data-theme="light"] .rp-hd small{color:#70666b}
 .rp-title{margin:0;font-size:19px;color:#1e181b}.rp-per{margin:2px 0 14px;color:#70666b}
 .rp-doc h3{margin:18px 0 8px;padding-bottom:4px;border-bottom:1.5px solid #5b0d16;color:#d4162a;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .rp-doc h4{margin:12px 0 6px;font-size:13px}.rp-doc p{margin:6px 0}.rp-note{color:#70666b;font-size:12px}.rp-bl:before{content:"• "}
