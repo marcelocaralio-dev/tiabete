@@ -179,6 +179,11 @@ function hbPlace(left, top, free) {
 }
 /* Toque: abre a tela de hipoglicemia ativa, do mesmo jeito que o protocolo abria no app oficial (folha por cima da tela atual). */
 function hbGo() { try { hypoOpen(); } catch (e) { } }
+/* O toque na bolha abre a folha no pointerup; o "click" sintético que o navegador dispara em seguida cairia no botão da folha que apareceu embaixo da bolha (ex.: "Encerrar episódio"). Esse clique é engolido. */
+function hbSwallowClick() {
+  const h = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+  document.addEventListener('click', h, true); setTimeout(() => document.removeEventListener('click', h, true), 450);
+}
 function hbBind(b) {
   let d = null;
   b.addEventListener('pointerdown', e => { if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) { } b._k = hbK(b); const r = b.getBoundingClientRect(); d = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, left: r.left, top: r.top, side: r.left + r.width / 2 < innerWidth / 2 ? 0 : 1 }; });
@@ -191,7 +196,7 @@ function hbBind(b) {
   const end = e => {
     if (!d) return; const g = d; d = null; b.classList.remove('hyb-drag'); document.body.classList.remove('hyb-dragging');
     const cancel = e.type === 'pointercancel' || e.type === 'lostpointercapture';
-    if (!g.moved) { if (cancel) { hbPlace(); return; } hbGo(); return; }
+    if (!g.moved) { if (cancel) { hbPlace(); return; } hbSwallowClick(); hbGo(); return; }
     const k = b._k || hbK(b), bd = typeof acBounds === 'function' ? acBounds(k) : { TOP: 64 * k, BOT: 74 * k }, ins = hbInset(), TOP = bd.TOP + ins.t + 8 * k, BOT = bd.BOT + 14 * k, span = innerHeight - HB_H * k - TOP - BOT;
     HE.st.pos = { fx: g.side, fy: span > 0 ? Math.min(1, Math.max(0, (g.top - TOP) / span)) : 1 }; heSave();
     b.classList.add('snap'); hbPlace(); setTimeout(() => b.classList.remove('snap'), 340);
