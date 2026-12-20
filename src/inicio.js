@@ -72,7 +72,7 @@ function inRangeBar(g, anim, pv) {
     return `<i class="in-rb-z${z.k === act ? ' on' : ''}${z.dash ? ' dash' : ''}" style="left:${pc(gzFrac('ult', a))}%;width:${pc(gzFrac('ult', b) - gzFrac('ult', a))}%;--zc:${z.c}"></i>`;
   }).join('');
   const ticks = C.ticks.filter(t => t > C.min && t < C.max).map(t => `<span style="left:${pc(gzFrac('ult', t))}%">${t}</span>`).join('');
-  return `<span class="in-rb s-${st}${none ? ' none' : ''}${anim && !none ? ' in-rb-anim' : ''}" style="--p:${pc(f)}%;--pf:${pc(p0.f)}%;--gc:${GZ_COL[st]};--gc0:${GZ_COL[p0.st]}" aria-hidden="true"><span class="in-rb-bar">${segs}${none ? '' : '<i class="in-rb-mk"></i>'}</span><span class="in-rb-t">${ticks}</span></span>`;
+  return `<span class="in-rb s-${st}${none ? ' none' : ''}" style="--p:${pc(f)}%;--pf:${pc(p0.f)}%;--gc:${GZ_COL[st]};--gc0:${GZ_COL[p0.st]}" aria-hidden="true"><span class="in-rb-bar">${segs}${none ? '' : '<i class="in-rb-mk"></i>'}</span><span class="in-rb-t">${ticks}</span></span>`;
 }
 /* Cartão "Resumo glicêmico": só medições da data local de hoje (inToday). Recolhido: última glicemia + barra + média e registros do dia.
    Expandido (toque no cartão): estatísticas do dia e todos os registros, do mais recente ao mais antigo. Não depende do período 7/30/90. */
@@ -156,7 +156,7 @@ function inEventItem(e) {
 function inEventsCard(M, sz) {
   const ev = M.events || []; if (!ev.length) return '';
   const top = ev.slice(0, sz === 'x' ? ev.length : IN_EV_MAX), rest = ev.slice(top.length);
-  return `<section class="in-ev wide" aria-labelledby="in-ev-h"><div class="in-ev-hd"><h2 id="in-ev-h">Acontecimentos importantes</h2><span class="in-count num" aria-label="${ev.length} acontecimentos">${ev.length}</span></div><ul class="in-evl">${top.map(inEventItem).join('')}</ul>${rest.length ? `<details class="in-more"><summary>Ver mais ${rest.length}</summary><ul class="in-evl">${rest.map(inEventItem).join('')}</ul></details>` : ''}</section>`;
+  return `<section class="in-ev wide" aria-labelledby="in-ev-h"><div class="in-ev-hd"><h2 id="in-ev-h">Acontecimentos importantes</h2><span class="in-count num" aria-label="${ev.length} ${ev.length === 1 ? 'acontecimento' : 'acontecimentos'}">${ev.length}</span></div><ul class="in-evl">${top.map(inEventItem).join('')}</ul>${rest.length ? `<details class="in-more"><summary>Ver mais ${rest.length}</summary><ul class="in-evl">${rest.map(inEventItem).join('')}</ul></details>` : ''}</section>`;
 }
 
 /* ---------- 5. Evolução do dia ---------- */
@@ -177,7 +177,7 @@ function inDayChart(D, isToday) {
   pts.forEach((it, i) => { const p = pts[i - 1]; if (!p || !it.joinPrev) { flush(); run = [XY(it)]; runGap = false; return; } if (!!it.longGap !== runGap) { const last = run[run.length - 1]; flush(); run = [last]; runGap = !!it.longGap; } run.push(XY(it)); });
   flush();
   pts.forEach(it => { g += `<circle class="in-pt p-${inBand(it.band)}" cx="${X(it.r.ts).toFixed(1)}" cy="${Y(it.r.glucose).toFixed(1)}" r="3.3"/>`; });
-  return `<svg class="in-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Medições do dia ${D.iso}: ${D.n}, entre ${f0(D.min)} e ${f0(D.max)} mg/dL.">${g}</svg>`;
+  return `<svg class="in-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Medições do dia ${fmtDate(D.iso)}: ${D.n}, entre ${f0(D.min)} e ${f0(D.max)} mg/dL.">${g}</svg>`;
 }
 function inTlItem(it) {
   const r = it.r, gap = it.gapMin != null && it.gapMin >= 60 ? `<li class="in-gap${it.gapMin > 360 ? ' long' : ''}" aria-hidden="false"><span>${esc(gapFmt(it.gapMin))} sem medir</span></li>` : '';
@@ -185,26 +185,26 @@ function inTlItem(it) {
   return gap + `<li><button type="button" class="in-tli g-${it.band}" data-act="open" data-id="${r.id}"><span class="in-tl-t num">${r.noTime ? '—:—' : r.time}</span><i class="in-tl-d p-${inBand(it.band)}" aria-hidden="true"></i><span class="in-tl-b"><span class="chips">${dv}${recChips(r)}</span></span><span class="in-tl-v num">${fn(r.glucose, 1)}<small>${it.out === 'low' ? ' ▼' : it.out === 'high' ? ' ▲' : ''}</small></span></button></li>`;
 }
 function inDayCard(d, sz) {
-  const iso = d.iso, D = inDay(S.records, iso, S.events), isToday = d.isToday;
+  const iso = d.iso, base = inReal(S.records).length ? inReal(S.records) : S.records, D = inDay(base, iso, S.events), isToday = d.isToday;
   const nav = `<div class="day-nav">${isToday ? '' : '<button class="btn sm" data-act="day-today">Hoje</button>'}<button class="btn sm" data-act="day-prev" aria-label="Dia anterior">‹</button><button class="btn sm" data-act="day-next" aria-label="Próximo dia" ${isToday ? 'disabled' : ''}>›</button></div>`;
   let body;
   if (!D.n) {
-    const prevRec = [...S.records].reverse().find(r => r.ts < mkTs(iso, '00:00'));
+    const prevRec = [...base].reverse().find(r => r.ts < mkTs(iso, '00:00'));
     body = `<p class="pn-sub">${isToday ? 'Nenhuma medição hoje.' : 'Nenhuma medição neste dia.'} ${prevRec ? `Última: ${fn(prevRec.glucose, 1)} mg/dL em ${fmtDate(prevRec.date).slice(0, 5)}.` : ''}</p>${isToday ? '<button type="button" class="btn sm pri" data-act="new">Nova medição</button>' : ''}`;
   } else {
     const seq = `<span class="in-seq" aria-hidden="true">${D.items.map(i => `<i class="p-${inBand(i.band)}"></i>`).join('')}</span>`;
     const facts = [`${D.n} medi${D.n === 1 ? 'ção' : 'ções'}`, `${D.inRange} na faixa`, D.out ? `${D.out} fora` : '', D.maxGapMin != null ? `maior intervalo ${gapFmt(D.maxGapMin)}` : '', D.n > 1 ? `amplitude ${f0(D.max - D.min)} mg/dL` : ''].filter(Boolean).join(' · ');
     const first = D.items.slice(0, sz === 'x' ? D.items.length : 4), more = D.items.slice(sz === 'x' ? D.items.length : 4);
     const ev = D.events.length ? `<p class="in-dev">${D.events.map(e => `<span class="tag">${esc(e.text)}</span>`).join('')}</p>` : '';
-    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span>${D.timed.some(i => i.r.context === 'jejum') ? `<span>pontilhado: limite de ${FAST.high} em jejum</span>` : ''}<span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver todas as ${D.n} medições</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
+    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span>${D.timed.some(i => i.r.context === 'jejum') ? `<span>pontilhado: limite de ${FAST.high} em jejum</span>` : ''}<span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver mais ${more.length} ${more.length === 1 ? 'medição' : 'medições'}</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
   }
-  return `<section class="in-card in-day wide" aria-label="Evolução do dia"><div class="row sp in-card-h"><span class="pn-h">${pnIc('clock')}<span class="pn-t">Evolução · ${esc(pnDayLab(iso, isToday))}${isToday ? '' : ' ' + esc(fmtDate(iso).slice(0, 5))}</span></span>${nav}</div>${body}</section>`;
+  return `<section class="in-card in-day wide" aria-label="Evolução do dia"><div class="row sp in-card-h"><span class="pn-h">${pnIc('clock')}<span class="pn-t">Evolução · ${esc(pnDayLab(iso, isToday))}${pnDayLab(iso, isToday) === 'Ontem' ? ' ' + esc(fmtDate(iso).slice(0, 5)) : ''}</span></span>${nav}</div>${body}</section>`;
 }
 
 /* ---------- cartões novos: variabilidade (o card Exames saiu em 0.49.0: exames são Premium) ---------- */
 function inVarCard(M) {
   const v = M.vari;
-  if (!v) return pnCard('var', '', 'scale', 'Variabilidade', `<span class="pn-big num">—</span><span class="pn-sub">${M.sc.n ? 'Precisa de 5 medições no período' : 'Sem medições no período'}</span>`, 'Variabilidade: sem dados suficientes');
+  if (!v) return pnCard('var', 'wide', 'scale', 'Variabilidade', `<span class="pn-big num">—</span><span class="pn-sub">${M.sc.n ? 'Precisa de 5 medições no período' : 'Sem medições no período'}</span>`, 'Variabilidade: sem dados suficientes');
   const sc = inScale([M.sc.min, M.sc.max], LIM.low, LIM.high), a = sc.pos(LIM.low), b = sc.pos(LIM.high), x0 = sc.pos(M.sc.min), x1 = sc.pos(M.sc.max), mm = sc.pos(M.sc.mean);
   const cv = typeof mtAllowed === 'function' && mtAllowed() && v.cv != null ? ` · CV ${fn(v.cv, 0)}%` : '';
   return pnCard('var', 'wide', 'scale', 'Variabilidade', `<span class="pn-row"><span class="pn-big num">${f0(v.sd)}<small>mg/dL de desvio-padrão</small></span></span><span class="in-rng" aria-hidden="true"><i class="in-rng-ok" style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%"></i><i class="in-rng-sp" style="left:${x0.toFixed(1)}%;width:${Math.max(1, x1 - x0).toFixed(1)}%"></i><i class="in-rng-m" style="left:${mm.toFixed(1)}%"></i></span><span class="pn-sub num">Menor ${f0(M.sc.min)} · média ${f0(M.sc.mean)} · maior ${f0(M.sc.max)} mg/dL${cv}</span>`, `Variabilidade: desvio-padrão de ${f0(v.sd)} mg/dL, amplitude de ${f0(v.amp)} mg/dL`);
@@ -236,14 +236,14 @@ function inXRows(pm, d, M) {
   const { sc, sp, cmp, rc } = d, mm = v => (v == null ? '—' : fm(v) + ' mg/dL');
   switch (pm) {
     case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
-    case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], ['Abaixo de 70 (atual · anterior)', sc.hypo + ' · ' + sp.hypo]];
+    case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], [`Abaixo de ${LIM.low} (atual · anterior)`, sc.hypo + ' · ' + sp.hypo]];
     case 'min': case 'max': return [['Média no período', sc.n ? mm(sc.mean) : '—'], [pm === 'min' ? 'Maior' : 'Menor', sc.n ? f0(pm === 'min' ? sc.max : sc.min) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'n': { const days = new Set(rc.map(x => x.date)).size; return [['Dias com medição', days], ['Período anterior', sp.n], ['Média por dia com medição', days ? fm(sc.n / days) : '—']]; }
     case 'hipo': case 'hiper': { const lo = pm === 'hipo', v = lo ? sc.hypo : sc.hyper; return [['Parte das medições', sc.n ? (v / sc.n * 100).toFixed(0) + '%' : '—'], ['Período anterior', lo ? sp.hypo : sp.hyper], ['Medições no período', sc.n]]; }
     case 'var': { const v = M.vari; return v ? [['Amplitude (maior − menor)', f0(v.amp) + ' mg/dL'], ['Menor · maior', f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL'], ['Média', mm(sc.mean)], ['Desvio-padrão no período anterior', v.prevSd != null ? f0(v.prevSd) + ' mg/dL' : '—']] : []; }
     case 'dist': { const bc = bandCounts(rc), n = rc.length; return BAND_LIST.filter(b => bc[b.k]).map(b => [b.name, `${bc[b.k]} · ${(bc[b.k] / n * 100).toFixed(0)}%`]); }
     case 'hba': { const e = est90(), lab = S.hba.filter(x => !isEx(x) && x.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return [['Medições usadas (90 dias)', e.st.n], ['Dias com medição', e.days], lab ? ['HbA1c de laboratório', `${fn(lab.value, 1)}% · ${fmtDate(lab.date)}`] : null].filter(Boolean); }
-    case 'per': return [['Medições no período', sc.n], ['Média', sc.n ? mm(sc.mean) : '—'], ['Menor · maior', sc.n ? f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL' : '—'], ['Período anterior', sp.n + ' medições']];
+    case 'per': return [['Medições no período', sc.n], ['Média', sc.n ? mm(sc.mean) : '—'], ['Menor · maior', sc.n ? f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL' : '—'], ['Período anterior', sp.n + (sp.n === 1 ? ' medição' : ' medições')]];
   }
   return [];
 }
@@ -290,7 +290,7 @@ window.addEventListener('resize', () => { try { inFit(); } catch (e) { } });
    Estado de edição só em memória (S.inEdit); ordem e ocultos vão para 'tb-inicio' (mesmo mecanismo de antes, com cópia durável em persist.js).
    Resumo glicêmico e Central de Métricas são estruturais (IN_FIXED): nunca entram na lista, nunca têm alça nem ocultação. */
 const inEditing = () => !!S.inEdit && S.route === 'painel' && typeof pnlMode !== 'undefined' && pnlMode !== 'classic';
-const inSpan = html => /class="[^"]*\b(wide|in-card)\b/.test(html) ? 'wide' : /class="[^"]*\bmini\b/.test(html) ? 'mini' : /class="[^"]*\bin-ind\b/.test(html) ? 'ind' : '';
+const inSpan = html => { const t = (/^\s*<[^>]*>/.exec(html) || [''])[0]; return /class="[^"]*\b(wide|in-card)\b/.test(t) ? 'wide' : /class="[^"]*\bmini\b/.test(t) ? 'mini' : /class="[^"]*\bin-ind\b/.test(t) ? 'ind' : ''; };
 const inCardT = k => (IN_CARDS.find(c => c.k === k) || {}).t || k;
 /* Botão discreto "Personalizar", na linha do título "Início": disponível para todos os planos. */
 function inTopBtn() {
@@ -305,7 +305,7 @@ function inCatItem(c, auth) {
     : `<button type="button" class="btn sm in-av-add" data-act="in-add" data-k="${c.k}" aria-label="Adicionar ${esc(c.t)} à tela inicial">${pnIc('plus')}<span>Adicionar à tela inicial</span></button>`;
   return `<li class="in-av-i${lock ? ' locked' : ''}"><span class="in-av-t"><b>${esc(c.t.replace('Indicador: ', ''))}</b>${tag}<small>${esc(c.d || '')}</small></span>${btn}</li>`;
 }
-function inEditBar(msg) {
+function inEditBar() {
   const p = inPrefs(), av = inHiddenCards(p), auth = gxhAuth();
   const cat = (id, open, act, cls, ic, title, list, none) => `<section class="in-ed-p ${cls}${open ? ' open' : ''}"><button type="button" class="in-ed-ph" data-act="${act}" aria-expanded="${open}" aria-controls="${id}"><span class="in-ed-pt">${pnIc(ic)}${title}</span><span class="in-count num" aria-label="${list.length} disponíveis">${list.length}</span><span class="ds-chev" aria-hidden="true"></span></button><div class="in-ed-pb" id="${id}" role="region" aria-label="${title} disponíveis"${open ? '' : ' inert'}><div class="in-ed-pin">${list.length ? `<ul class="in-av-l">${list.map(c => inCatItem(c, auth)).join('')}</ul>` : `<p class="in-av-none">${none}</p>`}</div></div></section>`;
   return `<div class="in-edit" role="region" aria-label="Personalização da tela inicial">
@@ -507,7 +507,7 @@ function inRsToggle(el) {
 /* "há X min" acompanha o relógio sem redesenhar a tela; na virada do dia (data local) o cartão passa a mostrar o novo dia. */
 setInterval(() => {
   try {
-    if (typeof S === 'undefined' || S.route !== 'painel') return;
+    if (typeof S === 'undefined' || S.route !== 'painel' || inDrag.on) return;
     document.querySelectorAll('.in-hero .in-ago[data-ts]').forEach(e => { const t = relTime(+e.dataset.ts); if (e.textContent !== t) e.textContent = t; });
     const h = document.querySelector('.in-hero[data-day]');
     if (h && h.dataset.day !== inRsIso() && !document.getElementById('sheet-bg') && !S.pm) render();
