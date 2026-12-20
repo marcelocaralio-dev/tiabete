@@ -241,7 +241,7 @@ function plSettingsCard() {
 function planCards() {
   const type = (S.profile || {}).type || '', pre = PL_PRESETS[type], p = S.plan, on = k => p.types.includes(k);
   const sw = ([k, t, d]) => `<label class="al-l pl-sw"><input type="checkbox" class="swt" role="switch" data-ptype="${k}" ${on(k) ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
-  let h = `<div class="banner warn" style="margin:0 0 12px"><span><b>O GLUXO não substitui a consulta com a sua equipe de saúde.</b> Medicamentos, doses e horários devem ser os que ela indicou. O app só organiza as informações e lembra.</span></div>` + (typeof trSummaryCard === 'function' ? trSummaryCard() : '') + dbCard();
+  let h = (typeof trSummaryCard === 'function' ? trSummaryCard() : '') + dbCard();
   h += `<h2 class="sec">Como você trata</h2><div class="card pl-card">
     ${pre ? `<p class="hint" style="margin:0">${esc(pre.intro)}</p>${pre.tips.map(t => `<p class="hint" style="margin:6px 0 0">• ${esc(t)}</p>`).join('')}<button class="btn full" style="margin-top:12px" data-act="pl-preset">Ver sugestão de modelo para ${esc(type)}</button><p class="hint" style="margin:8px 0 0">O modelo é só uma sugestão: entra “a confirmar”, sem horários, sem dose e sem lembretes. Nada é ativado sem a sua confirmação.</p>`
       : `<p class="hint" style="margin:0">${type && type !== 'Prefiro não informar' ? 'Para este tipo não há modelo pronto.' : 'Escolha o tipo de diabetes acima para ver um modelo de tratamento do seu tipo.'} Você também pode montar o seu do zero abaixo.</p>`}
