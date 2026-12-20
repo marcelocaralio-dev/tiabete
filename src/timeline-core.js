@@ -12,7 +12,7 @@
    · A relação com a glicemia é descritiva: proximidade no tempo não comprova causa. Sem recomendação clínica. */
 const TH_CATS = { start: 'Início de tratamento', dose: 'Alteração de dose', schedule: 'Alteração de horário', freq: 'Mudança de frequência', type: 'Mudança de tipo de insulina', swap: 'Substituição', pause: 'Suspensão', resume: 'Retomada', end: 'Encerramento', scheme: 'Esquema terapêutico', other: 'Outro evento' };
 const TH_ORIGINS = { auto: 'Registrado ao alterar Meu tratamento', scheme: 'Esquema cadastrado', log: 'Registro de texto anterior do tratamento', manual: 'Informado manualmente' };
-const TH_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Mista', outra: 'Outra' };
+const TH_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Pré-misturada', outra: 'Outra' };
 const TH_GROUPS = ['insulin', 'med', 'other'];
 const TH_WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const TH_MERGE_MS = 10 * 60000;   /* correções seguidas do mesmo campo (digitou, errou, corrigiu) viram um só evento */
@@ -90,6 +90,21 @@ function thDiff(prev, cur, now) {
   return out;
 }
 
+/* Diferença entre o retrato gravado junto ao registro e o tratamento salvo ao abrir o app (alteração feita sem passar pelo registro automático: outra versão, outro aparelho, gravação interrompida).
+   Não gera eventos por item nem valores: só devolve um resumo contado, e a data real é desconhecida. Campos que o retrato antigo não tinha são ignorados (evita falso alarme entre versões). */
+function thDrift(prev, cur) {
+  if (!prev || typeof prev !== 'object' || !prev.items || !cur || !cur.items) return '';
+  let add = 0, rem = 0, chg = 0;
+  for (const id of Object.keys(cur.items)) {
+    const c = cur.items[id], p = prev.items[id];
+    if (!p) { if (!c.sug) add++; continue; }
+    if (p.sug || c.sug) continue;
+    if (['name', 'dose', 'paused'].some(k => k in p && p[k] !== c[k]) || ('times' in p && String(p.times) !== String(c.times)) || ('days' in p && p.days !== c.days)) chg++;
+  }
+  for (const id of Object.keys(prev.items)) if (!cur.items[id] && !prev.items[id].sug) rem++;
+  const parts = [add && add + (add === 1 ? ' item novo' : ' itens novos'), rem && rem + (rem === 1 ? ' item removido' : ' itens removidos'), chg && chg + (chg === 1 ? ' item alterado' : ' itens alterados')].filter(Boolean);
+  return parts.join(', ');
+}
 /* ---------- eventos gravados: limpeza e acréscimo ---------- */
 const thS = (v, n) => String(v == null ? '' : v).slice(0, n);
 function thClean(e) {
@@ -234,4 +249,4 @@ function thGlyc(ev, recs, others, o) {
   return { days, before, after, ambig, others: oth, delta: both ? after.mean - before.mean : null, enough: both, partialAfter: A0 + days * D > now,
     nearBefore: bef.slice().sort((a, b) => b.ts - a.ts).slice(0, 5), nearAfter: aft.slice().sort((a, b) => a.ts - b.ts).slice(0, 5), ptsBefore: bef.map(r => [r.ts, r.glucose, r.context === 'jejum' ? 1 : 0]).slice(-250), ptsAfter: aft.map(r => [r.ts, r.glucose, r.context === 'jejum' ? 1 : 0]).slice(0, 250), B, A0 };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { TH_CATS, TH_ORIGINS, thApplyMeta, thStarts, thSnap, thDiff, thClean, thClone, thAppend, thFromLog, thSchemeEvents, thTimeline, thKinds, thFilter, thDesc, thGlyc, thIso, thDateOk, thMk, thId };
+if (typeof module !== 'undefined' && module.exports) module.exports = { thDrift, TH_CATS, TH_ORIGINS, thApplyMeta, thStarts, thSnap, thDiff, thClean, thClone, thAppend, thFromLog, thSchemeEvents, thTimeline, thKinds, thFilter, thDesc, thGlyc, thIso, thDateOk, thMk, thId };

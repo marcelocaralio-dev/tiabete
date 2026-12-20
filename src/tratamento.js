@@ -27,10 +27,12 @@ function trProx(time) {
   const m = meal ? rs.filter(r => r.meal === meal && (r.context === 'antes' || r.context === 'jejum')) : [], g = (m.length ? m : rs).slice(-1)[0] || null;
   return { min: s.it.gate.min, g, open: !!(g && g.glucose >= s.it.gate.min) };
 }/* @clinico:fim *//* @publico:function trGate() { return null; } */
+/* "Registrar outra aplicação" aberto hoje: o cartão continua com o formulário mesmo se a tela for redesenhada (até registrar ou virar o dia) */
+const trMoreOn = k => !!(S.trMore && S.trMore.day === isoDate(new Date()) && S.trMore.keys[k]);
 function trCard(s, recs, first) {
-  const it = s.it, k = s.key, rec = recs[recs.length - 1], sk = skipped(k) && !rec, gt = trGate(s), locked = !rec && !!gt && !gt.open;
+  const it = s.it, k = s.key, rec = trMoreOn(k) ? undefined : recs[recs.length - 1], sk = skipped(k) && !rec, gt = trGate(s), locked = !rec && !!gt && !gt.open;
   const idAttr = first[s.kind] === s.key && (s.kind === 'basal' || s.kind === 'dinner') ? (s.kind === 'basal' ? 'ins-basal' : 'ins-r-dinner') : 'tc-' + it.id + (s.time ? '-' + s.time.replace(':', '') : '');
-  const role = trRoleTxt(it.role), when = s.time ? `Horário do tratamento ${s.time}` : 'Quando necessário';
+  const role = trRoleTxt(it.role), when = s.time ? `Horário do tratamento ${s.time}` : s.pending ? 'Horário a confirmar' : 'Quando necessário';
   const head = (state, cls) => `<div class="tc-a"><div><b class="tc-n">${esc(it.name || 'Insulina sem nome')}</b><div class="tc-t">${esc(role)} · ${esc(when)}</div></div><span class="tc-st ${cls}">${state}</span></div>`;
   if (rec) { /* registrada: cartão compacto */
     const u = rec.units != null ? `<b class="num">${fU(rec.units)}</b>` : '<span class="tc-warn">Confirmada pelo lembrete · quantidade não informada</span>';
@@ -109,6 +111,7 @@ let trBusy = false, trBasalAsk = '';
 async function trRegister(s, ts, units) {
   const it = s.it, r = await logAdd(s.kind, ts, units); r.insId = it.id; r.name = it.name; r.insulin = it.name; if (s.time) r.slot = s.time; r.src = 'cartao'; await logPut(r);
   if (s.kind === 'basal' && (!S.ins.basalTs || ts > S.ins.basalTs)) S.ins.basalTs = ts;
+  if (S.trMore && S.trMore.keys) delete S.trMore.keys[s.key];
   setSkip(s.key, false); if (s.kind === 'basal' && !trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))) setSkip('basal', false);
   memSet(trItemKey(it), units); insSync(); await insSave();
 }
@@ -117,7 +120,7 @@ document.addEventListener('click', async e => {
   const slot = () => trToday().sl.find(x => x.key === el.dataset.key);
   if (act === 'tr-now' || act === 'tr-more') {
     if (trBusy) return; insRoll(); const s = slot(); if (!s) return;
-    if (act === 'tr-more') { delete S.ud[trItemKey(s.it)]; S.ud[trItemKey(s.it)] = ''; /* nova aplicação: pede a quantidade de novo */ el.closest('.tc').outerHTML = trCard(s, [], {}); uipScan(); return; }
+    if (act === 'tr-more') { delete S.ud[trItemKey(s.it)]; S.ud[trItemKey(s.it)] = ''; /* nova aplicação: pede a quantidade de novo */ const td = isoDate(new Date()); if (!S.trMore || S.trMore.day !== td) S.trMore = { day: td, keys: {} }; S.trMore.keys[s.key] = 1; render(); return; }
 /* @clinico:inicio */    { const gt = trGate(s); if (gt && !gt.open && !trToday().as[s.key].length) { toast('Bloqueada pela condição definida em Meu tratamento: glicemia de hoje a partir de ' + gt.min + ' mg/dL.'); return; } }/* @clinico:fim */
     const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { toast('Escolha as unidades (UI) antes de confirmar.'); return; }
     if (s.kind === 'basal' && S.ins.basalTs && Date.now() - S.ins.basalTs < H24 - 3600e3 && trBasalAsk !== s.key) { { const t0 = el.textContent; trBasalAsk = s.key; el.textContent = 'Confirmar nova dose'; toast('A última basal tem menos de 23 h. Toque de novo para confirmar.'); setTimeout(() => { trBasalAsk = ''; if (el.isConnected) el.textContent = t0; }, 6000); } return; }

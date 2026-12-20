@@ -51,7 +51,7 @@ const plRealTimes = it => (it.times || []).filter(t => plTime(t) && !(it.guess |
 function plLog(txt) { S.plan.log = (S.plan.log || []).concat([{ ts: Date.now(), txt: String(txt).slice(0, 140) }]).slice(-100); }
 const plSec = { insulina: 'insulin', remedios: 'meds', checks: 'checks' };
 const plNext = (times) => { const l = times[times.length - 1]; if (!l) return '08:00'; const [h, m] = l.split(':').map(Number); return pad((h + 4) % 24) + ':' + pad(m); };
-const plTimesTxt = it => it.times.length ? it.times.join(' · ') + (it.days && it.days.length && it.days.length < 7 ? ' · ' + plDaysTxt(it) : '') : 'sem horário fixo';
+const plTimesTxt = it => it.times.length && it.times.every(t => (it.guess || []).includes(t)) ? 'horário a confirmar' : it.times.length ? it.times.join(' · ') + (it.days && it.days.length && it.days.length < 7 ? ' · ' + plDaysTxt(it) : '') : 'sem horário fixo';
 
 /* ----- Alarmes do tratamento (lista do dia; usada pela faixa do app e, no Android, pelas notificações) ----- */
 const PL_WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], PL_WDL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -174,7 +174,7 @@ function plItemHTML(sec, it) {
     <div class="pl-mg"><button class="btn" data-act="pl-dup" data-id="${it.id}" data-sec="${sec}">Duplicar</button><button class="btn" data-act="pl-pause" data-id="${it.id}" data-sec="${sec}">${it.paused ? 'Reativar' : 'Suspender'}</button></div>
     <button class="btn full danger" style="margin-top:10px" data-act="pl-del" data-id="${it.id}" data-sec="${sec}">Remover da lista</button></div></details>`;
 }
-const PL_INS_GROUPS = [['basal', 'Basais'], ['rapida', 'Rápidas e ultrarrápidas'], ['mista', 'Mistas'], ['outra', 'Outras']];
+const PL_INS_GROUPS = [['basal', 'Basais'], ['rapida', 'Rápidas e ultrarrápidas'], ['mista', 'Pré-misturadas'], ['outra', 'Outras']];
 function plListCard(sec, title, hint, addLabel) {
   const items = S.plan[sec];
   let body;
@@ -184,9 +184,10 @@ function plListCard(sec, title, hint, addLabel) {
 }
 function plPumpCard() {
   const p = S.plan.pump, due = p.lastChange ? isoDate(new Date(addDays(mkTs(p.lastChange, '12:00'), p.siteDays))) : '';
-  const known = PL_PUMPS.includes(p.model);
+  const known = PL_PUMPS.includes(p.model), other = !!p.model && (!known || p.model === 'Outra');
   return `<h2 class="sec">Bomba de insulina</h2><div class="card pl-card" id="pl-pump"><p class="hint" style="margin:0 0 10px">Anote o modelo, as observações do seu perfil e a troca do cateter. O app não programa nem controla a bomba.</p><div class="form-grid">
-    <div class="field full"><label class="fl" for="pp-model">Modelo</label><select class="in" id="pp-model" data-pp="model"><option value="">Não informado</option>${PL_PUMPS.map(m => `<option ${p.model === m ? 'selected' : ''}>${m}</option>`).join('')}${p.model && !known ? `<option selected>${esc(p.model)}</option>` : ''}</select></div>
+    <div class="field full"><label class="fl" for="pp-model">Modelo</label><select class="in" id="pp-model" data-pp="model"><option value="">Não informado</option>${PL_PUMPS.map(m => `<option ${(m === 'Outra' ? other : p.model === m) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+    ${other ? `<div class="field full"><label class="fl" for="pp-custom">Qual é o modelo?</label><input class="in" id="pp-custom" data-pp="custom" maxlength="60" autocomplete="off" placeholder="Marca e modelo da sua bomba" value="${p.model === 'Outra' ? '' : esc(p.model)}"></div>` : ''}
     <div class="field full"><label class="fl" for="pp-notes">Observações (perfil basal, relação insulina/carboidrato, sensor…)</label><textarea class="in" id="pp-notes" data-pp="notes" maxlength="300" placeholder="Como a equipe configurou">${esc(p.notes)}</textarea></div>
     <div class="field"><label class="fl" for="pp-days">Trocar cateter a cada</label><select class="in" id="pp-days" data-pp="siteDays">${[2, 3, 4, 5].map(d => `<option value="${d}" ${p.siteDays === d ? 'selected' : ''}>${d} dias</option>`).join('')}</select></div>
     <div class="field"><label class="fl" for="pp-last">Última troca</label><input class="in" type="date" id="pp-last" data-pp="lastChange" value="${p.lastChange}" max="${isoDate(new Date())}"></div>
@@ -322,7 +323,7 @@ document.addEventListener('change', async e => {
   const t = e.target; 
   if (!t.dataset) return;
   if (t.dataset.ptype) { const k = t.dataset.ptype; S.plan.types = t.checked ? [...new Set([...S.plan.types, k])] : S.plan.types.filter(x => x !== k); await plSave(); render(); return; }
-  if (t.dataset.pp) { const k = t.dataset.pp, p = S.plan.pump; if (k === 'alarm') p.alarm = t.checked; else if (k === 'siteDays') p.siteDays = +t.value; else if (k === 'siteTime') p.siteTime = plTime(t.value) ? t.value : p.siteTime; else p[k] = t.value; await plSave(); if (k === 'lastChange' || k === 'siteDays') render(); return; }
+  if (t.dataset.pp) { const k = t.dataset.pp, p = S.plan.pump; if (k === 'alarm') p.alarm = t.checked; else if (k === 'siteDays') p.siteDays = +t.value; else if (k === 'siteTime') p.siteTime = plTime(t.value) ? t.value : p.siteTime; else if (k === 'custom') p.model = t.value.trim().slice(0, 60) || 'Outra'; else p[k] = t.value; await plSave(); if (k === 'lastChange' || k === 'siteDays' || k === 'model') render(); return; }
   const k = t.dataset.pl; if (!k) return; const box = t.closest('.pl-it'); if (!box) return; const sec = box.dataset.sec, it = S.plan[sec].find(x => x.id === box.dataset.id); if (!it) return;
   if (k === 'name') { if (t.value.trim() === (it.name || '')) return; plLog('Renomeou: ' + (it.name || 'item') + ' → ' + (t.value.trim() || 'sem nome')); it.name = t.value.trim().slice(0, 80); const b = box.querySelector('[data-pl-name]'); if (b) b.textContent = it.name || 'Sem nome'; }
   else if (k === 'dose') it.dose = t.value.slice(0, 120); else if (k === 'notes') it.notes = t.value.slice(0, 200);
@@ -366,7 +367,7 @@ function plChips(it, sec) {
   const tl = (it.times || []).filter(t => !(it.guess || []).includes(t) && !(it.off || []).includes(t)), dow = new Date().getDay();
   if (!(it.times || []).length) return '<span class="dim" style="font-size:14px">Só quando necessário</span>';
   if ((it.days || []).length && !it.days.includes(dow)) return '<span class="dim" style="font-size:14px">Sem horários hoje</span>';
-  if (!tl.length) return '<span class="dim" style="font-size:14px">Horários desligados ou a confirmar</span>';
+  if (!tl.length) return `<span class="dim" style="font-size:14px">${(it.times || []).every(t => (it.guess || []).includes(t)) ? 'Horário a confirmar' : 'Horários desligados'}</span>`;
   plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
   return tl.map(t => {
     const key = it.id + '@' + t, done = sec === 'checks' ? plCheckDone(t) : S.planDone.map[key] === 1, [h, mi] = t.split(':').map(Number), late = !done && m >= h * 60 + mi + 30;

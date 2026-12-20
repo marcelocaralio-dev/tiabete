@@ -13,7 +13,11 @@ const thPersist = async () => { try { await Store.put('meta', { id: 'ther-hist',
 /* abertura: lê o registro; na primeira vez cria a base SEM eventos inventados (só o log de texto que já existia) */
 function thLoad(doc) {
   try {
-    if (doc && typeof doc === 'object') { const d = thClone(doc); TH.since = d.since || Date.now(); TH.events = d.events; TH.snap = thSnap(S.plan); }
+    if (doc && typeof doc === 'object') {
+      const d = thClone(doc), cur = thSnap(S.plan), dr = thDrift(d.snap, cur); TH.since = d.since || Date.now(); TH.events = d.events; TH.snap = cur;
+      /* o tratamento salvo difere do retrato do registro: um único marcador "parcial" (data desconhecida), sem inventar valores nem datas */
+      if (dr) { TH.events = thAppend(TH.events, [{ ts: Date.now(), dateOnly: false, itemId: '', sec: '', groups: [], name: 'Tratamento', origin: 'auto', cat: 'other', field: 'drift', flags: ['parcial'], txt: 'Mudança sem registro automático (' + dr + '). A data exata não é conhecida.' }], uid); thPersist(); }
+    }
     else { TH.since = Date.now(); TH.snap = thSnap(S.plan); TH.events = thAppend([], thFromLog(S.plan.log, S.plan, uid), uid); thPersist(); }
     TH.rebase = false; TH.ready = true;
   } catch (e) { console.error(e); }

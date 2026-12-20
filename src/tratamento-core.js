@@ -4,7 +4,7 @@
    Registro de aplicação (S.inslog) ganha, para registros novos, dois campos opcionais:
      insId = id da insulina em S.plan.insulin · slot = horário (HH:MM) do tratamento a que o registro se refere.
    Registros antigos (sem insId) continuam válidos: são ligados por categoria só quando não há ambiguidade. */
-const TR_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Mista', outra: 'Outra' };
+const TR_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Pré-misturada', outra: 'Outra' };
 const trRoleTxt = r => TR_ROLES[r] || 'Outra';
 const trPaused = it => !!(it && it.paused);
 /* item que pode gerar cartões e lembretes: não suspenso e já confirmado pela pessoa (mesma regra de plActive em plan.js) */
@@ -14,7 +14,7 @@ const trSlotKey = (id, time) => 'i:' + id + '@' + (time || '');
 const trKind = (it, time) => (typeof ocDoseKind === 'function' ? ocDoseKind(it.role, it.name, time) : 'extra');
 const trHm = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
 const trDowOf = (day, mk) => new Date(mk(day, '12:00')).getDay();
-/* Cartões do dia: um por horário de cada insulina ativa; insulina sem horário vira um cartão "quando necessário". */
+/* Cartões do dia: um por horário de cada insulina ativa; insulina sem horário vira um cartão "quando necessário"; só com horário a confirmar, um cartão "Horário a confirmar" (pending). */
 function trSlots(plan, day, mk) {
   const out = [], list = plan && plan.types && plan.types.includes('insulina') ? (plan.insulin || []) : [], dow = trDowOf(day, mk);
   for (const it of list) {
@@ -22,7 +22,7 @@ function trSlots(plan, day, mk) {
     const days = it.days || [];
     if (days.length && !days.includes(dow)) continue;
     const times = trTimes(it).slice().sort();
-    if (!times.length) { out.push({ it, time: '', key: trSlotKey(it.id, ''), kind: trKind(it, ''), onDemand: true }); continue; }
+    if (!times.length) { const pending = (it.times || []).some(trHm); /* só horário a confirmar ≠ uso conforme necessidade */ out.push({ it, time: '', key: trSlotKey(it.id, ''), kind: trKind(it, ''), onDemand: !pending, pending }); continue; }
     for (const t of times) out.push({ it, time: t, key: trSlotKey(it.id, t), kind: trKind(it, t), onDemand: false, off: (it.off || []).includes(t) });
   }
   return out.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || String(a.it.name).localeCompare(String(b.it.name)));
@@ -81,7 +81,7 @@ function trResume(plan, now, mk) {
 function trExportText(plan, schemes, ctx) {
   ctx = ctx || {}; const L = [], f = ctx.fmtDate || (d => d), ts = ctx.fmtTs || (t => new Date(t).toLocaleString('pt-BR'));
   const days = it => { const d = it.days || []; return !d.length || d.length === 7 ? 'todos os dias' : d.map(x => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][x]).join(', '); };
-  const line = (it, ins) => `- ${it.name || 'Sem nome'}${ins ? ' (' + trRoleTxt(it.role).toLowerCase() + ')' : ''}${it.paused ? ' [SUSPENSO]' : ''}${it.sug ? ' [a confirmar]' : ''}\n    Horários: ${trTimes(it).length ? trTimes(it).join(', ') + ' · ' + days(it) : 'sem horário fixo (quando necessário)'}${it.dose ? '\n    Dose cadastrada: ' + it.dose : ''}${it.notes ? '\n    Observações: ' + it.notes : ''}\n    Lembrete: ${it.alarm && trTimes(it).length ? 'ligado' : 'desligado'}`;
+  const line = (it, ins) => `- ${it.name || 'Sem nome'}${ins ? ' (' + trRoleTxt(it.role).toLowerCase() + ')' : ''}${it.paused ? ' [SUSPENSO]' : ''}${it.sug ? ' [a confirmar]' : ''}\n    Horários: ${trTimes(it).length ? trTimes(it).join(', ') + ' · ' + days(it) : (it.times || []).some(trHm) ? 'horário a confirmar' : 'sem horário fixo (quando necessário)'}${it.dose ? '\n    Dose cadastrada: ' + it.dose : ''}${it.notes ? '\n    Observações: ' + it.notes : ''}\n    Lembrete: ${it.alarm && trTimes(it).length ? 'ligado' : 'desligado'}`;
   L.push('Meu tratamento (GLUXO)'); if (ctx.diabetes) L.push('Diabetes: ' + ctx.diabetes);
   if (plan.updated) L.push('Última atualização do tratamento: ' + ts(plan.updated));
   L.push('Informações cadastradas pelo próprio usuário; não substituem a prescrição da equipe de saúde.', '');

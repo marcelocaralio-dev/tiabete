@@ -18,7 +18,9 @@ ok(names.includes('Basal X@22:00') && names.includes('Rápida A@12:00') && names
 ok(!names.some(n => n.startsWith('Só terça')), 'dia da semana respeitado (item de terça não aparece na segunda)');
 ok(!names.some(n => /Suspensa|Modelo/.test(n)), 'suspensa e "a confirmar" não geram cartão');
 ok(!names.some(n => n.startsWith('Horário padrão@08:00')) && names.includes('Horário padrão@'), 'horário padrão (a confirmar) não vira horário prescrito');
-ok(sl.find(s => s.it.id === 'h').onDemand, 'insulina sem horário vira cartão "quando necessário"');
+ok(sl.find(s => s.it.id === 'h').onDemand && !sl.find(s => s.it.id === 'h').pending, 'insulina sem horário vira cartão "quando necessário"');
+ok(sl.find(s => s.it.id === 'g').pending && !sl.find(s => s.it.id === 'g').onDemand, 'só horário a confirmar vira cartão "Horário a confirmar", não "quando necessário"');
+ok(sl.filter(s => s.pending).length === 1 && sl.filter(s => s.onDemand).length === 1, 'três estados distintos: horário confirmado, pendente e conforme necessidade');
 ok(T.trSlots(plan, '2026-11-24', mk).some(s => s.it.id === 'd'), 'item de terça aparece na terça');
 /* registros: com insId, duas rápidas no mesmo horário não se confundem */
 const logs = [{ id: 1, kind: 'lunch', ts: mk(day, '12:05'), date: day, insId: 'b', units: 6 }, { id: 2, kind: 'lunch', ts: mk(day, '12:10'), date: day, insId: 'c', units: 4 }];
