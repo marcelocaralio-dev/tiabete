@@ -1,4 +1,4 @@
-name: GLUXO | APK de TESTE (não oficial)
+name: apk-de-testes
 
 # Compila o GLUXO TESTE: identidade Android própria (app.tiabete.glicose.teste), instalável ao lado do GLUXO oficial.
 # Fonte: commit da branch selecionada no disparo manual, no MESMO modo público (GLUXO_PUBLICO=1, explícito abaixo).
