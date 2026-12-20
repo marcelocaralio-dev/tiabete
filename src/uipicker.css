@@ -33,7 +33,8 @@
 .tr-r:last-child { border-bottom: 0; }
 .tr-k { font: 700 12px var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--brand-l); }
 .tr-v { font-weight: 600; overflow-wrap: anywhere; }
-.tr-edit { letter-spacing: .05em; }
+.tr-edit { letter-spacing: 0; text-transform: none; }
+.pl-bds { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 
 /* Insulinas do Início: cartão verde depois de "Tomei agora", até o fim do dia */
 .ins-sec { flex-wrap: nowrap; }

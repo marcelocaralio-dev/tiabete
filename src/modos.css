@@ -33,3 +33,7 @@
 .gxe-d { font-size: 13.5px; line-height: 1.45; color: rgba(244, 241, 242, .72); }
 .gxe-cta { margin-top: 6px; font: 700 12.5px/1 var(--f-mono); letter-spacing: .08em; color: var(--red); display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
 .gxe-cta b { font-size: 16px; }
+/* Tema claro: sem placa preta; mesma composição dos outros cartões Premium (borda e brilho vermelhos suaves sobre superfície clara). */
+:root[data-theme="light"] .gxe-card { color: var(--fg); border-color: #E3A3AB; background: radial-gradient(110% 90% at 100% 0%, rgba(212, 22, 42, .12), transparent 62%), linear-gradient(165deg, #fff, #FFF1F2); box-shadow: 0 6px 18px rgba(28, 23, 25, .08), inset 0 1px 0 rgba(255, 255, 255, .9); }
+:root[data-theme="light"] .gxe-s { color: var(--fg); }
+:root[data-theme="light"] .gxe-d { color: var(--mut); }

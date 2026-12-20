@@ -50,12 +50,17 @@ function pnClock(b) {
   return `<span class="pn-clk${over ? ' over' : ''}" data-st="${b.st}"><span class="pn-hm">${over ? '+' : ''}${t.slice(0, -3)}</span><small class="pn-s">${t.slice(-3)}</small></span>`;
 }
 setInterval(() => {
+  if (typeof inDrag !== 'undefined' && inDrag.on) return;
   const el = document.querySelector('.pn-clk'); if (!el || typeof insLoaded === 'undefined' || !insLoaded) return;
   const b = basalInfo(); if (!b) { render(); return; }
   if (b.st !== el.dataset.st) { render(); return; }
   const t = hms(b.rem), hm = el.querySelector('.pn-hm'), sec = el.querySelector('.pn-s');
   if (hm) hm.textContent = (b.st === 'over' ? '+' : '') + t.slice(0, -3); if (sec) sec.textContent = t.slice(-3);
 }, 500);
+function basalDayLab(ts) {
+  const d = new Date(ts), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+  return d.toDateString() === t.toDateString() ? 'hoje' : d.toDateString() === y.toDateString() ? 'ontem' : fmtDM(ts);
+}
 function pnTrat() {
   const p = S.plan, on = k => p.types.includes(k), lines = []; let big = '—', unit = '', st = null;
   if (!p.types.length) return { big, unit, sub: 'Escolha como você trata o diabetes.', lines: [] };
@@ -63,7 +68,7 @@ function pnTrat() {
     try { insRoll(); } catch (e) { }
     const b = basalInfo(), done = ['fast', 'lunch', 'dinner'].filter(k => S.ins[k]).length, sk = skipped('basal');
     if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
-    else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${new Date(S.ins.basalTs).toDateString() === new Date().toDateString() ? 'hoje' : 'ontem'} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
+    else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${basalDayLab(S.ins.basalTs)} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
     else { big = '—'; unit = 'basal sem contagem'; }
     lines.push(`Rápida hoje: ${done} de 3`);
   }
@@ -87,7 +92,7 @@ function viewPainelCards() {
 /* @clinico:inicio */
   C.hba = pnCard('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)',
     e.ok ? `<span class="pn-row"><span class="pn-big num">≈ ${fn(e.value, 1)}<small>%</small></span>${a1cBadge(e.value)}<span class="pn-sub pn-r">Estimativa: 90 dias</span></span>`
-      : `<span class="pn-row"><span class="pn-big num">—</span><span class="pn-sub pn-r">Estimativa indisponível: ${e.st.n} medições em ${e.days} dias</span></span>`,
+      : `<span class="pn-row"><span class="pn-big num">—</span><span class="pn-sub pn-r">Estimativa indisponível: ${e.st.n} medições em ${e.days} dias (precisa de 30 em 20 dias)</span></span>`,
     e.ok ? `HbA1c estimada: aproximadamente ${fn(e.value, 1)} por cento` : 'HbA1c estimada indisponível', e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null);
 /* @clinico:fim */
 /* @publico: C.hba = pubHbaPn(pnCard, e); */
@@ -97,13 +102,13 @@ function viewPainelCards() {
   const tr = pnTrat();
   C.trat = pnCard('trat', '', 'syringe', 'Meu tratamento', `<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub">${esc(tr.sub)}</span>`, 'Meu tratamento', tr.st);
   C.var = inVarCard(M);
-  C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${inDiffText(sc, d.sp, cmp, S.period)}</span>`, 'Média no período', sc.n ? bandOf(sc.mean).k === 'ok' : null);
+  C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${inDiffText(sc, d.sp, cmp, S.period)}</span>`, 'Média no período', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);
   C.cmp = pnCard('cmp', '', 'cmp', 'Comparação', `<span class="pn-big num">${inCmpOk(sc, d.sp) ? fsign(cmp.pct, 0) : '—'}<small>%</small></span>${inCmpOk(sc, d.sp) ? inCmpBars(d.sc.mean, d.sp.mean) : ''}<span class="pn-sub">${inCmpOk(sc, d.sp) ? 'em relação ao período anterior' : 'precisa de 5 medições em cada período'}</span>`, 'Comparação com o período anterior');
   C.min = pnCard('min', 'mini', 'down', 'Menor', `<span class="pn-big num">${f0(sc.min)}</span><span class="pn-unit">mg/dL</span>`, 'Menor glicemia do período', sc.n ? vsFromBand(bandOf(sc.min).k) : null);
   C.max = pnCard('max', 'mini', 'up', 'Maior', `<span class="pn-big num">${f0(sc.max)}</span><span class="pn-unit">mg/dL</span>`, 'Maior glicemia do período', sc.n ? vsFromBand(bandOf(sc.max).k) : null);
   C.n = pnCard('n', 'mini', 'bars', 'Medições', `<span class="pn-big num">${sc.n}</span><span class="pn-unit">no período</span>`, 'Quantidade de medições no período');
   const bc0 = bandCounts(rc), hipoVs = sc.n ? vsFromLows(sc.hypo, sc.n, bc0.vlow > 0) : null, hiperVs = sc.n ? vsFromHighs(sc.hyper, sc.n, bc0.vhigh > 0) : null;
-  C.hipo = pnCard('hipo', '', 'warn', 'Medições &lt; 70', `<span class="pn-big num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hypo, sc.n, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições abaixo de 70', hipoVs);
+  C.hipo = pnCard('hipo', '', 'warn', `Medições &lt; ${LIM.low}`, `<span class="pn-big num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hypo, sc.n, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, `Medições abaixo de ${LIM.low}`, hipoVs);
   C.hiper = pnCard('hiper', '', 'warn', 'Acima da faixa', `<span class="pn-big num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hyper, sc.n, vsNorm(hiperVs) === 'critical' ? 'bad' : 'warn')}<span class="pn-sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições acima da faixa', hiperVs);
   const bc = bandCounts(rc), n = rc.length;
   C.dist = pnCard('dist', 'wide pn-dist-c', 'pie', 'Distribuição por faixa',
@@ -122,14 +127,14 @@ function viewPainelCards() {
     let x = pm && inSzOf(k) === 'x' ? inXRows(pm, d, M) : [];
     if (k === 'evo' && inSzOf(k) === 'x') x = [['Menor · média · maior', sc.n ? `${f0(sc.min)} · ${f0(sc.mean)} · ${f0(sc.max)} mg/dL` : '—'], ['Medições no período', sc.n]];
     if (k === 'trat' && inSzOf(k) === 'x') x = tr.lines.filter(l => l.indexOf(':') > 0).map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).trim()]; });
-    C[k] = inSized(k, C[k], (k === 'evo' ? (rc.length > 1 ? `<span class="in-xch">${glucoseChart(rc, d.cur[0], d.cur[1], { h: 150 })}</span>` : '') : '') + inXr(x));
+    C[k] = inSized(k, C[k], (k === 'evo' && inSzOf(k) === 'x' ? (rc.length > 1 ? `<span class="in-xch">${glucoseChart(rc, d.cur[0], d.cur[1], { h: 150 })}</span>` : '') : '') + inXr(x));
   });
   const vis = inVisible(inPrefs()), cards = ed ? vis.map(k => inEditCard(k, C[k] || '')).join('') : vis.map(k => C[k] || '').join('');
   return h + (ed ? inFixRow('top') : '') + inHero() + inStale(M) + `<div class="pn-grid${ed ? ' editing' : ''}">${cards}</div>`;
 }
 
 /* ---------- Janela flutuante (detalhes) ---------- */
-const PM_TITLES = { var: 'Variabilidade', ult: 'Glicemia mais recente', dia: 'Média do dia', hba: 'Hemoglobina glicada (HbA1c)', evo: 'Evolução da glicemia', trat: 'Meu tratamento', med: 'Média no período', cmp: 'Comparação com o período anterior', min: 'Menor glicemia', max: 'Maior glicemia', n: 'Medições', hipo: 'Medições abaixo de 70', hiper: 'Acima da faixa', dist: 'Distribuição por faixa' };
+const PM_TITLES = { var: 'Variabilidade', hba: 'Hemoglobina glicada (HbA1c)', evo: 'Evolução da glicemia', trat: 'Meu tratamento', med: 'Média no período', cmp: 'Comparação com o período anterior', min: 'Menor glicemia', max: 'Maior glicemia', n: 'Medições', hipo: 'Medições abaixo de ' + LIM.low, hiper: 'Acima da faixa', dist: 'Distribuição por faixa' };
 const pmBig = (v, u, sub) => `<div class="pm-big"><span class="num">${v}</span>${u ? `<small>${u}</small>` : ''}</div>${sub ? `<p class="pm-sub">${sub}</p>` : ''}`;
 const pmRow = (a, b) => `<div class="row sp pm-r"><span class="dim">${a}</span><b class="num">${b}</b></div>`;
 const pmRecLine = r => r ? `${fn(r.glucose, 0)} mg/dL em ${fmtDate(r.date).slice(0, 5)}${r.noTime ? '' : ' às ' + r.time}` : 'nenhuma registrada';
@@ -141,15 +146,6 @@ function pmDetail(key) {
   iconCutSet();
   const d = pnData(), { all, last, cur, prev, rc, rp, sc, sp, cmp } = d, per = `${fmtDM(cur[0])} – ${fmtDM(cur[1])} · ${S.period} dias`;
   switch (key) {
-    case 'ult': {
-      const bnd = bandOf(last.glucose, last.context);
-      return `<div class="card red hero hero2 b-${bnd.k}${(last.glucose < LIM.low || last.glucose > LIM.high) ? ' oor' : ''}"><div class="hr-top"><div class="eyebrow">Glicemia mais recente</div><span class="hr-when">${relTime(last.ts)}</span></div>
-        <div class="gauge-box">${gaugeSvg(last.glucose, false, `Glicemia de ${fn(last.glucose, 1)} mg/dL, ${bnd.txt}.`, 'ult')}</div>
-        <div class="hr-state">${badge(last.glucose, last.context, true)}</div>
-        <div class="hr-info"><div class="hr-d num">${WD[new Date(last.ts).getDay()]} · ${fmtDate(last.date)}${last.noTime ? '' : ' · ' + last.time}</div><div class="chips" style="justify-content:center">${recChips(last)}</div></div>${lastExtremes(all)}</div>
-        <button class="btn full" style="margin-top:12px" data-act="open" data-id="${last.id}">Abrir esta medição</button>`;
-    }
-    case 'dia': return todayBlock();
     case 'hba': return hbaCard();
     case 'trat': return treatmentCard();
     case 'evo': {
@@ -163,7 +159,7 @@ function pmDetail(key) {
         ${row('Média (mg/dL)', fm(sc.mean), fm(sp.mean), inCmpOk(sc, sp) ? fsign(cmp.diff) : '—', inCmpOk(sc, sp) && cmp.diff > 0 ? 'delta-up' : '')}
         ${row('Variação %', '', '', inCmpOk(sc, sp) ? fsign(cmp.pct) + '%' : '—', inCmpOk(sc, sp) && cmp.pct > 0 ? 'delta-up' : '')}
         ${row('Medições', sc.n, sp.n, fsign(sc.n - sp.n, 0))}
-        ${row('Hipoglicemia (&lt; 70)', `${sc.hypo}<small>${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hypo}<small>${sp.n ? (sp.hypo / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hypo - sp.hypo, 0))}
+        ${row(`Hipoglicemia (&lt; ${LIM.low})`, `${sc.hypo}<small>${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hypo}<small>${sp.n ? (sp.hypo / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hypo - sp.hypo, 0))}
         ${row('Hiperglicemia (acima da faixa)', `${sc.hyper}<small>${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '%' : '—'}</small>`, `${sp.hyper}<small>${sp.n ? (sp.hyper / sp.n * 100).toFixed(0) + '%' : '—'}</small>`, fsign(sc.hyper - sp.hyper, 0))}
         </tbody></table></div>${few ? '<p class="hint"><b>Poucas medições</b> em um dos períodos. Compare com cautela.</p>' : ''}<p class="hint">As contagens dependem de quantas medições há em cada período; compare pelos percentuais.</p>`;
     }

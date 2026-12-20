@@ -21,13 +21,14 @@
 .rp-sum{margin-top:14px;border-color:var(--good-bd);background:var(--good-bg)}
 .rp-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;position:sticky;top:0;z-index:5;padding:8px 0;background:var(--bg)}
 .rp-doc{background:#fff;color:#1e181b;border-radius:10px;padding:18px 16px;box-shadow:0 6px 24px var(--shadow);font-size:13.5px;line-height:1.5}
-.rp-hd{background:#08070a;margin:-18px -16px 14px;padding:14px 16px;border-radius:10px 10px 0 0;border-bottom:3px solid #ff2e3e}
-.rp-brand{font:700 22px var(--f-display);color:#fff}.rp-brand i{font-style:normal;color:#ff2e3e}.rp-hd small{color:#b9afb4;font-size:10.5px;letter-spacing:.06em}
+/* Cabeçalho do relatório (folha branca nos dois temas): sem faixa escura, com o logotipo oficial (versão de letras pretas) e o fio vermelho. */
+.rp-hd{background:transparent;margin:-18px -16px 14px;padding:14px 16px;border-radius:10px 10px 0 0;border-bottom:3px solid #d4162a}
+.rp-logo{display:block;height:40px;width:auto;margin-bottom:4px}.rp-hd small{color:#70666b;font-size:10.5px;letter-spacing:.06em}
 .rp-title{margin:0;font-size:19px;color:#1e181b}.rp-per{margin:2px 0 14px;color:#70666b}
 .rp-doc h3{margin:18px 0 8px;padding-bottom:4px;border-bottom:1.5px solid #5b0d16;color:#d4162a;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .rp-doc h4{margin:12px 0 6px;font-size:13px}.rp-doc p{margin:6px 0}.rp-note{color:#70666b;font-size:12px}.rp-bl:before{content:"• "}
 .rp-doc .tbl-wrap{margin:8px 0;overflow-x:auto}.rp-t{width:100%;border-collapse:collapse;font-size:12px;color:#1e181b}
-.rp-t th{background:#5b0d16;color:#fff;text-align:left;padding:5px 7px}.rp-t td{padding:5px 7px;border-bottom:1px solid #e1dadd}.rp-t tr:nth-child(even) td{background:#f7f3f4}.rp-t .r{text-align:right}
+.rp-t th{background:#5b0d16;color:#fff;text-align:left;padding:5px 7px}.rp-doc .rp-t th,.rp-doc .rp-t th small{color:#fff}.rp-t td{padding:5px 7px;border-bottom:1px solid #e1dadd}.rp-t tr:nth-child(even) td{background:#f7f3f4}.rp-t .r{text-align:right}
 .rp-fig{margin:12px 0;break-inside:avoid}.rp-fig figcaption{color:#70666b;font-size:11.5px}.rp-svg{width:100%;height:auto;display:block}
 .rp-gr{stroke:#e1dadd;stroke-width:.5}.rp-tx{font:8px sans-serif;fill:#70666b}.rp-tx.dim{fill:#9b9196}.rp-band{fill:#e8f5ed}.rp-ln{fill:none;stroke:#ff2e3e;stroke-width:1.4}
 .rp-pt{fill:#5f585c}.rp-pt.lo{fill:#be283c}.rp-pt.hi{fill:#ff2e3e}.rp-b90{fill:#dedadc}.rp-b75{fill:#beb7bb}.rp-ref{stroke:#ff2e3e;stroke-dasharray:3 2;stroke-width:.7}

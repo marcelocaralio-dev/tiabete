@@ -157,7 +157,7 @@ function hxChgForm(it) {
   return `<h2>Registrar alteração</h2><p class="hint" style="margin:0 0 12px"><b>${esc(it.name || 'Insulina sem nome')}</b>. Registre o que foi orientado ou já aconteceu. O valor anterior continua no histórico.</p>
   <form id="hx-chg-form" data-id="${esc(it.id)}" novalidate><div class="form-grid">
   <div class="field full"><label class="fl" for="hxc-t">O que mudou</label><select class="in" id="hxc-t">${HX_TYPES.map(([k, l]) => `<option value="${k}" ${k === def ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-  ${grp('dose', `${hxKv('Dose cadastrada hoje', it.dose || 'não informada')}${hxField('hxc-dose', 'Nova dose', '', 'maxlength="120" placeholder="como a equipe indicou"', true)}${hxField('hxc-dold', 'Dose anterior (só se não aplicar ao tratamento atual)', '', 'maxlength="120"', true)}`)}
+  ${grp('dose', `${hxKv('Dose cadastrada hoje', it.dose || 'não informada')}${hxField('hxc-dose', 'Nova dose', '', 'maxlength="120" placeholder="como a equipe indicou"', true)}<div data-hx-old hidden>${hxField('hxc-dold', 'Dose anterior', '', 'maxlength="120"', true)}</div>`)}
   ${grp('sched', `${hxKv('Cadastrado hoje', times.join(' · ') || 'sem horário fixo')}<span class="fl">Novos horários (deixe em branco o que não usar)</span><div class="hx-times">${Array.from({ length: slots }, (_, i) => `<input class="in hxc-time" type="time" aria-label="Horário ${i + 1}" value="${times[i] || ''}">`).join('')}</div><span class="fl">Dias da semana</span><div class="row" style="gap:6px;flex-wrap:wrap">${PL_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" class="hxc-day" data-d="${d}" ${!it.days.length || it.days.includes(d) ? 'checked' : ''}><span>${w}</span></label>`).join('')}</div>`)}
   ${grp('subst', `<div class="field"><label class="fl" for="hxc-to">Nova insulina</label><select class="in" id="hxc-to"><option value="">Digitar outra</option>${others.map(x => `<option value="${esc(x.id)}">${esc(x.name || 'Sem nome')}</option>`).join('')}</select></div><div class="form-grid hx-new">${hxField('hxc-name', 'Nome da nova insulina', '', 'maxlength="80"', true)}${hxRoleSel('hxc-role', '')}${hxField('hxc-ndose', 'Dose (opcional)', '', 'maxlength="120"', true)}</div><p class="hint">A insulina atual fica no histórico como substituída. Horários e lembretes da nova você define em Meu tratamento.</p>`)}
   ${hxField('hxc-d', 'Data', today, `type="date" max="${today}"`)}${hxField('hxc-h', 'Hora (opcional)', '', 'type="time"')}
@@ -172,7 +172,7 @@ async function hxSaveIdent(form) {
   if ([start, end].some(d => d && (!thDateOk(d) || d > today))) return err('Use datas válidas, até hoje.');
   if (start && end && end < start) return err('O encerramento não pode ser antes do início.');
   const data = { brand: val('brand'), ingredient: val('ingredient'), role: val('role'), conc: val('conc'), pres: val('pres'), start, end, notes: val('notes') };
-  if (it) { const newEnd = end && !it.end; Object.assign(it, data); if (end) it.paused = true; plLog((newEnd ? 'Encerrou: ' : 'Atualizou a identificação de: ') + (name || 'item')); }
+  if (it) { const newEnd = end && !it.end, hadEnd = !!it.end; Object.assign(it, data); if (end) it.paused = true; else if (hadEnd) it.paused = false; plLog((newEnd ? 'Encerrou: ' : 'Atualizou a identificação de: ') + (name || 'item')); }
   else { const n = plItem0({ ...data, name, times: [], alarm: false, paused: true }); S.plan.insulin.push(n); plLog('Cadastrou insulina anterior: ' + name); HX.open = 'i:' + n.id; HX.tab = 'ins'; HX.sel = ''; HX.range = 'all'; }
   await plSave(); closeSheet(); render(); toast(it ? (end ? 'Salvo. A insulina está encerrada e o histórico foi mantido.' : 'Identificação salva.') : 'Insulina anterior registrada no histórico.');
 }
@@ -193,7 +193,7 @@ async function hxSaveChange(form) {
   if (type === 'sched' && !days.length) return err('Marque pelo menos um dia.');
   if (type === 'subst' && (!newName || newName.length < 2)) return err('Informe a nova insulina.');
   if (type === 'subst' && !target && hxNorm(newName) === hxNorm(it.name)) return err('A nova insulina precisa ter outro nome.');
-  if ((type === 'end' || type === 'subst') && it.start && d < it.start) return err('A data é anterior ao início informado desta insulina.');
+  if (it.start && d < it.start) return err('A data é anterior ao início informado desta insulina.');
   const daysV = days.length === 7 ? [] : days, schedTxt = () => thSchedTxt({ times, days: daysV.join(',') });
   if (apply) {
     const meta = { ids: [id], ts, dateOnly: !t, note };
@@ -242,6 +242,7 @@ document.addEventListener('change', ev => {
   const t = ev.target; if (!t || !t.dataset) return;
   if (t.dataset.hxF) { HX[t.dataset.hxF] = t.value; hxRedraw(); }
   else if (t.id === 'hxc-t') document.querySelectorAll('[data-hx-g]').forEach(g => { g.hidden = g.dataset.hxG !== t.value; });
+  else if (t.id === 'hxc-apply') { const o = document.querySelector('[data-hx-old]'); if (o) o.hidden = t.checked; }
   else if (t.id === 'hxc-to') { const n = document.querySelector('.hx-new'); if (n) n.hidden = !!t.value; }
 });
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.hxSec) HX.secs[d.dataset.hxSec] = d.open; }, true);

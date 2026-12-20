@@ -66,7 +66,7 @@ setInterval(() => {
     if (!irNative() && typeof Notification !== 'undefined' && Notification.permission === 'granted') for (const d of due) {
       if (now - d.at > 3 * 60000) continue; const k = d.key + '|' + d.at; if (S._irSeen[k]) continue; S._irSeen[k] = 1;
       const tx = irText(d.r, irName(d.r), d.snoozed);
-      try { const n = new Notification(tx.title, { body: tx.body, tag: 'tb-ir-' + d.r.id }); n.onclick = () => { try { window.focus(); } catch (e) { } go('esquemas'); openSheet(irSheet(d.r, d.day)); n.close(); }; } catch (e) { }
+      try { const n = new Notification(tx.title, { body: tx.body, tag: 'tb-ir-' + d.r.id }); n.onclick = () => { try { window.focus(); } catch (e) { } irGoCard(d.r); openSheet(irSheet(d.r, d.day)); n.close(); }; } catch (e) { }
     }
     if (S.route === 'painel' && !document.getElementById('sheet-bg')) { const k = due.map(x => x.key).join(','); if (k !== (S._irk || '')) render(); }
   } catch (e) { }
@@ -104,12 +104,19 @@ async function irIgnoreDo(rid, day) {
   const r = irById(rid); if (!r) return; day = day || irDueDay(r);
   S.ir.state[irKey(day, rid, r.time)] = 'ignored'; await irSave(); irNativeClear(r); closeSheet(); render(); toast('Lembrete ignorado. Nada foi registrado.');
 }
+/* Destino da notificação: o cartão da própria insulina/horário no Início (onde ela é registrada). Sem esse cartão (insulina suspensa, fora do tipo de tratamento, dia sem dose), mantém o destino anterior: Meu tratamento. */
+function irGoCard(r) {
+  const find = () => document.querySelector('.tc[data-key="' + trSlotKey(r.itemId, r.time) + '"]');
+  go('painel'); let c = find();
+  if (!c) { setTimeout(() => { const c2 = find(); if (c2) c2.scrollIntoView({ block: 'center', behavior: 'smooth' }); else if (S.route === 'painel') go('esquemas'); }, 250); return; }
+  c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 /* ação tocada na própria notificação do Android (chamada por native/insrem-native.js) */
 async function irNotifAction(actionId, x) {
   const r = irById(x && x.rid);
   if (!r) { go('esquemas'); toast('Este lembrete não existe mais.'); return; }
-  if (actionId === 'confirm') { go('esquemas'); await irConfirm(r.id, irDueDay(r)); return; }
-  go('esquemas'); if (actionId === 'open') return;
+  if (actionId === 'confirm') { irGoCard(r); await irConfirm(r.id, irDueDay(r)); return; }
+  irGoCard(r); if (actionId === 'open') return;
   openSheet(irSheet(r, irDueDay(r)));
 }
 window.irFlushQueue = () => { const q = window.__irQ || []; window.__irQ = []; q.forEach(([a, x]) => { try { irNotifAction(a, x); } catch (e) { console.error(e); } }); };
@@ -175,7 +182,7 @@ async function irSaveForm(el) {
   const role = irRoleType(it.role), type = role || $('#irf-ty').value, meal = type === 'rapida' ? $('#irf-m').value : '', dd = irDays(days);
   const clash = S.ir.items.find(x => x.id !== id && x.itemId === itemId && x.time === time && irEffDays(x).some(d => days.includes(d)));
   if (clash) return err('Já existe um lembrete desta insulina nesse horário e dia.');
-  const old = id ? irById(id) : null, src = (it.times || []).includes(time) ? time : '';
+  const old = id ? irById(id) : null, src = irRealTimes(it).includes(time) ? time : '';
   const rec = { id: old ? old.id : uid(), itemId, type, meal, time, src, days: dd, on: $('#irf-on').checked, name: (it.name || '').slice(0, 80), flag: '' };
   if (old) S.ir.items = S.ir.items.map(x => x.id === old.id ? irItem(rec, uid) : x); else S.ir.items.push(irItem(rec, uid));
   if (!S.ir.adopted.includes(itemId)) S.ir.adopted.push(itemId);
@@ -232,7 +239,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', async e => {
   const t = e.target; if (!t || !t.dataset && !t.id) return;
   if (t.dataset && t.dataset.irMaster !== undefined) { S.ir.on = t.checked; await irSave(); irSync(100); render(); return; }
-  if (t.id === 'irf-i') { const o = t.selectedOptions[0], role = irRoleType(o && o.dataset.role), ty = $('#irf-ty'); if (ty) { ty.disabled = !!role; if (role) ty.value = role; } const it = (S.plan.insulin || []).find(x => x.id === t.value); if (it) { const m = $('#irf-m'); if (m && ty && ty.value === 'rapida') m.value = irMealGuess(it.name, $('#irf-t').value) || m.value; if (it.times && it.times[0] && !irTime($('#irf-t').value)) $('#irf-t').value = it.times[0]; } const w = $('#irf-mw'); if (w && ty) w.hidden = ty.value !== 'rapida'; return; }
+  if (t.id === 'irf-i') { const o = t.selectedOptions[0], role = irRoleType(o && o.dataset.role), ty = $('#irf-ty'); if (ty) { ty.disabled = !!role; if (role) ty.value = role; } const it = (S.plan.insulin || []).find(x => x.id === t.value); if (it) { const dd = it.days && it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6]; document.querySelectorAll('.irf-d').forEach(x => { x.checked = dd.includes(+x.dataset.d); }); const rp = $('#irf-r'); if (rp) rp.value = irRepOf(dd.length === 7 ? [] : dd); const m = $('#irf-m'); if (m && ty && ty.value === 'rapida') m.value = irMealGuess(it.name, $('#irf-t').value) || m.value; if (it.times && it.times[0] && !irTime($('#irf-t').value)) $('#irf-t').value = it.times[0]; } const w = $('#irf-mw'); if (w && ty) w.hidden = ty.value !== 'rapida'; return; }
   if (t.id === 'irf-ty') { const w = $('#irf-mw'); if (w) w.hidden = t.value !== 'rapida'; return; }
   if (t.id === 'irf-r') { const set = { all: [0, 1, 2, 3, 4, 5, 6], util: [1, 2, 3, 4, 5], fds: [0, 6] }[t.value]; if (set) document.querySelectorAll('.irf-d').forEach(x => { x.checked = set.includes(+x.dataset.d); }); return; }
   if (t.classList && t.classList.contains('irf-d')) { const d = [...document.querySelectorAll('.irf-d')].filter(x => x.checked).map(x => +x.dataset.d), r = $('#irf-r'); if (r) r.value = irRepOf(d); }

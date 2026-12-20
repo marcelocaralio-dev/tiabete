@@ -464,6 +464,8 @@ public class TbSettingsPlugin extends Plugin {
 
     /* Barra de status integrada ao app: fundo da janela na cor do cabeçalho (bg), barra transparente, ícones brancos no tema escuro (light=false) e escuros no claro (light=true),
        e conteúdo liberado para a área do recorte de câmera nas bordas curtas. Não mexe na barra de navegação nem nos insets (continuam com o Capacitor). */
+    private String lastBarsKey = "";
+
     @PluginMethod
     public void systemBars(final PluginCall call) {
         final String bg = call.getString("bg", "#08070A");
@@ -482,9 +484,15 @@ public class TbSettingsPlugin extends Plugin {
                         if (glowS != null && glowS.length() > 0) { try { gc = Color.parseColor(glowS); } catch (Exception e) { gc = 0; } }
                         View decor = w.getDecorView();
                         float ry = 217f * getActivity().getResources().getDisplayMetrics().density;
-                        decor.setBackground(new GlowBg(decor, getBridge().getWebView(), c, gc, ry));
-                        w.setStatusBarColor(Color.TRANSPARENT);
-                        WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightStatusBars(light);
+                        /* Idempotente: só toca na janela quando algo mudou (repetir estas chamadas refaz os insets e faz a tela tremer com o teclado aberto). */
+                        String key = bg + "|" + glowS;
+                        if (!(decor.getBackground() instanceof GlowBg) || !key.equals(lastBarsKey)) {
+                            decor.setBackground(new GlowBg(decor, getBridge().getWebView(), c, gc, ry));
+                            lastBarsKey = key;
+                        }
+                        if (w.getStatusBarColor() != Color.TRANSPARENT) w.setStatusBarColor(Color.TRANSPARENT);
+                        androidx.core.view.WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(w, w.getDecorView());
+                        if (ic.isAppearanceLightStatusBars() != light) ic.setAppearanceLightStatusBars(light);
                         if (Build.VERSION.SDK_INT >= 28) {
                             WindowManager.LayoutParams lp = w.getAttributes();
                             if (lp.layoutInDisplayCutoutMode != WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) {
