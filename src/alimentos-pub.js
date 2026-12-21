@@ -307,7 +307,7 @@ function blfStepResult() {
     <p class="hint" style="margin:6px 0 0">A refeição salva fica em Alimentos e também aparece no Histórico, como registro nutricional.</p>
     ${blfCta('Salvar refeição', { act: 'save', dis: bad, link: blfLk('toreview', 'Voltar à revisão') })}</div>`;
 }
-function alSave() {
+function alSaveRefeicao() {
   const f = blfF(); if (!f) return; blfSync(); const err = m => { const e = $('#al-err'); if (e) e.textContent = m; };
   const t = blSum(f.meal); if (!t.rows.length || t.inv) return err('Há alimentos sem quantidade válida. Corrija antes de salvar.');
   const tm = ($('#al-tm') || {}).value; if (!/^\d{2}:\d{2}$/.test(tm || '')) return err('Informe o horário da refeição.');
@@ -424,7 +424,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'toreview') { blfStep('review', 'b'); return; }
-  if (a === 'save') { alSave(); return; }
+  if (a === 'save') { alSaveRefeicao(); return; }
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t || !t.dataset) return;

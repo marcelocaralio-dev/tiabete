@@ -48,7 +48,7 @@ function acSources() {
     add('mem', 'atencao', 2, () => Store.persistent ? '' : `<div class="banner warn"><span><b>Armazenamento.</b> O armazenamento do navegador não está disponível aqui. Os dados valem só nesta sessão. Exporte uma cópia antes de sair.</span></div>`);
     add('hipo', 'hipo', 3, hypoBanner); add('hiper', 'glic', 3, hyperBanner); add('conq', 'conquista', 1, rwBanner);
     add('drv', 'backup', 2, drvBanner); add('bkp', 'backup', 2, backupBanner); add('basal', 'plano', 2, basalBanner);
-    add('rem', 'lembrete', 2, remBanner, 'text'); add('plano', 'plano', 2, planBanner, 'text'); add('insrem', 'lembrete', 2, irBanner, 'text'); add('ca', 'pers', 2, caBanner, 'text');
+    add('rem', 'lembrete', 2, remBanner, 'text'); add('plano', 'plano', 2, planBanner, 'text'); add('insrem', 'lembrete', 2, irBanner, 'text'); add('ca', 'pers', 2, caBanner, 'text'); add('canal', 'lembrete', 2, typeof arBubbleBanner === 'function' ? arBubbleBanner : () => '', 'text');
     add('ex', 'info', 1, () => hasExamples() ? `<div class="banner"><span><b>Dados de exemplo.</b> Eles somem sozinhos quando você importar ou registrar a primeira medição real.</span><button class="btn sm" data-act="rm-examples">Remover agora</button></div>` : '');
   } finally { S._acCollect = false; }
   const live = [];
@@ -176,7 +176,7 @@ function acSync() {
 const acToastLive = (x, now) => now - x.ts < (x.prio > 0 && !x.read ? AC_TOAST_ATT : AC_TOAST_LIVE);
 const acLiveItem = x => x.src === 'toast' ? acToastLive(x, Date.now()) : (x.active && !!x.html);
 const acTier = x => x.src === 'toast' ? 3 : gxCrit(x) ? 0 : x.prio >= 2 ? 1 : 2;
-const acList = () => S.ac.items.filter(x => !x.dismissed && acLiveItem(x) && gxAllowed(x)).sort((a, b) => (acTier(a) - acTier(b)) || (a.read - b.read) || (b.ts - a.ts));
+const acList = () => S.ac.items.filter(x => !x.dismissed && acLiveItem(x) && gxAllowed(x) && (typeof arBubbleOk !== 'function' || arBubbleOk(x))).sort((a, b) => (acTier(a) - acTier(b)) || (a.read - b.read) || (b.ts - a.ts));
 /* contagem única: a mesma da lista, do halo, do contador, dos badges e do botão do histórico */
 const acUnread = () => acList().filter(x => !x.read && x.active && x.html).length;
 /* aviso ativo e protegido (hipoglicemia, crítico, insulina, basal…) não sai da lista por "Remover": ele some quando é resolvido */

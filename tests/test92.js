@@ -14,12 +14,13 @@ const dflt = k => ({ jejum: '07:00', almoco: '12:00', jantar: '19:00', deitar: '
 const run = (o) => C.arReconcile({ plan: mkPlan(), ir: mkIr(), pref: {}, rem: null, cfg: {}, native: true, dflt, ...o });
 
 /* 1. o exemplo do pedido: jejum do tratamento 06:55 × lembrete diário de jejum 07:00 */
-const rem = { items: [{ k: 'jejum', t: '07:00', title: 'x' }, { k: 'almoco', t: '12:00', title: 'y' }], adv: 5 };
-let r = run({ rem, pref: { jejum: { on: true, t: '07:00' }, almoco: { on: true, t: '12:00' } } });
+const rem = { items: [{ k: 'jejum', t: '06:55', title: 'x' }, { k: 'almoco', t: '12:00', title: 'y' }], adv: 5 };
+let r = run({ rem, pref: { jejum: { on: true, t: '06:55' }, almoco: { on: true, t: '12:00' } } });
 ok(r.pref.jejum.into === 'pl:c1@06:55' && r.pref.jejum.on === false && r.pref.jejum.was === true, 'jejum diário absorvido pelo alerta do tratamento');
 ok(r.plan.checks[0].alarm === true && !r.plan.checks[0].off.length, 'o "ligado" do diário passou para o alerta do tratamento (preferência preservada)');
 ok(r.pref.almoco.on === true && !r.pref.almoco.into && r.pref.adv === 5, 'sem alerta equivalente no tratamento (só há "depois do almoço"): diário continua independente; antecedência migrada');
-ok(r.moves.length === 1 && r.moves[0].from === 'rem:jejum' && r.moves[0].to === 'plan:c1@06:55', 'repetição persistente acompanha o alerta dono');
+const rc = run({ rem, pref: { jejum: { on: true, t: '06:55' } }, cfg: { ch: { 'rem:jejum': { r: 5 } } } });
+ok(rc.moves.length === 1 && rc.moves[0].from === 'rem:jejum' && rc.moves[0].to === 'plan:c1@06:55' && rc.cfgPatch.ch['plan:c1@06:55'].r === 5, 'repetição persistente acompanha o alerta dono');
 /* 2. idempotência */
 const r2 = C.arReconcile({ plan: r.plan, ir: r.ir, pref: r.pref, rem: null, cfg: {}, native: true, dflt });
 ok(!r2.dirty.plan && !r2.dirty.ir && !r2.dirty.pref && !r2.moves.length && !r2.changes.length, 'segunda execução não muda nada (idempotente)');
@@ -50,5 +51,5 @@ ok(mdl.groups.map(g => g.id).join() === 'med,ins,dia,pos,pers,out', 'categorias 
 const m6 = C.arModel({ plan: { ...mkPlan(), checks: [] }, ir: mkIr(), cfg: {}, pref: {}, ca: { rules: [] }, now: NOW, dflt, persist: {} });
 ok(['jejum', 'almoco', 'jantar', 'deitar'].every(k => m6.byId['rem:' + k]), 'diários listados quando nada do tratamento os cobre');
 /* 10. cobertura de "depois da insulina" */
-ok(C.arPostCovered(Date.UTC(2026, 0, 1, 15, 0), '2026-01-01', [{ sec: 'Medição', label: 'Glicemia depois do almoço', time: '12:00' }], () => Date.UTC(2026, 0, 1, 14, 50)) === true, 'medição "depois" do tratamento cobre a de depois-da-insulina (≤45 min)');
+ok(C.arPostCovered(Date.UTC(2026, 0, 1, 15, 0), '2026-01-01', [{ sec: 'Medição', label: 'Glicemia depois do almoço', time: '12:00' }], () => Date.UTC(2026, 0, 1, 15, 0), 'lunch') === true, 'medição "depois" do tratamento cobre a de depois-da-insulina (mesmo minuto)');
 console.log(n - fail + '/' + n + ' ok'); process.exit(fail ? 1 : 0);

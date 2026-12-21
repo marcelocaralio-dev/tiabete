@@ -29,14 +29,15 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     /* leitura real do Android (permissão, bloqueio do sistema e dos canais, horário exato, bateria): a mesma do diagnóstico geral */
     try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; } } catch (e) { }
     try { st.pending = ((await ln.getPending()).notifications || []).filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX).length; } catch (e) { }
-    try { const now = Date.now(); const c = window.gxPersistCfg ? window.gxPersistCfg() : {}, ln2 = n => !c['ir:' + n.extra.rid]; st.want = S.ir.on && alPhoneOn() ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(ln2).length + irSnoozes(S.ir, S.plan, now).filter(ln2).length : 0; } catch (e) { }
+    try { const now = Date.now(); const c = window.gxPersistCfg ? window.gxPersistCfg() : {}, ln2 = n => !c['ir:' + n.extra.rid] && window.arPhone('ir:' + n.extra.rid); st.want = S.ir.on && alPhoneOn() ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(ln2).length + irSnoozes(S.ir, S.plan, now).filter(ln2).length : 0; } catch (e) { }
     return st;
   }
   /* Refaz o que falta, cancela o que sobrou e nunca agenda o mesmo aviso duas vezes (ids estáveis + assinatura) */
   async function syncOnce() {
     const ln = LN(); if (!ln || !S.irReady || !Store.persistent || !Store.metaOk) return; /* sem o banco real, nada é cancelado nem refeito */
     const now = Date.now(), on = S.ir.on && alPhoneOn(), gx = window.gxApply ? await window.gxApply() : null, cfg = gx ? window.gxPersistCfg() : {}, per = n => cfg['ir:' + n.extra.rid];
-    let want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = on ? irSnoozes(S.ir, S.plan, now) : [];
+    const phone = n => window.arPhone('ir:' + n.extra.rid);
+    let want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(phone) : [], snz = on ? irSnoozes(S.ir, S.plan, now).filter(phone) : [];
     if (gx) {
       const day = isoDate(new Date()), mt = irMatched(S.ir, S.plan, now, S.inslog), snzOf = new Map(snz.map(n => [n.extra.rid, n.at]));
       await gx.sync({ cat: 'ir', items: want.filter(per).map(n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; const r = irById(n.extra.rid), name = irName(r);

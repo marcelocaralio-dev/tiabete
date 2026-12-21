@@ -17,7 +17,31 @@ const apRow = (k, on, t, d, extra) => `<div class="al-row ap-row"><label class="
 
 /* ----- estado: tudo sai do registro central ----- */
 const arPref = () => (S.icsPref && typeof S.icsPref === 'object') ? S.icsPref : {};
-const arPsRead = () => { try { return (window.gxPersistCfg ? window.gxPersistCfg() : JSON.parse(localStorage.getItem('gx-persist') || '{}')) || {}; } catch (e) { return {}; } };
+const arLegacy = () => { try { return JSON.parse(localStorage.getItem('gx-persist') || '{}') || {}; } catch (e) { return {}; } };
+/* preferências por alerta: ficam no registro de alertas (meta "alerts" → ch). O antigo "gx-persist" só é lido até ser migrado. */
+const arPsRead = () => { const out = arLegacy(), ch = alCfg().ch || {}; for (const k in ch) if (ch[k].r !== undefined) { if (ch[k].r > 0) out[k] = ch[k].r; else delete out[k]; } return out; };
+window.arPsRead = arPsRead;
+window.arPhone = ref => arChGet(alCfg(), ref).p;
+async function arChPut(ref, patch) { S.alerts = { ...(S.alerts || {}), ch: arChSet(alCfg().ch, ref, patch) }; return alSave(); }
+window.arChPut = arChPut;
+const arBubbleOk = x => { if (x.src === 'toast') return true; const ref = arBubbleRef(x.src, x.occ, x.text); return !ref || arChGet(alCfg(), ref).b; };
+/* lembretes que não têm faixa própria nas telas (diários e "2 h depois"): entram na bolha quando a pessoa escolhe */
+function arBubbleBanner() {
+  if (!S._acCollect || !acBubbleOn()) return '';
+  const now = Date.now(), day = isoDate(new Date()), c = alCfg(), out = [];
+  const b = (ref, title, text) => `<div class="banner" data-occ="ar:${day}|${ref}"><span><b>${title}.</b> ${text}</span></div>`;
+  for (const d of arDailyActive(arPref(), icsDefault, S.plan, S.ir)) {
+    const at = mkTs(day, d.t); if (!arChGet(c, 'rem:' + d.k).b || now < at || now > at + 3 * 3600e3) continue;
+    if (d.k === 'basal' ? S.inslog.some(x => x.kind === 'basal' && x.date === day) : S.records.some(r => !r.noTime && Math.abs(r.ts - at) <= 3600e3)) continue;
+    out.push(b('rem:' + d.k, 'Lembrete', d.title));
+  }
+  for (const [k, key] of [['fast', 'postFast'], ['lunch', 'postLunch'], ['dinner', 'postDinner']]) {
+    if (!c[key] || !arChGet(c, 'post:' + k).b) continue;
+    const x = S.inslog.find(x => x.kind === k && now >= x.ts + 2 * 3600e3 && now <= x.ts + 3 * 3600e3);
+    if (x && !S.records.some(r => !r.noTime && r.ts > x.ts + 90 * 60000)) out.push(b('post:' + k, 'Medir', AR_POST[k][1]));
+  }
+  return out.join('');
+}
 const arGx = () => !!(window.gxAvail && window.gxAvail());
 function arCaSub(r) {
   const n = Date.now(), nx = (S._caList || []).filter(x => x.ruleId === r.id && x.at > n)[0], due = caDue().some(x => x.ruleId === r.id), done = r.freq === 'once' && S.ca.state.once[r.id];
@@ -36,14 +60,30 @@ function arStatus(a) {
   return parts.join(' · ');
 }
 function arRowHTML(a) {
-  const own = a.src === 'rem' || a.src === 'pump';
-  const tm = own ? `<input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}" aria-label="Horário: ${esc(a.title)}">` : a.time ? `<span class="num ar-t">${esc(a.time)}</span>` : '';
-  const ps = a.persistMin ? '<span class="ar-ps-tag" title="Repete até concluir">↻</span>' : '';
-  const canCfg = a.src === 'pl' || a.src === 'ir' || a.src === 'ca' || (a.src === 'cfg' && a.ref === 'backup') || (arGx() && a.persistRef);
-  const btn = a.orphan || a.why === 'removed' ? `<button type="button" class="btn sm danger" data-act="ir-del" data-id="${esc(a.ref)}">Excluir</button>` : canCfg ? `<button type="button" class="btn sm" data-ar="cfg" data-id="${esc(a.id)}" aria-label="Ajustar: ${esc(a.title)}">Ajustar</button>` : '';
-  const sw = a.src === 'post' || a.src === 'cfg' ? `class="al-on swt" data-k="${esc(a.ref)}"` : `class="swt" data-ar="on" data-id="${esc(a.id)}"`;
-  const lead = !own && a.src !== 'ca' && a.time ? `<span class="num">${esc(a.time)}</span>` : '', st = arStatus(a);
-  return `<div class="ar-r${a.on ? ' on' : ''}" data-ar-row="${esc(a.id)}"><label class="ar-sw"><input type="checkbox" ${sw} role="switch" ${a.on ? 'checked' : ''} ${a.locked ? 'disabled' : ''} aria-label="${esc(a.title)}"></label><div class="ar-i"><b>${esc(a.title)} ${ps}</b><small>${lead}${lead && st ? ' · ' : ''}${esc(st || '')}</small></div>${own ? tm : ''}${btn}</div>`;
+  const open = S.arOpen === a.id;
+  return `<div class="ar-c${a.on ? ' on' : ''}${open ? ' open' : ''}" data-ar-row="${esc(a.id)}"><button type="button" class="ar-h" data-ar="exp" data-id="${esc(a.id)}" aria-expanded="${open}"><span class="ar-n">${esc(a.title)}</span>${a.time ? `<span class="num ar-t">${esc(a.time)}</span>` : ''}<span class="ap-chip ${a.on ? 'ok' : ''}">${a.on ? 'Ligado' : 'Desligado'}</span><span class="ar-x" aria-hidden="true">▾</span></button>${open ? `<div class="ar-b">${arBodyHTML(a)}</div>` : ''}</div>`;
+}
+const arSwitch = (label, attrs, on, note) => `<label class="ar-line"><span>${label}${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" ${attrs} ${on ? 'checked' : ''}></label>`;
+function arBodyHTML(a) {
+  const st = window.TB_IR_ST, denied = IS_NATIVE && st && st.perm && st.perm !== 'granted' && st.perm !== 'unknown', inApp = a.src === 'cfg';
+  const main = a.src === 'post' || a.src === 'cfg' ? `class="al-on swt" data-k="${esc(a.ref)}"` : `class="swt" data-ar="on" data-id="${esc(a.id)}"`;
+  const bNote = !acBubbleOn() ? 'A bolha geral está desligada. Sua escolha fica salva.' : '';
+  const pNote = inApp ? 'Este aviso não tem notificação do Android.' : !IS_NATIVE ? 'Só no aplicativo Android.' : !alPhoneOn() ? 'As notificações gerais estão desligadas. Sua escolha fica salva.' : (denied && a.phone) ? 'Ligada, mas o Android está bloqueando as notificações.' : '';
+  let h = arSwitch('Alerta ligado', main + (a.locked ? ' disabled' : ''), a.on, a.src === 'ca' ? esc(a.sub || '') : esc(arStatus(a)))
+    + '<div class="ar-sec">Onde receber</div>'
+    + arSwitch('Bolha de alertas', `class="swt" data-ar="ch-b" data-id="${esc(a.id)}"`, a.bubble, bNote)
+    + arSwitch('Notificação do celular', `class="swt" data-ar="ch-p" data-id="${esc(a.id)}"${inApp ? ' disabled' : ''}`, a.phone && !inApp, pNote)
+    + arPsHTML(a);
+  if (a.src === 'rem' || a.src === 'pump') h += `<label class="ar-line"><span>Horário</span><input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}"></label>`;
+  if (a.src === 'pl') {
+    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp));
+    h += `<div class="ar-sec">Dias</div><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
+  }
+  if (a.src === 'cfg' && a.ref === 'backup') h += `<label class="ar-line"><span>Lembrar a cada</span><select class="in al-sel" data-k="backupDays">${apOpts([3, 7, 14, 30], alCfg().backupDays, x => x + ' dias')}</select></label>`;
+  if (a.src === 'ir') h += a.orphan || a.why === 'removed' ? '' : `<button type="button" class="btn full" data-act="ir-edit" data-id="${esc(a.ref)}">Mudar horário e dias</button>`;
+  if (a.src === 'ca') h += `<button type="button" class="btn full" data-act="ca-edit" data-id="${esc(a.ref)}">Editar</button><button type="button" class="btn danger full" data-act="ca-del" data-id="${esc(a.ref)}">Excluir</button>`;
+  if (a.src === 'ir') h += `<button type="button" class="btn danger full" data-act="ir-del" data-id="${esc(a.ref)}">Excluir lembrete</button>`;
+  return h;
 }
 function arGroupHTML(g, m) {
   let extra = '';
@@ -76,14 +116,6 @@ async function arRemApply() {
   await msPut('rem-active', items.length ? { items, adv: [0, 5, 10, 15].includes(+arPref().adv) ? +arPref().adv : 0 } : null);
   if (typeof window.tbRemResync === 'function') window.tbRemResync();
 }
-function arMovePersist(moves) {
-  if (!moves || !moves.length) return;
-  try {
-    const c = JSON.parse(localStorage.getItem('gx-persist') || '{}') || {}; let ch = false;
-    for (const mv of moves) if (c[mv.from]) { if (!c[mv.to]) c[mv.to] = c[mv.from]; delete c[mv.from]; ch = true; }
-    if (ch) localStorage.setItem('gx-persist', JSON.stringify(c));
-  } catch (e) { }
-}
 async function arToggle(id, on) {
   const a = arNow().byId[id]; if (!a) return;
   if (a.src === 'pl' || a.src === 'ir') {
@@ -106,46 +138,30 @@ async function arSetDays(a, days) {
   const pr = lcPruneRp(res.rp, S.plan); S.alerts = { ...(S.alerts || {}), rp: pr.rp }; await alSave(); irSync(100); return true;
 }
 
-/* ----- “Ajustar”: folha curta, salva a cada toque ----- */
-function arSheetBody(a) {
-  let h = `<h2 style="margin:0 0 4px">${esc(a.title)}</h2><p class="hint" style="margin:0 0 12px">${a.time ? esc(a.time) + ' · ' : ''}${esc(a.daysTxt && a.src !== 'ca' ? a.daysTxt : '')}${a.src === 'pl' ? (a.daysTxt ? ' · ' : '') + 'horário de Meu tratamento' : ''}</p><div class="stack">`;
-  if (a.src === 'pl') {
-    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp));
-    h += `<div class="field"><span class="fl">Dias do aviso</span><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div></div>`;
-  } else if (a.src === 'ir') {
-    h += `<button type="button" class="btn full" data-act="ir-edit" data-id="${esc(a.ref)}">Mudar horário e dias</button>`;
-  } else if (a.src === 'ca') {
-    h += `<button type="button" class="btn full" data-act="ca-edit" data-id="${esc(a.ref)}">Editar</button>`;
-  } else if (a.src === 'cfg' && a.ref === 'backup') {
-    h += `<div class="field"><label class="fl" for="ar-bk">Lembrar a cada</label><select class="in al-sel" id="ar-bk" data-k="backupDays">${apOpts([3, 7, 14, 30], alCfg().backupDays, x => x + ' dias')}</select></div>`;
-  }
-  h += `<div id="ar-ps">${arPsHTML(a)}</div>`;
-  if (a.src === 'ir') h += `<button type="button" class="btn danger full" data-act="ir-del" data-id="${esc(a.ref)}" data-sheet="1">Excluir lembrete</button>`;
-  if (a.src === 'ca') h += `<button type="button" class="btn danger full" data-act="ca-del" data-id="${esc(a.ref)}">Excluir</button>`;
-  return h + '<button type="button" class="btn full" data-ar="close">Fechar</button></div>';
-}
 function arPsHTML(a) {
   if (!a.persistRef || !arGx()) return '';
   const min = +arPsRead()[a.persistRef] || 0, h = min >= 60 && min % 60 === 0;
-  return `<div class="ar-ps"><label class="al-l"><input type="checkbox" class="swt" role="switch" data-ar="ps-on" ${min ? 'checked' : ''}><span><b>Repetir até concluir</b><small>A notificação volta a tocar até você concluir ou desligar.</small></span></label>${min ? `<div class="ar-psv"><span>a cada</span><input type="number" class="in" data-ar="ps-val" min="1" step="1" inputmode="numeric" value="${h ? min / 60 : min}" aria-label="Intervalo"><select class="in" data-ar="ps-unit" aria-label="Unidade"><option value="1">minutos</option><option value="60" ${h ? 'selected' : ''}>horas</option></select></div>` : ''}</div>`;
+  return `<div class="ar-ps"><label class="al-l"><input type="checkbox" class="swt" role="switch" data-ar="ps-on" ${min ? 'checked' : ''}><span><b>Repetir até concluir</b><small>${a.phone ? 'A notificação volta a tocar até você concluir ou desligar.' : 'Só repete com a notificação do celular ligada.'}</small></span></label>${min ? `<div class="ar-psv"><span>a cada</span><input type="number" class="in" data-ar="ps-val" min="1" step="1" inputmode="numeric" value="${h ? min / 60 : min}" aria-label="Intervalo"><select class="in" data-ar="ps-unit" aria-label="Unidade"><option value="1">minutos</option><option value="60" ${h ? 'selected' : ''}>horas</option></select></div>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-ar="cfg"],[data-ar="close"]'); if (!el) return;
-  if (el.dataset.ar === 'close') { closeSheet(); arListRefresh(); return; }
-  const a = arNow().byId[el.dataset.id]; if (a) openSheet(`<div id="ar-sheet" data-id="${esc(a.id)}">${arSheetBody(a)}</div>`);
+  const el = e.target.closest && e.target.closest('[data-ar="exp"]'); if (!el) return;
+  const id = el.dataset.id, top = el.getBoundingClientRect().top; S.arOpen = S.arOpen === id ? null : id;
+  const list = document.getElementById('ar-list'); if (!list) return; list.innerHTML = arListHTML();
+  const now = [...list.querySelectorAll('[data-ar="exp"]')].find(x => x.dataset.id === id); if (now) window.scrollBy(0, now.getBoundingClientRect().top - top);
 });
-function arSheetRefresh() { const sh = document.getElementById('ar-sheet'); if (!sh) return; const a = arNow().byId[sh.dataset.id]; if (a) { const ps = document.getElementById('ar-ps'); if (ps) ps.innerHTML = arPsHTML(a); } arListRefresh(); }
+function arSheetRefresh() { arListRefresh(); }
 document.addEventListener('change', async e => {
   const el = e.target.closest && e.target.closest('[data-ar]'); if (!el) return; const k = el.dataset.ar;
   try {
     if (k === 'on') await arToggle(el.dataset.id, el.checked);
     else if (k === 'time') await arSetTime(el.dataset.id, el.value);
     else if (k === 'adv') { S.icsPref = { ...arPref(), _v: AR_VERSION, adv: +el.value }; await arPrefSave(); await arRemApply(); }
-    else if (k === 'day') { const sh = document.getElementById('ar-sheet'), a = sh && arNow().byId[sh.dataset.id]; if (!a) return; const days = [...sh.querySelectorAll('[data-ar="day"]')].filter(x => x.checked && !x.disabled).map(x => +x.dataset.d); if (!(await arSetDays(a, days))) { el.checked = true; } else arSheetRefresh(); }
+    else if (k === 'ch-b' || k === 'ch-p') { const a = arNow().byId[el.dataset.id]; if (!a) return; await arChPut(a.chRef, k === 'ch-b' ? { b: el.checked ? 1 : 0 } : { p: el.checked ? 1 : 0 }); try { acRefresh(); } catch (x) { } if (window.gxResync) window.gxResync(); else { try { irSync(100); caSync(); } catch (x) { } } arListRefresh(); if (k === 'ch-p' && el.checked) apPhoneOnFlow(); }
+    else if (k === 'day') { const sh = el.closest('[data-ar-row]'), a = sh && arNow().byId[sh.dataset.arRow]; if (!a) return; const days = [...sh.querySelectorAll('[data-ar="day"]')].filter(x => x.checked && !x.disabled).map(x => +x.dataset.d); if (!(await arSetDays(a, days))) { el.checked = true; } else arSheetRefresh(); }
     else if (k === 'ps-on' || k === 'ps-val' || k === 'ps-unit') {
-      const sh = document.getElementById('ar-sheet'), a = sh && arNow().byId[sh.dataset.id]; if (!a || !window.gxPersistSet) return;
+      const sh = el.closest('[data-ar-row]'), a = sh && arNow().byId[sh.dataset.arRow]; if (!a) return;
       const on = sh.querySelector('[data-ar="ps-on"]').checked, v = sh.querySelector('[data-ar="ps-val"]'), u = sh.querySelector('[data-ar="ps-unit"]');
-      window.gxPersistSet(a.persistRef, on ? Math.max(1, (v && +v.value) || 5) * (u ? +u.value : 1) : 0); if (window.gxResync) window.gxResync(); arSheetRefresh();
+      await arChPut(a.persistRef, { r: on ? Math.min(10080, Math.max(1, (v && +v.value) || 5) * (u ? +u.value : 1)) : 0 }); if (window.gxResync) window.gxResync(); arSheetRefresh();
     }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
 });
@@ -266,7 +282,9 @@ async function arLive(force) {
   try {
     const metas = await Store.all('meta'), find = id => (metas.find(x => x.id === id) || {}).value;
     const rem = arPref()._v === AR_VERSION ? null : (find('rem-active') || null);
-    const rc = arReconcile({ plan: S.plan, ir: S.ir, pref: arPref(), rem, cfg: alCfg(), native: IS_NATIVE, dflt: icsDefault });
+    const legacy = arLegacy(); let ch0 = alCfg().ch || {}; for (const k in legacy) if (!ch0[k] || ch0[k].r === undefined) ch0 = arChSet(ch0, k, { r: legacy[k] });
+    const rc = arReconcile({ plan: S.plan, ir: S.ir, pref: arPref(), rem, cfg: { ...alCfg(), ch: ch0 }, native: IS_NATIVE, dflt: icsDefault });
+    if (Object.keys(legacy).length) { rc.cfgPatch.ch = rc.cfgPatch.ch || ch0; rc.dirty.cfg = true; }
     const marked = metas.some(x => x.id === 'alerts-mig2');
     if (!rc.dirty.plan && !rc.dirty.ir && !rc.dirty.pref && !rc.dirty.cfg) { if (!marked && Store.persistent) await Store.put('meta', { id: 'alerts-mig2', v: AR_VERSION, at: Date.now(), n: 0 }); return { ok: true, changes: [] }; }
     if (!metas.some(x => x.id === 'alerts-mig2-orig')) await Store.put('meta', { id: 'alerts-mig2-orig', v: AR_VERSION, at: Date.now(), data: { plan: JSON.parse(JSON.stringify(S.plan)), 'ins-rem': JSON.parse(JSON.stringify(S.ir)), 'ics-pref': find('ics-pref') === undefined ? null : find('ics-pref'), 'rem-active': rem || find('rem-active') || null, alerts: find('alerts') === undefined ? null : find('alerts') } });
@@ -279,8 +297,8 @@ async function arLive(force) {
     S.icsPref = rc.pref;
     if (rc.dirty.plan) await plSave();
     if (rc.dirty.ir) await irSave();
-    if (rc.dirty.cfg) await alSave();
-    await msPut('ics-pref', S.icsPref); arMovePersist(rc.moves); await arRemApply();
+    if (rc.dirty.cfg && (await alSave()) && Object.keys(legacy).length) localStorage.removeItem('gx-persist');
+    await msPut('ics-pref', S.icsPref); await arRemApply();
     await Store.put('meta', { id: 'alerts-mig2', v: AR_VERSION, at: Date.now(), n: rc.changes.length, changes: rc.changes.slice(0, 20) });
     try { irSync(200); if (typeof window.tbPlanSync === 'function') window.tbPlanSync(); } catch (e) { }
     if (S.route === 'lembretes' && !document.getElementById('sheet-bg')) { try { render(); } catch (e) { } }
@@ -292,4 +310,4 @@ window.arLive = arLive;
 { const _put = Store.put; Store.put = function (st, v) { const r = _put.apply(this, arguments); if (st === 'meta' && v && (v.id === 'plan' || v.id === 'ins-rem' || v.id === 'ics-pref' || v.id === 'alerts')) arLiveSched(400); return r; }; }
 
 /* o aviso de "não salvo" aparece/some quando a gravação termina */
-window.addEventListener('tb-alerts-saved', () => { try { if (!document.getElementById('ar-sheet')) arListRefresh(); } catch (e) { } });
+window.addEventListener('tb-alerts-saved', () => { try { arListRefresh(); } catch (e) { } });

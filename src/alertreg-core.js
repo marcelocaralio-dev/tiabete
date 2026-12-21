@@ -7,7 +7,6 @@
    Não existe motor novo: plan.js, insrem*.js, alertas.js e native/*.js continuam executando. Este arquivo só lê o estado e devolve a lista/decisões.
    Depende de lembretes-core.js e insrem-core.js (lcModel, lcSetRow, lcRealTimes, lcEffDays, lcNorm, lcKey, irRoleType). Idempotente: aplicar o resultado de novo não muda nada. */
 const AR_VERSION = 2;
-const AR_WIN = 90;                                       /* minutos: dois horários do mesmo propósito até aqui contam como o mesmo acontecimento */
 const AR_DAILY = ['jejum', 'almoco', 'jantar', 'deitar', 'basal'];
 const AR_DAILY_T = { jejum: 'Medir glicemia em jejum', almoco: 'Medir glicemia antes do almoço', jantar: 'Medir glicemia antes do jantar', deitar: 'Medir glicemia ao deitar', basal: 'Hora da insulina basal' };
 const AR_POST = { fast: ['postFast', 'Medir 2 h depois · jejum'], lunch: ['postLunch', 'Medir 2 h depois · almoço'], dinner: ['postDinner', 'Medir 2 h depois · jantar'] };
@@ -27,39 +26,76 @@ function arCheckPurpose(name) {
 }
 const arDailyTime = (pref, k, dflt) => { const p = pref && pref[k]; return p && arTime(p.t) ? p.t : (typeof dflt === 'function' ? dflt(k) : '') || ''; };
 
-/* Dono de um lembrete diário: alerta do tratamento (ou lembrete de insulina, na basal) que já cobre o MESMO acontecimento: mesmo propósito,
-   horário até AR_WIN min de diferença e todos os dias. Só o que está cadastrado e confirmado conta; horários "a confirmar" não contam. */
-function arDailyOwner(k, time, plan, ir) {
+/* Dono de um lembrete diário: alerta do tratamento que é o MESMO acontecimento: mesma finalidade, mesmo horário e todos os dias.
+   Depois de juntados (link.x), o vínculo segue o ITEM dono mesmo que o horário dele mude; horários diferentes nunca se juntam sozinhos. */
+function arDailyOwner(k, time, plan, ir, link) {
   if (!AR_DAILY.includes(k) || !arTime(time)) return null;
-  plan = plan || {}; const types = plan.types || [], cands = [];
+  plan = plan || {}; const types = plan.types || [], cands = [], items = (ir && ir.items) || [];
+  const follows = id => !!(link && link.x && link.item === id);
+  const add = (src, itemId, ref, t) => { if (t === time || follows(itemId)) cands.push({ src, id: src === 'ir' ? 'ir:' + ref : 'pl:' + lcKey(itemId, ref), itemId, ref, time: t, d: arDiff(t, link && link.x ? link.at : time) - (src === 'ir' ? 1500 : 0) }); };
   if (k === 'basal') {
-    for (const r of (ir && ir.items) || []) if (r.type === 'basal' && arTime(r.time) && arEvery(r.days) && !r.flag && arDiff(r.time, time) <= AR_WIN) cands.push({ src: 'ir', id: 'ir:' + r.id, itemId: r.itemId, ref: r.id, time: r.time, d: arDiff(r.time, time) - 10000 });
+    for (const r of items) if (r.type === 'basal' && arTime(r.time) && arEvery(r.days) && !r.flag) add('ir', r.itemId, r.id, r.time);
     if (types.includes('insulina')) for (const it of plan.insulin || []) {
       if (!lcActive(it) || irRoleType(it.role) !== 'basal' || !arEvery(it.days)) continue;
-      for (const t of lcRealTimes(it)) if (arDiff(t, time) <= AR_WIN && !((ir && ir.items) || []).some(r => r.itemId === it.id && (r.src || r.time) === t)) cands.push({ src: 'pl', id: 'pl:' + lcKey(it.id, t), itemId: it.id, ref: t, time: t, d: arDiff(t, time) });
+      for (const t of lcRealTimes(it)) if (!items.some(r => r.itemId === it.id && (r.src || r.time) === t)) add('pl', it.id, t, t);
     }
   } else for (const it of plan.checks || []) {
     if (!lcActive(it) || arCheckPurpose(it.name) !== k || !arEvery(it.days)) continue;
-    for (const t of lcRealTimes(it)) if (arDiff(t, time) <= AR_WIN) cands.push({ src: 'pl', id: 'pl:' + lcKey(it.id, t), itemId: it.id, ref: t, time: t, d: arDiff(t, time) });
+    for (const t of lcRealTimes(it)) add('pl', it.id, t, t);
   }
   cands.sort((a, b) => a.d - b.d || a.id.localeCompare(b.id));
   return cands[0] || null;
 }
-/* O alarme do tratamento só em ALGUNS dias, no mesmo propósito/horário de um lembrete diário ativo, cede a vez a ele (o diário já toca todos os dias).
-   a: { sec, label, time, days }; daily: [{ k, t }] só os lembretes diários que realmente tocam. */
+const arRefOf = own => own.src === 'ir' ? 'ir:' + own.ref : 'plan:' + lcKey(own.itemId, own.ref);
+
+/* ---------- preferências por alerta: UM registro (cfg.ch[ref] = { b: bolha, p: celular, r: minutos da repetição }) ---------- */
+const arChGet = (cfg, ref) => { const c = (cfg && cfg.ch && cfg.ch[ref]) || {}; return { b: c.b !== undefined ? !!c.b : !/^(rem|post):/.test(ref), p: c.p !== undefined ? !!c.p : true, r: +c.r || 0 }; };
+function arChSet(ch, ref, patch) { const out = { ...(ch || {}) }; out[ref] = { ...(out[ref] || {}), ...patch }; return out; }
+/* muda o registro de identificador; o destino que já tem escolha própria não é sobrescrito */
+function arChMove(ch, from, to) { if (from === to || !ch[from]) return false; ch[to] = { ...ch[from], ...(ch[to] || {}) }; delete ch[from]; return true; }
+/* qual alerta gerou um item da bolha */
+function arBubbleRef(src, occ, text) {
+  let m = /^pl:\d{4}-\d\d-\d\d\|(.+)$/.exec(occ || ''); if (m) return 'plan:' + m[1];
+  m = /^ir:\d{4}-\d\d-\d\d\|([^@]+)/.exec(occ || ''); if (m) return 'ir:' + m[1];
+  m = /^ca:([^|]+)\|/.exec(occ || ''); if (m) return 'ca:' + m[1];
+  m = /^ar:\d{4}-\d\d-\d\d\|((?:rem|post):\w+)/.exec(occ || ''); if (m) return m[1];
+  if (src === 'plano' && /bomba|cateter/i.test(text || '')) return 'pump';
+  return { rem: 'cfg:bMiss', basal: 'cfg:bBasal', bkp: 'cfg:backup', conq: 'cfg:rewards' }[src] || '';
+}
+/* horários de cada item: permite levar as preferências quando o horário ou a origem mudam */
+function arSlots(plan, ir) {
+  const s = {};
+  for (const sec of ['insulin', 'meds', 'checks']) for (const it of (plan && plan[sec]) || []) s['p:' + it.id] = lcRealTimes(it).slice().sort();
+  for (const r of (ir && ir.items) || []) if (r.itemId) s['i:' + r.id] = r.itemId + '@' + (r.src || r.time);
+  return s;
+}
+function arRekey(ch, prev, cur) {
+  let moved = [];
+  const go = (a, b) => { if (arChMove(ch, a, b)) moved.push({ from: a, to: b }); };
+  const irAt = (slots, key) => Object.keys(slots).find(k => k[0] === 'i' && slots[k] === key);
+  for (const k of Object.keys(cur)) if (k[0] === 'p') {
+    const id = k.slice(2), was = (prev && prev[k]) || [], gone = was.filter(t => !cur[k].includes(t)), born = cur[k].filter(t => !was.includes(t));
+    if (gone.length && gone.length === born.length) gone.forEach((t, i) => go('plan:' + lcKey(id, t), 'plan:' + lcKey(id, born[i])));
+    for (const t of cur[k]) { const i = irAt(cur, id + '@' + t); if (i) go('plan:' + lcKey(id, t), 'ir:' + i.slice(2)); }
+  }
+  for (const k of Object.keys(prev || {})) if (k[0] === 'i' && !cur[k]) { const [id, t] = prev[k].split('@'); if ((cur['p:' + id] || []).includes(t)) go('ir:' + k.slice(2), 'plan:' + lcKey(id, t)); }
+  return moved;
+}
+
+/* O alarme do tratamento só em ALGUNS dias cede ao lembrete diário do MESMO acontecimento (mesma finalidade e mesmo horário). */
 function arPlanYields(a, daily) {
   if (!a || !a.days || !a.days.length || a.days.length >= 7) return false;
   for (const d of daily || []) {
-    if (!arTime(d.t) || !arTime(a.time)) continue;
-    if (a.sec === 'Insulina') { if (d.k === 'basal' && arDiff(a.time, d.t) <= AR_WIN && a.basal) return true; continue; }
-    if (a.sec !== 'Medição' || d.k === 'basal') continue;
-    if (a.time === d.t || (arCheckPurpose(a.label) === d.k && arDiff(a.time, d.t) <= AR_WIN)) return true;
+    if (!arTime(d.t) || a.time !== d.t) continue;
+    if (a.sec === 'Insulina') { if (d.k === 'basal' && a.basal) return true; continue; }
+    if (a.sec === 'Medição' && d.k !== 'basal' && arCheckPurpose(a.label) === d.k) return true;
   }
   return false;
 }
-/* "Medir 2 h depois da insulina" que cai a até 45 min de um alarme de medição "depois/após" do tratamento: um aviso só. alarms: planAlarms(dia). */
-function arPostCovered(at, day, alarms, mkTs) {
-  return (alarms || []).some(a => a.sec === 'Medição' && !a.pump && AR_POSTRE.test(a.label || '') && Math.abs(mkTs(day, a.time) - at) <= 45 * 60000);
+/* "Medir 2 h depois" só é coberto por um alarme "depois/após" da MESMA refeição no MESMO minuto. */
+function arPostCovered(at, day, alarms, mkTs, kind) {
+  const re = AR_RE[{ fast: 'jejum', lunch: 'almoco', dinner: 'jantar' }[kind]];
+  return !!re && (alarms || []).some(a => a.sec === 'Medição' && !a.pump && AR_POSTRE.test(a.label || '') && re.test(a.label || '') && Math.abs(mkTs(day, a.time) - at) < 60000);
 }
 
 /* ---------- reconciliação (migração e uso contínuo) ----------
@@ -68,6 +104,7 @@ function arPostCovered(at, day, alarms, mkTs) {
 function arReconcile(inp) {
   const plan = arClone(inp.plan) || {}, ir = arClone(inp.ir) || { items: [], adopted: [], state: {}, on: true }, pref0 = inp.pref && typeof inp.pref === 'object' && !Array.isArray(inp.pref) ? inp.pref : {};
   const pref = arClone(pref0), ch = [], moves = [], dirty = { plan: false, ir: false, pref: false, cfg: false }, cfgPatch = {};
+  const chan = arClone((inp.cfg && inp.cfg.ch) || {});
   /* 0) chaves gerais deixam de existir: cada alerta tem o seu interruptor. Chave geral desligada vira "todos os alertas dela desligados" (o efeito que a pessoa tinha continua igual). */
   if (inp.cfg && inp.cfg.plan === false) {
     for (const sec of ['insulin', 'meds', 'checks']) for (const it of plan[sec] || []) if (it.alarm) { it.alarm = false; dirty.plan = true; }
@@ -88,32 +125,42 @@ function arReconcile(inp) {
     pref.adv = rem && [0, 5, 10, 15].includes(+rem.adv) ? +rem.adv : ([0, 5, 10, 15].includes(+pref.adv) ? +pref.adv : 0);
     pref._v = AR_VERSION; dirty.pref = true;
   }
-  /* 2) acontecimentos repetidos: o alerta do tratamento é o dono, o lembrete diário é absorvido */
+  /* 2) horário ou origem mudou: as preferências acompanham o alerta */
+  const slots = arSlots(plan, ir), prev = inp.cfg && inp.cfg.slots;
+  moves.push(...arRekey(chan, prev, slots));
+  /* 3) mesmo acontecimento: o alerta do tratamento é o dono; vínculos antigos entre horários diferentes são desfeitos */
   for (const k of AR_DAILY) {
     const p = pref[k]; if (!p) continue;
-    const t = arDailyTime(pref, k, inp.dflt), own = arDailyOwner(k, t, plan, ir);
-    if (own && p.into !== own.id) {
-      const was = p.into ? !!p.was : !!p.on;
-      if (was) {
+    const t = arDailyTime(pref, k, inp.dflt), own = arDailyOwner(k, t, plan, ir, p), rk = 'rem:' + k;
+    const oldRef = p.ref || (p.into ? p.into.replace(/^pl:/, 'plan:') : '');
+    if (own) {
+      const ref = arRefOf(own); if (p.into === own.id && p.x && p.at === own.time) continue;
+      const fresh = !p.into, was = fresh ? !!p.on : !!p.was;
+      if (fresh && was) {
         const before = JSON.stringify([plan.insulin, plan.checks, ir.items]);
         lcSetRow(plan, ir, own.itemId, own.src === 'ir' ? 'ir' : 'pl', own.ref, true);
         if (before !== JSON.stringify([plan.insulin, plan.checks, ir.items])) { if (own.src === 'ir') dirty.ir = true; dirty.plan = true; }
       }
-      pref[k] = { ...p, on: false, into: own.id, was }; dirty.pref = true;
-      const from = 'rem:' + k, to = own.src === 'ir' ? 'ir:' + own.ref : 'plan:' + own.itemId + '@' + own.ref; moves.push({ from, to });
-      ch.push('Lembrete diário “' + AR_DAILY_T[k] + '” juntado ao alerta das ' + own.time + ' (um só cadastro).');
-    } else if (!own && p.into) {
-      pref[k] = { ...p, on: !!p.was }; delete pref[k].into; delete pref[k].was; dirty.pref = true;
-      ch.push('Lembrete diário “' + AR_DAILY_T[k] + '”: o alerta que o cobria saiu do tratamento; voltou a ser independente.');
+      const from = fresh ? rk : oldRef; if (arChMove(chan, from, ref)) moves.push({ from, to: ref });
+      pref[k] = { ...p, on: false, into: own.id, was, x: 1, at: own.time, item: own.itemId, ref }; dirty.pref = true;
+      if (fresh) ch.push('Lembrete diário “' + AR_DAILY_T[k] + '” juntado ao alerta das ' + own.time + ' (um só cadastro).');
+    } else if (p.into) {
+      const [oid, ot] = oldRef.replace(/^plan:/, '').split('@');
+      const alive = oldRef.startsWith('ir:') ? !!slots['i:' + oldRef.slice(3)] : (slots['p:' + oid] || []).includes(ot);
+      if (!alive && arChMove(chan, oldRef, rk)) moves.push({ from: oldRef, to: rk });
+      pref[k] = { ...p, on: !!p.was }; for (const x of ['into', 'was', 'x', 'at', 'item', 'ref']) delete pref[k][x]; dirty.pref = true;
+      ch.push('Lembrete diário “' + AR_DAILY_T[k] + '”: voltou a ser independente.');
     }
   }
+  if (JSON.stringify(chan) !== JSON.stringify((inp.cfg && inp.cfg.ch) || {})) { cfgPatch.ch = chan; dirty.cfg = true; }
+  if (JSON.stringify(slots) !== JSON.stringify(prev || {})) { cfgPatch.slots = slots; dirty.cfg = true; }
   return { plan, ir, pref, cfgPatch, changes: ch, moves, dirty };
 }
 
 /* Lembretes diários que de fato devem tocar (alimenta o rem-active): ligados e não absorvidos. */
 function arDailyActive(pref, dflt, plan, ir) {
   const out = [];
-  for (const k of AR_DAILY) { const p = pref && pref[k]; if (!p || !p.on || p.into) continue; const t = arDailyTime(pref, k, dflt); if (!arTime(t) || arDailyOwner(k, t, plan, ir)) continue; out.push({ k, t, title: AR_DAILY_T[k] }); }
+  for (const k of AR_DAILY) { const p = pref && pref[k]; if (!p || !p.on || p.into) continue; const t = arDailyTime(pref, k, dflt); if (!arTime(t) || arDailyOwner(k, t, plan, ir, p)) continue; out.push({ k, t, title: AR_DAILY_T[k] }); }
   return out;
 }
 
@@ -123,7 +170,7 @@ function arDailyActive(pref, dflt, plan, ir) {
 function arModel(inp) {
   const plan = inp.plan || {}, ir = inp.ir || { items: [] }, cfg = inp.cfg || {}, pref = inp.pref || {}, now = inp.now || Date.now(), per = inp.persist || {};
   const lc = lcModel(plan, ir, cfg, now), G = {}; for (const g of AR_GROUPS) G[g[0]] = { id: g[0], t: g[1], items: [] };
-  const push = a => { a.persistMin = a.persistRef ? (+per[a.persistRef] || 0) : 0; G[a.group].items.push(a); return a; };
+  const push = a => { a.chRef = a.persistRef || a.id; const c = arChGet(cfg, a.chRef); a.bubble = c.b; a.phone = c.p; a.persistMin = a.persistRef ? (c.r || +per[a.persistRef] || 0) : 0; G[a.group].items.push(a); return a; };
   let basalRows = 0;
   for (const g of lc.groups) for (const it of g.items) for (const r of it.rows) {
     const grp = g.k === 'medicao' ? 'med' : 'ins', orphan = it.state === 'removed', ri = r.src === 'ir' ? (ir.items || []).find(x => x.id === r.ref) : null;
@@ -131,7 +178,7 @@ function arModel(inp) {
     push({ id: r.id, group: grp, src: r.src, title: orphan ? ((ri && ri.name) || 'Lembrete de insulina') : it.name, time: r.time, days: r.days, daysTxt: r.daysTxt, on: r.switchOn, ring: r.ring, locked: r.locked, why: r.why, ref: r.ref, itemId: r.itemId, next: r.next, quiet: r.quiet, orphan, state: it.state, persistRef: r.src === 'ir' ? 'ir:' + r.ref : r.src === 'pump' ? 'pump' : 'plan:' + lcKey(r.itemId, r.ref), overdue: !!r.overdue, due: r.due });
   }
   for (const k of AR_DAILY) {
-    const p = pref[k] || {}, t = arDailyTime(pref, k, inp.dflt); if (p.into || arDailyOwner(k, t, plan, ir)) continue;      /* já é um alerta do tratamento: não aparece duas vezes */
+    const p = pref[k] || {}, t = arDailyTime(pref, k, inp.dflt); if (p.into || arDailyOwner(k, t, plan, ir, p)) continue;      /* já é um alerta do tratamento: não aparece duas vezes */
     push({ id: 'rem:' + k, group: 'dia', src: 'rem', title: AR_DAILY_T[k], time: t, days: [], daysTxt: 'todos os dias', on: !!p.on, ring: !!p.on, ref: k, persistRef: 'rem:' + k });
   }
   for (const k of ['fast', 'lunch', 'dinner']) push({ id: 'post:' + k, group: 'pos', src: 'post', title: AR_POST[k][1], time: '', days: [], daysTxt: '', on: !!cfg[AR_POST[k][0]], ring: !!cfg[AR_POST[k][0]], ref: AR_POST[k][0], persistRef: 'post:' + k });
@@ -146,4 +193,4 @@ function arModel(inp) {
 }
 /* Identificações duplicadas na lista (nunca devem existir) */
 const arDupIds = model => { const seen = new Set(), dup = []; for (const a of model.all) { if (seen.has(a.id)) dup.push(a.id); seen.add(a.id); } return dup; };
-if (typeof module !== 'undefined' && module.exports) module.exports = { AR_VERSION, AR_WIN, AR_DAILY, AR_DAILY_T, AR_GROUPS, arCheckPurpose, arDailyTime, arDailyOwner, arPlanYields, arPostCovered, arReconcile, arDailyActive, arModel, arDupIds };
+if (typeof module !== 'undefined' && module.exports) module.exports = { AR_VERSION, arRefOf, arChGet, arChSet, arChMove, arBubbleRef, arSlots, arRekey, AR_DAILY, AR_DAILY_T, AR_GROUPS, arCheckPurpose, arDailyTime, arDailyOwner, arPlanYields, arPostCovered, arReconcile, arDailyActive, arModel, arDupIds };
