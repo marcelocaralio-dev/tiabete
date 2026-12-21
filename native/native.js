@@ -291,6 +291,17 @@ if (NATIVE) {
     const ln = LN(); if (!ln || !cfgOk() || typeof planAlarms !== 'function') return; if (planBusy) { planAgain = true; return; } planBusy = true;
     try {
       await remTimesLoad();
+      const gx = capP('GxPersist'), gxList = [], gxCfg = () => window.gxPersistCfg ? window.gxPersistCfg() : {};
+      if (gx && S.adReady) {
+        plDoneRoll(); /* primeiro aplica o que foi feito na notificação, para não recriar um alarme desativado */
+        let changed = false;
+        for (const e of ((await gx.drain()) || {}).events || []) {
+          if (e.type === 'off') window.gxPersistSet(e.key.split('@')[0], 0);
+          else if (isoDate(new Date(e.base)) === S.planDone.day) S.planDone.map[e.key] = 1;
+          changed = true;
+        }
+        if (changed) { await adSave(); try { render(); } catch (x) { } }
+      }
       const mm = (await Store.all('meta')).find(x => x.id === 'plan-sched'), legacy = ((mm && mm.value) || []).filter(id => typeof id === 'number' && !inPlan(id) && id !== HYPO_ID);
       const pk = {}, used = new Set(), list = [], mkId = key => { let n = planHash(key); while (used.has(n)) n = n + 1 >= PLAN_MAX ? PLAN_MIN : n + 1; used.add(n); return n; };
       if (alCfg().plan && alPhoneOn()) {
@@ -302,6 +313,12 @@ if (NATIVE) {
           if (a.days && a.days.length && a.days.length < 7 && ((a.sec === 'Medição' && remTimes.measure.has(a.time)) || (a.sec === 'Insulina' && plAlarmKind(a) === 'basal' && remTimes.basal.has(a.time)))) continue;
           const base = plBase(a);
           const days = a.days && a.days.length && a.days.length < 7 ? a.days : null;
+          const every = gx && S.adReady ? gxCfg()[a.itemId] : 0;
+          if (every) {
+            const st = S.planDone.map[a.key], b = plBase(a);
+            gxList.push({ id: mkId(a.key), key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every, days: days ? days.reduce((v, d) => v | (1 << d), 0) : 127, doneUntil: st === 1 ? new Date().setHours(23, 59, 59, 999) : 0, snooze: typeof st === 'number' && st > 1 ? st : 0 });
+            continue;
+          }
           const reg = id => { (pk[a.key] = pk[a.key] || []).push(id); return id; };
           if (!days) list.push({ id: reg(mkId(a.key)), ...base, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
           else for (const d of days) list.push({ id: reg(mkId(a.key + '#' + d)), ...base, schedule: { on: { weekday: d + 1, hour: h, minute: m }, allowWhileIdle: true } }); /* weekday do Capacitor: 1 = domingo */
@@ -314,9 +331,10 @@ if (NATIVE) {
       const granted = list.length ? await hasPerm() : true;
       if (list.length && granted) { try { await ln.createChannel({ id: 'tratamento', name: 'Meu tratamento', description: 'Horários de insulina, remédios, medições e troca do cateter', importance: 4, vibration: true }); } catch (x) { } }
       await reconcile('plan', inPlan, list, granted);
+      if (gx && S.adReady) await gx.sync({ items: gxList });
       { /* adiamentos pendentes do tratamento (um aviso único por alarme adiado) */
         const sn = [], usedSn = new Set(), snId = key => { let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; let n = PLS_MIN + (h % (PLS_MAX - PLS_MIN)); while (usedSn.has(n)) n = n + 1 >= PLS_MAX ? PLS_MIN : n + 1; usedSn.add(n); return n; };
-        if (alCfg().plan && alPhoneOn()) { plDoneRoll(); const nowS = Date.now(); for (const a of planAlarms(S.planDone.day)) { const st = S.planDone.map[a.key]; if (a.pump || typeof st !== 'number' || st <= nowS + 3000) continue; const id = snId(a.key); (pk[a.key] = pk[a.key] || []).push(id); const b = plBase(a); sn.push({ id, ...b, body: b.body + ' (adiado)', schedule: { at: new Date(st), allowWhileIdle: true } }); } }
+        if (alCfg().plan && alPhoneOn()) { plDoneRoll(); const nowS = Date.now(); for (const a of planAlarms(S.planDone.day)) { const st = S.planDone.map[a.key]; if (a.pump || (gx && gxCfg()[a.itemId]) || typeof st !== 'number' || st <= nowS + 3000) continue; const id = snId(a.key); (pk[a.key] = pk[a.key] || []).push(id); const b = plBase(a); sn.push({ id, ...b, body: b.body + ' (adiado)', schedule: { at: new Date(st), allowWhileIdle: true } }); } }
         const grantedSn = sn.length ? await hasPerm() : true;
         await reconcile('plsn', inPlanSn, sn, grantedSn);
       }
@@ -351,6 +369,7 @@ if (NATIVE) {
     } catch (e) { console.error(e); } finally { caBusy = false; if (caNext) { const n = caNext; caNext = null; setTimeout(() => window.caNativeSync(n.list), 50); } }
   };
   try { const l0 = LN(); if (l0 && l0.addListener) l0.addListener('localNotificationActionPerformed', ev => { const x = ev && ev.notification && ev.notification.extra; if (x && x.route === 'alertasp' && typeof go === 'function') { if (typeof acNavigate === 'function') acNavigate(x.rec ? { v: 2, a: 'record', r: 'historico', p: { id: x.rec } } : { v: 2, r: 'historico', p: {} }); else go('historico'); } }); } catch (e) { }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) window.tbPlanSync(); });
   setTimeout(notifInit, 5000);
   setInterval(() => { tzCheck(); postClean(); postSync(); }, 60000);
   /* Permissão de notificações revogada/devolvida no Android: avisa uma vez por sessão (as configurações continuam salvas) e, quando voltar, refaz os agendamentos sem duplicar (ids fixos). */

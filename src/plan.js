@@ -72,7 +72,21 @@ function planAlarms(day) {
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
 /* Estado do dia dos avisos, gravado no banco (antes ficava só na memória e voltava ao abrir o app): "Feito" e adiamento do tratamento, "Dispensar" da medição. */
-async function adSave() { if (!S.adReady) return; return msSave('alert-day', 'a confirmação dos avisos do dia', () => ({ day: S.planDone.day, plan: S.planDone.map, rem: S.remOff })); }
+async function adSave() { if (!S.adReady) return; const r = await msSave('alert-day', 'a confirmação dos avisos do dia', () => ({ day: S.planDone.day, plan: S.planDone.map, rem: S.remOff })); if (window.tbPlanSync) window.tbPlanSync(); return r; }
+/* Alarme persistente (só no app Android): intervalo em minutos por item; 0 ou ausente = desligado. */
+window.gxPersistCfg = () => { try { return JSON.parse(localStorage.getItem('gx-persist') || '{}') || {}; } catch (e) { return {}; } };
+window.gxPersistSet = (id, min) => { const c = window.gxPersistCfg(); if (min > 0) c[id] = Math.min(10080, Math.round(min)); else delete c[id]; try { localStorage.setItem('gx-persist', JSON.stringify(c)); } catch (e) { } };
+function gxPersistRow(it) {
+  if (typeof NATIVE === 'undefined' || !NATIVE || !it.alarm) return '';
+  const min = window.gxPersistCfg()[it.id] || 0, hours = min >= 60 && min % 60 === 0;
+  return `<div class="row gx-persist" data-id="${esc(it.id)}" style="flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center;font-size:14px"><label><input type="checkbox" class="gx-on" ${min ? 'checked' : ''}> Alarme persistente</label>${min ? `<span>a cada</span><input type="number" class="gx-val" min="1" step="1" inputmode="numeric" value="${hours ? min / 60 : min}" style="width:72px" aria-label="Intervalo"><select class="gx-unit" aria-label="Unidade"><option value="1">minutos</option><option value="60" ${hours ? 'selected' : ''}>horas</option></select>` : ''}</div>`;
+}
+document.addEventListener('change', e => {
+  const row = e.target.closest && e.target.closest('.gx-persist'); if (!row) return;
+  const on = row.querySelector('.gx-on').checked, val = row.querySelector('.gx-val'), unit = row.querySelector('.gx-unit');
+  window.gxPersistSet(row.dataset.id, on ? (val ? (Math.max(1, +val.value || 5)) * +unit.value : 5) : 0);
+  if (window.tbPlanSync) window.tbPlanSync(); render();
+});
 function adLoad(v) {
   if (!v || typeof v !== 'object') return; const d = isoDate(new Date());
   if (v.day === d && v.plan && typeof v.plan === 'object') { const m = {}; for (const [k, x] of Object.entries(v.plan)) if (x === 1 || (typeof x === 'number' && isFinite(x))) m[k] = x; S.planDone = { day: d, map: m }; }
@@ -375,7 +389,7 @@ function plChips(it, sec) {
   }).join('');
 }
 function plTodayCard(eyebrow, sec, items, hint) {
-  return `<div class="card" style="margin-top:12px"><div class="eyebrow">${eyebrow}</div><div class="stack" style="gap:12px;margin-top:10px">${items.map(it => `<div><div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><b style="overflow-wrap:anywhere">${esc(it.name || 'Sem nome')}</b>${it.dose ? `<span class="dim" style="font-size:14px;text-align:right">${esc(it.dose)}</span>` : ''}</div>${it.notes ? `<div class="dim" style="font-size:14px;margin-top:2px">${esc(it.notes)}</div>` : ''}<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${plChips(it, sec)}</div></div>`).join('')}</div>${hint ? `<p class="hint" style="margin:12px 0 0">${hint}</p>` : ''}</div>`;
+  return `<div class="card" style="margin-top:12px"><div class="eyebrow">${eyebrow}</div><div class="stack" style="gap:12px;margin-top:10px">${items.map(it => `<div><div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><b style="overflow-wrap:anywhere">${esc(it.name || 'Sem nome')}</b>${it.dose ? `<span class="dim" style="font-size:14px;text-align:right">${esc(it.dose)}</span>` : ''}</div>${it.notes ? `<div class="dim" style="font-size:14px;margin-top:2px">${esc(it.notes)}</div>` : ''}<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${plChips(it, sec)}</div>${gxPersistRow(it)}</div>`).join('')}</div>${hint ? `<p class="hint" style="margin:12px 0 0">${hint}</p>` : ''}</div>`;
 }
 function plPumpToday() {
   const p = S.plan.pump, due = p.lastChange ? isoDate(new Date(addDays(mkTs(p.lastChange, '12:00'), p.siteDays))) : '', today = isoDate(new Date());

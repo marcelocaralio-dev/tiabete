@@ -13,7 +13,8 @@ if (!x.includes('app.tiabete.glicose"')) {
 /* Receptor que apaga a notificação "medir 2 h depois" se ninguém mediu em 10 minutos */
 if (!x.includes('.ExpireReceiver')) x = x.replace('</application>', '    <receiver android:name=".ExpireReceiver" android:exported="false" />\n    </application>');
 /* Mudança de fuso horário ou de hora: o plugin de notificações só refaz os alarmes no reinício. Este receptor reaproveita a restauração dele (recalcula o próximo disparo no fuso novo). */
-if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
+if (!x.includes('.PersistentAlarm')) x = x.replace('</application>', '    <receiver android:name=".PersistentAlarm" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.BOOT_COMPLETED" />\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n        </intent-filter>\n    </receiver>\n    </application>');
+  if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
 if (/android:allowBackup="true"/.test(x)) x = x.replace('android:allowBackup="true"', 'android:allowBackup="false"');
 fs.writeFileSync(f, x);
 console.log('AndroidManifest.xml ajustado.');
@@ -76,7 +77,7 @@ if (fs.existsSync(g)) {
     let j = fs.readFileSync(f, 'utf8');
     const pk = (/package\s+([\w.]+)\s*;/.exec(j) || [])[1];
     if (!pk) { console.warn('Pacote do MainActivity não encontrado; plugins nativos não registrados.'); return; }
-    writeTimeReceiver(path.dirname(f), pk); writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); writeBackupExport(path.dirname(f), pk);
+    writeTimeReceiver(path.dirname(f), pk); writeExpire(path.dirname(f), pk); writeBiometric(path.dirname(f), pk); writeSettings(path.dirname(f), pk); writeDevice(path.dirname(f), pk); writeBackupExport(path.dirname(f), pk); writePersist(path.dirname(f), pk);
     if (!j.includes('setTextZoom') && /extends\s+BridgeActivity\s*\{\s*\}/.test(j)) {
       j = j.replace(/extends\s+BridgeActivity\s*\{\s*\}/, 'extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setTextZoom(100);\n        getBridge().getWebView().getSettings().setUseWideViewPort(true);\n        getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);\n    }\n}');
     }
@@ -86,7 +87,7 @@ if (fs.existsSync(g)) {
       if (/super\.onCreate\(savedInstanceState\);/.test(j)) j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TbDevicePlugin.class);\n        super.onCreate(savedInstanceState);');
       else console.warn('Não foi possível registrar TbDevicePlugin: onCreate não encontrado.');
     }
-    const regs = ['TbExpirePlugin', 'TbBiometricPlugin', 'TbSettingsPlugin', 'BackupExportPlugin'];
+    const regs = ['TbExpirePlugin', 'TbBiometricPlugin', 'TbSettingsPlugin', 'BackupExportPlugin', 'GxPersistPlugin'];
     for (const cls of regs) if (!j.includes('registerPlugin(' + cls + '.class)')) {
       if (/super\.onCreate\(savedInstanceState\);/.test(j)) j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(' + cls + '.class);\n        super.onCreate(savedInstanceState);');
       else console.warn('Não foi possível registrar ' + cls + ': onCreate não encontrado.');
@@ -780,4 +781,32 @@ public class BackupExportPlugin extends Plugin {
 }
 `);
   console.log('Plugin BackupExport gravado em', dir);
+}
+
+/* Alarme persistente: motor em native/PersistentAlarm.java + ponte para o app. */
+function writePersist(dir, pk) {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'native', 'PersistentAlarm.java'), 'utf8');
+  fs.writeFileSync(path.join(dir, 'PersistentAlarm.java'), src.replace('__PKG__', pk));
+  fs.writeFileSync(path.join(dir, 'GxPersistPlugin.java'), `package ${pk};
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "GxPersist")
+public class GxPersistPlugin extends Plugin {
+    @PluginMethod
+    public void sync(PluginCall call) {
+        try { PersistentAlarm.sync(getContext(), call.getArray("items")); call.resolve(); }
+        catch (Exception e) { call.reject("persist sync: " + e.getMessage()); }
+    }
+    @PluginMethod
+    public void drain(PluginCall call) {
+        try { JSObject o = new JSObject(); o.put("events", PersistentAlarm.drain(getContext())); call.resolve(o); }
+        catch (Exception e) { call.reject("persist drain: " + e.getMessage()); }
+    }
+}
+`);
 }
