@@ -181,12 +181,14 @@ if (NATIVE) {
     const ln = LN(), granted = await hasPerm();
     if (granted) { try { await ln.createChannel({ id: 'lembretes', name: 'Lembretes', description: 'Horários de medir a glicemia e da insulina', importance: 4, vibration: true }); } catch (x) { } }
     const list = []; let quiet = 0, dup = 0;
-    const gx = await window.gxApply(), gxList = [];
+    const gx = await window.gxApply(), gxList = [], shown = new Set();
+    window.gxRemOn = shown; /* só os lembretes diários que realmente avisam aparecem no alarme persistente */
     if (!alPhoneOn()) { if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], granted); return { n: 0, quiet: 0, dup: 0, off: true }; } /* canal “Notificações no celular” desligado: nada fica agendado no Android (as escolhas continuam salvas) */
     for (const it of items) {
       if ((it.k === 'basal' && (irBasalAt(it.t) || plBasalAt(it.t))) || (it.k !== 'basal' && plMeasureAt(it.t))) { dup++; continue; }
       let [h, m] = it.t.split(':').map(Number); m -= adv; while (m < 0) { m += 60; h = (h + 23) % 24; }
       if (inQuiet(h, m)) { quiet++; continue; }
+      shown.add(it.k);
       const every = gx && window.gxPersistCfg()['rem:' + it.k];
       if (every) { gxList.push({ id: REM_ID[it.k], ref: 'rem:' + it.k, title: 'GLUXO', body: it.title + '. Registre no app depois.', hour: h, minute: m, days: 127, min: every, doneUntil: it.k !== 'basal' && plCheckDone(it.t) ? new Date().setHours(23, 59, 59, 999) : 0 }); continue; }
       list.push({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
@@ -200,7 +202,7 @@ if (NATIVE) {
     if (!cfgOk() || !LN()) return;
     try {
       const m = (await Store.all('meta')).find(x => x.id === 'rem-active');
-      if (!m || !m.value) { const gx = await window.gxApply(); if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], true); return; }
+      if (!m || !m.value) { window.gxRemOn = new Set(); const gx = await window.gxApply(); if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], true); return; }
       await remSchedule(m.value.items, m.value.adv);
     } catch (e) { console.error(e); }
   }
@@ -423,13 +425,13 @@ if (NATIVE) {
     const out = [], c = alCfg();
     plCollect(false).forEach(a => out.push(['plan:' + a.key, a.label + ' · ' + a.time]));
     ((S.ir && S.ir.items) || []).filter(r => irActive(S.ir, r, S.plan)).forEach(r => out.push(['ir:' + r.id, 'Insulina: ' + irName(r) + ' · ' + r.time]));
-    ICS_ITEMS.forEach(x => out.push(['rem:' + x.k, 'Lembrete diário: ' + x.t]));
-    ((S.ca && S.ca.rules) || []).forEach(r => out.push(['ca:' + r.id, 'Alerta: ' + r.name]));
-    [['fast', 'jejum'], ['lunch', 'almoço'], ['dinner', 'jantar']].forEach(([k, t]) => out.push(['post:' + k, 'Medir 2 h depois: ' + t]));
+    ICS_ITEMS.filter(x => window.gxRemOn && window.gxRemOn.has(x.k)).forEach(x => out.push(['rem:' + x.k, 'Lembrete diário: ' + x.t]));
+    ((S.ca && S.ca.rules) || []).filter(r => r.on).forEach(r => out.push(['ca:' + r.id, 'Alerta: ' + r.name]));
+    [['fast', 'jejum', 'postFast'], ['lunch', 'almoço', 'postLunch'], ['dinner', 'jantar', 'postDinner']].filter(x => c[x[2]]).forEach(([k, t]) => out.push(['post:' + k, 'Medir 2 h depois: ' + t]));
     if (c.plan && S.plan.types.includes('bomba') && S.plan.pump.alarm) out.push(['pump', 'Trocar o cateter da bomba']);
     return out;
   }
-  let gxOpen = false;
+  window.gxPersistCount = () => { const cfg = window.gxPersistCfg(); return gxAlerts().filter(([ref]) => cfg[ref]).length; };
   window.gxPanel = () => {
     if (!capP('GxPersist')) return '';
     const cfg = window.gxPersistCfg(), rows = gxAlerts().map(([ref, label]) => {
@@ -437,9 +439,8 @@ if (NATIVE) {
       return `<div class="gx-persist" data-ref="${esc(ref)}" style="margin-top:12px"><label><input type="checkbox" class="gx-on" ${min ? 'checked' : ''}> ${esc(label)}</label>${min ? `<div class="row" style="gap:8px;margin-top:6px;align-items:center">a cada <input type="number" class="in gx-val" min="1" step="1" inputmode="numeric" value="${h ? min / 60 : min}" style="width:80px" aria-label="Intervalo"><select class="in gx-unit" aria-label="Unidade"><option value="1">minutos</option><option value="60" ${h ? 'selected' : ''}>horas</option></select></div>` : ''}</div>`;
     }).join('');
     const log = gxRead('gx-done', []).slice(0, 10).map(e => `<div class="hint">${new Date(e.t).toLocaleString('pt-BR')} · ${e.type === 'done' ? 'Concluído' : 'Alarme desativado'} · ${esc(e.label)}</div>`).join('');
-    return `<details class="card gx-box" style="margin-top:12px" ${gxOpen ? 'open' : ''}><summary><b>Alarme persistente</b></summary><p class="hint">Repete a notificação do Android até você concluir ou desativar. Vale para os alertas que estiverem ligados.</p>${rows}<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:14px"><button type="button" class="btn sm" data-gx="request">Permitir notificações</button><button type="button" class="btn sm" data-gx="openExact">Permitir horários exatos</button><button type="button" class="btn sm" data-gx="openBattery">Liberar bateria</button></div>${log ? '<p><b>Ações recentes</b></p>' + log : ''}</details>`;
+    return `<p class="ap-p">Escolha quais alertas ligados devem se repetir.</p>${rows || '<p class="hint">Nenhum alerta ligado no momento.</p>'}<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:14px"><button type="button" class="btn sm" data-gx="request">Permitir notificações</button><button type="button" class="btn sm" data-gx="openExact">Permitir horários exatos</button><button type="button" class="btn sm" data-gx="openBattery">Liberar bateria</button></div>${log ? '<p><b>Ações recentes</b></p>' + log : ''}`;
   };
-  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('gx-box')) gxOpen = e.target.open; }, true);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gx]'); if (b && window.TB_IR_NATIVE) window.TB_IR_NATIVE[b.dataset.gx](); });
   document.addEventListener('change', e => {
     const row = e.target.closest && e.target.closest('.gx-persist'); if (!row) return;

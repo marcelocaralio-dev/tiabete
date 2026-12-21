@@ -9,6 +9,7 @@
 
 const AP_SAFE = { bHypo: 'a faixa de hipoglicemia', bHyper: 'a faixa de glicemia muito alta', hypo: 'a reavaliação depois de uma hipoglicemia' };
 const AP_IC = {
+  persist: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3L2 6M19 3l3 3"/>',
   rec: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 3v2"/>',
   trat: '<path d="M10.5 3.5l10 10a4.2 4.2 0 0 1-6 6l-10-10a4.2 4.2 0 0 1 6-6zM8 8l8 8"/>',
   outros: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -41,6 +42,7 @@ function apState() {
   return { c, trat: m.ring, tratOn: m.on, other, caOn, caN: (S.ca.rules || []).length, safe };
 }
 function apChipOf(id) {
+  if (id === 'persist') { const n = window.gxPersistCount ? window.gxPersistCount() : 0; return n ? { t: apPl(n, 'ativo', 'ativos'), cls: 'ok' } : { t: 'Desligado' }; }
   const s = apState(), c = s.c;
   if (id === 'rec') {
     const st = window.TB_IR_ST, n = typeof irNative === 'function' ? irNative() : null, phone = alPhoneOn();
@@ -55,7 +57,7 @@ function apChipOf(id) {
   return { t: s.safe + ' de 3 ligados', cls: s.safe === 3 ? 'ok' : 'warn' };
 }
 function apChips() {
-  for (const id of ['rec', 'trat', 'outros', 'pers', 'sil', 'seg']) {
+  for (const id of ['rec', 'persist', 'trat', 'outros', 'pers', 'sil', 'seg']) {
     const el = document.querySelector(`[data-ap-chip="${id}"]`); if (!el) continue; const c = apChipOf(id);
     el.textContent = c.t; el.className = 'ap-chip ' + (c.cls || '');
   }
@@ -196,7 +198,7 @@ function apOthers() {
     + apRow('postLunch', c.postLunch, 'Medir 2 h depois da insulina do almoço', 'Avisa 2 horas depois de você registrar a insulina rápida do almoço. Some sozinho após 10 minutos sem medição.')
     + apRow('postDinner', c.postDinner, 'Medir 2 h depois da insulina do jantar', 'Avisa 2 horas depois de você registrar a insulina rápida do jantar. Some sozinho após 10 minutos sem medição.')
     + (IS_NATIVE ? '' : '<p class="ap-p">No navegador estas escolhas ficam salvas, mas só o aplicativo Android avisa com o app fechado.</p>')
-    + `<h3 class="ap-h">Horários fixos de todo dia</h3>` + apDaily() + (typeof window.gxPanel === 'function' ? window.gxPanel() : '');
+    + `<h3 class="ap-h">Horários fixos de todo dia</h3>` + apDaily();
 }
 
 /* ----- bloco 4: alertas personalizados ----- */
@@ -246,6 +248,7 @@ function viewLembretes() {
     + `<p class="ap-intro">Tudo o que avisa você fica aqui. As mudanças são salvas na hora.</p>`
     + `<div class="card ap-top" id="lb-ov">${lbOverviewHTML()}</div>`
     + sec('rec', 'Como você quer receber os avisos?', 'Notificações do celular, bolha e avisos nas telas', apReceive(), permBad)
+    + (window.gxPanel && window.gxPanel() ? sec('persist', 'Alarme persistente', 'Repete a notificação até você concluir ou desativar', window.gxPanel(), false) : '')
     + sec('trat', 'Lembretes do tratamento', 'Insulina, medicamentos, medições e bomba', apTreat(), false)
     + sec('outros', 'Outros lembretes', 'Cópia de segurança, registros do dia e horários fixos', apOthers(), false)
     + sec('pers', 'Alertas personalizados', 'Avisos criados por você, com a sua mensagem', apCustom(), false)
