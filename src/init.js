@@ -48,11 +48,13 @@
   try { const mc = (await Store.all('meta')).find(x => x.id === 'metrics-cfg'); if (mc && typeof mtLoadCfg === 'function') mtLoadCfg(mc.value); } catch (e) { }
   try { const ad = (await Store.all('meta')).find(x => x.id === 'alert-day'); if (ad) adLoad(ad.value); } catch (e) { }
   /* Etapa 4: migração das configurações antigas de alertas, depois de TUDO ter sido lido e antes de qualquer agendamento (tbCfgReady, irSync). Idempotente; não apaga nada. */
+  try { const ip = (await Store.all('meta')).find(x => x.id === 'ics-pref'); if (ip && ip.value) S.icsPref = ip.value; } catch (e) { }
   try { await alMigRun({ boot: true }); } catch (e) { console.error(e); }
+  /* Central de Alertas 0.50: um acontecimento, um alerta (junta duplicidades e troca chaves gerais), ANTES de qualquer agendamento. */
+  try { await arLive(true); } catch (e) { console.error(e); }
   S.adReady = true; S.irReady = true; try { acSync(); } catch (e) { }
   try { if (typeof tbCfgReady === 'function') tbCfgReady(); } catch (e) { }
   try { await drvLoadPref(); setTimeout(() => { try { drvAuto(); } catch (e) { } }, 3000); } catch (e) { }
-  try { const ip = (await Store.all('meta')).find(x => x.id === 'ics-pref'); if (ip && ip.value) S.icsPref = ip.value; } catch (e) { }
   try { const sv = (await Store.all('meta')).find(x => x.id === 'saved-meals'); if (sv && Array.isArray(sv.value)) S.saved = sv.value; } catch (e) { }
   try { const rt = (await Store.all('meta')).find(x => x.id === 'report-templates'); if (rt && Array.isArray(rt.value)) S.rpSaved = rpCleanSaved(rt.value); } catch (e) { }
   askPersist();

@@ -585,7 +585,7 @@ document.addEventListener('click', async e => {
 /* ---------- Tópicos expansíveis / retráteis ---------- */
 S.acc = {};
 const ACC_ALL = /[?&]all\b/.test(location.search); // gancho de teste: abre todos os tópicos
-const ACC_OPEN = { ia: ['como a ia', 'assistente'], painel: ['hoje', 'meu tratamento', 'evolucao'], esquemas: ['diabetes', 'como voce', 'insulinas', 'medicamentos', 'bomba', 'outros', 'medicoes', 'configuracoes', 'historico'], historico: [''], bolus: [''], padroes: [''], conquistas: [''], ia: [''], backup: ['exportar', 'google drive', 'restaurar'], perfil: ['informa', 'meu tratamento', 'conta google'] }; // abertos por padrão; nas demais páginas, só o primeiro (ou todos, se forem até 2)
+const ACC_OPEN = { lembretes: ['notific', 'meus alertas'], ia: ['como a ia', 'assistente'], painel: ['hoje', 'meu tratamento', 'evolucao'], esquemas: ['diabetes', 'como voce', 'insulinas', 'medicamentos', 'bomba', 'outros', 'medicoes', 'configuracoes', 'historico'], historico: [''], bolus: [''], padroes: [''], conquistas: [''], ia: [''], backup: ['exportar', 'google drive', 'restaurar'], perfil: ['informa', 'meu tratamento', 'conta google'] }; // abertos por padrão; nas demais páginas, só o primeiro (ou todos, se forem até 2)
 try { const a = JSON.parse(localStorage.getItem('tb-acc') || '{}'); if (a && typeof a === 'object') S.acc = a; } catch (e) { }
 const accSave = () => { try { localStorage.setItem('tb-acc', JSON.stringify(S.acc)); } catch (e) { } try { Store.put('meta', { id: 'acc', value: S.acc }); } catch (e) { } };
 const accKey = (route, h2, i) => route + '|' + (route === 'painel' && i === 0 ? 'hoje' : norm(h2.textContent).trim().split('·')[0].trim().slice(0, 40)); // 1º tópico do Painel muda de rótulo (Hoje/Ontem/data)
@@ -1169,7 +1169,7 @@ async function applyBackupState(st, replace, errs) {
     const saved = await Store.get('meta', 'saved-meals'); if (!saved || !Array.isArray(saved.value) || JSON.stringify(saved.value) !== JSON.stringify(S.saved)) throw new Error('readback');
   });
   if (typeof alMigRun === 'function') {
-    try { await alMigRun({ restore: true }); }
+    try { await alMigRun({ restore: true }); if (typeof arLive === 'function') await arLive(true); }
     catch (e) { console.error('backup-restore-category', 'migração de alertas', e && (e.name || 'Error')); report('failed', 'Atualização de alertas'); }
   }
   return result;
@@ -1494,12 +1494,9 @@ function makeICS(items, adv, nowMs) {
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act="ics-make"]'); if (!el) return;
   try {
-    const items = [], pref = {};
-    ICS_ITEMS.forEach(x => { const on = $('.ics-on[data-k=' + x.k + ']').checked, t = parseTime($('#ics-' + x.k).value); pref[x.k] = { on, t: t || undefined }; if (on) { if (!t) { toast('Informe um horário válido para: ' + x.t + '.'); items.length = -1; } else items.push({ k: x.k, t, title: x.t }); } });
-    if (items.length < 0) return;
-    if (!items.length) { toast('Marque pelo menos um lembrete.'); return; }
-    S.icsPref = pref; try { await Store.put('meta', { id: 'ics-pref', value: pref }); } catch (x) { }
-    const ics = makeICS(items, +$('#ics-adv').value || 0); await saveFile(`gluxo-lembretes.ics`, ics, ics);
+    const items = arDailyActive(S.icsPref || {}, icsDefault, S.plan, S.ir);
+    if (!items.length) { toast('Ligue pelo menos um lembrete diário.'); return; }
+    const ics = makeICS(items, +(S.icsPref || {}).adv || 0); await saveFile(`gluxo-lembretes.ics`, ics, ics);
   } catch (err) { console.error(err); toast('Não consegui gerar o arquivo: ' + (err && err.message || err)); }
 });
 

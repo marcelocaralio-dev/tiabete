@@ -153,42 +153,28 @@ if (NATIVE) {
     if (old && old !== k) { clearSigs(); if (typeof window.tbCfgReady === 'function') window.tbCfgReady(); }
   }
   tzCheck();
-  const readItems = () => {
-    const items = [], pref = {};
-    for (const x of ICS_ITEMS) {
-      const on = $('.ics-on[data-k=' + x.k + ']').checked, t = parseTime($('#ics-' + x.k).value); pref[x.k] = { on, t: t || undefined };
-      if (on) { if (!t) { toast('Informe um horário válido para: ' + x.t + '.'); return null; } items.push({ k: x.k, t, title: x.t }); }
-    }
-    return { items, pref, adv: +$('#ics-adv').value || 0 };
-  };
   /* Agenda os lembretes diários (ids 101-105). Os que cairiam no silêncio noturno, ou que a basal da seção de insulina já avisa no mesmo horário, ficam de fora. */
   const REM_IN = id => id >= 101 && id <= 105;
-  const irBasalAt = t => { try { return !!(S.ir && S.ir.on && S.ir.items.some(r => r.type === 'basal' && r.time === t && irActive(S.ir, r, S.plan))); } catch (e) { return false; } };
-  /* Uma medição, um aviso: o alarme de medição do Meu tratamento (todos os dias, mesmo horário, ligado) já avisa; o lembrete diário igual não repete. Se ele cobrir só alguns dias, o diário continua valendo. */
-  /* O mesmo vale para a basal: o alarme de insulina basal do Meu tratamento (todos os dias, mesmo horário) já avisa; o lembrete diário da basal não repete. */
-  const plBasalAt = t => { try { return !!alCfg().plan && plCollect(false).some(a => a.sec === 'Insulina' && plAlarmKind(a) === 'basal' && a.time === t && (!a.days || !a.days.length || a.days.length === 7)); } catch (e) { return false; } };
-  /* Alarme do tratamento só em ALGUNS dias no mesmo horário de um lembrete diário ativo: o diário já toca todos os dias, então o do tratamento não repete nesses dias (antes tocavam os dois). */
-  let remTimes = { measure: new Set(), basal: new Set() };
+  /* Duplicidade: UMA regra, em alertreg-core.js. O lembrete diário que o tratamento (ou o lembrete de insulina, na basal) já cobre é absorvido na configuração (arReconcile)
+     e aqui só há a rede de segurança arDailyOwner. O alarme do tratamento só em alguns dias cede ao lembrete diário do mesmo acontecimento (arPlanYields). */
+  let remDaily = [];
   async function remTimesLoad() {
     try {
-      const m = (await Store.all('meta')).find(x => x.id === 'rem-active'), out = { measure: new Set(), basal: new Set() };
-      if (m && m.value && alPhoneOn()) for (const it of m.value.items || []) { let [h, mi] = String(it.t).split(':').map(Number); mi -= (m.value.adv || 0); while (mi < 0) { mi += 60; h = (h + 23) % 24; } if (inQuiet(h, mi)) continue; if (it.k === 'basal') { if (!irBasalAt(it.t)) out.basal.add(it.t); } else out.measure.add(it.t); }
-      remTimes = out;
+      const m = (await Store.all('meta')).find(x => x.id === 'rem-active'), out = [];
+      if (m && m.value && alPhoneOn()) for (const it of m.value.items || []) { let [h, mi] = String(it.t).split(':').map(Number); mi -= (m.value.adv || 0); while (mi < 0) { mi += 60; h = (h + 23) % 24; } if (inQuiet(h, mi) || arDailyOwner(it.k, it.t, S.plan, S.ir)) continue; out.push({ k: it.k, t: it.t }); }
+      remDaily = out;
     } catch (e) { }
   }
-  const plMeasureAt = t => { try { return !!alCfg().plan && plCollect(false).some(a => a.sec === 'Medição' && a.time === t && (!a.days || !a.days.length || a.days.length === 7)); } catch (e) { return false; } };
   async function remSchedule(items, adv) {
     const ln = LN(), granted = await hasPerm();
     if (granted) { try { await ln.createChannel({ id: 'lembretes', name: 'Lembretes', description: 'Horários de medir a glicemia e da insulina', importance: 4, vibration: true }); } catch (x) { } }
     const list = []; let quiet = 0, dup = 0;
-    const gx = await window.gxApply(), gxList = [], shown = new Set();
-    window.gxRemOn = shown; /* só os lembretes diários que realmente avisam aparecem no alarme persistente */
+    const gx = await window.gxApply(), gxList = [];
     if (!alPhoneOn()) { if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], granted); return { n: 0, quiet: 0, dup: 0, off: true }; } /* canal “Notificações no celular” desligado: nada fica agendado no Android (as escolhas continuam salvas) */
     for (const it of items) {
-      if ((it.k === 'basal' && (irBasalAt(it.t) || plBasalAt(it.t))) || (it.k !== 'basal' && plMeasureAt(it.t))) { dup++; continue; }
+      if (arDailyOwner(it.k, it.t, S.plan, S.ir)) { dup++; continue; } /* o mesmo acontecimento já tem alerta no tratamento: um só */
       let [h, m] = it.t.split(':').map(Number); m -= adv; while (m < 0) { m += 60; h = (h + 23) % 24; }
       if (inQuiet(h, m)) { quiet++; continue; }
-      shown.add(it.k);
       const every = gx && window.gxPersistCfg()['rem:' + it.k];
       if (every) { gxList.push({ id: REM_ID[it.k], ref: 'rem:' + it.k, title: 'GLUXO', body: it.title + '. Registre no app depois.', hour: h, minute: m, days: 127, min: every, doneUntil: it.k !== 'basal' && plCheckDone(it.t) ? new Date().setHours(23, 59, 59, 999) : 0 }); continue; }
       list.push({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
@@ -202,7 +188,7 @@ if (NATIVE) {
     if (!cfgOk() || !LN()) return;
     try {
       const m = (await Store.all('meta')).find(x => x.id === 'rem-active');
-      if (!m || !m.value) { window.gxRemOn = new Set(); const gx = await window.gxApply(); if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], true); return; }
+      if (!m || !m.value) { const gx = await window.gxApply(); if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], true); return; }
       await remSchedule(m.value.items, m.value.adv);
     } catch (e) { console.error(e); }
   }
@@ -233,7 +219,7 @@ if (NATIVE) {
   const expCancel = async id => { try { const x = TBX(); if (x) await x.cancel({ id: String(id) }); } catch (e) { } };
   let postBusy = false;
   /* Existe alarme de medição "após/depois" do Meu tratamento até 45 min do horário deste aviso (nesse dia)? Então o aviso de 2 h depois da insulina não repete a mesma função. */
-  const planPostCovers = at => { try { if (!alCfg().plan) return false; const day = isoDate(new Date(at)); return planAlarms(day).some(a => a.sec === 'Medição' && !a.pump && PL_POST_RE.test(a.label || '') && Math.abs(mkTs(day, a.time) - at) <= 45 * 60000); } catch (e) { return false; } };
+  const planPostCovers = at => { try { if (!alCfg().plan) return false; const day = isoDate(new Date(at)); return arPostCovered(at, day, planAlarms(day), mkTs); } catch (e) { return false; } };
   async function postSync() {
     const ln = LN(); if (!ln || postBusy || !cfgOk()) return; postBusy = true;
     try {
@@ -309,7 +295,7 @@ if (NATIVE) {
         const quietOn = !!alCfg().plQuiet;
         for (const a of plCollect(false)) {
           if (!parseTime(a.time) || seen.has(a.key)) continue; seen.add(a.key); const [h, m] = a.time.split(':').map(Number); if (quietOn && inQuiet(h, m)) continue;
-          if (a.days && a.days.length && a.days.length < 7 && ((a.sec === 'Medição' && remTimes.measure.has(a.time)) || (a.sec === 'Insulina' && plAlarmKind(a) === 'basal' && remTimes.basal.has(a.time)))) continue;
+          if (arPlanYields({ ...a, basal: a.sec === 'Insulina' && plAlarmKind(a) === 'basal' }, remDaily)) continue;
           const base = plBase(a);
           const days = a.days && a.days.length && a.days.length < 7 ? a.days : null;
           const every = gxCfg()['plan:' + a.key];
@@ -421,33 +407,7 @@ if (NATIVE) {
     gxChain = run.catch(() => null); return gxChain;
   };
   window.gxResync = () => { window.tbPlanSync(); remResync(); postSync(); try { caSync(); } catch (e) { } try { window.TB_IR_NATIVE.sync(); } catch (e) { } };
-  function gxAlerts() {
-    const out = [], c = alCfg();
-    plCollect(false).forEach(a => out.push(['plan:' + a.key, a.label + ' · ' + a.time]));
-    ((S.ir && S.ir.items) || []).filter(r => irActive(S.ir, r, S.plan)).forEach(r => out.push(['ir:' + r.id, 'Insulina: ' + irName(r) + ' · ' + r.time]));
-    ICS_ITEMS.filter(x => window.gxRemOn && window.gxRemOn.has(x.k)).forEach(x => out.push(['rem:' + x.k, 'Lembrete diário: ' + x.t]));
-    ((S.ca && S.ca.rules) || []).filter(r => r.on).forEach(r => out.push(['ca:' + r.id, 'Alerta: ' + r.name]));
-    [['fast', 'jejum', 'postFast'], ['lunch', 'almoço', 'postLunch'], ['dinner', 'jantar', 'postDinner']].filter(x => c[x[2]]).forEach(([k, t]) => out.push(['post:' + k, 'Medir 2 h depois: ' + t]));
-    if (c.plan && S.plan.types.includes('bomba') && S.plan.pump.alarm) out.push(['pump', 'Trocar o cateter da bomba']);
-    return out;
-  }
-  window.gxPersistCount = () => { const cfg = window.gxPersistCfg(); return gxAlerts().filter(([ref]) => cfg[ref]).length; };
-  window.gxPanel = () => {
-    if (!capP('GxPersist')) return '';
-    const cfg = window.gxPersistCfg(), rows = gxAlerts().map(([ref, label]) => {
-      const min = cfg[ref] || 0, h = min >= 60 && min % 60 === 0;
-      return `<div class="gx-persist" data-ref="${esc(ref)}" style="margin-top:12px"><label><input type="checkbox" class="gx-on" ${min ? 'checked' : ''}> ${esc(label)}</label>${min ? `<div class="row" style="gap:8px;margin-top:6px;align-items:center">a cada <input type="number" class="in gx-val" min="1" step="1" inputmode="numeric" value="${h ? min / 60 : min}" style="width:80px" aria-label="Intervalo"><select class="in gx-unit" aria-label="Unidade"><option value="1">minutos</option><option value="60" ${h ? 'selected' : ''}>horas</option></select></div>` : ''}</div>`;
-    }).join('');
-    const log = gxRead('gx-done', []).slice(0, 10).map(e => `<div class="hint">${new Date(e.t).toLocaleString('pt-BR')} · ${e.type === 'done' ? 'Concluído' : 'Alarme desativado'} · ${esc(e.label)}</div>`).join('');
-    return `<p class="ap-p">Escolha quais alertas ligados devem se repetir.</p>${rows || '<p class="hint">Nenhum alerta ligado no momento.</p>'}<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:14px"><button type="button" class="btn sm" data-gx="request">Permitir notificações</button><button type="button" class="btn sm" data-gx="openExact">Permitir horários exatos</button><button type="button" class="btn sm" data-gx="openBattery">Liberar bateria</button></div>${log ? '<p><b>Ações recentes</b></p>' + log : ''}`;
-  };
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gx]'); if (b && window.TB_IR_NATIVE) window.TB_IR_NATIVE[b.dataset.gx](); });
-  document.addEventListener('change', e => {
-    const row = e.target.closest && e.target.closest('.gx-persist'); if (!row) return;
-    const val = row.querySelector('.gx-val'), unit = row.querySelector('.gx-unit');
-    window.gxPersistSet(row.dataset.ref, row.querySelector('.gx-on').checked ? (val ? Math.max(1, +val.value || 5) * +unit.value : 5) : 0);
-    window.gxResync(); render();
-  });
+  window.gxAvail = () => !!capP('GxPersist'); /* o alarme persistente (repetir a notificação) é uma opção de cada alerta na Central de Alertas */
   setInterval(() => { tzCheck(); postClean(); postSync(); }, 60000);
   /* Permissão de notificações revogada/devolvida no Android: avisa uma vez por sessão (as configurações continuam salvas) e, quando voltar, refaz os agendamentos sem duplicar (ids fixos). */
   let permPrev = null, permWarned = false;
@@ -585,25 +545,4 @@ if (NATIVE) {
     } catch (x) { console.error(x); toast('Não consegui concluir.'); }
     setTimeout(diagFill, 500);
   });
-  document.addEventListener('click', async e => {
-    const el = e.target.closest('[data-act="rem-on"],[data-act="rem-off"]'); if (!el) return;
-    if (el.dataset.k) return; /* "Dispensar" do aviso na tela inicial (data-k) só esconde o aviso; não desliga os lembretes */
-    e.stopImmediatePropagation();
-    if (!LN()) { toast('Notificações não estão disponíveis neste aparelho.'); return; }
-    try {
-      if (el.dataset.act === 'rem-off') {
-        if (await msPut('rem-active', null)) { toast('Não consegui salvar. Os lembretes continuam como estavam.'); return; } /* grava primeiro: se não gravar, não cancela nada (senão a próxima sincronização os agendaria de novo) */
-        await reconcile('rem', REM_IN, [], true); await rmDelivered(Object.values(REM_ID));
-        toast('Lembretes desligados.'); setTimeout(diagFill, 300); return;
-      }
-      const r = readItems(); if (!r) return; if (!r.items.length) { toast('Marque pelo menos um lembrete.'); return; }
-      if (!(await ensurePerm())) { toast('Permita as notificações do GLUXO nas configurações do Android.'); return; }
-      /* grava ANTES de agendar: se a gravação falhar, nada é agendado (antes agendava, dizia "ativados" e a próxima sincronização cancelava tudo por não achar o que estava ativo) */
-      if ((await msPut('ics-pref', r.pref)) || (await msPut('rem-active', { items: r.items, adv: r.adv }))) { toast('Não consegui salvar os lembretes, então nada foi agendado. Tente de novo.'); return; }
-      S.icsPref = r.pref;
-      const sc = await remSchedule(r.items, r.adv), n = sc.n;
-      if (sc.off) { toast('Horários salvos. As notificações do celular estão desligadas em “Como você quer receber os avisos?”: ligue para os lembretes tocarem.'); setTimeout(diagFill, 300); return; }
-      toast(`${n} lembrete${n === 1 ? '' : 's'} ativado${n === 1 ? '' : 's'}.` + (sc.quiet ? ` ${sc.quiet} ficou fora por cair no silêncio noturno.` : '') + (sc.dup ? ` ${sc.dup} já ${sc.dup === 1 ? 'é avisado' : 'são avisados'} por Meu tratamento ou pelos lembretes de insulina.` : '')); setTimeout(diagFill, 300);
-    } catch (err) { console.error(err); toast('Não consegui programar os lembretes.'); }
-  }, true);
 }
