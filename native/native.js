@@ -314,7 +314,8 @@ if (NATIVE) {
           if (every) {
             const st = S.planDone.map[a.key], b = plBase(a);
             const ins = a.sec === 'Insulina' && plInsMatched(S.planDone.day)[plOccId(S.planDone.day, a.key)];
-            gxList.push({ id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every, days: days ? days.reduce((v, d) => v | (1 << d), 0) : 127, doneUntil: st === 1 || ins || (a.sec === 'Medição' && plCheckDone(a.time)) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: typeof st === 'number' && st > 1 ? st : 0 });
+            const it = a.sec === 'Insulina' ? plItemOf(a) : null;
+            gxList.push({ rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every, days: days ? days.reduce((v, d) => v | (1 << d), 0) : 127, doneUntil: st === 1 || ins || (a.sec === 'Medição' && plCheckDone(a.time)) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: typeof st === 'number' && st > 1 ? st : 0 });
             continue;
           }
           const reg = id => { (pk[a.key] = pk[a.key] || []).push(id); return id; };
@@ -380,6 +381,15 @@ if (NATIVE) {
   window.gxPersistCfg = () => gxRead('gx-persist', {});
   window.gxPersistSet = (ref, min) => { const c = window.gxPersistCfg(); if (min > 0) c[ref] = Math.min(10080, Math.round(min)); else delete c[ref]; localStorage.setItem('gx-persist', JSON.stringify(c)); };
   async function gxEvent(e) {
+    if (e.type === 'done' && e.rec) { /* a WebView em segundo plano pode já ter gravado: traz o registro para a memória e não duplica */
+      const occ = e.rec.occ.replace('{day}', isoDate(new Date(e.base))), saved = (await Store.all('inslog')).find(x => x.occ === occ);
+      if (saved && !S.inslog.some(x => x.occ === occ)) {
+        S.inslog.push(saved); S.inslog.sort((a, b) => a.ts - b.ts);
+        if (saved.kind === 'basal' && (!S.ins.basalTs || saved.ts > S.ins.basalTs)) S.ins.basalTs = saved.ts;
+        if (saved.kind !== 'extra' && saved.date === isoDate(new Date())) setSkip(saved.kind, false);
+        insSync(); await insSave();
+      }
+    }
     if (e.type === 'off') { window.gxPersistSet(e.ref, 0); return; }
     const day = isoDate(new Date(e.base)), cat = e.ref.split(':')[0], id = e.ref.slice(cat.length + 1);
     if (cat === 'ir') {

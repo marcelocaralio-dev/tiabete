@@ -39,7 +39,8 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     let want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = on ? irSnoozes(S.ir, S.plan, now) : [];
     if (gx) {
       const day = isoDate(new Date()), mt = irMatched(S.ir, S.plan, now, S.inslog), snzOf = new Map(snz.map(n => [n.extra.rid, n.at]));
-      await gx.sync({ cat: 'ir', items: want.filter(per).map(n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; return { id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n), doneUntil: st === 'done' || st === 'ignored' || mt[irOccId(key)] ? new Date().setHours(23, 59, 59, 999) : 0, snooze: snzOf.get(n.extra.rid) || 0 }; }) });
+      await gx.sync({ cat: 'ir', items: want.filter(per).map(n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; const r = irById(n.extra.rid), name = irName(r);
+        return { rec: { occ: irOccId(irKey('{day}', r.id, r.time)), kind: irLogKind(r), name, insulin: name, insId: r.itemId || '', rem: r.id, sched: r.time, src: 'lembrete' }, id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n), doneUntil: st === 'done' || st === 'ignored' || mt[irOccId(key)] ? new Date().setHours(23, 59, 59, 999) : 0, snooze: snzOf.get(n.extra.rid) || 0 }; }) });
       want = want.filter(n => !per(n)); snz = snz.filter(n => !per(n));
     }
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));

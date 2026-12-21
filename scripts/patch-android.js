@@ -13,7 +13,7 @@ if (!x.includes('app.tiabete.glicose"')) {
 /* Receptor que apaga a notificação "medir 2 h depois" se ninguém mediu em 10 minutos */
 if (!x.includes('.ExpireReceiver')) x = x.replace('</application>', '    <receiver android:name=".ExpireReceiver" android:exported="false" />\n    </application>');
 /* Mudança de fuso horário ou de hora: o plugin de notificações só refaz os alarmes no reinício. Este receptor reaproveita a restauração dele (recalcula o próximo disparo no fuso novo). */
-if (!x.includes('.PersistentAlarm')) x = x.replace('</application>', '    <receiver android:name=".PersistentAlarm" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.BOOT_COMPLETED" />\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
+if (!x.includes('.PersistentAlarm')) x = x.replace('</application>', '    <receiver android:name=".PersistentAlarm" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.BOOT_COMPLETED" />\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
   if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
 if (/android:allowBackup="true"/.test(x)) x = x.replace('android:allowBackup="true"', 'android:allowBackup="false"');
 fs.writeFileSync(f, x);
@@ -827,6 +827,7 @@ public class PersistentAlarm extends BroadcastReceiver {
                 save(c, id, w.put("cat", cat).put("sig", sig).put("base", base).put("at", at));
                 arm(c, id, at);
             } else {
+                save(c, id, o.put("rec", w.opt("rec")));
                 long snooze = w.optLong("snooze");
                 if (snooze > now && o.getLong("base") <= now && o.getLong("at") < snooze) {
                     nm(c).cancel("persist", id);
@@ -872,7 +873,7 @@ public class PersistentAlarm extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (i.getData() == null) { restore(c); return; }
+        if (i.getData() == null) { restore(c, Intent.ACTION_TIMEZONE_CHANGED.equals(a) || "android.intent.action.TIME_SET".equals(a)); return; }
         int id = i.getData() == null ? -1 : Integer.parseInt(i.getData().getSchemeSpecificPart());
         try {
             String raw = sp(c).getString(String.valueOf(id), null);
@@ -890,18 +891,20 @@ public class PersistentAlarm extends BroadcastReceiver {
             } else if (DONE.equals(a) || OFF.equals(a)) {
                 long t = System.currentTimeMillis();
                 JSONObject ev = new JSONObject().put("type", DONE.equals(a) ? "done" : "off").put("ref", o.getString("ref")).put("key", o.optString("key")).put("base", o.getLong("base")).put("t", t).put("label", o.getString("body"));
+                ev.put("rec", o.opt("rec"));
                 events(c).edit().putString(id + ":" + t, ev.toString()).commit();
                 cancel(c, id);
                 if (o.has("once")) save(c, id, o.put("dead", true));
                 else {
                     long next = nextDay(o.getLong("base"), o.getInt("days"), t);
-                    if (next > 0) { save(c, id, o.put("at", next).put("base", next).put("min", OFF.equals(a) ? 0 : min)); arm(c, id, next); }
+                    if (next > 0) { o.put("resolved", o.getLong("base")); save(c, id, o.put("at", next).put("base", next).put("min", OFF.equals(a) ? 0 : min)); arm(c, id, next); }
                 }
+                if (DONE.equals(a)) GxBackground.run(c, new org.json.JSONArray().put(ev).toString(), goAsync());
             }
         } catch (Exception e) { android.util.Log.e("GLUXO", "alarme persistente", e); }
     }
 
-    public static void restore(Context c) {
+    public static void restore(Context c, boolean clockChanged) {
         for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
             try {
                 JSONObject o = new JSONObject((String) e.getValue());
@@ -909,7 +912,7 @@ public class PersistentAlarm extends BroadcastReceiver {
                 int id = Integer.parseInt(e.getKey());
                 long now = System.currentTimeMillis();
                 /* mudança de hora ou fuso: o que ainda não tocou volta ao horário do relógio */
-                if (!o.has("once") && o.getLong("base") > now) { long b = first(o, now); save(c, id, o.put("base", b).put("at", b)); }
+                if (clockChanged && !o.has("once") && o.getLong("base") > now) { long b = first(o, Math.max(now, o.optLong("resolved") + 43200000L)); save(c, id, o.put("base", b).put("at", b)); }
                 arm(c, id, Math.max(o.getLong("at"), now + 5000));
             } catch (Exception x) { android.util.Log.e("GLUXO", "restaurar alarme", x); }
         }
@@ -961,6 +964,51 @@ public class PersistentAlarm extends BroadcastReceiver {
 }
 `;
   fs.writeFileSync(path.join(dir, 'PersistentAlarm.java'), src.replace('__PKG__', pk));
+  const assets = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'assets');
+  fs.mkdirSync(assets, { recursive: true }); fs.copyFileSync(path.join(__dirname, '..', 'src', 'gx-bg.js'), path.join(assets, 'gx-bg.js'));
+  fs.writeFileSync(path.join(dir, 'GxBackground.java'), `package ${pk};
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import java.io.InputStream;
+import java.util.Scanner;
+
+/* Abre uma WebView invisível só para gravar a conclusão no banco do app; a fila continua como garantia. */
+public class GxBackground {
+    public static void run(final Context context, final String events, final BroadcastReceiver.PendingResult pending) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        main.post(new Runnable() { public void run() {
+            final WebView[] web = new WebView[1];
+            final boolean[] over = new boolean[1];
+            final Runnable finish = new Runnable() { public void run() {
+                if (over[0]) return;
+                over[0] = true;
+                if (web[0] != null) web[0].destroy();
+                if (pending != null) pending.finish();
+            } };
+            try (InputStream in = context.getAssets().open("gx-bg.js")) {
+                String js = new Scanner(in, "UTF-8").useDelimiter("$^").next();
+                web[0] = new WebView(context.getApplicationContext());
+                web[0].getSettings().setJavaScriptEnabled(true);
+                web[0].getSettings().setDomStorageEnabled(true);
+                web[0].addJavascriptInterface(new Object() {
+                    @JavascriptInterface public void done() { main.post(finish); }
+                }, "GxBg");
+                String html = "<script>" + js + ";gxBgApply(indexedDB," + events.replace("<", "\\u003c") + ").then(function(){GxBg.done()},function(){GxBg.done()})</script>";
+                web[0].loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+                main.postDelayed(finish, 8000);
+            } catch (Exception e) {
+                android.util.Log.e("GLUXO", "conclusao em segundo plano", e);
+                finish.run();
+            }
+        } });
+    }
+}
+`);
   fs.writeFileSync(path.join(dir, 'GxPersistPlugin.java'), `package ${pk};
 
 import com.getcapacitor.JSObject;
