@@ -196,7 +196,7 @@ function apOthers() {
     + apRow('postLunch', c.postLunch, 'Medir 2 h depois da insulina do almoço', 'Avisa 2 horas depois de você registrar a insulina rápida do almoço. Some sozinho após 10 minutos sem medição.')
     + apRow('postDinner', c.postDinner, 'Medir 2 h depois da insulina do jantar', 'Avisa 2 horas depois de você registrar a insulina rápida do jantar. Some sozinho após 10 minutos sem medição.')
     + (IS_NATIVE ? '' : '<p class="ap-p">No navegador estas escolhas ficam salvas, mas só o aplicativo Android avisa com o app fechado.</p>')
-    + `<h3 class="ap-h">Horários fixos de todo dia</h3>` + apDaily();
+    + `<h3 class="ap-h">Horários fixos de todo dia</h3>` + apDaily() + (typeof window.gxPanel === 'function' ? window.gxPanel() : '');
 }
 
 /* ----- bloco 4: alertas personalizados ----- */

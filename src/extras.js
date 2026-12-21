@@ -332,7 +332,7 @@ async function doseConfirm(o) {
   const lock = o.occ || ('k:' + o.kind); if (doseBusy.has(lock)) return { rec: null, dup: true }; doseBusy.add(lock);
   try {
     const ex = o.occ && S.inslog.find(x => x.occ === o.occ); if (ex) return { rec: ex, dup: true };
-    const now = Date.now(), kind = o.kind, rec = await logAdd(kind, now, undefined, o.occ);
+    const now = o.ts || Date.now(), kind = o.kind, rec = await logAdd(kind, now, undefined, o.occ);
     rec.src = o.src || 'lembrete'; rec.status = 'confirmada'; if (o.rem) rec.rem = o.rem; if (o.sched) rec.sched = o.sched; if (o.insulin) rec.insulin = o.insulin; if (o.insId) { rec.insId = o.insId; rec.name = o.name || o.insulin; } if (kind === 'extra') rec.name = o.name || o.insulin;
     await logPut(rec); if (kind === 'basal' && (!S.ins.basalTs || now > S.ins.basalTs)) S.ins.basalTs = now;
     if (kind !== 'extra') setSkip(kind, false);

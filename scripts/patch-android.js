@@ -13,7 +13,7 @@ if (!x.includes('app.tiabete.glicose"')) {
 /* Receptor que apaga a notificação "medir 2 h depois" se ninguém mediu em 10 minutos */
 if (!x.includes('.ExpireReceiver')) x = x.replace('</application>', '    <receiver android:name=".ExpireReceiver" android:exported="false" />\n    </application>');
 /* Mudança de fuso horário ou de hora: o plugin de notificações só refaz os alarmes no reinício. Este receptor reaproveita a restauração dele (recalcula o próximo disparo no fuso novo). */
-if (!x.includes('.PersistentAlarm')) x = x.replace('</application>', '    <receiver android:name=".PersistentAlarm" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.BOOT_COMPLETED" />\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n        </intent-filter>\n    </receiver>\n    </application>');
+if (!x.includes('.PersistentAlarm')) x = x.replace('</application>', '    <receiver android:name=".PersistentAlarm" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.BOOT_COMPLETED" />\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
   if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
 if (/android:allowBackup="true"/.test(x)) x = x.replace('android:allowBackup="true"', 'android:allowBackup="false"');
 fs.writeFileSync(f, x);
@@ -802,32 +802,29 @@ public class PersistentAlarm extends BroadcastReceiver {
     private static SharedPreferences sp(Context c) { return c.getSharedPreferences("gluxo_persist", Context.MODE_PRIVATE); }
     private static SharedPreferences events(Context c) { return c.getSharedPreferences("gluxo_persist_ev", Context.MODE_PRIVATE); }
 
-    /** Recebe a lista completa; o que não mudou continua como está (não duplica nem reinicia). */
-    public static void sync(Context c, org.json.JSONArray list) throws Exception {
-        Set<String> keep = new HashSet<>();
+    /** Lista completa de UMA categoria. on = refs ainda ligadas; stop = ids que já não devem tocar. */
+    public static void sync(Context c, String cat, org.json.JSONArray list, org.json.JSONArray on, org.json.JSONArray stop) throws Exception {
+        Set<String> keep = new HashSet<>(), refs = new HashSet<>(), halt = new HashSet<>();
+        for (int n = 0; on != null && n < on.length(); n++) refs.add(on.getString(n));
+        for (int n = 0; stop != null && n < stop.length(); n++) halt.add(String.valueOf(stop.getInt(n)));
         long now = System.currentTimeMillis();
         for (int n = 0; n < list.length(); n++) {
             JSONObject w = list.getJSONObject(n);
             int id = w.getInt("id");
             keep.add(String.valueOf(id));
-            String sig = w.getString("title") + w.getString("body") + w.getInt("hour") + ":" + w.getInt("minute") + "/" + w.getInt("days") + "/" + w.getInt("min");
-            long after = Math.max(now, w.optLong("doneUntil"));
+            boolean once = w.has("once");
+            long done = w.optLong("doneUntil");
+            String sig = w.getString("title") + w.getString("body") + (once ? "" + w.getLong("once") : w.getInt("hour") + ":" + w.getInt("minute") + "/" + w.getInt("days")) + "/" + w.getInt("min") + TimeZone.getDefault().getID();
             String raw = sp(c).getString(String.valueOf(id), null);
             JSONObject o = raw == null ? null : new JSONObject(raw);
-            if (o == null || !sig.equals(o.optString("sig")) || o.getLong("base") <= w.optLong("doneUntil")) {
-                Calendar k = Calendar.getInstance();
-                k.set(Calendar.HOUR_OF_DAY, w.getInt("hour"));
-                k.set(Calendar.MINUTE, w.getInt("minute"));
-                k.set(Calendar.SECOND, 0);
-                k.set(Calendar.MILLISECOND, 0);
-                long at = k.getTimeInMillis();
-                if (at <= after || (w.getInt("days") & (1 << (k.get(Calendar.DAY_OF_WEEK) - 1))) == 0) at = nextDay(at, w.getInt("days"), after);
-                /* mudou só o texto ou o intervalo de um alarme que já está tocando: continua tocando */
-                boolean ringing = o != null && o.getLong("base") <= now && o.getLong("base") > w.optLong("doneUntil");
-                long base = ringing ? o.getLong("base") : at;
-                if (ringing) at = now + w.getInt("min") * 60000L;
+            if (o != null && once && o.optBoolean("dead") && o.optLong("once") == w.getLong("once")) continue;
+            if (o == null || !sig.equals(o.optString("sig")) || o.optLong("base") <= done) {
+                boolean ringing = o != null && !o.optBoolean("dead") && o.optLong("base") <= now && o.optLong("base") > done && (!once || o.optLong("once") == w.getLong("once"));
+                long base = ringing ? o.getLong("base") : once ? w.getLong("once") : first(w, Math.max(now, done));
+                long at = ringing ? now + w.getInt("min") * 60000L : Math.max(base, now + 1000);
                 cancel(c, id);
-                save(c, id, w.put("sig", sig).put("base", base).put("at", at));
+                if (once && base <= done) continue;
+                save(c, id, w.put("cat", cat).put("sig", sig).put("base", base).put("at", at));
                 arm(c, id, at);
             } else {
                 long snooze = w.optLong("snooze");
@@ -838,7 +835,24 @@ public class PersistentAlarm extends BroadcastReceiver {
                 } else arm(c, id, Math.max(o.getLong("at"), now + 1000));
             }
         }
-        for (String key : new ArrayList<>(sp(c).getAll().keySet())) if (!keep.contains(key)) cancel(c, Integer.parseInt(key));
+        for (Map.Entry<String, ?> e : new ArrayList<>(sp(c).getAll().entrySet())) {
+            JSONObject o = new JSONObject((String) e.getValue());
+            if (!cat.equals(o.optString("cat")) || keep.contains(e.getKey())) continue;
+            /* aviso único que já está tocando continua, mesmo fora da lista de futuros */
+            if (o.has("once") && !o.optBoolean("dead") && o.getLong("base") <= now && refs.contains(o.optString("ref")) && !halt.contains(e.getKey())) continue;
+            cancel(c, Integer.parseInt(e.getKey()));
+        }
+    }
+
+    private static long first(JSONObject w, long after) throws Exception {
+        Calendar k = Calendar.getInstance();
+        k.set(Calendar.HOUR_OF_DAY, w.getInt("hour"));
+        k.set(Calendar.MINUTE, w.getInt("minute"));
+        k.set(Calendar.SECOND, 0);
+        k.set(Calendar.MILLISECOND, 0);
+        long at = k.getTimeInMillis();
+        if (at > after && (w.getInt("days") & (1 << (k.get(Calendar.DAY_OF_WEEK) - 1))) != 0) return at;
+        return nextDay(at, w.getInt("days"), after);
     }
 
     /** Ações feitas na notificação, entregues ao app uma única vez. */
@@ -858,24 +872,31 @@ public class PersistentAlarm extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) { restore(c); return; }
+        if (i.getData() == null) { restore(c); return; }
         int id = i.getData() == null ? -1 : Integer.parseInt(i.getData().getSchemeSpecificPart());
         try {
             String raw = sp(c).getString(String.valueOf(id), null);
             if (raw == null) return; /* já concluído ou desativado */
             JSONObject o = new JSONObject(raw);
+            if (o.optBoolean("dead")) return;
+            int min = o.getInt("min");
             if (FIRE.equals(a)) {
                 show(c, id, o);
-                long next = System.currentTimeMillis() + o.getInt("min") * 60000L;
+                /* min 0 = repetição desativada na notificação: só o horário normal do dia seguinte */
+                long next = min > 0 ? System.currentTimeMillis() + min * 60000L : nextDay(o.getLong("base"), o.getInt("days"), System.currentTimeMillis());
+                if (min == 0) o.put("base", next);
                 save(c, id, o.put("at", next));
                 arm(c, id, next);
             } else if (DONE.equals(a) || OFF.equals(a)) {
-                /* fila que o app lê ao abrir para registrar a conclusão ou desligar a opção */
-                JSONObject ev = new JSONObject().put("type", DONE.equals(a) ? "done" : "off").put("key", o.getString("key")).put("base", o.getLong("base"));
-                events(c).edit().putString(id + ":" + System.currentTimeMillis(), ev.toString()).commit();
-                long next = DONE.equals(a) ? nextDay(o.getLong("base"), o.getInt("days"), System.currentTimeMillis()) : 0;
+                long t = System.currentTimeMillis();
+                JSONObject ev = new JSONObject().put("type", DONE.equals(a) ? "done" : "off").put("ref", o.getString("ref")).put("key", o.optString("key")).put("base", o.getLong("base")).put("t", t).put("label", o.getString("body"));
+                events(c).edit().putString(id + ":" + t, ev.toString()).commit();
                 cancel(c, id);
-                if (next > 0) { save(c, id, o.put("at", next).put("base", next)); arm(c, id, next); }
+                if (o.has("once")) save(c, id, o.put("dead", true));
+                else {
+                    long next = nextDay(o.getLong("base"), o.getInt("days"), t);
+                    if (next > 0) { save(c, id, o.put("at", next).put("base", next).put("min", OFF.equals(a) ? 0 : min)); arm(c, id, next); }
+                }
             }
         } catch (Exception e) { android.util.Log.e("GLUXO", "alarme persistente", e); }
     }
@@ -883,8 +904,13 @@ public class PersistentAlarm extends BroadcastReceiver {
     public static void restore(Context c) {
         for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
             try {
-                long at = new JSONObject((String) e.getValue()).getLong("at");
-                arm(c, Integer.parseInt(e.getKey()), Math.max(at, System.currentTimeMillis() + 5000));
+                JSONObject o = new JSONObject((String) e.getValue());
+                if (o.optBoolean("dead")) continue;
+                int id = Integer.parseInt(e.getKey());
+                long now = System.currentTimeMillis();
+                /* mudança de hora ou fuso: o que ainda não tocou volta ao horário do relógio */
+                if (!o.has("once") && o.getLong("base") > now) { long b = first(o, now); save(c, id, o.put("base", b).put("at", b)); }
+                arm(c, id, Math.max(o.getLong("at"), now + 5000));
             } catch (Exception x) { android.util.Log.e("GLUXO", "restaurar alarme", x); }
         }
     }
@@ -927,7 +953,8 @@ public class PersistentAlarm extends BroadcastReceiver {
          .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(false)
          .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE))
          .addAction(new Notification.Action.Builder(null, "Marcar como concluída", pi(c, DONE, id)).build())
-         .addAction(new Notification.Action.Builder(null, "Desativar alarme", pi(c, OFF, id)).build());
+         ;
+        if (o.getInt("min") > 0) b.addAction(new Notification.Action.Builder(null, "Desativar alarme", pi(c, OFF, id)).build());
         nm(c).cancel("persist", id); /* recria para tocar de novo */
         nm(c).notify("persist", id, b.build());
     }
@@ -946,7 +973,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class GxPersistPlugin extends Plugin {
     @PluginMethod
     public void sync(PluginCall call) {
-        try { PersistentAlarm.sync(getContext(), call.getArray("items")); call.resolve(); }
+        try { PersistentAlarm.sync(getContext(), call.getString("cat"), call.getArray("items"), call.getArray("on"), call.getArray("stop")); call.resolve(); }
         catch (Exception e) { call.reject("persist sync: " + e.getMessage()); }
     }
     @PluginMethod

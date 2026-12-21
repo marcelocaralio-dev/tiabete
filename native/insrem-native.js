@@ -29,13 +29,19 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     /* leitura real do Android (permissão, bloqueio do sistema e dos canais, horário exato, bateria): a mesma do diagnóstico geral */
     try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; } } catch (e) { }
     try { st.pending = ((await ln.getPending()).notifications || []).filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX).length; } catch (e) { }
-    try { const now = Date.now(); st.want = S.ir.on && alPhoneOn() ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).length + irSnoozes(S.ir, S.plan, now).length : 0; } catch (e) { }
+    try { const now = Date.now(); const c = window.gxPersistCfg ? window.gxPersistCfg() : {}, ln2 = n => !c['ir:' + n.extra.rid]; st.want = S.ir.on && alPhoneOn() ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(ln2).length + irSnoozes(S.ir, S.plan, now).filter(ln2).length : 0; } catch (e) { }
     return st;
   }
   /* Refaz o que falta, cancela o que sobrou e nunca agenda o mesmo aviso duas vezes (ids estáveis + assinatura) */
   async function syncOnce() {
     const ln = LN(); if (!ln || !S.irReady || !Store.persistent || !Store.metaOk) return; /* sem o banco real, nada é cancelado nem refeito */
-    const now = Date.now(), on = S.ir.on && alPhoneOn(), want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = on ? irSnoozes(S.ir, S.plan, now) : [];
+    const now = Date.now(), on = S.ir.on && alPhoneOn(), gx = window.gxApply ? await window.gxApply() : null, cfg = gx ? window.gxPersistCfg() : {}, per = n => cfg['ir:' + n.extra.rid];
+    let want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }) : [], snz = on ? irSnoozes(S.ir, S.plan, now) : [];
+    if (gx) {
+      const day = isoDate(new Date()), mt = irMatched(S.ir, S.plan, now, S.inslog), snzOf = new Map(snz.map(n => [n.extra.rid, n.at]));
+      await gx.sync({ cat: 'ir', items: want.filter(per).map(n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; return { id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n), doneUntil: st === 'done' || st === 'ignored' || mt[irOccId(key)] ? new Date().setHours(23, 59, 59, 999) : 0, snooze: snzOf.get(n.extra.rid) || 0 }; }) });
+      want = want.filter(n => !per(n)); snz = snz.filter(n => !per(n));
+    }
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));
     let pend = []; try { pend = (await ln.getPending()).notifications || []; } catch (e) { }
     if (window.TB_EXPECT) window.TB_EXPECT.ir = all.map(n => ({ id: n.nid, at: n.snooze ? n.at : 0 }));
