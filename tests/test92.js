@@ -46,7 +46,7 @@ const mdl = C.arModel({ plan: r.plan, ir: r.ir, cfg: { plan: true, bMiss: true, 
 ok(C.arDupIds(mdl).length === 0, 'nenhuma identificação duplicada');
 ok(!mdl.byId['rem:jejum'] && !!mdl.byId['pl:c1@06:55'], 'jejum aparece uma vez só (no tratamento), não no diário');
 ok(!!mdl.byId['rem:almoco'] && !!mdl.byId['ca:z1'] && !mdl.byId['cfg:bBasal'], 'diário independente listado; genérico de basal oculto porque a basal já tem alerta');
-ok(mdl.groups.map(g => g.id).join() === 'med,ins,dia,pos,pers,out', 'categorias na ordem esperada');
+ok(mdl.groups.map(g => g.id).join() === 'med,ins,pos,pers,out', 'categorias na ordem esperada (sem Lembretes diários)');
 /* 9. sem alerta no tratamento o diário aparece (modelo dinâmico, sem pref salvo) */
 const m6 = C.arModel({ plan: { ...mkPlan(), checks: [] }, ir: mkIr(), cfg: {}, pref: {}, ca: { rules: [] }, now: NOW, dflt, persist: {} });
 ok(['jejum', 'almoco', 'jantar', 'deitar'].every(k => m6.byId['rem:' + k]), 'diários listados quando nada do tratamento os cobre');

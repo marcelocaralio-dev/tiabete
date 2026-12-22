@@ -30,6 +30,7 @@ with sync_playwright() as p:
     def grupos():
         for g in pg.locator('.ar-gh[aria-expanded="false"]').evaluate_all("l => l.map(e => e.dataset.id)"): pg.click(f'.ar-gh[data-id="{g}"]')
     grupos()
+    ok(pg.locator('#ap-dia').count() == 0 and pg.evaluate("() => arNow().byId['rem:deitar'].group === 'med' && !arNow().groups.some(g => g.id === 'dia')"), 'lembrete "ao deitar" dentro de Glicemia e medições; sem o card Lembretes diários')
     ok(pg.locator('.ar-b').count() == 0, '17. cards recolhidos por padrão')
     plan = '[data-ar-row="pl:c1@23:50"]'
     pg.click(plan + ' .ar-h'); ok(pg.locator('.ar-b').count() == 1, '18. expande individualmente')

@@ -10,7 +10,7 @@ const AR_VERSION = 2;
 const AR_DAILY = ['jejum', 'almoco', 'jantar', 'deitar', 'basal'];
 const AR_DAILY_T = { jejum: 'Medir glicemia em jejum', almoco: 'Medir glicemia antes do almoço', jantar: 'Medir glicemia antes do jantar', deitar: 'Medir glicemia ao deitar', basal: 'Hora da insulina basal' };
 const AR_POST = { fast: ['postFast', 'Medir 2 h depois · jejum'], lunch: ['postLunch', 'Medir 2 h depois · almoço'], dinner: ['postDinner', 'Medir 2 h depois · jantar'] };
-const AR_GROUPS = [['med', 'Glicemia e medições'], ['ins', 'Insulina e medicamentos'], ['dia', 'Lembretes diários'], ['pos', 'Medições depois da insulina'], ['pers', 'Alertas personalizados'], ['out', 'Outros avisos']];
+const AR_GROUPS = [['med', 'Glicemia e medições'], ['ins', 'Insulina e medicamentos'], ['pos', 'Medições depois da insulina'], ['pers', 'Alertas personalizados'], ['out', 'Outros avisos']];
 const AR_RE = { jejum: /jejum|(antes|pr[ée][- ]?prandial) d[oe] caf[eé]/i, almoco: /almo[cç]o/i, jantar: /jantar|janta\b/i, deitar: /deitar|dormir/i };
 const AR_POSTRE = /\b(ap[óo]s|depois|p[óo]s)\b/i;
 const arTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
@@ -184,7 +184,7 @@ function arModel(inp) {
   }
   for (const k of AR_DAILY) {
     const p = pref[k] || {}, t = arDailyTime(pref, k, inp.dflt); if (p.into || arDailyOwner(k, t, plan, ir, p)) continue;      /* já é um alerta do tratamento: não aparece duas vezes */
-    push({ id: 'rem:' + k, group: 'dia', src: 'rem', title: AR_DAILY_T[k], time: t, days: [], daysTxt: 'todos os dias', on: !!p.on, ring: !!p.on, ref: k, persistRef: 'rem:' + k });
+    push({ id: 'rem:' + k, group: k === 'basal' ? 'ins' : 'med', src: 'rem', title: AR_DAILY_T[k], time: t, days: [], daysTxt: 'todos os dias', on: !!p.on, ring: !!p.on, ref: k, persistRef: 'rem:' + k });
   }
   for (const k of ['fast', 'lunch', 'dinner']) push({ id: 'post:' + k, group: 'pos', src: 'post', title: AR_POST[k][1], time: '', days: [], daysTxt: '', on: !!cfg[AR_POST[k][0]], ring: !!cfg[AR_POST[k][0]], ref: AR_POST[k][0], persistRef: 'post:' + k });
   for (const [key, t, grp] of [['bMiss', 'Medição esquecida', 'med'], ['bLabel', 'Medição sem classificação', 'med'], ['bBasal', 'Basal: 24 horas desde a última dose', 'ins'], ['backup', 'Cópia de segurança', 'out'], ['rewards', 'Conquistas', 'out']]) {

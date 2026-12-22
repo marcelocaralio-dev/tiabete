@@ -74,6 +74,7 @@ function arBodyHTML(a) {
     + arSwitch('Bolha de alertas', `class="swt" data-ar="ch-b" data-id="${esc(a.id)}"`, a.bubble, bNote)
     + arSwitch('Notificação do celular', `class="swt" data-ar="ch-p" data-id="${esc(a.id)}"${inApp ? ' disabled' : ''}`, a.phone && !inApp, pNote)
     + arPsHTML(a);
+  if (a.src === 'rem' && IS_NATIVE) h += `<label class="ar-line"><span>Avisar</span><select class="in" data-ar="adv">${[[0, 'na hora'], [5, '5 min antes'], [10, '10 min antes'], [15, '15 min antes']].map(([v, l]) => `<option value="${v}" ${(+arPref().adv || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
   if (a.src === 'rem' || a.src === 'pump') h += `<label class="ar-line"><span>Horário</span><input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}"></label>`;
   if (a.src === 'pl') {
     const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), eff = lcEffDays(plDaysPlus(lcRemDays(it, a.ref, alCfg().rp), lcKey(it.id, a.ref)));
@@ -89,9 +90,7 @@ function arGroupHTML(g, m) {
   let extra = '';
   if (g.id === 'ins' && (S.plan.insulin || []).some(x => lcActive(x))) extra += '<button type="button" class="btn full" data-act="ir-new">+ Lembrete extra de insulina</button>';
   if (g.id === 'pers') extra += '<button type="button" class="btn pri full" data-act="ca-new">+ Novo alerta</button>';
-  if (g.id === 'dia') extra += IS_NATIVE
-    ? `<div class="ar-adv"><label for="ar-adv">Avisar</label><select class="in" id="ar-adv" data-ar="adv">${[[0, 'na hora'], [5, '5 min antes'], [10, '10 min antes'], [15, '15 min antes']].map(([v, l]) => `<option value="${v}" ${(+arPref().adv || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`
-    : '<button type="button" class="btn full" data-act="ics-make">Gerar arquivo de calendário</button>';
+  if (g.id === 'med' && !IS_NATIVE && m.all.some(a => a.src === 'rem')) extra += '<button type="button" class="btn full" data-act="ics-make">Gerar arquivo de calendário</button>';
   const open = !!(S.arG || {})[g.id];
   return `<div class="card ar-g${open ? ' open' : ''}" id="ap-${g.id}"><button type="button" class="ar-gh" data-ar="grp" data-id="${g.id}" aria-expanded="${open}"><b>${esc(g.t)}</b>${g.items.length ? `<span class="ap-chip ${g.on ? 'ok' : ''}">${g.on} de ${g.items.length}</span>` : ''}<span class="ar-x" aria-hidden="true">▾</span></button>${open ? `<div class="ar-gb"><div class="ar-rows">${g.items.map(arRowHTML).join('')}</div>${extra ? `<div class="ar-ex">${extra}</div>` : ''}</div>` : ''}</div>`;
 }
