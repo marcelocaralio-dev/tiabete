@@ -76,7 +76,7 @@ function arBodyHTML(a) {
     + arPsHTML(a);
   if (a.src === 'rem' || a.src === 'pump') h += `<label class="ar-line"><span>Horário</span><input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}"></label>`;
   if (a.src === 'pl') {
-    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp));
+    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), eff = lcEffDays(plDaysPlus(lcRemDays(it, a.ref, alCfg().rp), lcKey(it.id, a.ref)));
     h += `<div class="ar-sec">Dias</div><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
   }
   if (a.src === 'cfg' && a.ref === 'backup') h += `<label class="ar-line"><span>Lembrar a cada</span><select class="in al-sel" data-k="backupDays">${apOpts([3, 7, 14, 30], alCfg().backupDays, x => x + ' dias')}</select></label>`;
@@ -92,7 +92,8 @@ function arGroupHTML(g, m) {
   if (g.id === 'dia') extra += IS_NATIVE
     ? `<div class="ar-adv"><label for="ar-adv">Avisar</label><select class="in" id="ar-adv" data-ar="adv">${[[0, 'na hora'], [5, '5 min antes'], [10, '10 min antes'], [15, '15 min antes']].map(([v, l]) => `<option value="${v}" ${(+arPref().adv || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`
     : '<button type="button" class="btn full" data-act="ics-make">Gerar arquivo de calendário</button>';
-  return `<div class="card ar-g" id="ap-${g.id}"><div class="ar-gh"><b>${esc(g.t)}</b>${g.items.length ? `<span class="ap-chip ${g.on ? 'ok' : ''}">${g.on} de ${g.items.length}</span>` : ''}</div><div class="ar-rows">${g.items.map(arRowHTML).join('')}</div>${extra}</div>`;
+  const open = !!(S.arG || {})[g.id];
+  return `<div class="card ar-g${open ? ' open' : ''}" id="ap-${g.id}"><button type="button" class="ar-gh" data-ar="grp" data-id="${g.id}" aria-expanded="${open}"><b>${esc(g.t)}</b>${g.items.length ? `<span class="ap-chip ${g.on ? 'ok' : ''}">${g.on} de ${g.items.length}</span>` : ''}<span class="ar-x" aria-hidden="true">▾</span></button>${open ? `<div class="ar-gb"><div class="ar-rows">${g.items.map(arRowHTML).join('')}</div>${extra ? `<div class="ar-ex">${extra}</div>` : ''}</div>` : ''}</div>`;
 }
 function arListHTML() {
   const m = arNow(), groups = m.groups;
@@ -135,7 +136,7 @@ async function arSetTime(id, t) {
 async function arSetDays(a, days) {
   const it = lcItemOf(S.plan, a.itemId); if (!it) return false;
   const res = lcSetDays(alCfg().rp, it, a.ref, days); if (!res.ok) { toast(res.err); return false; }
-  const pr = lcPruneRp(res.rp, S.plan); S.alerts = { ...(S.alerts || {}), rp: pr.rp }; await alSave(); irSync(100); return true;
+  const pr = lcPruneRp(res.rp, S.plan); S.alerts = { ...(S.alerts || {}), rp: pr.rp, ch: arChSet(alCfg().ch, 'plan:' + lcKey(it.id, a.ref), { d: [] }) }; await alSave(); irSync(100); return true;
 }
 
 function arPsHTML(a) {
@@ -148,6 +149,13 @@ document.addEventListener('click', e => {
   const id = el.dataset.id, top = el.getBoundingClientRect().top; S.arOpen = S.arOpen === id ? null : id;
   const list = document.getElementById('ar-list'); if (!list) return; list.innerHTML = arListHTML();
   const now = [...list.querySelectorAll('[data-ar="exp"]')].find(x => x.dataset.id === id); if (now) window.scrollBy(0, now.getBoundingClientRect().top - top);
+});
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-ar="grp"]'); if (!el) return;
+  const id = el.dataset.id, top = el.getBoundingClientRect().top; S.arG = { ...(S.arG || {}), [id]: !(S.arG || {})[id] };
+  if (!S.arG[id]) S.arOpen = null;
+  const list = document.getElementById('ar-list'); if (!list) return; list.innerHTML = arListHTML();
+  const now = list.querySelector(`[data-ar="grp"][data-id="${id}"]`); if (now) window.scrollBy(0, now.getBoundingClientRect().top - top);
 });
 function arSheetRefresh() { arListRefresh(); }
 document.addEventListener('change', async e => {
@@ -213,6 +221,7 @@ function viewLembretes() {
 const AP_SEC_ALIAS = { trat: 'ins', rec: 'rec', diag: 'rec' };
 function apGoSec(id) {
   const sec = AP_SEC_ALIAS[id] || id; if (id === 'diag' || id === 'rec') S.lbOpen.diag = true;
+  S.arG = { ...(S.arG || {}), [sec]: true };
   if (S.route !== 'lembretes') go('lembretes'); else render();
   setTimeout(() => { const el = document.getElementById('ap-' + sec); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120);
 }

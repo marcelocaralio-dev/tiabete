@@ -26,9 +26,9 @@ const r2 = C.arReconcile({ plan: r.plan, ir: r.ir, pref: r.pref, rem: null, cfg:
 ok(!r2.dirty.plan && !r2.dirty.ir && !r2.dirty.pref && !r2.moves.length && !r2.changes.length, 'segunda execução não muda nada (idempotente)');
 /* 3. a entrada não é alterada */
 const p0 = mkPlan(); C.arReconcile({ plan: p0, ir: mkIr(), pref: { jejum: { on: true } }, rem, cfg: {}, native: true, dflt }); ok(J(p0) === J(mkPlan()), 'dados de entrada intactos');
-/* 4. dia parcial não absorve (não perde cobertura); cede a vez só nos dias em comum */
+/* 4. dia parcial: um alerta só, sem perder dias */
 let r3 = run({ pref: { jantar: { on: true, t: '19:00', _x: 1 } }, rem: { items: [{ k: 'jantar', t: '19:00' }], adv: 0 } });
-ok(!r3.pref.jantar.into && r3.pref.jantar.on === true, 'jantar do tratamento só seg-sex: diário (todos os dias) permanece');
+ok(!!r3.pref.jantar.into && r3.pref.jantar.on === false && C.arDailyActive(r3.pref, dflt, r3.plan, r3.ir).length === 0 && (Object.values(r3.cfgPatch.ch || {})[0] || {}).d.join() === '0,6', 'jantar só seg-sex: um alerta, que passa a cobrir também sábado e domingo');
 ok(C.arPlanYields({ sec: 'Medição', label: 'Glicemia antes do jantar', time: '19:00', days: [1, 2, 3, 4, 5] }, [{ k: 'jantar', t: '19:00' }]) === true, 'alarme parcial cede ao diário do mesmo acontecimento');
 ok(C.arPlanYields({ sec: 'Medição', label: 'Glicemia antes do jantar', time: '19:00', days: [] }, [{ k: 'jantar', t: '19:00' }]) === false, 'alarme todos os dias não cede');
 /* 5. "depois do almoço" nunca é o diário "antes do almoço" */

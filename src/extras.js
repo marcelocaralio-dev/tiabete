@@ -607,7 +607,7 @@ function makeAccordions(view) {
     h2.classList.add('acc-h'); h2.setAttribute('role', 'button'); h2.tabIndex = 0; h2.dataset.key = key; h2.setAttribute('aria-expanded', open); h2.setAttribute('aria-controls', wrap.id);
     h.classList.add('acc-top'); if (!open) h.classList.add('closed');
   });
-  if (many) {
+  if (many && route !== 'lembretes') {
     const first = heads[0], allOpen = view.querySelectorAll('.acc-h[aria-expanded="false"]').length === 0;
     const c = document.createElement('div'); c.className = 'acc-ctl';
     c.innerHTML = `<button class="btn sm" data-act="acc-all" data-v="${allOpen ? 0 : 1}">${allOpen ? 'Recolher tudo' : 'Expandir tudo'}</button>`;

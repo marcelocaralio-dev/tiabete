@@ -11,7 +11,7 @@ const AR_DAILY = ['jejum', 'almoco', 'jantar', 'deitar', 'basal'];
 const AR_DAILY_T = { jejum: 'Medir glicemia em jejum', almoco: 'Medir glicemia antes do almoço', jantar: 'Medir glicemia antes do jantar', deitar: 'Medir glicemia ao deitar', basal: 'Hora da insulina basal' };
 const AR_POST = { fast: ['postFast', 'Medir 2 h depois · jejum'], lunch: ['postLunch', 'Medir 2 h depois · almoço'], dinner: ['postDinner', 'Medir 2 h depois · jantar'] };
 const AR_GROUPS = [['med', 'Glicemia e medições'], ['ins', 'Insulina e medicamentos'], ['dia', 'Lembretes diários'], ['pos', 'Medições depois da insulina'], ['pers', 'Alertas personalizados'], ['out', 'Outros avisos']];
-const AR_RE = { jejum: /jejum/i, almoco: /almo[cç]o/i, jantar: /jantar|janta\b/i, deitar: /deitar|dormir/i };
+const AR_RE = { jejum: /jejum|(antes|pr[ée][- ]?prandial) d[oe] caf[eé]/i, almoco: /almo[cç]o/i, jantar: /jantar|janta\b/i, deitar: /deitar|dormir/i };
 const AR_POSTRE = /\b(ap[óo]s|depois|p[óo]s)\b/i;
 const arTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
 const arMin = t => +t.slice(0, 2) * 60 + +t.slice(3);
@@ -26,33 +26,35 @@ function arCheckPurpose(name) {
 }
 const arDailyTime = (pref, k, dflt) => { const p = pref && pref[k]; return p && arTime(p.t) ? p.t : (typeof dflt === 'function' ? dflt(k) : '') || ''; };
 
-/* Dono de um lembrete diário: alerta do tratamento que é o MESMO acontecimento: mesma finalidade, mesmo horário e todos os dias.
-   Depois de juntados (link.x), o vínculo segue o ITEM dono mesmo que o horário dele mude; horários diferentes nunca se juntam sozinhos. */
+/* Dono de um lembrete diário: o alerta do tratamento (ou de insulina) com a MESMA FINALIDADE, qualquer que seja o horário ou os dias.
+   Havendo mais de um (duas basais, por exemplo), fica o já vinculado; senão, o de horário mais próximo (só desempate, nunca critério de equivalência). */
 function arDailyOwner(k, time, plan, ir, link) {
-  if (!AR_DAILY.includes(k) || !arTime(time)) return null;
+  if (!AR_DAILY.includes(k)) return null;
   plan = plan || {}; const types = plan.types || [], cands = [], items = (ir && ir.items) || [];
-  const follows = id => !!(link && link.x && link.item === id);
-  const add = (src, itemId, ref, t) => { if (t === time || follows(itemId)) cands.push({ src, id: src === 'ir' ? 'ir:' + ref : 'pl:' + lcKey(itemId, ref), itemId, ref, time: t, d: arDiff(t, link && link.x ? link.at : time) - (src === 'ir' ? 1500 : 0) }); };
+  const ref0 = arTime(link && link.at) ? link.at : arTime(time) ? time : '00:00';
+  const add = (src, itemId, ref, t, days) => cands.push({ src, id: src === 'ir' ? 'ir:' + ref : 'pl:' + lcKey(itemId, ref), itemId, ref, time: t, days: days || [], keep: link && link.item === itemId ? 0 : 1, d: arDiff(t, ref0) });
   if (k === 'basal') {
-    for (const r of items) if (r.type === 'basal' && arTime(r.time) && arEvery(r.days) && !r.flag) add('ir', r.itemId, r.id, r.time);
+    for (const r of items) if (r.type === 'basal' && arTime(r.time) && !r.flag) add('ir', r.itemId, r.id, r.time, r.days);
     if (types.includes('insulina')) for (const it of plan.insulin || []) {
-      if (!lcActive(it) || irRoleType(it.role) !== 'basal' || !arEvery(it.days)) continue;
-      for (const t of lcRealTimes(it)) if (!items.some(r => r.itemId === it.id && (r.src || r.time) === t)) add('pl', it.id, t, t);
+      if (!lcActive(it) || irRoleType(it.role) !== 'basal') continue;
+      for (const t of lcRealTimes(it)) if (!items.some(r => r.itemId === it.id && (r.src || r.time) === t)) add('pl', it.id, t, t, it.days);
     }
   } else for (const it of plan.checks || []) {
-    if (!lcActive(it) || arCheckPurpose(it.name) !== k || !arEvery(it.days)) continue;
-    for (const t of lcRealTimes(it)) add('pl', it.id, t, t);
+    if (!lcActive(it) || arCheckPurpose(it.name) !== k) continue;
+    for (const t of lcRealTimes(it)) add('pl', it.id, t, t, it.days);
   }
-  cands.sort((a, b) => a.d - b.d || a.id.localeCompare(b.id));
+  cands.sort((a, b) => a.keep - b.keep || a.d - b.d || (a.src === 'ir' ? -1 : 1) || a.id.localeCompare(b.id));
   return cands[0] || null;
 }
+/* dias em que o lembrete diário tocava e o dono não: o dono passa a avisar neles (sem mexer no tratamento) */
+const arGapDays = days => arEvery(days) ? [] : [0, 1, 2, 3, 4, 5, 6].filter(d => !days.map(Number).includes(d));
 const arRefOf = own => own.src === 'ir' ? 'ir:' + own.ref : 'plan:' + lcKey(own.itemId, own.ref);
 
 /* ---------- preferências por alerta: UM registro (cfg.ch[ref] = { b: bolha, p: celular, r: minutos da repetição }) ---------- */
 const arChGet = (cfg, ref) => { const c = (cfg && cfg.ch && cfg.ch[ref]) || {}; return { b: c.b !== undefined ? !!c.b : !/^(rem|post):/.test(ref), p: c.p !== undefined ? !!c.p : true, r: +c.r || 0 }; };
 function arChSet(ch, ref, patch) { const out = { ...(ch || {}) }; out[ref] = { ...(out[ref] || {}), ...patch }; return out; }
 /* muda o registro de identificador; o destino que já tem escolha própria não é sobrescrito */
-function arChMove(ch, from, to) { if (from === to || !ch[from]) return false; ch[to] = { ...ch[from], ...(ch[to] || {}) }; delete ch[from]; return true; }
+function arChMove(ch, from, to) { if (from === to || !ch[from]) return false; const r = (ch[to] && ch[to].r) || ch[from].r; ch[to] = { ...ch[from], ...(ch[to] || {}) }; if (r) ch[to].r = r; delete ch[from]; return true; }
 /* qual alerta gerou um item da bolha */
 function arBubbleRef(src, occ, text) {
   let m = /^pl:\d{4}-\d\d-\d\d\|(.+)$/.exec(occ || ''); if (m) return 'plan:' + m[1];
@@ -94,7 +96,7 @@ function arPlanYields(a, daily) {
 }
 /* "Medir 2 h depois" só é coberto por um alarme "depois/após" da MESMA refeição no MESMO minuto. */
 function arPostCovered(at, day, alarms, mkTs, kind) {
-  const re = AR_RE[{ fast: 'jejum', lunch: 'almoco', dinner: 'jantar' }[kind]];
+  const re = kind === 'fast' ? /jejum|caf[eé]/i : AR_RE[{ lunch: 'almoco', dinner: 'jantar' }[kind]];
   return !!re && (alarms || []).some(a => a.sec === 'Medição' && !a.pump && AR_POSTRE.test(a.label || '') && re.test(a.label || '') && Math.abs(mkTs(day, a.time) - at) < 60000);
 }
 
@@ -141,7 +143,10 @@ function arReconcile(inp) {
         lcSetRow(plan, ir, own.itemId, own.src === 'ir' ? 'ir' : 'pl', own.ref, true);
         if (before !== JSON.stringify([plan.insulin, plan.checks, ir.items])) { if (own.src === 'ir') dirty.ir = true; dirty.plan = true; }
       }
-      const from = fresh ? rk : oldRef; if (arChMove(chan, from, ref)) moves.push({ from, to: ref });
+      const from = fresh ? rk : oldRef; if ((!fresh || was) && arChMove(chan, from, ref)) moves.push({ from, to: ref });
+      const gap = was ? arGapDays(own.days) : [];
+      if (gap.length && own.src === 'pl') chan[ref] = { ...(chan[ref] || {}), d: gap };
+      if (gap.length && own.src === 'ir') { const row = ir.items.find(x => x.id === own.ref); if (row) { row.days = []; dirty.ir = true; } }
       pref[k] = { ...p, on: false, into: own.id, was, x: 1, at: own.time, item: own.itemId, ref }; dirty.pref = true;
       if (fresh) ch.push('Lembrete diário “' + AR_DAILY_T[k] + '” juntado ao alerta das ' + own.time + ' (um só cadastro).');
     } else if (p.into) {
@@ -193,4 +198,4 @@ function arModel(inp) {
 }
 /* Identificações duplicadas na lista (nunca devem existir) */
 const arDupIds = model => { const seen = new Set(), dup = []; for (const a of model.all) { if (seen.has(a.id)) dup.push(a.id); seen.add(a.id); } return dup; };
-if (typeof module !== 'undefined' && module.exports) module.exports = { AR_VERSION, arRefOf, arChGet, arChSet, arChMove, arBubbleRef, arSlots, arRekey, AR_DAILY, AR_DAILY_T, AR_GROUPS, arCheckPurpose, arDailyTime, arDailyOwner, arPlanYields, arPostCovered, arReconcile, arDailyActive, arModel, arDupIds };
+if (typeof module !== 'undefined' && module.exports) module.exports = { arGapDays, AR_VERSION, arRefOf, arChGet, arChSet, arChMove, arBubbleRef, arSlots, arRekey, AR_DAILY, AR_DAILY_T, AR_GROUPS, arCheckPurpose, arDailyTime, arDailyOwner, arPlanYields, arPostCovered, arReconcile, arDailyActive, arModel, arDupIds };
