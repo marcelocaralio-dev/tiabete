@@ -84,4 +84,19 @@ const bk = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], c
 ok(!bk.pref.basal.into && bk.pref.basal.on === true, 'basal: dono removido, lembrete independente');
 const bk2 = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: bi.ir, pref: { ...bi.pref, basal: { ...bi.pref.basal, into: 'ir:r9', ref: 'ir:r9' } }, cfg: {}, native: true, dflt: () => '' });
 ok(bk2.pref.basal.into === 'ir:r1' && bk2.pref.basal.ref === 'ir:r1' && bk2.pref.basal.on === false, 'vínculo com dono inexistente é refeito para o dono válido do mesmo propósito, sem duplicar');
+
+/* ---------- só dias herdados (tratamento seg–sex; sáb e dom herdados) ---------- */
+const itW = rw.plan.checks[0];
+ok(C.lcRemDays(itW, '06:50', {}, { d: [6], x: 1 }).join() === '6' && C.arDayMask(C.lcRemDays(itW, '06:50', {}, { d: [6], x: 1 })) === 64, '2/5/9. só sábado herdado: avisa apenas no sábado (máscara 64)');
+ok(C.lcRemDays(itW, '06:50', {}, { d: [0, 6], x: 1 }).join() === '0,6' && C.lcRemDays(itW, '06:50', {}, { d: [0, 6] }).length === 0, '2. só herdados (x) × herdados somados aos do tratamento (todos os dias)');
+ok(C.lcRemDays(itW, '06:50', {}, { d: [], x: 1 }).join() === '1,2,3,4,5' && C.lcRemDays(itW, '06:50', {}, { x: 1 }).join() === '1,2,3,4,5', 'x sem dias herdados não apaga o aviso: volta aos dias do tratamento');
+ok(C.lcRemDays(itW, '06:50', { 'c1@06:50': { days: [1, 3] } }, { d: [6] }).join() === '1,3,6' && itW.days.join() === '1,2,3,4,5', '3/6. combinação própria + herdado; dias do tratamento intactos');
+const modelOf = ch => C.arModel({ plan: rw.plan, ir, pref: rw.pref, cfg: { ch: { 'plan:c1@06:50': ch }, slots: cfgW.slots }, ca: { rules: [] }, dflt: () => '', persist: {} }).byId['pl:c1@06:50'];
+ok(modelOf({ d: [6], x: 1 }).days.join() === '6' && modelOf({ d: [6], x: 1 }).daysTxt === 'sáb', '8. a lista mostra exatamente os dias que serão agendados');
+const pv = run(rw.plan, rw.pref, { ch: { 'plan:c1@06:50': { d: [0, 6], x: 1 } }, slots: cfgW.slots });
+ok(!pv.dirty.cfg, '10. idempotência: seleção salva não é refeita pela reconciliação');
+const six = withChecks(chk('c1', 'Glicemia em jejum', ['06:50'], [1, 2, 3, 4, 5, 6])), p6 = run(six, rw.pref, { ch: { 'plan:c1@06:50': { d: [0, 6], x: 1 } }, slots: cfgW.slots });
+ok(p6.cfgPatch.ch['plan:c1@06:50'].d.join() === '0' && p6.cfgPatch.ch['plan:c1@06:50'].x === 1, 'dono passou a cobrir sábado: sobra só o domingo herdado');
+const all7 = withChecks(chk('c1', 'Glicemia em jejum', ['06:50'], [])), p7 = run(all7, rw.pref, { ch: { 'plan:c1@06:50': { d: [6], x: 1 } }, slots: cfgW.slots });
+ok(!p7.cfgPatch.ch['plan:c1@06:50'] || (!p7.cfgPatch.ch['plan:c1@06:50'].d && !p7.cfgPatch.ch['plan:c1@06:50'].x), 'dono cobre todos os dias: dias herdados e "só herdados" desaparecem, sem deixar aviso vazio');
 console.log(`${n - bad}/${n} ok`); process.exit(bad ? 1 : 0);

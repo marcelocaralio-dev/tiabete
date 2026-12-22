@@ -32,10 +32,13 @@ const lcItemOf = (plan, itemId) => { const k = lcSecOf(plan, itemId); return k ?
 /* Dias em que o AVISO de um horário toca (convenção do app: [] = todos). rp = S.alerts.rp (preferências de aviso). */
 /* extra = dias herdados de um lembrete diário juntado a este alerta (alerts.ch[ref].d): só ACRESCENTAM; nunca mexem no item. */
 function lcRemDays(it, t, rp, extra) {
-  const res = lcRemDays0(it, t, rp), x = lcDaySet(extra);
+  const ex = Array.isArray(extra) ? { d: extra } : extra || {}, x = lcDaySet(ex.d);
+  if (ex.x && x.length) return lcNorm(x);                /* só dias herdados: os dias do tratamento ficam como estão, apenas deixam de avisar */
+  const res = lcRemDays0(it, t, rp);
   return res.length && x.length ? lcNorm([...res, ...x]) : res;
 }
-const lcExtraOf = (cfg, it, t) => it ? (((cfg && cfg.ch) || {})['plan:' + lcKey(it.id, t)] || {}).d : undefined;
+/* registro de alertas do horário: { d: dias herdados, x: 1 = avisa SÓ nos herdados } */
+const lcExtraOf = (cfg, it, t) => it ? ((cfg && cfg.ch) || {})['plan:' + lcKey(it.id, t)] : undefined;
 function lcRemDays0(it, t, rp) {
   const base = lcEffDays(it && it.days), ov = rp && it && rp[lcKey(it.id, t)];
   if (ov && Array.isArray(ov.days) && ov.days.length) { const inter = base.filter(d => lcDaySet(ov.days).includes(d)); if (inter.length) return lcNorm(inter); }

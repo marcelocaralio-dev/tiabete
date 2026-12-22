@@ -107,5 +107,43 @@ with sync_playwright() as p:
     pg.evaluate("() => { S.arG = { pers: true }; render(); }"); pg.wait_for_timeout(300)
     gap = pg.evaluate("""() => [...document.querySelectorAll('.ar-gb')].filter(g => g.querySelector('.ar-ex .btn') && g.querySelector('.ar-c')).map(g => { const b = g.querySelector('.ar-ex .btn').getBoundingClientRect(), c = g.querySelector('.ar-rows').getBoundingClientRect(); return [Math.round(b.top - c.bottom), Math.round(b.width - c.width), Math.round(b.height)]; })""")
     ok(gap and all(t >= 8 and abs(w) <= 1 and h >= 34 for t, w, h in gap), f'botões no fim da lista: [espaço, diferença de largura, altura] {gap}')
+    # ================= edição de dias herdados (tratamento seg–sex; sáb e dom herdados) =================
+    ID = 'pl:c1@06:50'; ROW = f'[data-ar-row="{ID}"]'
+    def boot():
+        pg.wait_for_function('() => typeof S !== "undefined" && S.adReady && S.irReady', timeout=20000); pg.wait_for_timeout(1500)
+        pg.evaluate("() => document.getElementById('tb-gate')?.remove()")
+    def abrir():
+        pg.evaluate("(id) => { S.arG = { med: true }; S.arOpen = id; go('lembretes'); render(); }", ID); pg.wait_for_selector(ROW + ' .ar-b', timeout=8000)
+    pg.evaluate("""async () => { S.plan.checks = [{ id: 'c1', name: 'Glicemia em jejum', role: '', times: ['06:50'], days: [1, 2, 3, 4, 5], off: [], dose: '', notes: '', alarm: true, paused: false, sug: false, gate: null }]; await plSave();
+      S.alerts = { ...S.alerts, rp: {}, ch: { 'plan:c1@06:50': { p: 1, b: 1, r: 5 } }, slots: {} }; await alSave();
+      S.icsPref = { _v: 2, jejum: { on: true, t: '07:00' } }; await msPut('ics-pref', S.icsPref); await msPut('rem-active', true); await arLive(true); }"""); pg.wait_for_timeout(1500)
+    abrir()
+    st = "() => { const it = S.plan.checks[0], c = (S.alerts.ch || {})['plan:c1@06:50'] || {}, a = arNow().byId['pl:c1@06:50']; return { item: it.days, d: c.d || [], x: c.x || 0, days: a.days, txt: a.daysTxt, rp: S.alerts.rp || {} }; }"
+    s0 = pg.evaluate(st); ok(s0['d'] == [0, 6] and s0['days'] == [] and s0['item'] == [1, 2, 3, 4, 5], f'dias herdados prontos: tratamento {s0["item"]}, herdados {s0["d"]}, exibido {s0["txt"]}')
+    for d in (1, 2, 3, 4, 5, 0):
+        pg.locator(ROW + f' [data-ar="day"][data-d="{d}"]').uncheck(); pg.wait_for_timeout(450)
+    s1 = pg.evaluate(st)
+    marc = pg.evaluate("(r) => [...document.querySelectorAll(r + ' [data-ar=day]')].filter(x => x.checked).map(x => +x.dataset.d)", ROW)
+    ok(s1['d'] == [6] and s1['x'] == 1 and s1['days'] == [6] and marc == [6], f'principal: só sábado foi salvo (herdados {s1["d"]}, só-herdados {s1["x"]}, exibido {s1["txt"]}, marcados {marc})')
+    ok(s1['item'] == [1, 2, 3, 4, 5], '6. dias originais do tratamento intactos')
+    pg.evaluate("() => window.gxResync()"); pg.wait_for_timeout(2500)
+    occ = pg.evaluate("""() => { const has = day => planAlarms(day).some(a => a.key === 'c1@06:50'), why = day => plOccStatus('pl:' + day + '|c1@06:50', Date.now()).why;
+      return { sat: has('2026-12-26'), mon: has('2026-12-28'), monWhy: why('2026-12-28'), satWhy: why('2026-12-26'), mask: ((__gx.plan || [])[0] || {}).days, ln: [...__ln.values()].filter(n => /jejum/i.test(n.body + n.title)).length }; }""")
+    ok(occ['sat'] and not occ['mon'] and occ['monWhy'] == 'dia' and occ['satWhy'] != 'dia', f'8. ocorrências: sábado avisa, segunda não ({occ})')
+    ok(occ['mask'] == 64, f'9. máscara enviada ao agendador Android: {occ["mask"]} (sábado = 64)')
+    pg.reload(); boot(); abrir()
+    s2 = pg.evaluate(st); marc2 = pg.evaluate("(r) => [...document.querySelectorAll(r + ' [data-ar=day]')].filter(x => x.checked).map(x => +x.dataset.d)", ROW)
+    ok(s2['d'] == [6] and s2['x'] == 1 and s2['days'] == [6] and marc2 == [6] and s2['item'] == [1, 2, 3, 4, 5], '7. persistência: depois de reabrir o app continua só sábado')
+    pg.evaluate("() => window.gxResync()"); pg.wait_for_timeout(2500); ok(pg.evaluate("() => ((__gx.plan || [])[0] || {}).days") == 64, '7/9. máscara 64 também após reabrir')
+    cen = [('1. só dias originais [seg, qua]', [1, 3], [1, 3], [], 0, 10), ('2. só dias herdados [sáb]', [6], [6], [6], 1, 64),
+           ('3. originais + herdado [seg, qua, sáb]', [1, 3, 6], [1, 3, 6], [6], 0, 74), ('4. remover o herdado [seg, qua]', [1, 3], [1, 3], [], 0, 10),
+           ('5. um único herdado [dom]', [0], [0], [0], 1, 1), ('3b. originais + dois herdados [ter, dom, sáb]', [2, 0, 6], [0, 2, 6], [0, 6], 0, 69)]
+    for nome, sel, dias, d, x, mask in cen:
+        r = pg.evaluate("async (sel) => { const ok = await arSetDays(arNow().byId['pl:c1@06:50'], sel); await new Promise(z => setTimeout(z, 300)); window.gxResync(); await new Promise(z => setTimeout(z, 1800)); const s = (" + st + ")(); return { ok, ...s, mask: ((__gx.plan || [])[0] || {}).days }; }", sel)
+        ok(r['ok'] and r['days'] == dias and r['d'] == d and r['x'] == x and r['mask'] == mask and r['item'] == [1, 2, 3, 4, 5], f'{nome}: exibido {r["days"]}, herdados {r["d"]}, só-herdados {r["x"]}, máscara {r["mask"]}, tratamento {r["item"]}')
+    rej = pg.evaluate("async () => { const antes = JSON.stringify((await Store.get('meta', 'alerts')).value); const ok = await arSetDays(arNow().byId['pl:c1@06:50'], []); return { ok, igual: antes === JSON.stringify((await Store.get('meta', 'alerts')).value) }; }")
+    ok(rej['ok'] is False and rej['igual'], 'seleção vazia é recusada sem alterar nada')
+    idem = pg.evaluate("async () => { const f = async () => JSON.stringify((await Store.get('meta', 'alerts')).value); await arSetDays(arNow().byId['pl:c1@06:50'], [6]); const a = await f(); await arSetDays(arNow().byId['pl:c1@06:50'], [6]); await arLive(true); const b = await f(); return a === b; }")
+    ok(idem, '10. salvar a mesma seleção de novo (e reconciliar) não altera o registro')
     ok(not errors, 'sem erros de JavaScript: ' + '; '.join(errors[:3]))
 sys.exit(1 if fails else 0)

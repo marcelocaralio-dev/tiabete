@@ -146,7 +146,7 @@ function arReconcile(inp) {
       const ref = arRefOf(own);
       if (p.into === own.id && p.x && p.at === own.time) {            /* já vinculado: só poda dias herdados que o dono passou a cobrir */
         const d = (chan[ref] || {}).d;
-        if (d && d.length) { const keep = d.filter(x => arGapDays(arOwnerDays(own, plan, ir, inp.cfg)).includes(x)); if (keep.length !== d.length) { chan[ref] = { ...chan[ref], d: keep }; if (!keep.length) delete chan[ref].d; } }
+        if (d && d.length) { const keep = d.filter(x => arGapDays(arOwnerDays(own, plan, ir, inp.cfg)).includes(x)); if (keep.length !== d.length) { chan[ref] = { ...chan[ref], d: keep }; if (!keep.length) { delete chan[ref].d; delete chan[ref].x; } } }
         continue;
       }
       const fresh = !p.into, was = fresh ? !!p.on : !!p.was;
@@ -157,14 +157,14 @@ function arReconcile(inp) {
       }
       const from = fresh ? rk : oldRef; if ((!fresh || was) && arChMove(chan, from, ref)) moves.push({ from, to: ref });
       const gap = was ? arGapDays(arOwnerDays(own, plan, ir, inp.cfg)) : [];
-      if (own.src === 'pl') { const c = { ...(chan[ref] || {}) }; if (gap.length) c.d = gap; else delete c.d; if (Object.keys(c).length) chan[ref] = c; }
+      if (own.src === 'pl') { const c = { ...(chan[ref] || {}) }; delete c.x; if (gap.length) c.d = gap; else delete c.d; if (Object.keys(c).length) chan[ref] = c; }
       if (gap.length && own.src === 'ir') { const row = ir.items.find(x => x.id === own.ref); if (row) { pref0irDays = row.days || []; row.days = []; dirty.ir = true; } }
       pref[k] = { ...p, on: false, into: own.id, was, x: 1, at: own.time, item: own.itemId, ref }; if (pref0irDays) pref[k].irDays = pref0irDays; dirty.pref = true;
       if (fresh) ch.push('Lembrete diário “' + AR_DAILY_T[k] + '” juntado ao alerta das ' + own.time + ' (um só cadastro).');
     } else if (p.into) {
       const [oid, ot] = oldRef.replace(/^plan:/, '').split('@');
       const alive = oldRef.startsWith('ir:') ? !!slots['i:' + oldRef.slice(3)] : (slots['p:' + oid] || []).includes(ot);
-      if (!alive && arChMove(chan, oldRef, rk)) { moves.push({ from: oldRef, to: rk }); delete chan[rk].d; }
+      if (!alive && arChMove(chan, oldRef, rk)) { moves.push({ from: oldRef, to: rk }); delete chan[rk].d; delete chan[rk].x; }
       if (p.irDays && oldRef.startsWith('ir:')) { const row = ir.items.find(x => 'ir:' + x.id === oldRef); if (row && !(row.days || []).length) { row.days = p.irDays; dirty.ir = true; } }
       pref[k] = { ...p, on: !!p.was }; for (const x of ['into', 'was', 'x', 'at', 'item', 'ref', 'irDays']) delete pref[k][x]; dirty.pref = true;
       ch.push('Lembrete diário “' + AR_DAILY_T[k] + '”: voltou a ser independente.');

@@ -77,7 +77,7 @@ function arBodyHTML(a) {
   if (a.src === 'rem' && IS_NATIVE) h += `<label class="ar-line"><span>Avisar</span><select class="in" data-ar="adv">${[[0, 'na hora'], [5, '5 min antes'], [10, '10 min antes'], [15, '15 min antes']].map(([v, l]) => `<option value="${v}" ${(+arPref().adv || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
   if (a.src === 'rem' || a.src === 'pump') h += `<label class="ar-line"><span>Horário</span><input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}"></label>`;
   if (a.src === 'pl') {
-    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), inh = lcDaySet(lcExtraOf(alCfg(), it, a.ref)), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp, inh));
+    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), inh = arInheritable(it, a.ref), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp, lcExtraOf(alCfg(), it, a.ref)));
     h += `<div class="ar-sec">Dias</div><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) || inh.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
   }
   if (a.src === 'cfg' && a.ref === 'backup') h += `<label class="ar-line"><span>Lembrar a cada</span><select class="in al-sel" data-k="backupDays">${apOpts([3, 7, 14, 30], alCfg().backupDays, x => x + ' dias')}</select></label>`;
@@ -132,12 +132,22 @@ async function arSetTime(id, t) {
   else if (a.src === 'rem') { arPrefSet(a.ref, { t, on: a.on }); await arPrefSave(); await arRemApply(); arLive(); }
   arListRefresh();
 }
+/* dias que este alerta pode herdar: só quando absorveu um lembrete diário; são os dias fora do tratamento */
+function arInheritable(it, t) {
+  if (!it) return [];
+  const ref = 'plan:' + lcKey(it.id, t), cur = lcDaySet((lcExtraOf(alCfg(), it, t) || {}).d), pref = arPref();
+  const linked = Object.values(pref).some(p => p && typeof p === 'object' && p.ref === ref && p.was);
+  return linked ? LC_ALL.filter(d => !lcEffDays(it.days).includes(d)).concat(cur.filter(d => lcEffDays(it.days).includes(d))).filter((d, i, l) => l.indexOf(d) === i).sort() : cur;
+}
 async function arSetDays(a, days) {
   const it = lcItemOf(S.plan, a.itemId); if (!it) return false;
-  const inh = lcDaySet(lcExtraOf(alCfg(), it, a.ref)), mine = lcDaySet(days).filter(d => !inh.includes(d) || lcEffDays(it.days).includes(d));
-  const res = lcSetDays(alCfg().rp, it, a.ref, mine); if (!res.ok) { toast(res.err); return false; }
-  const pr = lcPruneRp(res.rp, S.plan), keepInh = lcDaySet(days).filter(d => inh.includes(d) && !lcEffDays(it.days).includes(d));
-  S.alerts = { ...(S.alerts || {}), rp: pr.rp, ch: arChSet(alCfg().ch, 'plan:' + lcKey(it.id, a.ref), { d: keepInh }) }; await alSave(); irSync(100); if (window.gxResync) window.gxResync(); return true;
+  const base = lcEffDays(it.days), sel = lcDaySet(days), own = sel.filter(d => base.includes(d)), inh = sel.filter(d => !base.includes(d) && arInheritable(it, a.ref).includes(d));
+  let rp = alCfg().rp;
+  if (own.length) { const res = lcSetDays(rp, it, a.ref, own); if (!res.ok) { toast(res.err); return false; } rp = lcPruneRp(res.rp, S.plan).rp; }
+  else if (!inh.length) { toast('Marque pelo menos um dia.'); return false; }
+  /* sem dias do tratamento marcados, avisa só nos herdados (x); os dias do tratamento e as preferências deles não são tocados */
+  S.alerts = { ...(S.alerts || {}), rp, ch: arChSet(alCfg().ch, 'plan:' + lcKey(it.id, a.ref), { d: inh, x: own.length ? 0 : 1 }) };
+  await alSave(); irSync(100); if (window.gxResync) window.gxResync(); return true;
 }
 
 function arPsHTML(a) {
