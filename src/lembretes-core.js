@@ -30,7 +30,13 @@ const lcSecOf = (plan, itemId) => ['insulin', 'meds', 'checks'].find(k => (plan[
 const lcItemOf = (plan, itemId) => { const k = lcSecOf(plan, itemId); return k ? plan[k].find(x => x.id === itemId) : null; };
 
 /* Dias em que o AVISO de um horário toca (convenção do app: [] = todos). rp = S.alerts.rp (preferências de aviso). */
-function lcRemDays(it, t, rp) {
+/* extra = dias herdados de um lembrete diário juntado a este alerta (alerts.ch[ref].d): só ACRESCENTAM; nunca mexem no item. */
+function lcRemDays(it, t, rp, extra) {
+  const res = lcRemDays0(it, t, rp), x = lcDaySet(extra);
+  return res.length && x.length ? lcNorm([...res, ...x]) : res;
+}
+const lcExtraOf = (cfg, it, t) => it ? (((cfg && cfg.ch) || {})['plan:' + lcKey(it.id, t)] || {}).d : undefined;
+function lcRemDays0(it, t, rp) {
   const base = lcEffDays(it && it.days), ov = rp && it && rp[lcKey(it.id, t)];
   if (ov && Array.isArray(ov.days) && ov.days.length) { const inter = base.filter(d => lcDaySet(ov.days).includes(d)); if (inter.length) return lcNorm(inter); }
   return lcNorm(base);
@@ -97,7 +103,7 @@ function lcModel(plan, ir, cfg, now) {
     for (const r of ir.items || []) if (r.itemId === p.id) { it.rows.push(irRow(r, it, p)); placed.add(r.id); }
     if (state === 'ok') for (const t of lcRealTimes(p)) {
       if (covered.has(lcKey(p.id, t))) continue;
-      const on = !!p.alarm && !(p.off || []).includes(t), days = lcRemDays(p, t, rp), ring = on && masterPlan;
+      const on = !!p.alarm && !(p.off || []).includes(t), days = lcRemDays(p, t, rp, lcExtraOf(cfg, p, t)), ring = on && masterPlan;
       it.rows.push({ id: 'pl:' + lcKey(p.id, t), src: 'pl', itemId: p.id, ref: t, time: t, days, daysTxt: lcDaysTxt(days), switchOn: on, ring, locked: false, why: on && !masterPlan ? 'masterPlan' : '', next: ring ? lcNextAt(days, t, now) : null, quiet: ring && quiet(t), linked: true });
     }
     if (state === 'ok' && !it.rows.length && !it.tbd.length) it.state = 'notimes';
@@ -116,7 +122,7 @@ function lcModel(plan, ir, cfg, now) {
       const typeOk = !typeKey || types.includes(typeKey), state = p.sug ? 'confirm' : p.paused ? (p.end ? 'ended' : 'paused') : !typeOk ? 'typeoff' : 'ok';
       const it = mk(p.id, sec, p.name, sec === 'checks' ? '' : p.dose, state); it.tbd = (p.guess || []).filter(lcTime);
       if (state === 'ok') for (const t of lcRealTimes(p)) {
-        const on = !!p.alarm && !(p.off || []).includes(t), days = lcRemDays(p, t, rp), ring = on && masterPlan;
+        const on = !!p.alarm && !(p.off || []).includes(t), days = lcRemDays(p, t, rp, lcExtraOf(cfg, p, t)), ring = on && masterPlan;
         it.rows.push({ id: 'pl:' + lcKey(p.id, t), src: 'pl', itemId: p.id, ref: t, time: t, days, daysTxt: lcDaysTxt(days), switchOn: on, ring, locked: false, why: on && !masterPlan ? 'masterPlan' : '', next: ring ? lcNextAt(days, t, now) : null, quiet: ring && quiet(t), linked: true });
         }
       if (state === 'ok' && !it.rows.length && !it.tbd.length) it.state = 'notimes';
@@ -168,4 +174,4 @@ function lcSetItem(plan, ir, itemId, on) {
   else { it.alarm = false; for (const r of mine) r.on = false; }
   return lcSnap(plan, ir, it) !== before;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { LC_GROUPS, LC_WD, lcTime, lcDaySet, lcEffDays, lcNorm, lcDaysTxt, lcKey, lcItemOf, lcRemDays, lcSetDays, lcPruneRp, lcQuietAt, lcNextAt, lcRealTimes, lcModel, lcPerceived, lcSetRow, lcSetItem };
+if (typeof module !== 'undefined' && module.exports) module.exports = { LC_GROUPS, LC_WD, lcTime, lcDaySet, lcEffDays, lcNorm, lcDaysTxt, lcKey, lcItemOf, lcRemDays, lcExtraOf, lcSetDays, lcPruneRp, lcQuietAt, lcNextAt, lcRealTimes, lcModel, lcPerceived, lcSetRow, lcSetItem };

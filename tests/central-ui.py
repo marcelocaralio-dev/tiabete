@@ -83,6 +83,27 @@ with sync_playwright() as p:
     pg.evaluate("async () => { S.arG = {}; S.icsPref = { _v: 2, jejum: { on: true, t: '07:00' }, almoco: { on: true, t: '11:45' } }; await arChPut('plan:c1@23:50', { p: 1, r: 0 }); await msPut('ics-pref', S.icsPref); await msPut('rem-active', true); await arLive(true); window.gxResync(); }"); pg.wait_for_timeout(3000)
     n = pg.evaluate("() => ({ ln: [...__ln.values()].filter(n => /jejum/i.test(n.body + n.title + JSON.stringify(n.extra || {}))).map(n => n.id), pref: S.icsPref.jejum, active: arDailyActive(S.icsPref, icsDefault, S.plan, S.ir).map(d => d.k) })")
     ok(n['pref'].get('into') and 'jejum' not in n['active'] and len(n['ln']) == 1, f'agendador: lembrete diário de jejum absorvido, notificações de jejum = {n["ln"]}')
+    # ---- telas estreitas: cabeçalhos dos cards com nomes longos ----
+    pg.evaluate("""async () => { S.plan.checks[0].name = 'Glicemia pré prandial do almoço com nome muito longo para testar a quebra'; await plSave(); S.arG = { med: true, ins: true, pers: true }; S.arOpen = null; render(); }""")
+    pg.wait_for_timeout(500)
+    for w in (320, 340, 360):
+        pg.set_viewport_size({'width': w, 'height': 800}); pg.wait_for_timeout(250)
+        r = pg.evaluate("""() => { const hs = [...document.querySelectorAll('.ar-h')], bad = [];
+          const rows = hs.map(h => { const b = h.getBoundingClientRect(), n = h.querySelector('.ar-n').getBoundingClientRect(), t = h.querySelector('.ar-t'), c = h.querySelector('.ap-chip').getBoundingClientRect(), x = h.querySelector('.ar-x').getBoundingClientRect(), tr = t && t.getBoundingClientRect();
+            const hit = (a, z) => a && z && a.left < z.right - 0.5 && z.left < a.right - 0.5 && a.top < z.bottom - 0.5 && z.top < a.bottom - 0.5;
+            if (hit(n, c) || hit(n, tr) || hit(tr, c) || hit(c, x) || c.right > b.right + 0.5 || x.right > b.right + 0.5 || n.left < b.left) bad.push(h.querySelector('.ar-n').textContent);
+            return { arrow: Math.round(x.right), chip: Math.round(c.right), card: Math.round(b.right), h: Math.round(b.height), mid: Math.abs((x.top + x.bottom) / 2 - (b.top + b.bottom) / 2) }; });
+          return { rows, bad, scroll: document.documentElement.scrollWidth - innerWidth, empty: [...document.querySelectorAll('.ar-g')].filter(g => !g.querySelector('.ar-gh .ap-chip') && !g.querySelector('.ar-ex')).length }; }""")
+        arrows = {x['arrow'] for x in r['rows']}; chips = {x['chip'] for x in r['rows']}
+        ok(len(r['rows']) >= 5 and not r['bad'] and len(arrows) == 1 and len(chips) == 1 and r['scroll'] <= 0, f'{w}px: cabeçalhos sem sobreposição, setas e status alinhados (alturas {sorted({x["h"] for x in r["rows"]})}), sem rolagem lateral {r["bad"]}')
+        ok(all(x['mid'] <= 2 for x in r['rows']) and r['empty'] == 0, f'{w}px: seta centralizada e nenhuma categoria vazia sem função')
+    pg.evaluate("() => { S.arOpen = 'pl:c1@23:50'; render(); }"); pg.wait_for_timeout(300)
+    pg.click('.ar-gh[data-id="med"]'); pg.click('.ar-gh[data-id="med"]'); pg.wait_for_timeout(200)
+    ok(pg.locator('[data-ar-row="pl:c1@23:50"] .ar-b').count() == 1, 'recolher e reabrir a categoria mantém o alerta que estava aberto')
+    pg.evaluate("""async () => { S.icsPref = { _v: 2 }; await msPut('ics-pref', S.icsPref); S.plan.checks[0].days = [1, 3]; S.plan.checks[0].off = []; await plSave();
+      S.alerts = { ...S.alerts, rp: {}, ch: { ...(S.alerts.ch || {}), 'plan:c1@23:50': { p: 1, b: 1, r: 5, d: [6] } } }; await alSave(); window.gxResync(); }"""); pg.wait_for_timeout(2500)
+    g = pg.evaluate("() => ({ gx: (__gx.plan || []).map(i => ({ ref: i.ref, days: i.days })), row: arNow().byId['pl:c1@23:50'].days, txt: arNow().byId['pl:c1@23:50'].daysTxt })")
+    ok(g['gx'] and g['gx'][0]['days'] == 74 and g['row'] == [1, 3, 6], f'8/9. dias exibidos {g["txt"]} = dias enviados ao agendador (máscara {g["gx"][0]["days"] if g["gx"] else None} = dias 1, 3 e 6)')
     pg.evaluate("() => { S.arG = { pers: true }; render(); }"); pg.wait_for_timeout(300)
     gap = pg.evaluate("""() => [...document.querySelectorAll('.ar-gb')].filter(g => g.querySelector('.ar-ex .btn') && g.querySelector('.ar-c')).map(g => { const b = g.querySelector('.ar-ex .btn').getBoundingClientRect(), c = g.querySelector('.ar-rows').getBoundingClientRect(); return [Math.round(b.top - c.bottom), Math.round(b.width - c.width), Math.round(b.height)]; })""")
     ok(gap and all(t >= 8 and abs(w) <= 1 and h >= 34 for t, w, h in gap), f'botões no fim da lista: [espaço, diferença de largura, altura] {gap}')

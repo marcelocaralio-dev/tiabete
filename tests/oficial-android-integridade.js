@@ -19,9 +19,10 @@ const fixos = ['capacitor.config.json', 'android.yml', 'assets', 'config/google-
 const mudou = fixos.filter(f => git(['diff', '--name-only', REF, '--', f]).trim().split('\n').filter(x => x && !LIBERADOS_ASSETS.includes(x)).length);
 ok(fixos.length > 5 && !mudou.length, 'insumos Android do oficial idênticos a ' + REF + ' (' + fixos.length + ' caminhos' + (mudou.length ? '; alterados: ' + mudou.join(', ') : '') + ')');
 /* 1b) Migração de ferramenta Android: permite atualizar somente as versões Capacitor,
-   mantendo identidade, scripts, versão do produto e demais dependências do app. */
+   mantendo identidade, scripts, versão do produto e demais dependências do app.
+   Exceção única: o script "test" (lista de testes, que não entra no APK) pode receber novos testes. */
 const pkgNow = require('../package.json'), pkgOrig = JSON.parse(git(['show', REF + ':package.json']));
-const estavel = p => JSON.stringify({ name:p.name, version:p.version, private:p.private, description:p.description, license:p.license, scripts:p.scripts, engines:p.engines,
+const estavel = p => JSON.stringify({ name:p.name, version:p.version, private:p.private, description:p.description, license:p.license, scripts:{ ...p.scripts, test: undefined }, engines:p.engines,
   devDependencies:Object.fromEntries(Object.entries(p.devDependencies || {}).filter(([k]) => !['@capacitor/cli','@capacitor/assets'].includes(k))) });
 ok(estavel(pkgNow) === estavel(pkgOrig), 'package.json preserva identidade, scripts, versão do GLUXO e dependências não relacionadas ao Capacitor');
 const versoesCap = {

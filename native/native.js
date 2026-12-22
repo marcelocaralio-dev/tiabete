@@ -305,7 +305,7 @@ if (NATIVE) {
             const st = S.planDone.map[a.key], b = plBase(a);
             const ins = a.sec === 'Insulina' && plInsMatched(S.planDone.day)[plOccId(S.planDone.day, a.key)];
             const it = a.sec === 'Insulina' ? plItemOf(a) : null;
-            gxList.push({ rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every, days: days ? days.reduce((v, d) => v | (1 << d), 0) : 127, doneUntil: st === 1 || ins || (a.sec === 'Medição' && plCheckDone(a.time)) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: typeof st === 'number' && st > 1 ? st : 0 });
+            gxList.push({ rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every, days: arDayMask(days), doneUntil: st === 1 || ins || (a.sec === 'Medição' && plCheckDone(a.time)) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: typeof st === 'number' && st > 1 ? st : 0 });
             continue;
           }
           const reg = id => { (pk[a.key] = pk[a.key] || []).push(id); return id; };

@@ -60,11 +60,9 @@ const PL_WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], PL_WDL = ['Dom
 const plDaysTxt = it => { const d = it.days || []; return !d.length || d.length === 7 ? 'todos os dias' : d.join() === '1,2,3,4,5' ? 'dias úteis' : d.join() === '0,6' ? 'fins de semana' : d.map(x => PL_WD[x]).join(', '); };
 function plQuietAt(t) { const c = alCfg(); if (!c.plQuiet || !c.quiet) return false; const m = x => { const [h, mi] = String(x).split(':').map(Number); return h * 60 + mi; }, v = m(t), f = m(c.qFrom), e = m(c.qTo); return f === e ? false : f < e ? (v >= f && v < e) : (v >= f || v < e); }
 /* Lista única de lembretes do tratamento: só o que a pessoa cadastrou (item, horário, dias). all=true inclui os desligados. */
-/* dias herdados de um lembrete diário juntado a este alerta (registro de alertas: ch[ref].d) */
-function plDaysPlus(days, key) { const x = ((alCfg().ch || {})['plan:' + key] || {}).d; return x && x.length && days.length ? lcNorm([...days, ...x]) : days; }
 function plCollect(all) {
   const p = S.plan, out = [];
-  const add = (sec, items, on) => { if (on) items.forEach(it => { if (!plActive(it)) return; if (all || it.alarm) plRealTimes(it).forEach(t => { if (!plTime(t)) return; if (sec === 'Insulina' && typeof irCoversTime === 'function' && irCoversTime(it.id, t)) return; /* este horário já tem lembrete de insulina próprio: só ele responde */ const off = !it.alarm || (it.off || []).includes(t); if (off && !all) return; out.push({ key: it.id + '@' + t, time: t, label: it.name || sec, sec, itemId: it.id, dose: it.dose || '', days: plDaysPlus(lcRemDays(it, t, alCfg().rp), it.id + '@' + t), off, secKey: sec === 'Insulina' ? 'insulin' : sec === 'Medicamento' || sec === 'Remédio' ? 'meds' : 'checks' }); }); }); };
+  const add = (sec, items, on) => { if (on) items.forEach(it => { if (!plActive(it)) return; if (all || it.alarm) plRealTimes(it).forEach(t => { if (!plTime(t)) return; if (sec === 'Insulina' && typeof irCoversTime === 'function' && irCoversTime(it.id, t)) return; /* este horário já tem lembrete de insulina próprio: só ele responde */ const off = !it.alarm || (it.off || []).includes(t); if (off && !all) return; out.push({ key: it.id + '@' + t, time: t, label: it.name || sec, sec, itemId: it.id, dose: it.dose || '', days: lcRemDays(it, t, alCfg().rp, lcExtraOf(alCfg(), it, t)), off, secKey: sec === 'Insulina' ? 'insulin' : sec === 'Medicamento' || sec === 'Remédio' ? 'meds' : 'checks' }); }); }); };
   add('Insulina', p.insulin, p.types.includes('insulina')); add('Medicamento', p.meds, p.types.includes('remedios')); add('Medição', p.checks, true);
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
@@ -105,7 +103,7 @@ function plOccStatus(occ, now) {
   if (!it.times.includes(p.time)) return { st: 'cancelado', why: 'horario' };
   if (!it.alarm || (it.off || []).includes(p.time)) return { st: 'desativado', why: 'config' };
   if (sec === 'insulin' && typeof irCoversTime === 'function' && irCoversTime(it.id, p.time)) return { st: 'cancelado', why: 'substituido' };
-  { const dd = lcRemDays(it, p.time, alCfg().rp); if (dd.length && !dd.includes(new Date(mkTs(p.day, '12:00')).getDay())) return { st: 'cancelado', why: 'dia' }; } /* dias do aviso = dias do item ∩ preferência de aviso */
+  { const dd = lcRemDays(it, p.time, alCfg().rp, lcExtraOf(alCfg(), it, p.time)); if (dd.length && !dd.includes(new Date(mkTs(p.day, '12:00')).getDay())) return { st: 'cancelado', why: 'dia' }; } /* dias do aviso = dias do item ∩ preferência de aviso */
   const key = p.id + '@' + p.time; plDoneRoll();
   if (S.planDone.day === p.day) { const st = S.planDone.map[key]; if (st === 1) return { st: 'concluido', why: 'confirmado' }; if (typeof st === 'number' && st > now) return { st: 'programado', why: 'adiado' }; }
   if (sec === 'checks' && p.day === isoDate(new Date(now)) && plCheckDone(p.time)) return { st: 'concluido', why: 'registro' };

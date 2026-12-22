@@ -43,10 +43,12 @@ function arDailyOwner(k, time, plan, ir, link) {
     if (!lcActive(it) || arCheckPurpose(it.name) !== k) continue;
     for (const t of lcRealTimes(it)) add('pl', it.id, t, t, it.days);
   }
-  cands.sort((a, b) => a.keep - b.keep || a.d - b.d || (a.src === 'ir' ? -1 : 1) || a.id.localeCompare(b.id));
+  cands.sort((a, b) => a.keep - b.keep || a.d - b.d || (a.src === b.src ? 0 : a.src === 'ir' ? -1 : 1) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return cands[0] || null;
 }
 /* dias em que o lembrete diário tocava e o dono não: o dono passa a avisar neles (sem mexer no tratamento) */
+/* máscara do agendador Android: bit 0 = domingo; [] = todos os dias (127) */
+const arDayMask = days => { const s = lcDaySet(days); return s.length && s.length < 7 ? s.reduce((v, d) => v | (1 << d), 0) : 127; };
 const arGapDays = days => arEvery(days) ? [] : [0, 1, 2, 3, 4, 5, 6].filter(d => !days.map(Number).includes(d));
 const arRefOf = own => own.src === 'ir' ? 'ir:' + own.ref : 'plan:' + lcKey(own.itemId, own.ref);
 
@@ -103,6 +105,11 @@ function arPostCovered(at, day, alarms, mkTs, kind) {
 /* ---------- reconciliação (migração e uso contínuo) ----------
    inp: { plan, ir, pref (meta ics-pref), rem (meta rem-active), cfg (alCfg), native, dflt(k) }
    Devolve { plan, ir, pref, cfgPatch, changes[], moves[{from,to}], dirty:{plan,ir,pref,cfg} }. Não altera inp. */
+/* dias em que o dono avisa SEM o que foi herdado: por horário (rp) para o tratamento; dias do lembrete para insulina */
+function arOwnerDays(own, plan, ir, cfg) {
+  if (own.src === 'ir') { const r = ((ir && ir.items) || []).find(x => x.id === own.ref); return (r && r.days) || []; }
+  return lcRemDays(lcItemOf(plan, own.itemId), own.ref, cfg && cfg.rp);
+}
 function arReconcile(inp) {
   const plan = arClone(inp.plan) || {}, ir = arClone(inp.ir) || { items: [], adopted: [], state: {}, on: true }, pref0 = inp.pref && typeof inp.pref === 'object' && !Array.isArray(inp.pref) ? inp.pref : {};
   const pref = arClone(pref0), ch = [], moves = [], dirty = { plan: false, ir: false, pref: false, cfg: false }, cfgPatch = {};
@@ -134,9 +141,14 @@ function arReconcile(inp) {
   for (const k of AR_DAILY) {
     const p = pref[k]; if (!p) continue;
     const t = arDailyTime(pref, k, inp.dflt), own = arDailyOwner(k, t, plan, ir, p), rk = 'rem:' + k;
-    const oldRef = p.ref || (p.into ? p.into.replace(/^pl:/, 'plan:') : '');
+    let pref0irDays = null; const oldRef = p.ref || (p.into ? p.into.replace(/^pl:/, 'plan:') : '');
     if (own) {
-      const ref = arRefOf(own); if (p.into === own.id && p.x && p.at === own.time) continue;
+      const ref = arRefOf(own);
+      if (p.into === own.id && p.x && p.at === own.time) {            /* já vinculado: só poda dias herdados que o dono passou a cobrir */
+        const d = (chan[ref] || {}).d;
+        if (d && d.length) { const keep = d.filter(x => arGapDays(arOwnerDays(own, plan, ir, inp.cfg)).includes(x)); if (keep.length !== d.length) { chan[ref] = { ...chan[ref], d: keep }; if (!keep.length) delete chan[ref].d; } }
+        continue;
+      }
       const fresh = !p.into, was = fresh ? !!p.on : !!p.was;
       if (fresh && was) {
         const before = JSON.stringify([plan.insulin, plan.checks, ir.items]);
@@ -144,16 +156,17 @@ function arReconcile(inp) {
         if (before !== JSON.stringify([plan.insulin, plan.checks, ir.items])) { if (own.src === 'ir') dirty.ir = true; dirty.plan = true; }
       }
       const from = fresh ? rk : oldRef; if ((!fresh || was) && arChMove(chan, from, ref)) moves.push({ from, to: ref });
-      const gap = was ? arGapDays(own.days) : [];
-      if (gap.length && own.src === 'pl') chan[ref] = { ...(chan[ref] || {}), d: gap };
-      if (gap.length && own.src === 'ir') { const row = ir.items.find(x => x.id === own.ref); if (row) { row.days = []; dirty.ir = true; } }
-      pref[k] = { ...p, on: false, into: own.id, was, x: 1, at: own.time, item: own.itemId, ref }; dirty.pref = true;
+      const gap = was ? arGapDays(arOwnerDays(own, plan, ir, inp.cfg)) : [];
+      if (own.src === 'pl') { const c = { ...(chan[ref] || {}) }; if (gap.length) c.d = gap; else delete c.d; if (Object.keys(c).length) chan[ref] = c; }
+      if (gap.length && own.src === 'ir') { const row = ir.items.find(x => x.id === own.ref); if (row) { pref0irDays = row.days || []; row.days = []; dirty.ir = true; } }
+      pref[k] = { ...p, on: false, into: own.id, was, x: 1, at: own.time, item: own.itemId, ref }; if (pref0irDays) pref[k].irDays = pref0irDays; dirty.pref = true;
       if (fresh) ch.push('Lembrete diário “' + AR_DAILY_T[k] + '” juntado ao alerta das ' + own.time + ' (um só cadastro).');
     } else if (p.into) {
       const [oid, ot] = oldRef.replace(/^plan:/, '').split('@');
       const alive = oldRef.startsWith('ir:') ? !!slots['i:' + oldRef.slice(3)] : (slots['p:' + oid] || []).includes(ot);
-      if (!alive && arChMove(chan, oldRef, rk)) moves.push({ from: oldRef, to: rk });
-      pref[k] = { ...p, on: !!p.was }; for (const x of ['into', 'was', 'x', 'at', 'item', 'ref']) delete pref[k][x]; dirty.pref = true;
+      if (!alive && arChMove(chan, oldRef, rk)) { moves.push({ from: oldRef, to: rk }); delete chan[rk].d; }
+      if (p.irDays && oldRef.startsWith('ir:')) { const row = ir.items.find(x => 'ir:' + x.id === oldRef); if (row && !(row.days || []).length) { row.days = p.irDays; dirty.ir = true; } }
+      pref[k] = { ...p, on: !!p.was }; for (const x of ['into', 'was', 'x', 'at', 'item', 'ref', 'irDays']) delete pref[k][x]; dirty.pref = true;
       ch.push('Lembrete diário “' + AR_DAILY_T[k] + '”: voltou a ser independente.');
     }
   }
@@ -198,4 +211,4 @@ function arModel(inp) {
 }
 /* Identificações duplicadas na lista (nunca devem existir) */
 const arDupIds = model => { const seen = new Set(), dup = []; for (const a of model.all) { if (seen.has(a.id)) dup.push(a.id); seen.add(a.id); } return dup; };
-if (typeof module !== 'undefined' && module.exports) module.exports = { arGapDays, AR_VERSION, arRefOf, arChGet, arChSet, arChMove, arBubbleRef, arSlots, arRekey, AR_DAILY, AR_DAILY_T, AR_GROUPS, arCheckPurpose, arDailyTime, arDailyOwner, arPlanYields, arPostCovered, arReconcile, arDailyActive, arModel, arDupIds };
+if (typeof module !== 'undefined' && module.exports) module.exports = { arDayMask, arGapDays, AR_VERSION, arRefOf, arChGet, arChSet, arChMove, arBubbleRef, arSlots, arRekey, AR_DAILY, AR_DAILY_T, AR_GROUPS, arCheckPurpose, arDailyTime, arDailyOwner, arPlanYields, arPostCovered, arReconcile, arDailyActive, arModel, arDupIds };

@@ -77,8 +77,8 @@ function arBodyHTML(a) {
   if (a.src === 'rem' && IS_NATIVE) h += `<label class="ar-line"><span>Avisar</span><select class="in" data-ar="adv">${[[0, 'na hora'], [5, '5 min antes'], [10, '10 min antes'], [15, '15 min antes']].map(([v, l]) => `<option value="${v}" ${(+arPref().adv || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
   if (a.src === 'rem' || a.src === 'pump') h += `<label class="ar-line"><span>Horário</span><input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}"></label>`;
   if (a.src === 'pl') {
-    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), eff = lcEffDays(plDaysPlus(lcRemDays(it, a.ref, alCfg().rp), lcKey(it.id, a.ref)));
-    h += `<div class="ar-sec">Dias</div><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
+    const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), inh = lcDaySet(lcExtraOf(alCfg(), it, a.ref)), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp, inh));
+    h += `<div class="ar-sec">Dias</div><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) || inh.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
   }
   if (a.src === 'cfg' && a.ref === 'backup') h += `<label class="ar-line"><span>Lembrar a cada</span><select class="in al-sel" data-k="backupDays">${apOpts([3, 7, 14, 30], alCfg().backupDays, x => x + ' dias')}</select></label>`;
   if (a.src === 'ir') h += a.orphan || a.why === 'removed' ? '' : `<button type="button" class="btn full" data-act="ir-edit" data-id="${esc(a.ref)}">Mudar horário e dias</button>`;
@@ -134,8 +134,10 @@ async function arSetTime(id, t) {
 }
 async function arSetDays(a, days) {
   const it = lcItemOf(S.plan, a.itemId); if (!it) return false;
-  const res = lcSetDays(alCfg().rp, it, a.ref, days); if (!res.ok) { toast(res.err); return false; }
-  const pr = lcPruneRp(res.rp, S.plan); S.alerts = { ...(S.alerts || {}), rp: pr.rp, ch: arChSet(alCfg().ch, 'plan:' + lcKey(it.id, a.ref), { d: [] }) }; await alSave(); irSync(100); return true;
+  const inh = lcDaySet(lcExtraOf(alCfg(), it, a.ref)), mine = lcDaySet(days).filter(d => !inh.includes(d) || lcEffDays(it.days).includes(d));
+  const res = lcSetDays(alCfg().rp, it, a.ref, mine); if (!res.ok) { toast(res.err); return false; }
+  const pr = lcPruneRp(res.rp, S.plan), keepInh = lcDaySet(days).filter(d => inh.includes(d) && !lcEffDays(it.days).includes(d));
+  S.alerts = { ...(S.alerts || {}), rp: pr.rp, ch: arChSet(alCfg().ch, 'plan:' + lcKey(it.id, a.ref), { d: keepInh }) }; await alSave(); irSync(100); if (window.gxResync) window.gxResync(); return true;
 }
 
 function arPsHTML(a) {
@@ -152,7 +154,6 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const el = e.target.closest && e.target.closest('[data-ar="grp"]'); if (!el) return;
   const id = el.dataset.id, top = el.getBoundingClientRect().top; S.arG = { ...(S.arG || {}), [id]: !(S.arG || {})[id] };
-  if (!S.arG[id]) S.arOpen = null;
   const list = document.getElementById('ar-list'); if (!list) return; list.innerHTML = arListHTML();
   const now = list.querySelector(`[data-ar="grp"][data-id="${id}"]`); if (now) window.scrollBy(0, now.getBoundingClientRect().top - top);
 });

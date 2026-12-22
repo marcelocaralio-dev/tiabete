@@ -40,4 +40,48 @@ const pd = run(part, { _v: 2, jejum: { on: true, t: '07:00' } });
 ok(pd.pref.jejum.into && pd.cfgPatch.ch['plan:c1@06:50'].d.join() === '0,6' && part.checks[0].days.length === 5, 'dias diferentes: cobertura mantida sem alterar o tratamento');
 const old = run(plan(['06:50']), { _v: 2, jejum: { on: true, t: '07:00' } }), re = run(old.plan, old.pref, { ch: old.cfgPatch.ch || {}, slots: old.cfgPatch.slots });
 ok(!re.dirty.pref && !re.dirty.cfg && !re.dirty.plan, 'segunda migração não altera nada');
+
+/* ---------- ordenação determinística, dias e máscara do agendador ---------- */
+const chk = (id, name, times, days) => ({ ...item(times, name), id, days: days || [] });
+const withChecks = (...c) => ({ types: ['insulina'], insulin: [], meds: [], checks: c });
+const ownerOf = (p, t = '07:00', link) => { const o = C.arDailyOwner('jejum', t, p, ir, link); return o && o.id; };
+const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
+const sameAll = (list, want, t, link) => perms(list).every(l => ownerOf(withChecks(...l), t, link) === want);
+ok(sameAll([chk('a', 'Glicemia em jejum', ['06:30']), chk('b', 'Glicemia em jejum', ['08:00'])], 'pl:a@06:30', '07:00'), '1/2. vários candidatos: o horário mais próximo vence, em qualquer ordem');
+ok(sameAll([chk('b', 'Glicemia em jejum', ['06:30']), chk('a', 'Glicemia em jejum', ['07:30'])], 'pl:a@07:30', '07:00') && ownerOf(withChecks(chk('b', 'Glicemia em jejum', ['06:30']), chk('a', 'Glicemia em jejum', ['07:30']))) === 'pl:a@07:30', '1. empate de distância: desempate pelo identificador, sempre o mesmo');
+ok(sameAll([chk('a', 'Glicemia em jejum', ['06:30']), chk('b', 'Glicemia em jejum', ['07:10'])], 'pl:a@06:30', '07:00', { x: 1, item: 'a', at: '06:30' }), '2. o proprietário já vinculado é preservado mesmo que outro fique mais perto');
+const irJ = { items: [{ id: 'r1', itemId: 'ib', type: 'basal', time: '14:30', days: [], on: true }], on: true, state: {}, adopted: [] };
+const bs = { types: ['insulina'], insulin: [{ id: 'ip', name: 'Glargina', role: 'basal', times: ['14:30'], days: [], off: [], alarm: true, paused: false }], meds: [], checks: [] };
+const o1 = C.arDailyOwner('basal', '14:30', bs, irJ), o2 = C.arDailyOwner('basal', '14:30', { ...bs, insulin: [...bs.insulin].reverse() }, irJ);
+ok(o1 && o1.id === o2.id, 'origens diferentes com a mesma distância: resultado estável');
+const cmp = [chk('a', 'Glicemia em jejum', ['06:00']), chk('b', 'Glicemia em jejum', ['06:00']), chk('c', 'Glicemia em jejum', ['08:00'])];
+ok(perms(cmp).every(l => ownerOf(withChecks(...l), '07:00') === 'pl:a@06:00'), 'três candidatos, seis ordens: sempre o mesmo dono');
+
+ok(C.arDayMask([]) === 127 && C.arDayMask([0, 1, 2, 3, 4, 5, 6]) === 127 && C.arDayMask([1, 3, 6]) === 74 && C.arDayMask([0]) === 1 && C.arDayMask(['6']) === 64, '9. máscara Android (domingo = bit 0; [] = todos)');
+/* dias do dono: seg–sex; o diário (todos os dias) herda sáb e dom */
+const wk = withChecks(chk('c1', 'Glicemia em jejum', ['06:50'], [1, 2, 3, 4, 5]));
+const rw = run(wk, daily('07:00')), cfgW = { ch: rw.cfgPatch.ch, slots: rw.cfgPatch.slots };
+ok(rw.cfgPatch.ch['plan:c1@06:50'].d.join() === '0,6' && rw.plan.checks[0].days.join() === '1,2,3,4,5', '4. herda sábado e domingo sem alterar os dias do tratamento');
+const rowW = C.arModel({ plan: rw.plan, ir, pref: rw.pref, cfg: cfgW, ca: { rules: [] }, dflt: () => '', persist: {} }).byId['pl:c1@06:50'];
+ok(rowW.daysTxt === 'todos os dias' && rowW.days.length === 0 && C.arDayMask(rowW.days) === 127, '8. dias exibidos = dias agendados (todos), máscara 127');
+const again2 = run(rw.plan, rw.pref, cfgW);
+ok(!again2.dirty.plan && !again2.dirty.ir && !again2.dirty.pref && !again2.dirty.cfg, '5. reconciliação repetida não muda nada');
+/* o usuário restringe os dias herdados: só sábado; o resultado exibido e o enviado coincidem */
+const cfgE = { ...cfgW, ch: { ...cfgW.ch, 'plan:c1@06:50': { ...cfgW.ch['plan:c1@06:50'], d: [6] } } };
+const rowE = C.arModel({ plan: rw.plan, ir, pref: rw.pref, cfg: cfgE, ca: { rules: [] }, dflt: () => '', persist: {} }).byId['pl:c1@06:50'];
+ok(rowE.days.join() === '1,2,3,4,5,6' && C.arDayMask(rowE.days) === 126, '3/8/9. dias por horário: seg–sáb, máscara 126');
+ok(C.lcRemDays(rw.plan.checks[0], '06:50', {}, [6]).join() === '1,2,3,4,5,6' && C.lcRemDays(rw.plan.checks[0], '06:50', { 'c1@06:50': { days: [1, 3] } }, [6]).join() === '1,3,6', '3. override por horário + dias herdados somam, sem acrescentar outros');
+const stay = run(rw.plan, rw.pref, cfgE); ok(!stay.cfgPatch.ch || stay.cfgPatch.ch['plan:c1@06:50'].d.join() === '6', 'a escolha do usuário sobre os dias herdados não é refeita');
+const wk2 = withChecks(chk('c1', 'Glicemia em jejum', ['06:50'], [1, 2, 3, 4, 5, 6]));
+const pr = run(wk2, rw.pref, cfgW); ok(pr.cfgPatch.ch['plan:c1@06:50'].d.join() === '0', 'dono passou a cobrir sábado: só o domingo continua herdado');
+const gone2 = run(withChecks(), rw.pref, cfgW);
+ok(gone2.pref.jejum.on === true && !gone2.pref.jejum.into && gone2.cfgPatch.ch['rem:jejum'] && gone2.cfgPatch.ch['rem:jejum'].d === undefined, '6. dono removido: lembrete diário independente, todos os dias, sem dias herdados sobrando');
+/* insulina: dono com dias restritos; os dias originais voltam quando o dono some */
+const irD = { items: [{ id: 'r1', itemId: 'ib', type: 'basal', time: '14:30', days: [1, 3, 5], on: true }], on: true, state: {}, adopted: [] };
+const bi = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: irD, pref: { _v: 2, basal: { on: true, t: '14:31' } }, cfg: {}, native: true, dflt: () => '' });
+ok(bi.ir.items[0].days.length === 0 && bi.pref.basal.irDays.join() === '1,3,5', 'basal com dias restritos: cobertura completa, dias originais guardados');
+const bk = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: { ...bi.ir, items: [] }, pref: bi.pref, cfg: {}, native: true, dflt: () => '' });
+ok(!bk.pref.basal.into && bk.pref.basal.on === true, 'basal: dono removido, lembrete independente');
+const bk2 = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: bi.ir, pref: { ...bi.pref, basal: { ...bi.pref.basal, into: 'ir:r9', ref: 'ir:r9' } }, cfg: {}, native: true, dflt: () => '' });
+ok(bk2.pref.basal.into === 'ir:r1' && bk2.pref.basal.ref === 'ir:r1' && bk2.pref.basal.on === false, 'vínculo com dono inexistente é refeito para o dono válido do mesmo propósito, sem duplicar');
 console.log(`${n - bad}/${n} ok`); process.exit(bad ? 1 : 0);
