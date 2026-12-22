@@ -31,7 +31,7 @@ const BL_FOODS = [
   { id: 'feijao', name: 'Feijão de corda cozido', basis: 'g', unit: 'g', kcal: 80, carb: 14, prot: 5.5, fat: 0.5, fiber: 4.5, est: true },
   { id: 'macarrao', name: 'Macarrão Bonsabor pronto', basis: 'g', unit: 'g', kcal: 127, carb: 27, prot: 3.6, fat: 0.5, fiber: 1.1, est: false },
   { id: 'frango', name: 'Sobrecoxa de frango frita', basis: 'g', unit: 'g', kcal: 260, carb: 0, prot: 26, fat: 17, fiber: 0, est: true },
-  { id: 'arroz-leite', name: 'Arroz de leite (sem açúcar)', basis: 'g', unit: 'g', kcal: 110, carb: 17, prot: 3, fat: 3, fiber: 0.5, est: true }
+  { id: 'arroz-leite', name: 'Arroz de leite sem açúcar', basis: 'g', unit: 'g', kcal: 110, carb: 17, prot: 3, fat: 3, fiber: 0.5, est: true }
 ];
 const BL_TPL = {
   cafe: [{ f: 'leite', q: 37 }, { f: 'whey', q: 1 }, { f: 'linhaca', q: 1 }, { f: 'chia', q: 1 }, { f: 'psyllium', q: 4 }, { f: 'pao', q: 2 }, { f: 'ovo', q: 1 }, { f: 'margarina', q: 0.5 }],

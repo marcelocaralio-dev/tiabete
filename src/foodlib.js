@@ -55,9 +55,11 @@ function flFind(q, limit) {
   const have = new Set(), nm = new Set(); (S.bl.foods || []).forEach(f => { if (f.cid) have.add(f.cid); nm.add(blNm(f.name)); nm.add(flKey(f.name)); });
   return flSearch(FL.idx, q, { limit: limit || 12, skip: r => have.has(r.id) || nm.has(blNm(r.name)) || nm.has(flKey(r.name)) });
 }
-const flSrcTxt = r => (r.src && r.src.ref ? r.src.ref : '') + (r.prep ? ' · ' + r.prep : '');
-const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(r.name)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>100 g · ${esc(flSrcTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
-const flLibHtml = list => `<div class="fai" role="status"><p class="fai-st">Na biblioteca nutricional</p><p class="fai-sub">Toque para trazer o alimento para a sua biblioteca.</p><div class="blf-fl2">${list.map(r => `<button type="button" class="blf-fr" data-fl-pick="${esc(r.id)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>100 g · ${esc(flSrcTxt(r))}</small></span></button>`).join('')}</div></div>`;
+/* linha discreta do card: preparo · até 2 características que o nome ainda não diz · fonte */
+const flSrcTxt = r => [typeof FN_PREPS !== 'undefined' && FN_PREPS[r.prep]].concat((r.car || []).filter(c => !flNm(r.name).includes(flNm(c))).slice(0, 2), [r.src && r.src.ref]).filter(Boolean).join(' · ');
+const flSubTxt = r => `${r.kcal != null ? Math.round(r.kcal) + ' kcal em ' : ''}100 g · ${flSrcTxt(r)}`;
+const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(r.name)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>${esc(flSubTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
+const flLibHtml = list => `<div class="fai" role="status"><p class="fai-st">Na biblioteca nutricional</p><p class="fai-sub">Toque para trazer o alimento para a sua biblioteca.</p><div class="blf-fl2">${list.map(r => `<button type="button" class="blf-fr" data-fl-pick="${esc(r.id)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>${esc(flSubTxt(r))}</small></span></button>`).join('')}</div></div>`;
 
 /* ---- cópia para a biblioteca do usuário: id local derivado do id da fonte, então copiar de novo nunca duplica ---- */
 function flPromote(cid, byView) {
@@ -78,7 +80,7 @@ function flPrune() {
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-fl-pick]'); if (!b) return; const id = flPromote(b.dataset.flPick, true); if (id && typeof faiUse === 'function') faiUse(id, 'lib'); });
 
 /* ---- atualização do catálogo × alimentos já copiados: só marca, nunca sobrescreve ---- */
-function flReconcileLib() { const n = flReconcile(S.bl.foods, cid => FL.byId && FL.byId.get(cid)); if (n) blSave(); return n; }
+function flReconcileLib() { const look = cid => FL.byId && FL.byId.get(cid); const m = flRename(S.bl.foods, look); const n = m + flReconcile(S.bl.foods, cid => FL.byId && FL.byId.get(cid)); if (n) blSave(); return n; }
 
 /* ---- sincronização: ver src/foodsync.js (etapa 2). Backup (cópia do que a pessoa tem) e sincronização da biblioteca são coisas distintas: o Google Drive existente continua sendo só backup. ---- */
 async function flQueuePush(op, id) { FL.queue = flQueueAdd(FL.queue, op, id, Date.now()); try { await Store.put('meta', { id: FL_QID, value: FL.queue }); } catch (e) { } }

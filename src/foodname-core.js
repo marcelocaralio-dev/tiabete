@@ -81,7 +81,7 @@ dark green=verde-escuro:a;dark-green=verde-escuro:a;
 `;
 const FN_LEX_TXT = 'abacate abacaxi abadejo abelha abiu abobora abobrinha acafrao acai acaraje acelga acem acerola achocolatado acucar agriao agua aguardente aipim aipo alcatra alface alfavaca alho almeirao almondegas amarela amarelo amargo ameixa amendoa amendoim americana amido ao apresuntado argentina arroz asa assada assado atemoia atkins atolada atum aurora aveia azeite azeitona babacu bacalhau baia baiana baiao banana barbas baroa barra barreado base batata bebida berinjela beterraba bico bife biologico biscoito bisteca bolinho bolo bolognesa bovina bovino branca branco brasil brasileira brocolis broto bucho cabeca cabotian cabra cacao cacau cafe caipira caja caju calda caldo camarao cana canjica canola capa capuccino caqui cara carambola caranguejo carioca carne carreteiro caruru casca cascao castanha catalonha cavalo cebola cebolinha cenoura centeio cereais cereal cerveja cevada cha chantilly charque charuto cheiro chicoria chips chocolate chuchu ciriguela clara cocada coco codorna coentro cola com concentrado condensado congelada congelado conserva contra coracao corda corimba corimbata corvina costela couve coxa coxao coxinha cozida cozido cozimento cracker cravo cream creme cremoso crespa cristal croquete cru crua cruas cupim cupuacu cura curau cuscuz cuxa da de dende desidratadas desnatado dietetico do dobradinha doce dois dourada drenada drenado duro em empada enlatada enlatado enriquecida envasado erva ervilha escabeche espinafre estrogonofe extra extrato farinha farofa fecula feijao fermentado fermento figado figo file flanco flocos flor fluido folha folhas forma formosa fradinho fraldinha frances frango fresca frescal fresco frita fritas frito fruta fuba fuji galego galinha gelatina geleia gema gergelim girassol glicose glucose gluten goiaba gordura grande grao graviola grelhada grelhado grosso guandu guarana haden hamburguer hidrogenado industrializada industrializado infantil infusao inglesa inhame instantaneo integral inteira inteiro interesterificado iogurte isotonica italia italiana jabuticaba jaca jalo jambo jamelao jilo jucara jurubeba kiwi lactea lagarto lambari laranja lasanha legumes leite lentilha levedura lima limao lingua linguica linhaca lipideos lisa lombo maca macarrao macauba maionese maisena mamao maminha mandioca manga manicoba manjericao manjuba manteiga mar maracuja margarina maria marmelada mascavo massa mate matinal maxixe meia meio mel melado melancia melao menina merluza mesocarpo mexerica milanesa milho minas mineiro mingau mingnon minutos miolo mistura mocoto moido mole moleque molho moranga morango mortadela mostarda mozarela murcote musculo nabo nanica natural nespera nhoque no nova noz oleo oliva omelete orelha ouro ovo ovos pacoca pacova paleta palmer palmito pamonha pao papaia para park parmesao pasta pastel pasteurizado patinho paulista pe peito pele pepino pequi pera pernil peru pescada pescadinha pescoco pessego petit picanha pilsen pimenta pimentao pinha pinhao pintado pipoca pitanga po polenta polpa polvilho ponca porco poro porquinho posta prata prato pre presunto preta preto pronto puba pupunha pure queijo queimado quiabo quibe quibebe quimico quindim rabanete rabo rajado rapadura recheado refinado refogada refogado refrigerante repolho requeijao ricota rio roma rosca rosinha roxa roxo rubi rucula sabor sabores sal salada salame salgada salgado salmao salpicao salsa sarapatel sardinha saute seca seleta sem semente serralha sete shoyu sobrecoxa soja soluvel sovado spray suco suisse tablete tabule tacaca tahiti taioba tamarindo tangerina tapioca temperada tempero terra tipo tofu tomate tommy tonica torrada torrado toucinho tradicional tremoco trigo tropeiro tucuma tucunare tucupi uht umbu uva vaca vagem valencia vapor variados vatapa vegetal verde vermelha vermelho virado virgem vitamina wafer williams xarope yakisoba zelandia';
 /* ---------- tabelas auxiliares ---------- */
-const FN_VER = 1; /* versão da normalização: muda quando as regras mudarem (permite reprocessar com segurança) */
+const FN_VER = 2; /* versão da normalização: muda quando as regras mudarem (permite reprocessar com segurança) */
 const FN_ACR = new Set(['uht', 'usda', 'taco', 'dha', 'epa', 'iqf', 'dop', 'igp']);
 const FN_NOACC = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 /* grafias digitadas sem acento ou com erro comum → forma correta (só palavras inequívocas) */
@@ -250,13 +250,40 @@ function fnNormalize(raw, opt) {
 }
 /* chave de comparação (duplicados por grafia, acento, maiúscula, hífen, plural simples e ordem das palavras) */
 function fnKey(s) {
-  return FN_NOACC(s).replace(/[^a-z0-9%]+/g, ' ').split(' ').filter(w => w && !FN_CONN.has(w)).map(w => w.length > 3 ? w.replace(/(ões|oes)$/, 'ao').replace(/(ais|eis)$/, 'al').replace(/s$/, '') : w).sort().join(' ');
+  return FN_NOACC(s).replace(/[^a-z0-9%]+/g, ' ').split(' ').filter(w => w && (w === 'com' || w === 'sem' || !FN_CONN.has(w))).map(w => w.length > 3 ? w.replace(/(ões|oes)$/, 'ao').replace(/(ais|eis)$/, 'al').replace(/s$/, '') : w).sort().join(' ');
 }
+/* ---------- camada de apresentação: nome curto, preparo, características e sinônimos (não toca em valores, ids nem no nome original) ---------- */
+const FN_PREPS = { cru: 'Cru', cozido: 'Cozido', grelhado: 'Grelhado', assado: 'Assado', frito: 'Frito', refogado: 'Refogado', ensopado: 'Ensopado', fervido: 'Fervido', vapor: 'Ao vapor', desidratado: 'Desidratado', defumado: 'Defumado', chapa: 'Na chapa' };
+const FN_PREP_RX = { cru: /\bcru[as]?\b/, cozido: /(?<!pre-)(?<!pre )\bcozid[oa]s?\b(?! (no|ao) vapor)/, grelhado: /\bgrelhad[oa]s?\b/, assado: /\bassad[oa]s?\b/, frito: /\bfrit[oa]s?\b/, refogado: /\brefogad[oa]s?\b/, ensopado: /\bensopad[oa]s?\b/, fervido: /\bfervid[oa]s?\b/, vapor: /\b(no|ao) vapor\b/, desidratado: /\bdesidratad[oa]s?\b/, defumado: /\bdefumad[oa]s?\b/, chapa: /\bna chapa\b/ };
+/* preparo citado num texto; vazio quando não há ou quando há mais de um (não se adivinha) */
+function fnPrepOf(s) { const t = FN_NOACC(s), hit = Object.keys(FN_PREP_RX).filter(k => FN_PREP_RX[k].test(t)); return hit.length === 1 ? hit[0] : ''; }
+const FN_CAR = [['Empanado', /\b(empanad[oa]s?|a milanesa)\b/], ['Sem pele', /\bsem (a )?pele\b/], ['Com pele', /\bcom (a )?pele\b/], ['Sem osso', /\bsem osso\b/], ['Com osso', /\bcom osso\b/], ['Sem gordura', /\bsem gordura\b/], ['Com gordura', /\bcom gordura\b/],
+  ['Integral', /\bintegra(l|is)\b/], ['Sem açúcar', /\bsem acucar\b|\bzero acucar\b/], ['Com açúcar', /\bcom acucar\b|\badocad[oa]\b/], ['Desnatado', /\bdesnatad[oa]\b/], ['Light', /\blight\b/], ['Sem sal', /\bsem sal\b/], ['Com óleo', /\bcom oleo\b/], ['Sem óleo', /\bsem oleo\b/]];
+const fnCarOf = s => { const t = FN_NOACC(s); return FN_CAR.filter(c => c[1].test(t)).map(c => c[0]); };
+/* termos que as pessoas usam na pesquisa */
+const FN_SYN = [[/\bempanad/, 'à milanesa'], [/\ba milanesa\b/, 'empanado'], [/\bmandioca\b/, 'aipim macaxeira'], [/\btangerina\b/, 'mexerica bergamota'], [/\babobora\b/, 'jerimum'], [/\bfile-mignon\b|\bfile mignon\b/, 'filé mignon'], [/\bcarne moida\b|\bmoid[oa]\b/, 'carne moída'], [/\bcuscuz\b/, 'cuzcuz'], [/\bbiscoito\b/, 'bolacha']];
+const fnSynOf = s => { const t = FN_NOACC(s); return FN_SYN.filter(x => x[0].test(t)).map(x => x[1]); };
+/* TACO (já em português): "Frango, peito, sem pele, grelhado" → "Peito de frango grelhado sem pele" */
+const FN_TACO_CUT = /^(acém|patinho|picanha|maminha|fraldinha|alcatra|contra-filé|filé mignon|coxão duro|coxão mole|lagarto|cupim|músculo|paleta)\b/i;
+function fnTacoName(desc) {
+  const p = String(desc || '').split(',').map(x => x.trim()).filter(Boolean); if (p.length < 2) return fnPolish(desc);
+  const head = p[0].toLowerCase(); let base = '', rest = [];
+  const part = x => /^(peito|coxa|sobrecoxa|asa|filé|coração|fígado|orelha|rabo|costela|lombo|pernil|bisteca)\b/i.test(x);
+  if ((head === 'frango' || head === 'porco' || head === 'peru') && part(p[1])) { base = p[1] + ' de ' + head; rest = p.slice(2); }
+  else if (head === 'carne' && /^bovina$/i.test(p[1]) && p[2]) { base = FN_TACO_CUT.test(p[2]) ? p[2] : p[2] + ' de boi'; rest = p.slice(3); }
+  else return fnPolish(p.join(' '));
+  const isPrep = x => !!fnPrepOf(x) && x.split(' ').length === 1;
+  return fnPolish([base].concat(rest.filter(isPrep), rest.filter(x => !isPrep(x))).join(' '));
+}
+/* nomes antigos da biblioteca nativa → nomes simplificados (só quando o texto ainda é exatamente o original) */
+const FN_NATIVE = { 'Frango grelhado (peito)': 'Peito de frango grelhado', 'Carne bovina grelhada (patinho)': 'Patinho grelhado', 'Peixe grelhado (tilápia)': 'Tilápia grelhada', 'Tapioca (goma hidratada)': 'Tapioca (goma)', 'Suco de laranja natural (sem açúcar)': 'Suco de laranja sem açúcar', 'Arroz de leite (sem açúcar)': 'Arroz de leite sem açúcar' };
 /* aplica a normalização a um alimento da biblioteca do usuário (S.bl.foods) sem tocar em id, valores, porções, favoritos ou referências.
    Só o NOME (e marcadores locais) mudam. Nome que a pessoa editou de propósito só recebe a correção de escrita, nunca uma tradução. Idempotente. */
 function fnApplyFood(f) {
   if (!f || typeof f.name !== 'string' || !f.name.trim()) return false;
+  if (FN_NATIVE[f.name]) { if (!f.on) f.on = f.name; f.name = FN_NATIVE[f.name]; return true; }
   const cur = f.name, src = f.src && typeof f.src === 'object' ? f.src : null; let r;
+  if (f.cid && src && src.dn) { const n = fnPolish(cur); if (n === cur) return false; f.name = n; return true; } /* nome de exibição já curado no catálogo: nunca volta à tradução automática */
   if (f.cid && src && src.item && src.ds) {
     const orig = String(src.item), derived = cur === orig || fnKey(cur) === fnKey(orig) || (src.ds === 'taco');
     r = derived ? fnNormalize(orig, { ds: src.ds }) : fnNormalize(cur, { user: true, lang: 'pt' });
@@ -269,4 +296,4 @@ function fnApplyFood(f) {
 }
 /* texto exibido para um nome guardado fora da biblioteca (ex.: foto do nome no histórico): só correção de escrita e tradução segura, nunca grava */
 function fnShow(name) { const r = fnNormalize(name, { user: true }); return r.name || String(name || ''); }
-if (typeof module !== 'undefined' && module.exports) module.exports = { FN_VER, FN_D, FN_LEX, fnLang, fnPolish, fnNormalize, fnTranslateEn, fnKey, fnApplyFood, fnShow, fnItems, FN_CUT };
+if (typeof module !== 'undefined' && module.exports) module.exports = { FN_VER, FN_D, FN_LEX, fnLang, fnPolish, fnNormalize, fnTranslateEn, fnKey, fnApplyFood, fnShow, fnItems, FN_CUT, FN_PREPS, fnPrepOf, fnCarOf, fnSynOf, fnTacoName, FN_NATIVE };

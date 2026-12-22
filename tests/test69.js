@@ -21,7 +21,7 @@ const f1 = cat.foods.find(f => f.id === 'usda-sr:168521'); t(f1.on.startsWith('C
 /* busca por nome original e sem duplicar */
 const idx = fl.flIndex(fl.flReadCatalog(cat).foods);
 const r = fl.flSearch(idx, 'chicken breast', { limit: 10 }); t(r.length > 0 && /frango/i.test(r[0].name), 'busca em inglês devolve nome em português: ' + (r[0] && r[0].name));
-const keys = r.map(x => fl.flKey(x.name)); t(new Set(keys).size === keys.length, 'sem duplicados na busca');
+const keys = r.map(x => fl.flKey(x.name) + '|' + fl.flNutSig(x)); /* mesmo nome com valores diferentes fica separado */ t(new Set(keys).size === keys.length, 'sem duplicados na busca');
 /* biblioteca do usuário: só o nome muda; id, valores, porção e favoritos ficam */
 const foods = [
   { id: 'a1', name: 'arroz integral cozido', basis: 'g', unit: 'g', carb: 25.8, fiber: 2.7, fav: true, meals: ['almoco'] },

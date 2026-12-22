@@ -19,7 +19,7 @@ const FL_NUT = ['carb', 'fiber', 'prot', 'fat', 'kcal']; /* os que o app usa no 
 let _fai = null;
 try { _fai = typeof faiToks === 'function' ? { faiToks, faiPreps, faiNm } : require('./foodai-core.js'); } catch (e) { _fai = null; }
 let _fn = null;
-try { _fn = typeof fnNormalize === 'function' ? { fnNormalize, fnApplyFood, fnKey, FN_VER } : require('./foodname-core.js'); } catch (e) { _fn = null; }
+try { _fn = typeof fnNormalize === 'function' ? { fnNormalize, fnApplyFood, fnKey, FN_VER, fnPrepOf } : require('./foodname-core.js'); } catch (e) { _fn = null; }
 const flKey = s => _fn ? _fn.fnKey(s) : String(s || '').toLowerCase();
 const flNm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9.]+/g, ' ').trim();
 const flToks = s => _fai && _fai.faiToks ? _fai.faiToks(s) : flNm(s).split(' ').filter(Boolean);
@@ -332,24 +332,29 @@ function flUpsertPlan(existing, incoming, now) {
 /* ---------- busca local ----------
    Índice em memória (nome + sinônimos, sem acento, sem plural). Cada palavra digitada precisa casar com o INÍCIO de alguma palavra do alimento. */
 function flIndex(records) {
-  return records.map(r => { const names = [r.name].concat(r.on && r.on !== r.name ? [r.on] : [], r.syn || []), t = new Set(); names.forEach(n => flToks(n).forEach(w => t.add(w))); return { r, t: [...t], f: flToks(r.name)[0] || '', n: flNm(r.name) }; });
+  return records.map(r => { const names = [r.name].concat(r.on && r.on !== r.name ? [r.on] : [], r.syn || []), t = new Set(); names.forEach(n => flToks(n).forEach(w => t.add(w))); return { r, t: [...t], f: flToks(r.name)[0] || '', n: flNm(r.name), p: r.prep || '', e: /empanad|milanesa/.test(flNm(r.name)) }; });
 }
 function flSearch(idx, q, opt) {
   opt = opt || {}; const qt = [...new Set(flToks(q))].filter(Boolean); if (!qt.length || !idx) return [];
   const lim = opt.limit || 20, skip = opt.skip || null, out = [];
+  /* preparo pedido: preparos diferentes e empanado não pedido são "variações" e ficam abaixo dos equivalentes */
+  const nq = flNm(q), qp = _fn && _fn.fnPrepOf ? _fn.fnPrepOf(q) : '', qe = /empanad|milanesa/.test(nq);
   for (const e of idx) {
     const r = e.r; if (!opt.incomplete && !flUsable(r)) continue; if (skip && skip(r)) continue;
     let s = 0, ok = true;
     for (const w of qt) { let b = 0; for (const t of e.t) { if (t === w) { b = 3; break; } if (t.startsWith(w) && b < 2) b = 2; } if (!b) { ok = false; break; } s += b; }
     if (!ok) continue;
     if (e.f && qt[0] && (e.f === qt[0] || e.f.startsWith(qt[0]))) s += 2;
-    if (e.n.startsWith(flNm(q))) s += 2;
-    s -= Math.min(e.t.length, 12) * 0.05; s -= (FL_SRC[r.ds].pri) * 0.01; if (r.nr) s -= 6; /* nome ainda não traduzido: aparece depois dos traduzidos */
+    if (e.n === nq) s += 20; else if (e.n.startsWith(nq)) s += 2;
+    if (qp) s += e.p === qp ? 6 : e.p ? -6 : -2;
+    if (e.e !== qe && (qp || qe)) s -= 8;
+    s -= Math.min(flToks(r.name).length, 12) * 0.3; /* nome mais simples primeiro */
+    if (qt[0] && new RegExp('^(peito|coxa|sobrecoxa|asa|file) de ' + qt[0].replace(/[^a-z0-9]/g, '')).test(e.n)) s += 2; s -= (FL_SRC[r.ds].pri) * 0.01; if (r.nr) s -= 6; /* nome ainda não traduzido: aparece depois dos traduzidos */
     out.push({ r, s });
   }
   out.sort((a, b) => (b.s - a.s) || a.r.name.localeCompare(b.r.name, 'pt-BR'));
   /* um só resultado por nome normalizado (o mesmo alimento em TACO e USDA, ou em idiomas diferentes, não aparece duas vezes) */
-  const seen = new Set(), uniq = []; for (const x of out) { const k = flKey(x.r.name); if (seen.has(k)) continue; seen.add(k); uniq.push(x); if (uniq.length >= lim) break; }
+  const seen = new Set(), uniq = []; for (const x of out) { const k = flKey(x.r.name) + '|' + flNutSig(x.r); /* mesmo nome com valores diferentes continua separado */ if (seen.has(k)) continue; seen.add(k); uniq.push(x); if (uniq.length >= lim) break; }
   return uniq.map(x => x.r);
 }
 
@@ -360,7 +365,7 @@ const flLocalId = cid => String(cid).replace(':', '-');
 const flFoodSig = f => flHash([f.name, f.basis, f.unit, f.gpu || 0, f.ref || 0, flNutSig(f)].join('#'));
 function flToFood(r, now) {
   const f = { id: flLocalId(r.id), name: r.name, basis: 'g', unit: 'g', gpu: 0, kcal: r.kcal, carb: r.carb, prot: r.prot, fat: r.fat, fiber: r.fiber, est: false, ref: 100, grp: r.grp || 'outros', cid: r.id, cv: r.rv || 1, ch: r.h, src: { ...r.src, ts: r.src && r.src.ts ? r.src.ts : (now || 0) } };
-  if (r.sat != null) f.sat = r.sat; if (r.syn && r.syn.length) f.syn = r.syn.slice(); if (r.prep) f.src.prep = r.prep;
+  if (r.sat != null) f.sat = r.sat; if (r.syn && r.syn.length) f.syn = r.syn.slice(); if (r.prep) f.src.prep = r.prep; if (r.nv >= 2 && !r.nr) f.src.dn = 1;
   f.ps = flFoodSig(f); return f;
 }
 const flModified = f => !!f && !!f.cid && !!f.ps && flFoodSig(f) !== f.ps;
@@ -371,6 +376,15 @@ function flReconcile(foods, lookup) {
     if (!f || !f.cid) return; const r = lookup(f.cid); if (!r) return;
     if (r.h !== f.ch) { const cu = { h: r.h, rv: r.rv || 1, mod: flModified(f) ? 1 : 0 }; if (!f.cu || f.cu.h !== cu.h || f.cu.mod !== cu.mod) { f.cu = cu; n++; } }
     else if (f.cu) { delete f.cu; n++; }
+  });
+  return n;
+}
+/* nome novo do catálogo chega às cópias SEM edição pessoal; valores, id, porções e favoritos não mudam */
+function flRename(foods, lookup) {
+  let n = 0;
+  (foods || []).forEach(f => {
+    if (!f || !f.cid || flModified(f)) return; const r = lookup(f.cid); if (!r || r.nv < 2 || r.nr || f.name === r.name) return;
+    f.name = r.name; if (f.src) f.src.dn = 1; f.ps = flFoodSig(f); n++;
   });
   return n;
 }
@@ -391,4 +405,4 @@ function flQueueAdd(q, op, id, ts) {
 }
 const flQueueClean = q => (Array.isArray(q) ? q : []).filter(x => x && (x.op === 'upsert' || x.op === 'delete') && typeof x.id === 'string' && isFinite(x.ts)).slice(-FL_QCAP);
 
-if (typeof module !== 'undefined') module.exports = { flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
+if (typeof module !== 'undefined') module.exports = { flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flRename, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
