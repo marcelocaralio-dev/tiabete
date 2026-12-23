@@ -80,7 +80,9 @@ function blfCarbBadge(x) {
 function blfRow(x, it) {
   return `<button type="button" class="blf-fr${it ? ' on' : ''}" data-bf="fopen" data-food="${esc(x.id)}" aria-label="${it ? 'Editar' : 'Adicionar'} ${esc(x.name)}"><span class="blf-rn"><b>${esc(x.name)}${x.fav ? '<i class="blf-fs" aria-hidden="true">★</i>' : ''}</b><small>${esc(blPortion(x, blRefOf(x)))}${x.est ? ' · <em class="blf-est">estimado</em>' : ''}</small></span>${blfCarbBadge(x)}${it ? `<span class="blf-in">${BLF_I.ck}${esc(blfQtyShort(x, it))}</span>` : `<span class="blf-add" aria-hidden="true">${BLF_I.plus}</span>`}</button>`;
 }
-function blfZone() {
+/* camada de etiquetas (src/foodtags.js) acima da busca por texto, que continua igual */
+function blfZone() { const h = blfPick.q && typeof ftPanelHTML === 'function' ? ftPanelHTML(blfPick.q) : ''; return h + blfZoneText(); }
+function blfZoneText() {
   const f = blfF(), P = blfPick, s = blNm(P.q), all = S.bl.foods, inM = {}; blfItems().forEach(i => { inM[i.f] = i; });
   if (!all.length && !s) return '<div class="blf-empty"><b>Você ainda não tem alimentos.</b><p>Crie o primeiro para montar a refeição.</p><button type="button" class="btn" data-bf="newfood" data-name="">Criar alimento</button></div>';
   const rows = l => l.map(x => blfRow(x, inM[x.id])).join('');

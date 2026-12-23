@@ -1,0 +1,57 @@
+/* e2e do bundle público (rode antes: GLUXO_PUBLICO=1 npm run build:web): etiquetas, ids originais, valores, offline e tela pequena */
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const root = path.join(__dirname, '..', 'www');
+let bad = 0; const ok = (c, m) => { console.log((c ? 'OK    ' : 'FALHA ') + m); if (!c) bad++; };
+const srv = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith(path.sep)) p += 'index.html'; fs.readFile(p, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': p.endsWith('.json') ? 'application/json' : p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' }); r.end(e ? '' : d); }); });
+(async () => {
+  await new Promise(r => srv.listen(0, r));
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 320, height: 640 } }), pg = await c.newPage(), errs = [];
+  pg.on('pageerror', e => errs.push(e.message));
+  await pg.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+  await pg.goto(`http://localhost:${srv.address().port}/`);
+  await pg.waitForFunction(() => typeof flImport === 'function' && typeof S !== 'undefined' && S.bl);
+  await pg.evaluate(async () => { await flImport(); await flEnsure(); ftLoad(); });
+  await pg.waitForFunction(() => FTU.tags);
+  await c.setOffline(true); /* daqui em diante, sem rede */
+  /* monta a zona de busca real numa caixa da largura da tela */
+  const busca = q => pg.evaluate(q => { let z = document.getElementById('blf-zone'); if (!z) { z = document.createElement('div'); z.id = 'blf-zone'; z.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#000;color:#fff;z-index:99999;padding:0 12px'; document.body.appendChild(z); } if (typeof blfPick === 'undefined' || !blfPick) return false; blfPick.q = q; z.innerHTML = blfZone(); return true; }, q);
+  const estado = () => pg.evaluate(() => { const z = document.getElementById('blf-zone'), s = z.querySelector('.ft'); return { on: [...z.querySelectorAll('.ft-chip.on')].map(x => x.dataset.ft), chips: [...z.querySelectorAll('.ft-chip')].map(x => x.dataset.ft), rows: s ? [...s.querySelectorAll('[data-food]')].map(x => ({ id: x.dataset.food, t: x.querySelector('b').textContent, s: x.querySelector('small').textContent })) : [], txt: s ? s.textContent : '', over: z.scrollWidth - z.clientWidth, texto: /Busca por texto/.test(z.textContent) }; });
+  const toca = v => pg.click(`[data-ft="${v}"]`);
+  await pg.evaluate(() => { if (!S.blf && typeof blfStart === 'function') { } });
+  ok(await busca('peito de frango frito'), 'busca renderiza');
+  let e = await estado();
+  ok(e.on.includes('corte:peito') && e.on.includes('preparo:frito') && e.rows.length > 1 && e.texto, 'alimento e preparo reconhecidos; busca por texto continua');
+  ok(['cob:empanado', 'cob:enfarinhado', 'cob:retirado', 'cob:?'].every(v => e.chips.includes(v)) && !e.chips.includes('cob:milanesa'), 'só etiquetas com registro');
+  await toca('cob:empanado'); e = await estado();
+  ok(e.rows.length && e.rows.every(r => /Empanado/.test(r.t) && !/retirado/.test(r.t)), 'empanado não inclui removido nem enfarinhado');
+  await toca('cob:empanado'); await toca('cob:retirado'); e = await estado();
+  ok(e.rows.length && e.rows.every(r => /Empanamento retirado/.test(r.t)), 'desmarcar, voltar e trocar a escolha');
+  ok(e.over <= 1, 'cabe em 320 px sem rolagem lateral');
+  ok(!/\b(chicken|breast|fried|coated|skin|raw)\b/i.test(e.txt), 'nada em inglês no painel');
+  /* id original e valores intactos ao levar para a biblioteca */
+  const v = await pg.evaluate(id => { const cid = id.slice(4), r = FL.byId.get(cid), f = blFood(flPromote(cid)); return { cid: f.cid === cid, v: ['kcal', 'carb', 'prot', 'fat', 'fiber'].every(k => f[k] === r[k]), mine: ftOfFood(f).a }; }, e.rows[0].id);
+  ok(v.cid && v.v && v.mine === 'frango', 'id e valores originais preservados');
+  await busca('peito de frango frito'); const e2 = await estado();
+  ok(e2.rows.some(r => !r.id.startsWith('cat:')) && !e2.rows.some(r => r.id === e.rows[0].id), 'registro copiado aparece uma vez, pela biblioteca da pessoa');
+  await busca('frango à milanesa'); e = await estado();
+  ok(e.on.includes('cob:milanesa') && e.rows.every(r => /milanesa/i.test(r.t)) && e.rows.length, 'milanesa não vira empanado');
+  await busca('peito de frango à milanesa'); e = await estado();
+  ok(!e.rows.length && /Nenhum registro compatível/.test(e.txt), 'sem correspondência exata: avisa e não troca de alimento');
+  await busca('frango empanado'); e = await estado();
+  ok(e.on.includes('cob:empanado') && e.rows.every(r => !/milanesa/i.test(r.t)), 'empanado não vira milanesa');
+  for (const q of ['arroz', 'leite', 'carne', 'aipim']) { await busca(q); e = await estado(); console.log('      ', q, e.chips.slice(0, 8).join(' '), '|', e.rows.length); ok(e.rows.length > 0, 'painel: ' + q); }
+  await busca('bolo de frango'); e = await estado(); ok(!e.rows.length && !e.chips.length, 'busca não entendida: só o texto, sem painel');
+  /* fluxo real de refeição: digitar, tocar etiqueta, abrir o registro, adicionar */
+  await pg.evaluate(() => { document.getElementById('blf-zone').remove(); ['tb-gate', 'tb-splash', 'lk'].forEach(i => { const x = document.getElementById(i); if (x) x.remove(); }); go('bolus'); });
+  await pg.click('[data-bf="new"]'); await pg.click('[data-bf="pick"][data-meal="almoco"]');
+  await pg.fill('#blf-s', 'peito de frango frito');
+  await pg.waitForSelector('#blf-zone .ft'); await toca('cob:empanado');
+  const alvo = await pg.locator('#blf-zone .ft [data-food^="cat:"]').first().getAttribute('data-food');
+  await pg.locator(`#blf-zone .ft [data-food="${alvo}"]`).click();
+  await pg.fill('#blf-sq', '150'); await pg.dispatchEvent('#blf-sq', 'input'); await pg.click('[data-bf="sadd"]');
+  const add = await pg.evaluate(id => { const r = FL.byId.get(id.slice(4)), it = blfItems()[0], f = it && blFood(it.f), c = it && blCalc(it); return f && { cid: f.cid === r.id, carb: Math.abs(c.carb - r.carb * 1.5) < 1e-9 }; }, alvo);
+  ok(add && add.cid && add.carb, 'refeição real: registro escolhido pelas etiquetas, offline, com o cálculo sobre os valores originais');
+  ok(!errs.length, 'sem erros na página ' + errs.join(' / '));
+  if (process.env.SHOT) { await busca('peito de frango frito'); await pg.screenshot({ path: process.env.SHOT }); }
+  await b.close(); srv.close(); process.exit(bad ? 1 : 0);
+})();
