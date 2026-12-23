@@ -55,8 +55,16 @@ const cmds = {
   },
   origem(arq) {
     const sh = c => { try { return cp.execSync(c, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { return ''; } };
-    const L = ['Commit de origem: ' + (process.env.GITHUB_SHA || sh('git rev-parse HEAD')), 'Branch/ref: ' + (process.env.GITHUB_REF_NAME || sh('git rev-parse --abbrev-ref HEAD')),
-      'Modo de compilação do bundle: PÚBLICO (GLUXO_PUBLICO=' + (process.env.GLUXO_PUBLICO || '?') + ')', 'Fonte única: main (o workflow confere que o commit pertence à main)'];
+    /* só informações conferidas: o modo vem do bundle gerado, não de uma variável que o passo pode não receber */
+    const ref = process.env.GITHUB_REF_NAME || sh('git rev-parse --abbrev-ref HEAD'), idx = P('www', 'index.html');
+    const modo = !fs.existsSync(idx) ? 'não verificado (bundle ausente)' : MARCA.test(fs.readFileSync(idx, 'utf8')) ? 'PÚBLICO (marca conferida no bundle gerado' + (process.env.GLUXO_PUBLICO ? '; GLUXO_PUBLICO=' + process.env.GLUXO_PUBLICO : '') + ')' : 'NÃO público';
+    const gradle = P('android', 'app', 'build.gradle'), app = fs.existsSync(gradle) ? (/applicationId\s+["']([^"']+)["']/.exec(fs.readFileSync(gradle, 'utf8')) || [])[1] : '';
+    const catTxt = fs.readFileSync(P('assets', 'foodlib', 'catalog.json'), 'utf8'), cat = JSON.parse(catTxt);
+    const L = ['Commit de origem: ' + (process.env.GITHUB_SHA || sh('git rev-parse HEAD')), 'Branch de origem: ' + ref,
+      'Modo de compilação do bundle: ' + modo, 'Identificador do aplicativo compilado: ' + (app || 'não disponível'),
+      'Execução (run): ' + (process.env.GITHUB_RUN_NUMBER || 'compilação local'),
+      `Catálogo de alimentos: versão ${cat.ver}, nomes v${cat.nameVer}, ${cat.foods.length} registros, sha256 ${sha(catTxt)}`,
+      'Data da compilação (UTC): ' + new Date().toISOString()];
     fs.appendFileSync(path.resolve(arq || 'build-info.txt'), L.join('\n') + '\n'); ok('Origem registrada.');
   }
 };

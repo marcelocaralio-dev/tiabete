@@ -331,14 +331,17 @@ function flUpsertPlan(existing, incoming, now) {
 
 /* ---------- busca local ----------
    Índice em memória (nome + sinônimos, sem acento, sem plural). Cada palavra digitada precisa casar com o INÍCIO de alguma palavra do alimento. */
+/* empanado de verdade: "empanado retirado" (antes de comer) e "sem empanamento" não contam */
+const flBreaded = n => /empanad[oa]|milanesa/.test(n) && !/empanado retirado/.test(n);
 function flIndex(records) {
-  return records.map(r => { const names = [r.name].concat(r.on && r.on !== r.name ? [r.on] : [], r.syn || []), t = new Set(); names.forEach(n => flToks(n).forEach(w => t.add(w))); return { r, t: [...t], f: flToks(r.name)[0] || '', n: flNm(r.name), p: r.prep || '', e: /empanad|milanesa/.test(flNm(r.name)) }; });
+  return records.map(r => { const names = [r.name].concat(r.on && r.on !== r.name ? [r.on] : [], r.syn || []), t = new Set(); names.forEach(n => flToks(n).forEach(w => t.add(w))); return { r, t: [...t], f: flToks(r.name)[0] || '', n: flNm(r.name), p: r.prep || '', e: flBreaded(flNm(r.name)), v: /empanado retirado|sem empanamento|enfarinhad/.test(flNm(r.name)) }; });
 }
 function flSearch(idx, q, opt) {
-  opt = opt || {}; const qt = [...new Set(flToks(q))].filter(Boolean); if (!qt.length || !idx) return [];
+  opt = opt || {}; const semEmp = /\bsem (o )?(empanamento|empanad[oa])\b/; const sem = semEmp.test(flNm(q)); if (sem) q = flNm(q).replace(semEmp, ' '); /* "sem empanamento" exclui os empanados */
+  const qt = [...new Set(flToks(q))].filter(Boolean); if (!qt.length || !idx) return [];
   const lim = opt.limit || 20, skip = opt.skip || null, out = [];
   /* preparo pedido: preparos diferentes e empanado não pedido são "variações" e ficam abaixo dos equivalentes */
-  const nq = flNm(q), qp = _fn && _fn.fnPrepOf ? _fn.fnPrepOf(q) : '', qe = /empanad|milanesa/.test(nq);
+  const nq = flNm(q), qp = _fn && _fn.fnPrepOf ? _fn.fnPrepOf(q) : '', qe = flBreaded(nq);
   for (const e of idx) {
     const r = e.r; if (!opt.incomplete && !flUsable(r)) continue; if (skip && skip(r)) continue;
     let s = 0, ok = true;
@@ -347,7 +350,10 @@ function flSearch(idx, q, opt) {
     if (e.f && qt[0] && (e.f === qt[0] || e.f.startsWith(qt[0]))) s += 2;
     if (e.n === nq) s += 20; else if (e.n.startsWith(nq)) s += 2;
     if (qp) s += e.p === qp ? 6 : (qp === 'cozido' && /^(ensopado|fervido|vapor)$/.test(e.p)) ? 2 : e.p ? -4 : -2; /* cozimento em líquido é parente próximo de cozido */
+    if (sem && (e.e || /empanado retirado/.test(e.n))) continue;
     if (e.e !== qe && (qp || qe)) s -= 8;
+    if (qe && /empanado retirado/.test(e.n)) s -= 6; /* empanado retirado: depois dos empanados de verdade */
+    if (qp && !qe && !sem && e.v) s -= /empanado retirado/.test(e.n) ? 6 : 3; /* coberto (enfarinhado ou com o empanado retirado) vem depois do simples */
     s -= Math.min(flToks(r.name).length, 12) * 0.3; /* nome mais simples primeiro */
     if (qt[0] && new RegExp('^((peito|coxa|sobrecoxa|asa|file) de )?' + qt[0].replace(/[^a-z0-9]/g, '') + '\\b').test(e.n)) s += 8; /* o alimento É o pedido (não hambúrguer ou linguiça dele) */ s -= (FL_SRC[r.ds].pri) * 0.01; if (r.nr) s -= 6; /* nome ainda não traduzido: aparece depois dos traduzidos */
     out.push({ r, s });

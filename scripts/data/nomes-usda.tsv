@@ -233,7 +233,7 @@ Bagels, plain, without calcium propionate(includes onion, poppy, sesame)	Bagel t
 Bagels, wheat	Bagel de trigo		
 Bagels, whole grain white	Bagel de trigo branco integral		
 Baked beans	Feijão ao molho		
-Baked beans from fast food / restaurant	Feijão ao molho de restaurante fast food		
+Baked beans from fast food / restaurant	Feijão ao molho, de lanchonete ou restaurante		
 Baked beans, Original, canned, with pork	Feijão ao molho em lata com carne de porco		
 Baked beans, reduced sodium	Feijão ao molho com menos sódio		
 Baked beans, vegetarian	Feijão ao molho vegetariano		
@@ -278,7 +278,7 @@ Bean sprouts, cooked	Broto de feijão cozido	cozido
 Bean sprouts, raw	Broto de feijão cru	cru	
 Beans and brown rice	Feijão com arroz integral		
 Beans and franks	Feijão com salsicha		
-Beans and rice, from fast food / restaurant	Arroz com feijão de fast food		
+Beans and rice, from fast food / restaurant	Arroz com feijão, de lanchonete ou restaurante		
 Beans and rice, with meat	Arroz com feijão e carne		
 Beans and rice, with tomatoes	Arroz com feijão e tomate		
 Beans and tomatoes, fat added	Feijão com tomate, com gordura		
@@ -338,7 +338,7 @@ Beans, from canned, NS as to type, fat added	Feijão em lata com gordura
 Beans, from canned, NS as to type, no added fat	Feijão em lata sem gordura		
 Beans, from dried, NS as to type, fat added	Feijão com gordura		
 Beans, from dried, NS as to type, no added fat	Feijão sem gordura		
-Beans, from fast food / restaurant, NS as to type	Feijão de restaurante fast food		
+Beans, from fast food / restaurant, NS as to type	Feijão, de lanchonete ou restaurante		
 Beans, great northern, canned	Feijão-branco Great Northern em lata		
 Beans, great northern, canned, low sodium	Feijão Great Northern em lata, pouco sódio		
 Beans, great northern, canned, sodium added, drained and rinsed	Feijão Great Northern em lata, lavado		
@@ -665,9 +665,9 @@ Beef, composite of trimmed retail cuts, separable lean only, raw	Carne bovina (m
 Beef, cow head	Cabeça de boi		
 Beef, cured, breakfast strips, cooked	Tiras de carne bovina curada, cozidas	cozido	
 Beef, cured, breakfast strips, raw or unheated	Tiras de carne bovina curada, cruas	cru	
-Beef, cured, corned beef, brisket, cooked	Corned beef de peito, cozido	cozido	
-Beef, cured, corned beef, brisket, raw	Corned beef de peito, cru	cru	
-Beef, cured, corned beef, canned	Corned beef enlatado		
+Beef, cured, corned beef, brisket, cooked	Peito bovino curado, cozido	cozido	
+Beef, cured, corned beef, brisket, raw	Peito bovino curado, cru	cru	
+Beef, cured, corned beef, canned	Carne bovina curada enlatada		
 Beef, cured, dried	Carne bovina curada seca	desidratado	
 Beef, cured, luncheon meat, jellied	Fiambre bovino em gelatina		
 Beef, cured, pastrami	Pastrami bovino		
@@ -1134,7 +1134,7 @@ Beverages, almond milk, sweetened, vanilla flavor, ready-to-drink	Leite de amên
 Beverages, aloe vera juice drink, fortified with Vitamin C	Bebida de aloe vera com vitamina C		
 Beverages, carbonated, SPRITE, lemon-lime, without caffeine	Refrigerante Sprite		
 Beverages, carbonated, club soda	Água com gás (club soda)		
-Beverages, carbonated, cola, fast-food cola	Refrigerante de cola de fast food		
+Beverages, carbonated, cola, fast-food cola	Refrigerante de cola, de lanchonete		
 Beverages, carbonated, cola, regular	Refrigerante de cola		
 Beverages, carbonated, cola, without caffeine	Refrigerante de cola sem cafeína		
 Beverages, carbonated, ginger ale	Refrigerante de gengibre (ginger ale)		
@@ -1218,7 +1218,7 @@ Beverages, pineapple and grapefruit juice drink, canned	Bebida de abacaxi e tora
 Beverages, pineapple and orange juice drink, canned	Bebida de abacaxi e laranja em lata		
 Beverages, rice milk, unsweetened	Leite de arroz sem açúcar		
 Beverages, rich chocolate, powder	Chocolate intenso em pó		
-Beverages, shake, fast food, strawberry	Milk-shake de morango de fast food		
+Beverages, shake, fast food, strawberry	Milk-shake de morango, de lanchonete		
 Beverages, tea, Oolong, brewed	Chá oolong		
 Beverages, tea, black, brewed, prepared with distilled water	Chá preto com água destilada		
 Beverages, tea, black, brewed, prepared with tap water	Chá preto		
@@ -1270,7 +1270,7 @@ Biscayne codfish, Puerto Rican style	Bacalhau à vizcaína porto-riquenho
 Biscuit with fruit	Pãozinho americano (biscuit) com frutas		
 Biscuit, NFS	Pãozinho americano (biscuit)		
 Biscuit, cheese	Biscuit de queijo		
-Biscuit, from fast food / restaurant	Biscuit de fast food		
+Biscuit, from fast food / restaurant	Biscuit, de lanchonete ou restaurante		
 Biscuit, from refrigerated dough	Biscuit de massa refrigerada		
 Biscuit, home recipe	Biscuit caseiro		
 Biscuit, wheat	Biscuit de trigo		
@@ -1290,7 +1290,7 @@ Bitter melon, cooked	Melão-de-são-caetano cozido	cozido
 Bitter melon, horseradish, jute, or radish leaves, cooked	Folhas cozidas (juta, rabanete ou similares)	cozido	
 Black bean salad	Salada de feijão preto		
 Black beans and brown rice	Feijão preto com arroz integral		
-Black beans and rice, from fast food / restaurant	Feijão preto com arroz de fast food		
+Black beans and rice, from fast food / restaurant	Feijão-preto com arroz, de lanchonete ou restaurante		
 Black beans and white rice	Feijão preto com arroz branco		
 Black beans with meat	Feijão preto com carne		
 Black beans, NFS	Feijão preto		
@@ -1299,7 +1299,7 @@ Black beans, from canned, no added fat	Feijão preto em lata sem gordura
 Black beans, from canned, reduced sodium	Feijão preto em lata com menos sódio		
 Black beans, from dried, fat added	Feijão preto com gordura		
 Black beans, from dried, no added fat	Feijão preto sem gordura		
-Black beans, from fast food / restaurant	Feijão preto de restaurante fast food		
+Black beans, from fast food / restaurant	Feijão-preto, de lanchonete ou restaurante		
 Blackberries, canned, heavy syrup, solids and liquids	Amora-preta em calda grossa		
 Blackberries, frozen, unsweetened	Amora-preta congelada sem açúcar		
 Blackberries, raw	Amora-preta crua	cru	
@@ -2080,13 +2080,13 @@ Cherry juice, tart	Suco de cereja ácida
 Chewing gum	Chiclete		
 Chewing gum, sugarless	Chiclete sem açúcar		
 Chia seeds, dry, raw	Semente de chia crua	cru	
-Chicken "wings" with hot sauce, from fast food / restaurant	Asinha de frango sem osso picante, fast food		
+Chicken "wings" with hot sauce, from fast food / restaurant	Asinha de frango sem osso picante, de lanchonete ou restaurante		
 Chicken "wings" with hot sauce, from other sources	Asinha de frango sem osso ao molho picante		
 Chicken "wings" with hot sauce, from precooked	Asinha sem osso picante, de pré-cozido		
-Chicken "wings" with other sauces or seasoning, from fast food / restaurant	Asinha de frango sem osso com molho, fast food		
+Chicken "wings" with other sauces or seasoning, from fast food / restaurant	Asinha de frango sem osso com molho, de lanchonete ou restaurante		
 Chicken "wings" with other sauces or seasoning, from other sources	Asinha de frango sem osso com outros molhos		
 Chicken "wings" with other sauces or seasoning, from precooked	Asinha sem osso com molho, de pré-cozido		
-Chicken "wings", plain, from fast food / restaurant	Asinha de frango sem osso simples, fast food		
+Chicken "wings", plain, from fast food / restaurant	Asinha de frango sem osso simples, de lanchonete ou restaurante		
 Chicken "wings", plain, from other sources	Asinha de frango sem osso simples		
 Chicken "wings", plain, from precooked	Asinha sem osso simples, de pré-cozido		
 Chicken "wings", with hot sauce, from fast food / restaurant	Asinha sem osso com pimenta, de restaurante		
@@ -2099,25 +2099,25 @@ Chicken breast tenders, breaded, cooked, microwaved	Iscas de peito de frango emp
 Chicken breast tenders, breaded, uncooked	Iscas de peito de frango empanadas, cruas	cru	
 Chicken breast, NS as to cooking method, skin eaten	Peito de frango com pele		
 Chicken breast, NS as to cooking method, skin not eaten	Peito de frango sem pele		
-Chicken breast, baked or broiled, skin eaten, from fast food / restaurant	Peito de frango assado/grelhado com pele, fast food		
+Chicken breast, baked or broiled, skin eaten, from fast food / restaurant	Peito de frango preparado com pele, de lanchonete ou restaurante		
 Chicken breast, baked or broiled, skin eaten, from pre-cooked	Peito de frango assado/grelhado com pele, pré-cozido		
-Chicken breast, baked or broiled, skin not eaten, from fast food / restaurant	Peito de frango assado/grelhado sem pele, fast food		
+Chicken breast, baked or broiled, skin not eaten, from fast food / restaurant	Peito de frango preparado sem pele, de lanchonete ou restaurante		
 Chicken breast, baked or broiled, skin not eaten, from pre-cooked	Peito de frango assado/grelhado sem pele, pré-cozido		
 Chicken breast, baked, broiled, or roasted with marinade, skin eaten, from raw	Peito de frango marinado ao forno, com pele		
 Chicken breast, baked, broiled, or roasted with marinade, skin not eaten, from raw	Peito de frango marinado ao forno, sem pele		
 Chicken breast, baked, broiled, or roasted, skin eaten, from raw	Peito de frango ao forno, com pele		
 Chicken breast, baked, broiled, or roasted, skin not eaten, from raw	Peito de frango ao forno, sem pele		
-Chicken breast, baked, coated, skin / coating eaten	Peito de frango empanado assado, com casca	assado	
-Chicken breast, baked, coated, skin / coating not eaten	Peito de frango empanado assado, sem a casca	assado	
+Chicken breast, baked, coated, skin / coating eaten	Peito de frango assado empanado, com pele	assado	
+Chicken breast, baked, coated, skin / coating not eaten	Peito de frango assado, sem pele, empanado retirado	assado	
 Chicken breast, deli, rotisserie seasoned, sliced, prepackaged	Peito de frango fatiado temperado, embalado		
 Chicken breast, fat-free, mesquite flavor, sliced	Peito de frango fatiado sem gordura, mesquite		
-Chicken breast, fried, coated, prepared skinless, coating eaten, from raw	Peito de frango sem pele empanado frito	frito	
-Chicken breast, fried, coated, skin / coating eaten, from fast food / restaurant	Peito de frango empanado frito com casca, fast food	frito	
-Chicken breast, fried, coated, skin / coating eaten, from pre-cooked	Peito de frango empanado frito com casca, pré-cozido	frito	
-Chicken breast, fried, coated, skin / coating eaten, from raw	Peito de frango empanado frito, com pele e casca	frito	
-Chicken breast, fried, coated, skin / coating not eaten, from fast food / restaurant	Peito de frango empanado frito sem casca, fast food	frito	
-Chicken breast, fried, coated, skin / coating not eaten, from pre-cooked	Peito de frango frito sem a casca, pré-cozido	frito	
-Chicken breast, fried, coated, skin / coating not eaten, from raw	Peito de frango frito sem pele e sem casca	frito	
+Chicken breast, fried, coated, prepared skinless, coating eaten, from raw	Peito de frango frito empanado, sem pele	frito	
+Chicken breast, fried, coated, skin / coating eaten, from fast food / restaurant	Peito de frango frito empanado, com pele, de lanchonete ou restaurante	frito	
+Chicken breast, fried, coated, skin / coating eaten, from pre-cooked	Peito de frango frito empanado, com pele, pré-cozido	frito	
+Chicken breast, fried, coated, skin / coating eaten, from raw	Peito de frango frito empanado, com pele	frito	
+Chicken breast, fried, coated, skin / coating not eaten, from fast food / restaurant	Peito de frango frito, sem pele, empanado retirado, de lanchonete ou restaurante	frito	
+Chicken breast, fried, coated, skin / coating not eaten, from pre-cooked	Peito de frango frito, sem pele, empanado retirado, pré-cozido	frito	
+Chicken breast, fried, coated, skin / coating not eaten, from raw	Peito de frango frito, sem pele, empanado retirado	frito	
 Chicken breast, grilled with sauce, skin eaten	Peito de frango grelhado com molho, com pele	grelhado	
 Chicken breast, grilled with sauce, skin not eaten	Peito de frango grelhado com molho, sem pele	grelhado	
 Chicken breast, grilled without sauce, skin eaten	Peito de frango grelhado com pele	grelhado	
@@ -2136,21 +2136,21 @@ Chicken curry with rice	Frango ao curry com arroz
 Chicken dinner, NFS, frozen meal	Refeição congelada de frango		
 Chicken drumstick, NS as to cooking method, skin eaten	Coxa de frango com pele		
 Chicken drumstick, NS as to cooking method, skin not eaten	Coxa de frango sem pele		
-Chicken drumstick, baked or broiled, skin eaten, from fast food / restaurant	Coxa de frango assada/grelhada com pele, fast food		
+Chicken drumstick, baked or broiled, skin eaten, from fast food / restaurant	Coxa de frango preparada com pele, de lanchonete ou restaurante		
 Chicken drumstick, baked or broiled, skin eaten, from pre-cooked	Coxa de frango assada/grelhada com pele, pré-cozida		
-Chicken drumstick, baked or broiled, skin not eaten, from fast food / restaurant	Coxa de frango assada/grelhada sem pele, fast food		
+Chicken drumstick, baked or broiled, skin not eaten, from fast food / restaurant	Coxa de frango preparada sem pele, de lanchonete ou restaurante		
 Chicken drumstick, baked or broiled, skin not eaten, from pre-cooked	Coxa de frango assada/grelhada sem pele, pré-cozida		
 Chicken drumstick, baked, broiled, or roasted, skin eaten, from raw	Coxa de frango ao forno, com pele		
 Chicken drumstick, baked, broiled, or roasted, skin not eaten, from raw	Coxa de frango ao forno, sem pele		
-Chicken drumstick, baked, coated, skin / coating eaten	Coxa de frango empanada assada, com casca	assado	
-Chicken drumstick, baked, coated, skin / coating not eaten	Coxa de frango empanada assada, sem a casca	assado	
-Chicken drumstick, fried, coated, prepared skinless, coating eaten, from raw	Coxa de frango sem pele empanada frita	frito	
-Chicken drumstick, fried, coated, skin / coating eaten, from fast food / restaurant	Coxa de frango empanada frita com casca, fast food	frito	
-Chicken drumstick, fried, coated, skin / coating eaten, from pre-cooked	Coxa de frango empanada frita com casca, pré-cozida	frito	
-Chicken drumstick, fried, coated, skin / coating eaten, from raw	Coxa de frango empanada frita, com pele e casca	frito	
-Chicken drumstick, fried, coated, skin / coating not eaten, from fast food / restaurant	Coxa de frango empanada frita sem casca, fast food	frito	
-Chicken drumstick, fried, coated, skin / coating not eaten, from pre-cooked	Coxa de frango frita sem a casca, pré-cozida	frito	
-Chicken drumstick, fried, coated, skin / coating not eaten, from raw	Coxa de frango frita sem pele e sem casca	frito	
+Chicken drumstick, baked, coated, skin / coating eaten	Coxa de frango assada empanada, com pele	assado	
+Chicken drumstick, baked, coated, skin / coating not eaten	Coxa de frango assada, sem pele, empanado retirado	assado	
+Chicken drumstick, fried, coated, prepared skinless, coating eaten, from raw	Coxa de frango frita empanada, sem pele	frito	
+Chicken drumstick, fried, coated, skin / coating eaten, from fast food / restaurant	Coxa de frango frita empanada, com pele, de lanchonete ou restaurante	frito	
+Chicken drumstick, fried, coated, skin / coating eaten, from pre-cooked	Coxa de frango frita empanada, com pele, pré-cozida	frito	
+Chicken drumstick, fried, coated, skin / coating eaten, from raw	Coxa de frango frita empanada, com pele	frito	
+Chicken drumstick, fried, coated, skin / coating not eaten, from fast food / restaurant	Coxa de frango frita, sem pele, empanado retirado, de lanchonete ou restaurante	frito	
+Chicken drumstick, fried, coated, skin / coating not eaten, from pre-cooked	Coxa de frango frita, sem pele, empanado retirado, pré-cozida	frito	
+Chicken drumstick, fried, coated, skin / coating not eaten, from raw	Coxa de frango frita, sem pele, empanado retirado	frito	
 Chicken drumstick, grilled with sauce, skin eaten	Coxa de frango grelhada com molho, com pele	grelhado	
 Chicken drumstick, grilled with sauce, skin not eaten	Coxa de frango grelhada com molho, sem pele	grelhado	
 Chicken drumstick, grilled without sauce, skin eaten	Coxa de frango grelhada com pele	grelhado	
@@ -2170,10 +2170,10 @@ Chicken leg, drumstick and thigh, NS as to cooking method, skin eaten	Coxa e sob
 Chicken leg, drumstick and thigh, NS as to cooking method, skin not eaten	Coxa e sobrecoxa de frango sem pele		
 Chicken leg, drumstick and thigh, baked or broiled, skin eaten	Coxa e sobrecoxa assada/grelhada com pele		
 Chicken leg, drumstick and thigh, baked or broiled, skin not eaten	Coxa e sobrecoxa assada/grelhada sem pele		
-Chicken leg, drumstick and thigh, baked, coated, skin / coating eaten	Coxa e sobrecoxa empanada assada, com casca	assado	
-Chicken leg, drumstick and thigh, baked, coated, skin / coating not eaten	Coxa e sobrecoxa empanada assada, sem a casca	assado	
-Chicken leg, drumstick and thigh, fried, coated, skin / coating eaten	Coxa e sobrecoxa empanada frita, com casca	frito	
-Chicken leg, drumstick and thigh, fried, coated, skin / coating not eaten	Coxa e sobrecoxa empanada frita, sem a casca	frito	
+Chicken leg, drumstick and thigh, baked, coated, skin / coating eaten	Coxa e sobrecoxa assada empanada, com pele	assado	
+Chicken leg, drumstick and thigh, baked, coated, skin / coating not eaten	Coxa e sobrecoxa assada, sem pele, empanado retirado	assado	
+Chicken leg, drumstick and thigh, fried, coated, skin / coating eaten	Coxa e sobrecoxa frita empanada, com pele	frito	
+Chicken leg, drumstick and thigh, fried, coated, skin / coating not eaten	Coxa e sobrecoxa frita, sem pele, empanado retirado	frito	
 Chicken leg, drumstick and thigh, grilled with sauce, skin eaten	Coxa e sobrecoxa grelhada com molho, com pele	grelhado	
 Chicken leg, drumstick and thigh, grilled with sauce, skin not eaten	Coxa e sobrecoxa grelhada com molho, sem pele	grelhado	
 Chicken leg, drumstick and thigh, grilled without sauce, skin eaten	Coxa e sobrecoxa grelhada, com pele	grelhado	
@@ -2185,7 +2185,7 @@ Chicken leg, drumstick and thigh, sauteed, skin not eaten	Coxa e sobrecoxa refog
 Chicken leg, drumstick and thigh, stewed, skin eaten	Coxa e sobrecoxa ensopada, com pele	ensopado	
 Chicken leg, drumstick and thigh, stewed, skin not eaten	Coxa e sobrecoxa ensopada, sem pele	ensopado	
 Chicken nuggets, NFS	Nuggets de frango		
-Chicken nuggets, from fast food	Nuggets de frango de fast food		
+Chicken nuggets, from fast food	Nuggets de frango, de lanchonete		
 Chicken nuggets, from frozen	Nuggets de frango congelados, preparados		
 Chicken nuggets, from other sources	Nuggets de frango, outras fontes		
 Chicken nuggets, from restaurant	Nuggets de frango de restaurante		
@@ -2247,9 +2247,9 @@ Chicken or turkey with cream sauce	Frango/peru ao creme
 Chicken or turkey with dumplings	Frango/peru com bolinhos de massa (dumplings)		
 Chicken or turkey with mushroom sauce	Frango/peru ao molho de cogumelos		
 Chicken or turkey with stuffing	Frango/peru com recheio de pão (stuffing)		
-Chicken or turkey, breaded, fried, caesar garden salad, chicken and/or turkey, lettuce, tomatoes, cheese, no dressing	Salada Caesar com frango/peru empanado, sem molho		
-Chicken or turkey, breaded, fried, garden salad with bacon and cheese, chicken and/or turkey, bacon, cheese, lettuce and	Salada com frango empanado, bacon e queijo		
-Chicken or turkey, breaded, fried, garden salad with cheese, chicken and/or turkey, cheese, lettuce and/or greens, tomat	Salada com frango/peru empanado e queijo		
+Chicken or turkey, breaded, fried, caesar garden salad, chicken and/or turkey, lettuce, tomatoes, cheese, no dressing	Salada Caesar, frango/peru empanado, sem molho		
+Chicken or turkey, breaded, fried, garden salad with bacon and cheese, chicken and/or turkey, bacon, cheese, lettuce and	Salada com frango frito empanado, bacon e queijo		
+Chicken or turkey, breaded, fried, garden salad with cheese, chicken and/or turkey, cheese, lettuce and/or greens, tomat	Salada com frango/peru frito empanado e queijo		
 Chicken or turkey, dumplings, and vegetables excluding carrots, broccoli, and dark green leafy; gravy	Frango/peru, dumplings, legumes (sem cenoura), molho		
 Chicken or turkey, dumplings, and vegetables including carrots, broccoli, and/or dark green leafy; gravy	Frango/peru, dumplings, cenoura/brócolis e molho		
 Chicken or turkey, noodles, and vegetables excluding carrots, broccoli, and dark-green leafy; cheese sauce	Frango, macarrão, legumes (sem cenoura), queijo		
@@ -2295,30 +2295,30 @@ Chicken patty, or nuggets, breaded, potatoes, vegetable, frozen meal	Refeição 
 Chicken skin	Pele de frango		
 Chicken spread	Pasta de frango para passar		
 Chicken tenders or strips, NFS	Tiras de frango (tenders)		
-Chicken tenders or strips, breaded, from fast food	Tiras de frango empanadas, de fast food		
+Chicken tenders or strips, breaded, from fast food	Tiras de frango empanadas, de lanchonete		
 Chicken tenders or strips, breaded, from frozen	Tiras de frango empanadas, congeladas, preparadas		
 Chicken tenders or strips, breaded, from other sources	Tiras de frango empanadas, outras fontes		
 Chicken tenders or strips, breaded, from restaurant	Tiras de frango empanadas, de restaurante		
 Chicken tenders or strips, breaded, from school lunch	Tiras de frango empanadas, merenda escolar		
 Chicken thigh, NS as to cooking method, skin eaten	Sobrecoxa de frango com pele		
 Chicken thigh, NS as to cooking method, skin not eaten	Sobrecoxa de frango sem pele		
-Chicken thigh, baked or broiled, skin eaten, from fast food / restaurant	Sobrecoxa assada/grelhada com pele, fast food		
+Chicken thigh, baked or broiled, skin eaten, from fast food / restaurant	Sobrecoxa preparada com pele, de lanchonete ou restaurante		
 Chicken thigh, baked or broiled, skin eaten, from pre-cooked	Sobrecoxa assada/grelhada com pele, pré-cozida		
-Chicken thigh, baked or broiled, skin not eaten, from fast food / restaurant	Sobrecoxa assada/grelhada sem pele, fast food		
+Chicken thigh, baked or broiled, skin not eaten, from fast food / restaurant	Sobrecoxa preparada sem pele, de lanchonete ou restaurante		
 Chicken thigh, baked or broiled, skin not eaten, from pre-cooked	Sobrecoxa assada/grelhada sem pele, pré-cozida		
 Chicken thigh, baked, broiled, or roasted, skin eaten, from raw	Sobrecoxa de frango ao forno, com pele		
 Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw	Sobrecoxa de frango ao forno, sem pele		
-Chicken thigh, baked, coated, skin / coating eaten	Sobrecoxa empanada assada, com casca	assado	
-Chicken thigh, baked, coated, skin / coating not eaten	Sobrecoxa empanada assada, sem a casca	assado	
-Chicken thigh, fried, coated, prepared skinless, coating eaten, from raw	Sobrecoxa sem pele empanada frita	frito	
-Chicken thigh, fried, coated, skin / coating eaten, from fast food	Sobrecoxa empanada frita com casca, fast food	frito	
-Chicken thigh, fried, coated, skin / coating eaten, from pre-cooked	Sobrecoxa empanada frita com casca, pré-cozida	frito	
-Chicken thigh, fried, coated, skin / coating eaten, from raw	Sobrecoxa empanada frita, com pele e casca	frito	
-Chicken thigh, fried, coated, skin / coating eaten, from restaurant	Sobrecoxa empanada frita com casca, restaurante	frito	
-Chicken thigh, fried, coated, skin / coating not eaten, from fast food	Sobrecoxa empanada frita sem casca, fast food	frito	
-Chicken thigh, fried, coated, skin / coating not eaten, from pre-cooked	Sobrecoxa frita sem a casca, pré-cozida	frito	
-Chicken thigh, fried, coated, skin / coating not eaten, from raw	Sobrecoxa frita sem pele e sem casca	frito	
-Chicken thigh, fried, coated, skin / coating not eaten, from restaurant	Sobrecoxa frita sem casca, de restaurante	frito	
+Chicken thigh, baked, coated, skin / coating eaten	Sobrecoxa de frango assada empanada, com pele	assado	
+Chicken thigh, baked, coated, skin / coating not eaten	Sobrecoxa de frango assada, sem pele, empanado retirado	assado	
+Chicken thigh, fried, coated, prepared skinless, coating eaten, from raw	Sobrecoxa de frango frita empanada, sem pele	frito	
+Chicken thigh, fried, coated, skin / coating eaten, from fast food	Sobrecoxa de frango frita empanada, com pele, de lanchonete	frito	
+Chicken thigh, fried, coated, skin / coating eaten, from pre-cooked	Sobrecoxa de frango frita empanada, com pele, pré-cozida	frito	
+Chicken thigh, fried, coated, skin / coating eaten, from raw	Sobrecoxa de frango frita empanada, com pele	frito	
+Chicken thigh, fried, coated, skin / coating eaten, from restaurant	Sobrecoxa de frango frita empanada, com pele, de restaurante	frito	
+Chicken thigh, fried, coated, skin / coating not eaten, from fast food	Sobrecoxa de frango frita, sem pele, empanado retirado, de lanchonete	frito	
+Chicken thigh, fried, coated, skin / coating not eaten, from pre-cooked	Sobrecoxa de frango frita, sem pele, empanado retirado, pré-cozida	frito	
+Chicken thigh, fried, coated, skin / coating not eaten, from raw	Sobrecoxa de frango frita, sem pele, empanado retirado	frito	
+Chicken thigh, fried, coated, skin / coating not eaten, from restaurant	Sobrecoxa de frango frita, sem pele, empanado retirado, de restaurante	frito	
 Chicken thigh, grilled with sauce, skin eaten	Sobrecoxa grelhada com molho, com pele	grelhado	
 Chicken thigh, grilled with sauce, skin not eaten	Sobrecoxa grelhada com molho, sem pele	grelhado	
 Chicken thigh, grilled without sauce, skin eaten	Sobrecoxa de frango grelhada com pele	grelhado	
@@ -2330,14 +2330,14 @@ Chicken thigh, sauteed, skin not eaten	Sobrecoxa de frango refogada, sem pele	re
 Chicken thigh, stewed, skin eaten	Sobrecoxa de frango ensopada, com pele	ensopado	
 Chicken thigh, stewed, skin not eaten	Sobrecoxa de frango ensopada, sem pele	ensopado	
 Chicken wing, NS as to cooking method	Asa de frango		
-Chicken wing, baked or broiled, from fast food / restaurant	Asa de frango assada/grelhada, fast food		
+Chicken wing, baked or broiled, from fast food / restaurant	Asa de frango preparada, de lanchonete ou restaurante		
 Chicken wing, baked or broiled, from pre-cooked	Asa de frango assada/grelhada, pré-cozida		
 Chicken wing, baked, broiled, or roasted, from raw	Asa de frango ao forno		
-Chicken wing, baked, coated	Asa de frango empanada assada	assado	
-Chicken wing, fried, coated, from fast food	Asa de frango empanada frita, fast food	frito	
-Chicken wing, fried, coated, from pre-cooked	Asa de frango empanada frita, pré-cozida	frito	
-Chicken wing, fried, coated, from raw	Asa de frango empanada frita	frito	
-Chicken wing, fried, coated, from restaurant	Asa de frango empanada frita, de restaurante	frito	
+Chicken wing, baked, coated	Asa de frango assada empanada	assado	
+Chicken wing, fried, coated, from fast food	Asa de frango frita empanada, de lanchonete	frito	
+Chicken wing, fried, coated, from pre-cooked	Asa de frango frita empanada, pré-cozida	frito	
+Chicken wing, fried, coated, from raw	Asa de frango frita empanada	frito	
+Chicken wing, fried, coated, from restaurant	Asa de frango frita empanada, de restaurante	frito	
 Chicken wing, grilled with sauce	Asa de frango grelhada com molho	grelhado	
 Chicken wing, grilled without sauce	Asa de frango grelhada	grelhado	
 Chicken wing, rotisserie	Asa de frango assada em espeto giratório	assado	
@@ -2353,10 +2353,10 @@ Chicken, NS as to part and cooking method, skin not eaten	Frango sem pele
 Chicken, NS as to part, baked, broiled, or roasted, NS as to skin eaten	Frango ao forno		
 Chicken, NS as to part, baked, broiled, or roasted, skin eaten	Frango ao forno, com pele		
 Chicken, NS as to part, baked, broiled, or roasted, skin not eaten	Frango ao forno, sem pele		
-Chicken, NS as to part, baked, coated, skin / coating eaten	Frango empanado assado, com casca	assado	
-Chicken, NS as to part, baked, coated, skin / coating not eaten	Frango empanado assado, sem a casca	assado	
-Chicken, NS as to part, fried, coated, skin / coating eaten	Frango empanado frito, com casca	frito	
-Chicken, NS as to part, fried, coated, skin / coating not eaten	Frango empanado frito, sem a casca	frito	
+Chicken, NS as to part, baked, coated, skin / coating eaten	Frango assado empanado, com pele	assado	
+Chicken, NS as to part, baked, coated, skin / coating not eaten	Frango assado, sem pele, empanado retirado	assado	
+Chicken, NS as to part, fried, coated, skin / coating eaten	Frango frito empanado, com pele	frito	
+Chicken, NS as to part, fried, coated, skin / coating not eaten	Frango frito, sem pele, empanado retirado	frito	
 Chicken, NS as to part, grilled with sauce, NS as to skin eaten	Frango grelhado com molho	grelhado	
 Chicken, NS as to part, grilled with sauce, skin eaten	Frango grelhado com molho, com pele	grelhado	
 Chicken, NS as to part, grilled with sauce, skin not eaten	Frango grelhado com molho, sem pele	grelhado	
@@ -2372,8 +2372,8 @@ Chicken, NS as to part, stewed, NS as to skin eaten	Frango ensopado	ensopado
 Chicken, NS as to part, stewed, skin eaten	Frango ensopado com pele	ensopado	
 Chicken, NS as to part, stewed, skin not eaten	Frango ensopado sem pele	ensopado	
 Chicken, back	Dorso de frango		
-Chicken, back, meat and skin, cooked, fried, batter	Dorso de frango com pele empanado em massa, frito	frito	
-Chicken, back, meat and skin, cooked, fried, flour	Dorso de frango com pele enfarinhado, frito	frito	
+Chicken, back, meat and skin, cooked, fried, batter	Dorso de frango frito, empanado em massa	frito	
+Chicken, back, meat and skin, cooked, fried, flour	Dorso de frango frito, enfarinhado	frito	
 Chicken, back, meat and skin, cooked, roasted	Dorso de frango com pele assado	assado	
 Chicken, back, meat and skin, cooked, stewed	Dorso de frango com pele ensopado	ensopado	
 Chicken, back, meat and skin, raw	Dorso de frango com pele, cru	cru	
@@ -2381,8 +2381,8 @@ Chicken, back, meat only, cooked, fried	Dorso de frango sem pele, frito	frito
 Chicken, back, meat only, cooked, roasted	Dorso de frango sem pele, assado	assado	
 Chicken, back, meat only, cooked, stewed	Dorso de frango sem pele, ensopado	ensopado	
 Chicken, back, meat only, raw	Dorso de frango sem pele, cru	cru	
-Chicken, breast, meat and skin, cooked, fried, batter	Peito de frango com pele, empanado em massa, frito	frito	
-Chicken, breast, meat and skin, cooked, fried, flour	Peito de frango com pele enfarinhado, frito	frito	
+Chicken, breast, meat and skin, cooked, fried, batter	Peito de frango frito, empanado em massa	frito	
+Chicken, breast, meat and skin, cooked, fried, flour	Peito de frango frito, enfarinhado	frito	
 Chicken, breast, meat and skin, cooked, roasted	Peito de frango com pele assado	assado	
 Chicken, breast, meat and skin, cooked, stewed	Peito de frango com pele, cozido em caldo	ensopado	
 Chicken, breast, meat and skin, raw	Peito de frango com pele, cru	cru	
@@ -2430,8 +2430,8 @@ Chicken, dark meat, drumstick, meat only, raw	Coxa de frango sem pele, crua	cru
 Chicken, dark meat, drumstick, meat only, with added solution, cooked, braised	Coxa sem pele em salmoura, ensopada	ensopado	
 Chicken, dark meat, drumstick, meat only, with added solution, cooked, roasted	Coxa sem pele em salmoura, assada	assado	
 Chicken, dark meat, drumstick, meat only, with added solution, raw	Coxa sem pele em salmoura, crua	cru	
-Chicken, dark meat, meat and skin, cooked, fried, batter	Carne escura de frango com pele, à milanesa em massa	frito	
-Chicken, dark meat, meat and skin, cooked, fried, flour	Carne escura de frango com pele enfarinhada, frita	frito	
+Chicken, dark meat, meat and skin, cooked, fried, batter	Carne escura de frango frita, empanada em massa	frito	
+Chicken, dark meat, meat and skin, cooked, fried, flour	Carne escura de frango frita, enfarinhada	frito	
 Chicken, dark meat, meat and skin, cooked, roasted	Carne escura de frango com pele, assada	assado	
 Chicken, dark meat, meat and skin, cooked, stewed	Carne escura de frango com pele, ensopada	ensopado	
 Chicken, dark meat, meat and skin, raw	Carne escura de frango com pele, crua	cru	
@@ -2448,7 +2448,7 @@ Chicken, dark meat, thigh, meat only, raw	Sobrecoxa de frango sem pele, crua	cru
 Chicken, dark meat, thigh, meat only, with added solution, cooked, braised	Sobrecoxa sem pele em salmoura, ensopada	ensopado	
 Chicken, dark meat, thigh, meat only, with added solution, cooked, roasted	Sobrecoxa sem pele em salmoura, assada	assado	
 Chicken, dark meat, thigh, meat only, with added solution, raw	Sobrecoxa sem pele em salmoura, crua	cru	
-Chicken, drumstick, meat and skin, cooked, fried, batter	Coxa de frango com pele empanada em massa, frita	frito	
+Chicken, drumstick, meat and skin, cooked, fried, batter	Coxa de frango frita, empanada em massa	frito	
 Chicken, drumstick, meat and skin, cooked, fried, flour	Coxa de frango com pele enfarinhada, frita	frito	
 Chicken, drumstick, meat and skin, cooked, roasted	Coxa de frango com pele assada	assado	
 Chicken, drumstick, meat and skin, cooked, stewed	Coxa de frango com pele cozida em caldo	ensopado	
@@ -2470,8 +2470,8 @@ Chicken, ground, crumbles, cooked, pan-browned	Carne moída de frango refogada	r
 Chicken, ground, with additives, raw	Carne moída de frango com aditivos, crua	cru	
 Chicken, heart, all classes, cooked, simmered	Coração de frango cozido	fervido	
 Chicken, heart, all classes, raw	Coração de frango cru	cru	
-Chicken, leg, meat and skin, cooked, fried, batter	Coxa com sobrecoxa, pele, à milanesa em massa	frito	
-Chicken, leg, meat and skin, cooked, fried, flour	Coxa com sobrecoxa, pele, enfarinhada e frita	frito	
+Chicken, leg, meat and skin, cooked, fried, batter	Coxa com sobrecoxa frita, empanada em massa	frito	
+Chicken, leg, meat and skin, cooked, fried, flour	Coxa com sobrecoxa frita, enfarinhada	frito	
 Chicken, leg, meat and skin, cooked, roasted	Coxa com sobrecoxa assada, com pele	assado	
 Chicken, leg, meat and skin, cooked, stewed	Coxa com sobrecoxa ensopada, com pele	ensopado	
 Chicken, leg, meat and skin, raw	Coxa com sobrecoxa crua, com pele	cru	
@@ -2479,8 +2479,8 @@ Chicken, leg, meat only, cooked, fried	Coxa com sobrecoxa frita, sem pele	frito
 Chicken, leg, meat only, cooked, roasted	Coxa com sobrecoxa assada, sem pele	assado	
 Chicken, leg, meat only, cooked, stewed	Coxa com sobrecoxa ensopada, sem pele	ensopado	
 Chicken, leg, meat only, raw	Coxa com sobrecoxa crua, sem pele	cru	
-Chicken, light meat, meat and skin, cooked, fried, batter	Carne branca de frango com pele, empanada em massa	frito	
-Chicken, light meat, meat and skin, cooked, fried, flour	Carne branca de frango com pele enfarinhada, frita	frito	
+Chicken, light meat, meat and skin, cooked, fried, batter	Carne branca de frango frita, empanada em massa	frito	
+Chicken, light meat, meat and skin, cooked, fried, flour	Carne branca de frango frita, enfarinhada	frito	
 Chicken, light meat, meat and skin, cooked, roasted	Carne branca de frango com pele, assada	assado	
 Chicken, light meat, meat and skin, cooked, stewed	Carne branca de frango com pele, ensopada	ensopado	
 Chicken, light meat, meat and skin, raw	Carne branca de frango com pele, crua	cru	
@@ -2491,13 +2491,13 @@ Chicken, light meat, meat only, raw	Carne branca de frango sem pele, crua	cru
 Chicken, liver, all classes, cooked, pan-fried	Fígado de frango frito	frito	
 Chicken, liver, all classes, cooked, simmered	Fígado de frango cozido	fervido	
 Chicken, liver, all classes, raw	Fígado de frango cru	cru	
-Chicken, meat and skin and giblets and neck, cooked, fried, batter	Frango com pele e miúdos, empanado em massa, frito	frito	
-Chicken, meat and skin and giblets and neck, cooked, fried, flour	Frango com pele e miúdos, enfarinhado, frito	frito	
+Chicken, meat and skin and giblets and neck, cooked, fried, batter	Frango com pele e miúdos frito, empanado em massa	frito	
+Chicken, meat and skin and giblets and neck, cooked, fried, flour	Frango com pele e miúdos frito, enfarinhado	frito	
 Chicken, meat and skin and giblets and neck, raw	Frango com pele, miúdos e pescoço, cru	cru	
 Chicken, meat and skin and giblets and neck, roasted	Frango com pele, miúdos e pescoço, assado	assado	
 Chicken, meat and skin and giblets and neck, stewed	Frango com pele, miúdos e pescoço, ensopado	ensopado	
-Chicken, meat and skin, cooked, fried, batter	Frango com pele empanado em massa, frito	frito	
-Chicken, meat and skin, cooked, fried, flour	Frango com pele enfarinhado, frito	frito	
+Chicken, meat and skin, cooked, fried, batter	Frango com pele frito, empanado em massa	frito	
+Chicken, meat and skin, cooked, fried, flour	Frango com pele frito, enfarinhado	frito	
 Chicken, meat and skin, cooked, roasted	Frango com pele, assado	assado	
 Chicken, meat and skin, cooked, stewed	Frango com pele, ensopado	ensopado	
 Chicken, meat and skin, raw	Frango com pele, cru	cru	
@@ -2506,11 +2506,11 @@ Chicken, meat only, cooked, roasted	Frango sem pele, assado	assado
 Chicken, meat only, cooked, stewed	Frango sem pele, ensopado	ensopado	
 Chicken, meat only, raw	Frango sem pele, cru	cru	
 Chicken, meatless	Frango vegetal (sem carne)		
-Chicken, meatless, breaded, fried	Frango vegetal empanado frito	frito	
+Chicken, meatless, breaded, fried	Frango vegetal frito empanado	frito	
 Chicken, neck or ribs	Pescoço ou costelas de frango		
 Chicken, neck, meat and skin, cooked simmered	Pescoço de frango com pele, cozido	fervido	
-Chicken, neck, meat and skin, cooked, fried, batter	Pescoço de frango com pele empanado em massa, frito	frito	
-Chicken, neck, meat and skin, cooked, fried, flour	Pescoço de frango com pele enfarinhado, frito	frito	
+Chicken, neck, meat and skin, cooked, fried, batter	Pescoço de frango frito, empanado em massa	frito	
+Chicken, neck, meat and skin, cooked, fried, flour	Pescoço de frango frito, enfarinhado	frito	
 Chicken, neck, meat and skin, raw	Pescoço de frango com pele, cru	cru	
 Chicken, neck, meat only, cooked, fried	Pescoço de frango sem pele, frito	frito	
 Chicken, neck, meat only, cooked, simmered	Pescoço de frango sem pele, cozido	fervido	
@@ -2543,8 +2543,8 @@ Chicken, skin (drumsticks and thighs), raw	Pele de coxa e sobrecoxa, crua	cru
 Chicken, skin (drumsticks and thighs), with added solution, cooked, braised	Pele de coxa/sobrecoxa em salmoura, braseada	ensopado	
 Chicken, skin (drumsticks and thighs), with added solution, cooked, roasted	Pele de coxa/sobrecoxa em salmoura, assada	assado	
 Chicken, skin (drumsticks and thighs), with added solution, raw	Pele de coxa/sobrecoxa em salmoura, crua	cru	
-Chicken, skin only, cooked, fried, batter	Pele de frango empanada em massa, frita	frito	
-Chicken, skin only, cooked, fried, flour	Pele de frango enfarinhada, frita	frito	
+Chicken, skin only, cooked, fried, batter	Pele de frango frita, empanada em massa	frito	
+Chicken, skin only, cooked, fried, flour	Pele de frango frita, enfarinhada	frito	
 Chicken, skin only, cooked, roasted	Pele de frango assada	assado	
 Chicken, skin only, cooked, stewed	Pele de frango ensopada	ensopado	
 Chicken, skin only, raw	Pele de frango crua	cru	
@@ -2561,8 +2561,8 @@ Chicken, stewing, meat and skin, raw	Galinha com pele, crua	cru
 Chicken, stewing, meat only, cooked, stewed	Galinha sem pele, ensopada	ensopado	
 Chicken, stewing, meat only, raw	Galinha sem pele, crua	cru	
 Chicken, tail	Sambiquira (rabo) de frango		
-Chicken, thigh, meat and skin, cooked, fried, batter	Sobrecoxa com pele empanada em massa, frita	frito	
-Chicken, thigh, meat and skin, cooked, fried, flour	Sobrecoxa com pele enfarinhada, frita	frito	
+Chicken, thigh, meat and skin, cooked, fried, batter	Sobrecoxa de frango frita, empanada em massa	frito	
+Chicken, thigh, meat and skin, cooked, fried, flour	Sobrecoxa de frango frita, enfarinhada	frito	
 Chicken, thigh, meat and skin, cooked, roasted	Sobrecoxa de frango com pele assada	assado	
 Chicken, thigh, meat and skin, cooked, stewed	Sobrecoxa de frango com pele cozida em caldo	ensopado	
 Chicken, thigh, meat and skin, raw	Sobrecoxa de frango com pele crua	cru	
@@ -2573,8 +2573,8 @@ Chicken, thigh, skinless, raw	Sobrecoxa de frango sem pele crua	cru
 Chicken, wing, frozen, glazed, barbecue flavored	Asa de frango glaceada barbecue, congelada		
 Chicken, wing, frozen, glazed, barbecue flavored, heated (conventional oven)	Asa de frango barbecue congelada, ao forno	assado	
 Chicken, wing, frozen, glazed, barbecue flavored, heated (microwave)	Asa de frango barbecue congelada, micro-ondas		
-Chicken, wing, meat and skin, cooked, fried, batter	Asa de frango com pele empanada em massa, frita	frito	
-Chicken, wing, meat and skin, cooked, fried, flour	Asa de frango com pele enfarinhada, frita	frito	
+Chicken, wing, meat and skin, cooked, fried, batter	Asa de frango frita, empanada em massa	frito	
+Chicken, wing, meat and skin, cooked, fried, flour	Asa de frango frita, enfarinhada	frito	
 Chicken, wing, meat and skin, cooked, roasted	Asa de frango com pele assada	assado	
 Chicken, wing, meat and skin, cooked, stewed	Asa de frango com pele ensopada	ensopado	
 Chicken, wing, meat and skin, raw	Asa de frango com pele crua	cru	
@@ -2697,7 +2697,7 @@ Coffee cake, crumb or quick-bread type, with fruit	Cuca com farofa e frutas
 Coffee cake, yeast type	Cuca de massa fermentada		
 Coleslaw	Salada de repolho (coleslaw)		
 Coleslaw dressing	Molho para salada de repolho		
-Coleslaw, fast food / restaurant	Salada de repolho de fast food		
+Coleslaw, fast food / restaurant	Salada de repolho, de lanchonete ou restaurante		
 Coleslaw, with fruit	Salada de repolho com frutas		
 Collards, NS as to form, cooked	Couve-manteiga cozida	cozido	
 Collards, cooked, boiled	Couve cozida na água	fervido	
@@ -2859,11 +2859,11 @@ Cornbread muffin, stick, round	Muffin ou palito de pão de milho
 Cornbread muffin, stick, round, made from home recipe	Muffin de pão de milho caseiro		
 Cornbread, made from home recipe	Bolo de milho salgado caseiro (cornbread)		
 Cornbread, prepared from mix	Pão de milho de mistura pronta		
-Corned beef hash	Picadinho de corned beef com batata		
-Corned beef loaf, jellied	Bolo de corned beef em gelatina		
-Corned beef patty	Hambúrguer de corned beef		
-Corned beef, potatoes, and vegetables excluding carrots, broccoli, and dark-green leafy; no sauce	Corned beef com batata e legumes		
-Corned beef, potatoes, and vegetables including carrots, broccoli, and/or dark-green leafy; no sauce	Corned beef com batata e legumes verdes/cenoura		
+Corned beef hash	Picadinho de carne bovina curada com batata		
+Corned beef loaf, jellied	Bolo de carne bovina curada em gelatina		
+Corned beef patty	Hambúrguer de carne bovina curada		
+Corned beef, potatoes, and vegetables excluding carrots, broccoli, and dark-green leafy; no sauce	Carne bovina curada com batata e legumes, sem verdes e cenoura		
+Corned beef, potatoes, and vegetables including carrots, broccoli, and/or dark-green leafy; no sauce	Carne bovina curada com batata e legumes verdes ou cenoura, sem molho		
 Cornish game hen, cooked, skin eaten	Galeto Cornish cozido, com pele	cozido	
 Cornish game hen, cooked, skin not eaten	Galeto Cornish cozido, sem pele	cozido	
 Cornish game hen, roasted, skin eaten	Galeto Cornish assado, com pele	assado	
@@ -3066,7 +3066,7 @@ Crustaceans, lobster, northern, raw	Lagosta crua	cru
 Crustaceans, shrimp, cooked	Camarão cozido	cozido	
 Crustaceans, shrimp, farm raised, raw	Camarão de cativeiro cru	cru	
 Crustaceans, shrimp, mixed species, canned	Camarão enlatado		
-Crustaceans, shrimp, mixed species, cooked, breaded and fried	Camarão empanado frito	frito	
+Crustaceans, shrimp, mixed species, cooked, breaded and fried	Camarão frito empanado	frito	
 Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)	Camarão cozido no vapor ou na água	cozido	
 Crustaceans, shrimp, mixed species, imitation, made from surimi	Imitação de camarão (surimi)		
 Crustaceans, shrimp, mixed species, raw (may contain additives to retain moisture)	Camarão cru (pode ter aditivos)	cru	
@@ -3192,7 +3192,7 @@ Egg custards, dry mix, prepared with 2% milk	Pudim de ovos de mistura, com leite
 Egg custards, dry mix, prepared with whole milk	Pudim de ovos de mistura, com leite integral		
 Egg omelet or scrambled egg, NS as to fat	Omelete ou ovo mexido		
 Egg omelet or scrambled egg, NS as to fat type	Omelete ou ovo mexido com gordura		
-Egg omelet or scrambled egg, from fast food / restaurant	Omelete ou ovo mexido de fast food		
+Egg omelet or scrambled egg, from fast food / restaurant	Omelete ou ovo mexido, de lanchonete ou restaurante		
 Egg omelet or scrambled egg, made with animal fat or meat drippings	Omelete ou ovo mexido com gordura animal		
 Egg omelet or scrambled egg, made with butter	Omelete ou ovo mexido na manteiga		
 Egg omelet or scrambled egg, made with cooking spray	Omelete ou ovo mexido com óleo em spray		
@@ -3485,7 +3485,7 @@ Fish, carp, raw	Carpa crua	cru
 Fish, catfish, NFS	Bagre		
 Fish, catfish, baked or broiled	Bagre assado ou grelhado		
 Fish, catfish, baked or broiled, coated	Bagre empanado, assado ou grelhado		
-Fish, catfish, channel, cooked, breaded and fried	Bagre-americano empanado frito	frito	
+Fish, catfish, channel, cooked, breaded and fried	Bagre-americano frito empanado	frito	
 Fish, catfish, channel, farmed, cooked, dry heat	Bagre-americano de cativeiro assado	assado	
 Fish, catfish, channel, wild, cooked, dry heat	Bagre-americano selvagem assado	assado	
 Fish, catfish, channel, wild, raw	Bagre-americano selvagem cru	cru	
@@ -3511,7 +3511,7 @@ Fish, cod, fried	Bacalhau frito	frito
 Fish, cod, grilled	Bacalhau grelhado	grelhado	
 Fish, cod, steamed	Bacalhau no vapor	vapor	
 Fish, croaker	Corvina		
-Fish, croaker, Atlantic, cooked, breaded and fried	Corvina-do-atlântico empanada frita	frito	
+Fish, croaker, Atlantic, cooked, breaded and fried	Corvina-do-atlântico frita empanada	frito	
 Fish, croaker, Atlantic, raw	Corvina-do-atlântico crua	cru	
 Fish, cusk, cooked, dry heat	Peixe cusk assado	assado	R
 Fish, cusk, raw	Peixe cusk cru	cru	R
@@ -3673,7 +3673,7 @@ Fish, seatrout, mixed species, raw	Pescada (truta-do-mar) crua	cru
 Fish, shad, american, cooked, dry heat	Sável americano assado	assado	
 Fish, shad, american, raw	Sável americano cru	cru	
 Fish, shark	Cação (tubarão)		
-Fish, shark, mixed species, cooked, batter-dipped and fried	Cação empanado frito	frito	
+Fish, shark, mixed species, cooked, batter-dipped and fried	Cação frito, empanado em massa	frito	
 Fish, shark, mixed species, raw	Cação cru	cru	
 Fish, sheepshead, cooked, dry heat	Sargo-de-dentes assado	assado	
 Fish, sheepshead, raw	Sargo-de-dentes cru	cru	
@@ -4412,45 +4412,45 @@ Lamb or mutton, rice, and vegetables including carrots, broccoli, and/or dark-gr
 Lamb or mutton, rice, and vegetables including carrots, broccoli, and/or dark-green leafy; tomato-based sauce	Cordeiro, arroz e legumes com verdes/cenoura, tomate		
 Lamb shish kabob with vegetables, excluding potatoes	Espetinho de cordeiro com legumes, sem batata		
 Lamb, Australian, ground, 85% lean / 15% fat, raw	Cordeiro moído 85% magro cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro, cortes variados com gordura, cozido (Austrália)	cozido	
+Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro, cortes variados cozido, com gordura (Austrália)	cozido	
 Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, raw	Cordeiro, cortes variados com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean only, cooked	Cordeiro, cortes variados magros, cozido (Austrália)	cozido	
 Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean only, raw	Cordeiro, cortes variados magros, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, external fat, cooked	Gordura externa de cordeiro cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, external fat, raw	Gordura externa de cordeiro crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro com gordura, ensopada (Austrália)	ensopado	
-Lamb, Australian, imported, fresh, foreshank, separable lean and fat, raw	Canela dianteira de cordeiro com gordura, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, foreshank, separable lean only, cooked, braised	Canela dianteira de cordeiro magra, ensopada (Austrália)	ensopado	
+Lamb, Australian, imported, fresh, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro ensopada, com gordura (Austrália)	ensopado	
+Lamb, Australian, imported, fresh, foreshank, separable lean and fat, raw	Canela dianteira de cordeiro crua, com gordura (Austrália)	cru	
+Lamb, Australian, imported, fresh, foreshank, separable lean only, cooked, braised	Canela dianteira de cordeiro ensopada, magra (Austrália)	ensopado	
 Lamb, Australian, imported, fresh, foreshank, separable lean only, raw	Canela dianteira de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, cooked, roasted	Pernil baixo de cordeiro com gordura, assado (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, cooked, roasted	Pernil baixo de cordeiro assado, com gordura (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, raw	Pernil baixo de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, bottom, separable lean only, cooked, roasted	Pernil baixo de cordeiro magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, bottom, separable lean only, raw	Pernil baixo de cordeiro magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, cooked, broi	Fatia de pernil de cordeiro com gordura, grelhada (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, raw	Fatia de pernil de cordeiro com gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, cooked, broi	Fatia de pernil de cordeiro grelhada, com gordura (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, raw	Fatia de pernil de cordeiro crua, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean only, cooked, broiled	Fatia de pernil de cordeiro magra, grelhada (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean only, raw	Fatia de pernil de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, cooked	Canela traseira de cordeiro com gordura, cozida (Austrália)	cozido	
-Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, raw	Canela traseira de cordeiro com gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, cooked	Canela traseira de cordeiro cozida, com gordura (Austrália)	cozido	
+Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, raw	Canela traseira de cordeiro crua, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean only, cooked, b	Canela traseira de cordeiro magra, cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean only, raw	Canela traseira de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, cooked, roasted	Pernil de cordeiro (canela) com gordura, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, raw	Pernil de cordeiro (canela) com gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, cooked, roasted	Pernil de cordeiro, metade da canela, assado, com gordura (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, raw	Pernil de cordeiro, metade da canela, cru, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, shank half, separable lean only, cooked, roasted	Pernil de cordeiro (canela) magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, shank half, separable lean only, raw	Pernil de cordeiro (canela) magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, cooked, br	Bife de alcatra de cordeiro com gordura, grelhado (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, raw	Bife de alcatra de cordeiro com gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, cooked, br	Bife de alcatra de cordeiro grelhado, com gordura (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, raw	Bife de alcatra de cordeiro cru, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean only, cooked, broil	Bife de alcatra de cordeiro magro, grelhado (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean only, raw	Bife de alcatra de cordeiro magro, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, sirloin half, separable lean and fat, cooked, roa	Alcatra de cordeiro com gordura, assada (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, sirloin half, separable lean and fat, raw	Alcatra de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, sirloin half, separable lean only, cooked, roaste	Alcatra de cordeiro magra, assada (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, sirloin half, separable lean only, raw	Alcatra de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, cooked, roast	Pernil de cordeiro sem pé, com gordura, assado (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, cooked, roast	Pernil de cordeiro sem pé, assado, com gordura (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, raw	Pernil de cordeiro sem pé, com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean only, cooked, roasted	Pernil de cordeiro sem pé, magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean only, raw	Pernil de cordeiro sem pé, magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, cooked, 	Pernil inteiro de cordeiro com gordura, cozido (Austrália)	cozido	
+Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, cooked, 	Pernil inteiro de cordeiro cozido, com gordura (Austrália)	cozido	
 Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil inteiro de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean only, cooked, roa	Pernil inteiro de cordeiro magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean only, raw	Pernil inteiro de cordeiro magro, cru (Austrália)	cru	
@@ -4460,28 +4460,28 @@ Lamb, Australian, imported, fresh, loin, separable lean only, cooked, broiled	Lo
 Lamb, Australian, imported, fresh, loin, separable lean only, raw	Lombo de cordeiro magro, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in, separable lean and fat, cooked, 	Carré de cordeiro com gordura, preparado (Austrália)		
 Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in, separable lean only, cooked, roa	Carré de cordeiro magro, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean and fat, c	Carré de cordeiro limpo com gordura, preparado (Austrália)		
+Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean and fat, c	Carré de cordeiro limpo preparado, com gordura (Austrália)		
 Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean only, cook	Carré de cordeiro limpo magro, preparado (Austrália)		
 Lamb, Australian, imported, fresh, rib chop, frenched, bone-in, separable lean and fat, cooked, gri	Costeleta de cordeiro com gordura, grelhada (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, rib chop, frenched, bone-in, separable lean only, cooked, grille	Costeleta de cordeiro magra, grelhada (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean and fat, cook	Costeleta de cordeiro limpa com gordura, preparada (Austrália)		
-Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean only, cooked, 	Costeleta de cordeiro limpa magra, preparada (Austrália)		
-Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean and fat, 	Costeleta/carré de cordeiro com gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean and fat, cook	Costeleta de cordeiro limpa preparada, com gordura (Austrália)		
+Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean only, cooked, 	Costeleta de cordeiro limpa preparada, magra (Austrália)		
+Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean and fat, 	Costeleta/carré de cordeiro cru, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean only, raw	Costeleta/carré de cordeiro magro, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, seam fat, cooked	Gordura entre músculos de cordeiro cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, seam fat, raw	Gordura entre músculos de cordeiro crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, separable fat, cooked	Gordura de cordeiro cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, separable fat, raw	Gordura de cordeiro crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, cooked, braised	Paleta (braço) de cordeiro com gordura, ensopada (Austrália)	ensopado	
-Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, raw	Paleta (braço) de cordeiro com gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, cooked, braised	Paleta (braço) de cordeiro ensopada, com gordura (Austrália)	ensopado	
+Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, raw	Paleta (braço) de cordeiro crua, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, shoulder, arm, separable lean only, cooked, braised	Paleta (braço) de cordeiro magra, ensopada (Austrália)	ensopado	
 Lamb, Australian, imported, fresh, shoulder, arm, separable lean only, raw	Paleta (braço) de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, cooked, broiled	Paleta (pá) de cordeiro com gordura, grelhada (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, cooked, broiled	Pá (paleta) de cordeiro grelhada, com gordura (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, raw	Paleta (pá) de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, shoulder, blade, separable lean only, cooked, broiled	Paleta (pá) de cordeiro magra, grelhada (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, shoulder, blade, separable lean only, raw	Paleta (pá) de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, cooked	Paleta inteira de cordeiro com gordura, cozida (Austrália)	cozido	
-Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta inteira de cordeiro com gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, cooked	Paleta inteira de cordeiro cozida, com gordura (Austrália)	cozido	
+Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta inteira de cordeiro crua, com gordura (Austrália)	cru	
 Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean only, cooked	Paleta inteira de cordeiro magra, cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean only, raw	Paleta inteira de cordeiro magra, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, tenderloin, separable lean and fat, cooked, roasted	Filé-mignon de cordeiro com gordura, assado (Austrália)	assado	
@@ -4494,16 +4494,16 @@ Lamb, New Zealand, imported, brains, cooked, soaked and fried	Miolos de cordeiro
 Lamb, New Zealand, imported, brains, raw	Miolos de cordeiro crus (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, breast, separable lean only, cooked, braised	Peito de cordeiro magro, ensopado (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, breast, separable lean only, raw	Peito de cordeiro magro, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, chump, separable lean only, cooked, fast roasted	Alcatra (chump) de cordeiro magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, chump, separable lean only, cooked, fast roasted	Alcatra de cordeiro assada, magra (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, chump, separable lean only, raw	Alcatra (chump) de cordeiro magra, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, flap, separable lean and fat, cooked, braised	Fralda de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, flap, separable lean and fat, cooked, braised	Fralda de cordeiro ensopada, com gordura (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, flap, separable lean and fat, raw	Fralda de cordeiro com gordura, crua (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, flap, separable lean only, cooked, braised	Fralda de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, flap, separable lean only, raw	Fralda de cordeiro magra, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, fore-shank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, fore-shank, separable lean and fat, raw	Canela dianteira de cordeiro com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, fore-shank, separable lean only, cooked, braised	Canela dianteira de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, fore-shank, separable lean only, raw	Canela dianteira de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, fore-shank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro ensopada, com gordura (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, fore-shank, separable lean and fat, raw	Canela dianteira de cordeiro crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, fore-shank, separable lean only, cooked, braised	Canela dianteira de cordeiro ensopada, magra (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, fore-shank, separable lean only, raw	Canela dianteira de cordeiro crua, magra (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, cooked	Gordura de cordeiro congelado, cozida (Nova Zelândia)	cozido	
 Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, raw	Gordura de cordeiro congelado, crua (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, cook	Cordeiro congelado com gordura, cozido (Nova Zelândia)	cozido	
@@ -4511,87 +4511,87 @@ Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable
 Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, raw	Cordeiro congelado com gordura, cru (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean only, cooked	Cordeiro congelado, magro, cozido (Nova Zelândia)	cozido	
 Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean only, raw	Cordeiro congelado, só carne magra, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro congelada com gordura, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, raw	Canela dianteira cordeiro congelada com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked	Pernil de cordeiro congelado com gordura, cozido (Nova Zelândia)	cozido	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked, roasted	Pernil de cordeiro congelado com gordura, assado (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil de cordeiro congelado com gordura, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean only, cooked, roasted	Pernil de cordeiro congelado magro, assado (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, frozen, loin, separable lean and fat, cooked, broiled	Lombo de cordeiro congelado com gordura, grelhado (Nova Zelândia)	grelhado	
-Lamb, New Zealand, imported, frozen, loin, separable lean and fat, raw	Lombo de cordeiro congelado com gordura, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, loin, separable lean only, cooked, broiled	Lombo de cordeiro congelado magro, grelhado (Nova Zelândia)	grelhado	
-Lamb, New Zealand, imported, frozen, rib, separable lean and fat, cooked, roasted	Costela de cordeiro congelada com gordura, assada (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooke	Paleta de cordeiro congelada com gordura, cozida (Nova Zelândia)	cozido	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooked, braised	Paleta de cordeiro congelada com gordura, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta de cordeiro congelada com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean only, cooked, braised	Paleta de cordeiro congelada magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro congelada ensopada, com gordura (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, raw	Canela dianteira de cordeiro congelada crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked	Pernil de cordeiro congelado cozido, com gordura (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked, roasted	Pernil de cordeiro congelado assado, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil de cordeiro congelado cru, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean only, cooked, roasted	Pernil de cordeiro congelado assado, magro (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, frozen, loin, separable lean and fat, cooked, broiled	Lombo de cordeiro congelado grelhado, com gordura (Nova Zelândia)	grelhado	
+Lamb, New Zealand, imported, frozen, loin, separable lean and fat, raw	Lombo de cordeiro congelado cru, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, loin, separable lean only, cooked, broiled	Lombo de cordeiro congelado grelhado, magro (Nova Zelândia)	grelhado	
+Lamb, New Zealand, imported, frozen, rib, separable lean and fat, cooked, roasted	Costela de cordeiro congelada assada, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooke	Paleta de cordeiro congelada cozida, com gordura (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooked, braised	Paleta de cordeiro congelada ensopada, com gordura (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta de cordeiro congelada crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean only, cooked, braised	Paleta de cordeiro congelada ensopada, magra (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, ground lamb, cooked, braised	Cordeiro moído ensopado (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, ground lamb, raw	Cordeiro moído cru (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, heart, cooked, soaked and simmered	Coração de cordeiro demolhado e cozido (Nova Zelândia)	cozido	
 Lamb, New Zealand, imported, heart, raw	Coração de cordeiro cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, hind-shank, separable lean and fat, cooked, braised	Canela traseira de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, hind-shank, separable lean and fat, raw	Canela traseira de cordeiro com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, hind-shank, separable lean only, cooked, braised	Canela traseira de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, hind-shank, separable lean and fat, cooked, braised	Canela traseira de cordeiro ensopada, com gordura (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, hind-shank, separable lean and fat, raw	Canela traseira de cordeiro crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, hind-shank, separable lean only, cooked, braised	Canela traseira de cordeiro ensopada, magra (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, hind-shank, separable lean only, raw	Canela traseira de cordeiro magra, crua (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, kidney, cooked, soaked and fried	Rim de cordeiro demolhado e frito (Nova Zelândia)	frito	
 Lamb, New Zealand, imported, kidney, raw	Rim de cordeiro cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, cooked, fast fried	Bife de pernil de cordeiro com gordura, frito (Nova Zelândia)	frito	
-Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, raw	Bife de pernil de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, cooked, fast fried	Bife de pernil de cordeiro frito, com gordura (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, raw	Bife de pernil de cordeiro cru, com gordura (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean only, cooked, fast fried	Bife de pernil de cordeiro magro, frito (Nova Zelândia)	frito	
 Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean only, raw	Bife de pernil de cordeiro magro, cru (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, liver, cooked, soaked and fried	Fígado de cordeiro demolhado e frito (Nova Zelândia)	frito	
 Lamb, New Zealand, imported, liver, raw	Fígado de cordeiro cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, loin chop, separable lean and fat, cooked, fast fried	Costeleta de lombo de cordeiro com gordura, frita (Nova Zelândia)	frito	
-Lamb, New Zealand, imported, loin chop, separable lean and fat, raw	Costeleta de lombo de cordeiro com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, loin chop, separable lean only, cooked, fast fried	Costeleta de lombo de cordeiro magra, frita (Nova Zelândia)	frito	
-Lamb, New Zealand, imported, loin chop, separable lean only, raw	Costeleta de lombo de cordeiro magra, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, loin saddle, separable lean and fat, cooked, fast roasted	Sela de lombo de cordeiro com gordura, assada (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, loin saddle, separable lean and fat, raw	Sela de lombo de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin chop, separable lean and fat, cooked, fast fried	Costeleta de lombo de cordeiro frita, com gordura (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, loin chop, separable lean and fat, raw	Costeleta de lombo de cordeiro crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin chop, separable lean only, cooked, fast fried	Costeleta de lombo de cordeiro frita, magra (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, loin chop, separable lean only, raw	Costeleta de lombo de cordeiro crua, magra (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin saddle, separable lean and fat, cooked, fast roasted	Sela de lombo de cordeiro assada, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin saddle, separable lean and fat, raw	Sela de lombo de cordeiro crua, com gordura (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, loin saddle, separable lean only, cooked, fast roasted	Sela de lombo de cordeiro magra, assada (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, loin saddle, separable lean only, raw	Sela de lombo de cordeiro magra, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, loin, separable lean and fat, cooked, fast roasted	Lombo de cordeiro sem osso com gordura, assado (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, loin, separable lean and fat, raw	Lombo de cordeiro sem osso com gordura, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, loin, separable lean only, cooked, fast roasted	Lombo de cordeiro sem osso magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin, separable lean and fat, cooked, fast roasted	Lombo de cordeiro sem osso assado, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin, separable lean and fat, raw	Lombo de cordeiro sem osso cru, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin, separable lean only, cooked, fast roasted	Lombo de cordeiro sem osso assado, magro (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, loin, separable lean only, raw	Lombo de cordeiro sem osso magro, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, neck chops, separable lean and fat, cooked, braised	Pescoço de cordeiro com gordura, ensopado (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, neck chops, separable lean and fat, cooked, braised	Pescoço de cordeiro ensopado, com gordura (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, neck chops, separable lean and fat, raw	Pescoço de cordeiro com gordura, cru (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, neck chops, separable lean only, cooked, braised	Pescoço de cordeiro magro, ensopado (Nova Zelândia)	ensopado	
 Lamb, New Zealand, imported, neck chops, separable lean only, raw	Pescoço de cordeiro magro, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, cooked, slow roasted	Paleta de cordeiro enrolada com gordura, assada (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, raw	Paleta de cordeiro enrolada com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, cooked, slow roasted	Paleta de cordeiro enrolada magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, cooked, slow roasted	Paleta de cordeiro enrolada assada, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, raw	Paleta de cordeiro enrolada crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, cooked, slow roasted	Paleta de cordeiro enrolada assada, magra (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, raw	Paleta de cordeiro enrolada magra, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, cooked, fast roasted	Carré francês de cordeiro com gordura, assado (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, raw	Carré francês de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, cooked, fast roasted	Carré francês de cordeiro assado, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, raw	Carré francês de cordeiro cru, com gordura (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, rack - fully frenched, separable lean only, cooked, fast roasted	Carré francês de cordeiro magro, assado (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, rack - fully frenched, separable lean only, raw	Carré francês de cordeiro magro, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, cooked, fast roasted	Carré semilimpo de cordeiro com gordura, assado (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, raw	Carré semilimpo de cordeiro com gordura, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean only, cooked, fast roasted	Carré semilimpo de cordeiro magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, cooked, fast roasted	Carré semilimpo de cordeiro assado, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, raw	Carré semilimpo de cordeiro cru, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean only, cooked, fast roasted	Carré semilimpo de cordeiro assado, magro (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, rack - partly frenched, separable lean only, raw	Carré semilimpo de cordeiro magro, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, cooked, braised	Bisteca de paleta de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, raw	Bisteca de paleta de cordeiro com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, cooked, braised	Bisteca de paleta de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, raw	Bisteca de paleta de cordeiro magra, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, cooked, slow roasted	Paleta quadrada de cordeiro com gordura, assada (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, raw	Paleta quadrada de cordeiro com gordura, crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean only, cooked, slow roasted	Paleta quadrada de cordeiro magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, cooked, braised	Bisteca de paleta de cordeiro ensopada, com gordura (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, raw	Bisteca de paleta de cordeiro crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, cooked, braised	Bisteca de paleta de cordeiro ensopada, magra (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, raw	Bisteca de paleta de cordeiro crua, magra (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, cooked, slow roasted	Paleta quadrada de cordeiro assada, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, raw	Paleta quadrada de cordeiro crua, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean only, cooked, slow roasted	Paleta quadrada de cordeiro assada, magra (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, square-cut shoulder, separable lean only, raw	Paleta quadrada de cordeiro magra, crua (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, subcutaneous fat, cooked	Gordura subcutânea de cordeiro cozida (Nova Zelândia)	cozido	
 Lamb, New Zealand, imported, subcutaneous fat, raw	Gordura subcutânea de cordeiro crua (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, sweetbread, cooked, soaked and simmered	Moleja de cordeiro demolhada e cozida (Nova Zelândia)	cozido	
 Lamb, New Zealand, imported, sweetbread, raw	Moleja de cordeiro crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, tenderloin, separable lean and fat, cooked, fast fried	Filé-mignon de cordeiro com gordura, frito (Nova Zelândia)	frito	
-Lamb, New Zealand, imported, tenderloin, separable lean and fat, raw	Filé-mignon de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tenderloin, separable lean and fat, cooked, fast fried	Filé-mignon de cordeiro frito, com gordura (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, tenderloin, separable lean and fat, raw	Filé-mignon de cordeiro cru, com gordura (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, tenderloin, separable lean only, cooked, fast fried	Filé-mignon de cordeiro magro, frito (Nova Zelândia)	frito	
 Lamb, New Zealand, imported, tenderloin, separable lean only, raw	Filé-mignon de cordeiro magro, cru (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, testes, cooked, soaked and fried	Testículos de cordeiro demolhados e fritos (Nova Zelândia)	frito	
 Lamb, New Zealand, imported, testes, raw	Testículos de cordeiro crus (Nova Zelândia)	cru	
 Lamb, New Zealand, imported, tongue - swiss cut, cooked, soaked and simmered	Língua de cordeiro demolhada e cozida (Nova Zelândia)	cozido	
 Lamb, New Zealand, imported, tongue - swiss cut, raw	Língua de cordeiro crua (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, cooked, slow roasted	Pernil de cordeiro desossado com gordura, assado (Nova Zelândia)	assado	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, raw	Pernil de cordeiro desossado com gordura, cru (Nova Zelândia)	cru	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, cooked, slow roasted	Pernil de cordeiro desossado magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, cooked, slow roasted	Pernil de cordeiro desossado assado, com gordura (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, raw	Pernil de cordeiro desossado cru, com gordura (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, cooked, slow roasted	Pernil de cordeiro desossado assado, magro (Nova Zelândia)	assado	
 Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, raw	Pernil de cordeiro desossado magro, cru (Nova Zelândia)	cru	
 Lamb, composite of trimmed retail cuts, separable fat, cooked	Gordura de cordeiro cozida	cozido	
 Lamb, composite of trimmed retail cuts, separable fat, raw	Gordura de cordeiro crua	cru	
@@ -4626,7 +4626,7 @@ Lamb, loin, separable lean and fat, raw	Lombo de cordeiro com gordura, cru	cru
 Lamb, loin, separable lean only, cooked, broiled	Lombo de cordeiro magro, grelhado	grelhado	
 Lamb, loin, separable lean only, cooked, roasted	Lombo de cordeiro magro, assado	assado	
 Lamb, loin, separable lean only, raw	Lombo de cordeiro magro, cru	cru	
-Lamb, new zealand, imported, frozen, rib, separable lean and fat, raw	Costela de cordeiro congelada com gordura, crua (Nova Zelândia)	cru	
+Lamb, new zealand, imported, frozen, rib, separable lean and fat, raw	Costela de cordeiro congelada crua, com gordura (Nova Zelândia)	cru	
 Lamb, rib, separable lean and fat, cooked, broiled	Costela de cordeiro com gordura, grelhada	grelhado	
 Lamb, rib, separable lean and fat, cooked, roasted	Costela de cordeiro com gordura, assada	assado	
 Lamb, rib, separable lean and fat, raw	Costela de cordeiro com gordura, crua	cru	
@@ -4753,7 +4753,7 @@ Lettuce, salad with cheese, tomato and/or carrots, with or without other vegetab
 Lettuce, salad with egg, cheese, tomato, and/or carrots, with or without other vegetables, no dressing	Salada de alface, ovo, queijo, tomate/cenoura, sem molho		
 Lettuce, salad with egg, tomato, and/or carrots, with or without other vegetables, no dressing	Salada de alface com ovo, tomate/cenoura, sem molho		
 Lettuce, wilted, with bacon dressing	Alface murcha com molho de bacon		
-Light ice cream, Creamsicle	Picolé cremoso de laranja com sorvete light (Creamsicle)		
+Light ice cream, Creamsicle	Picolé de laranja com sorvete light (Creamsicle)		
 Lima beans and corn, cooked, fat added	Feijão-de-lima com milho, com gordura	cozido	
 Lima beans and corn, cooked, no added fat	Feijão-de-lima com milho, sem gordura	cozido	
 Lima beans, NFS	Feijão-de-lima		
@@ -5064,7 +5064,7 @@ Mollusks, abalone, mixed species, cooked, fried	Abalone frito	frito
 Mollusks, abalone, mixed species, raw	Abalone cru	cru	
 Mollusks, clam, mixed species, canned, drained solids	Mariscos (vôngole) enlatados, escorridos		
 Mollusks, clam, mixed species, canned, liquid	Líquido de vôngole enlatado		
-Mollusks, clam, mixed species, cooked, breaded and fried	Vôngole empanado frito	frito	
+Mollusks, clam, mixed species, cooked, breaded and fried	Vôngole frito empanado	frito	
 Mollusks, clam, mixed species, cooked, moist heat	Vôngole cozido	cozido	
 Mollusks, clam, mixed species, raw	Vôngole cru	cru	
 Mollusks, conch, baked or broiled	Búzio preparado		
@@ -5077,14 +5077,14 @@ Mollusks, octopus, common, raw	Polvo cru	cru
 Mollusks, oyster, Pacific, cooked, moist heat	Ostra do Pacífico cozida	cozido	
 Mollusks, oyster, Pacific, raw	Ostra do Pacífico crua	cru	
 Mollusks, oyster, eastern, canned	Ostra oriental enlatada		
-Mollusks, oyster, eastern, cooked, breaded and fried	Ostra oriental empanada frita	frito	
+Mollusks, oyster, eastern, cooked, breaded and fried	Ostra oriental frita empanada	frito	
 Mollusks, oyster, eastern, farmed, cooked, dry heat	Ostra oriental de cultivo assada	assado	
 Mollusks, oyster, eastern, farmed, raw	Ostra oriental de cultivo crua	cru	
 Mollusks, oyster, eastern, wild, cooked, dry heat	Ostra oriental selvagem assada	assado	
 Mollusks, oyster, eastern, wild, cooked, moist heat	Ostra oriental selvagem cozida	cozido	
 Mollusks, oyster, eastern, wild, raw	Ostra oriental selvagem crua	cru	
 Mollusks, scallop, (bay and sea), cooked, steamed	Vieira no vapor	vapor	
-Mollusks, scallop, mixed species, cooked, breaded and fried	Vieira empanada frita	frito	
+Mollusks, scallop, mixed species, cooked, breaded and fried	Vieira frita empanada	frito	
 Mollusks, scallop, mixed species, imitation, made from surimi	Imitação de vieira (surimi)		
 Mollusks, scallop, mixed species, raw	Vieira crua	cru	
 Mollusks, snail, raw	Caracol cru	cru	
@@ -5606,60 +5606,60 @@ Passion fruit, raw	Maracujá cru	cru
 Passion-fruit juice, purple, raw	Suco de maracujá roxo cru	cru	
 Passion-fruit juice, yellow, raw	Suco de maracujá amarelo cru	cru	
 Passion-fruit, (granadilla), purple, raw	Maracujá roxo cru	cru	
-Pasta with cream sauce and added vegetables, from home recipe	Macarrão, molho branco e legumes, caseiro		
-Pasta with cream sauce and added vegetables, ready-to-heat	Macarrão, molho branco, legumes, pronto		
-Pasta with cream sauce and added vegetables, restaurant	Macarrão, molho branco, legumes, restaurante		
-Pasta with cream sauce and meat, home recipe	Macarrão, molho branco e carne, caseiro		
-Pasta with cream sauce and meat, ready-to-heat	Macarrão, molho branco e carne, pronto		
-Pasta with cream sauce and meat, restaurant	Macarrão, molho branco, carne, restaurante		
-Pasta with cream sauce and poultry, home recipe	Macarrão, molho branco e frango/ave, caseiro		
-Pasta with cream sauce and poultry, ready-to-heat	Macarrão, molho branco e frango/ave, pronto		
-Pasta with cream sauce and poultry, restaurant	Macarrão, molho branco, ave, restaurante		
-Pasta with cream sauce and seafood, home recipe	Macarrão, molho branco, frutos do mar, caseiro		
-Pasta with cream sauce and seafood, ready-to-heat	Macarrão, molho branco, frutos do mar, pronto		
-Pasta with cream sauce and seafood, restaurant	Macarrão, molho branco, frutos do mar, restaurante		
-Pasta with cream sauce, home recipe	Macarrão ao molho branco caseiro		
-Pasta with cream sauce, meat, and added vegetables, home recipe	Macarrão, molho branco, carne e legumes, caseiro		
-Pasta with cream sauce, meat, and added vegetables, ready-to-heat	Macarrão, molho branco, carne e legumes, pronto		
-Pasta with cream sauce, meat, and added vegetables, restaurant	Macarrão, molho branco, carne, legumes, restaurante		
-Pasta with cream sauce, poultry, and added vegetables, home recipe	Macarrão, molho branco, ave e legumes, caseiro		
-Pasta with cream sauce, poultry, and added vegetables, ready-to-heat	Macarrão, molho branco, ave e legumes, pronto		
-Pasta with cream sauce, poultry, and added vegetables, restaurant	Macarrão, molho branco, ave, legumes, restaurante		
-Pasta with cream sauce, ready-to-heat	Macarrão ao molho branco pronto		
-Pasta with cream sauce, restaurant	Macarrão ao molho branco de restaurante		
-Pasta with cream sauce, seafood, and added vegetables, home recipe	Macarrão, molho branco, frutos do mar e legumes, caseiro		
-Pasta with cream sauce, seafood, and added vegetables, ready-to-heat	Macarrão, molho branco, frutos do mar e legumes, pronto		
-Pasta with cream sauce, seafood, and added vegetables, restaurant	Macarrão, molho branco, frutos do mar, legumes, restaurante		
+Pasta with cream sauce and added vegetables, from home recipe	Macarrão ao molho branco com legumes, caseiro		
+Pasta with cream sauce and added vegetables, ready-to-heat	Macarrão ao molho branco com legumes, pronto para aquecer		
+Pasta with cream sauce and added vegetables, restaurant	Macarrão ao molho branco com legumes, de restaurante		
+Pasta with cream sauce and meat, home recipe	Macarrão ao molho branco com carne, caseiro		
+Pasta with cream sauce and meat, ready-to-heat	Macarrão ao molho branco com carne, pronto para aquecer		
+Pasta with cream sauce and meat, restaurant	Macarrão ao molho branco com carne, de restaurante		
+Pasta with cream sauce and poultry, home recipe	Macarrão ao molho branco com aves, caseiro		
+Pasta with cream sauce and poultry, ready-to-heat	Macarrão ao molho branco com aves, pronto para aquecer		
+Pasta with cream sauce and poultry, restaurant	Macarrão ao molho branco com aves, de restaurante		
+Pasta with cream sauce and seafood, home recipe	Macarrão ao molho branco com frutos do mar, caseiro		
+Pasta with cream sauce and seafood, ready-to-heat	Macarrão ao molho branco com frutos do mar, pronto para aquecer		
+Pasta with cream sauce and seafood, restaurant	Macarrão ao molho branco com frutos do mar, de restaurante		
+Pasta with cream sauce, home recipe	Macarrão ao molho branco, caseiro		
+Pasta with cream sauce, meat, and added vegetables, home recipe	Macarrão ao molho branco com carne e legumes, caseiro		
+Pasta with cream sauce, meat, and added vegetables, ready-to-heat	Macarrão ao molho branco com carne e legumes, pronto para aquecer		
+Pasta with cream sauce, meat, and added vegetables, restaurant	Macarrão ao molho branco com carne e legumes, de restaurante		
+Pasta with cream sauce, poultry, and added vegetables, home recipe	Macarrão ao molho branco com aves e legumes, caseiro		
+Pasta with cream sauce, poultry, and added vegetables, ready-to-heat	Macarrão ao molho branco com aves e legumes, pronto para aquecer		
+Pasta with cream sauce, poultry, and added vegetables, restaurant	Macarrão ao molho branco com aves e legumes, de restaurante		
+Pasta with cream sauce, ready-to-heat	Macarrão ao molho branco, pronto para aquecer		
+Pasta with cream sauce, restaurant	Macarrão ao molho branco, de restaurante		
+Pasta with cream sauce, seafood, and added vegetables, home recipe	Macarrão ao molho branco com frutos do mar e legumes, caseiro		
+Pasta with cream sauce, seafood, and added vegetables, ready-to-heat	Macarrão ao molho branco com frutos do mar e legumes, pronto para aquecer		
+Pasta with cream sauce, seafood, and added vegetables, restaurant	Macarrão ao molho branco com frutos do mar e legumes, de restaurante		
 Pasta with sauce and meat, from school lunch	Macarrão com molho e carne, merenda escolar		
 Pasta with sauce, NFS	Macarrão com molho		
 Pasta with sauce, meatless, school lunch	Macarrão com molho sem carne, merenda escolar		
-Pasta with tomato-based sauce and beans or lentils	Macarrão ao tomate com feijão ou lentilha		
+Pasta with tomato-based sauce and beans or lentils	Macarrão ao molho de tomate com feijão ou lentilha		
 Pasta with tomato-based sauce and cheese	Macarrão ao molho de tomate com queijo		
-Pasta with tomato-based sauce and meat, home recipe	Macarrão ao tomate com carne, caseiro		
-Pasta with tomato-based sauce and meat, ready-to-heat	Macarrão ao tomate com carne, pronto		
-Pasta with tomato-based sauce and meat, restaurant	Macarrão ao tomate com carne, restaurante		
-Pasta with tomato-based sauce and poultry, home recipe	Macarrão ao tomate com ave, caseiro		
-Pasta with tomato-based sauce and poultry, ready-to-heat	Macarrão ao tomate com ave, pronto		
-Pasta with tomato-based sauce and poultry, restaurant	Macarrão ao tomate com ave, restaurante		
-Pasta with tomato-based sauce and seafood, home recipe	Macarrão ao tomate com frutos do mar, caseiro		
-Pasta with tomato-based sauce and seafood, ready-to-heat	Macarrão ao tomate com frutos do mar, pronto		
-Pasta with tomato-based sauce and seafood, restaurant	Macarrão, tomate, frutos do mar, restaurante		
-Pasta with tomato-based sauce, and added vegetables, home recipe	Macarrão ao tomate com legumes, caseiro		
-Pasta with tomato-based sauce, and added vegetables, ready-to-heat	Macarrão ao tomate com legumes, pronto		
-Pasta with tomato-based sauce, and added vegetables, restaurant	Macarrão ao tomate com legumes, restaurante		
-Pasta with tomato-based sauce, cheese and meat	Macarrão ao tomate com queijo e carne		
-Pasta with tomato-based sauce, home recipe	Macarrão ao molho de tomate caseiro		
-Pasta with tomato-based sauce, meat, and added vegetables, home recipe	Macarrão, tomate, carne e legumes, caseiro		
-Pasta with tomato-based sauce, meat, and added vegetables, ready-to-heat	Macarrão, tomate, carne e legumes, pronto		
-Pasta with tomato-based sauce, meat, and added vegetables, restaurant	Macarrão, tomate, carne, legumes, restaurante		
-Pasta with tomato-based sauce, poultry, and added vegetables, home recipe	Macarrão, tomate, ave e legumes, caseiro		
-Pasta with tomato-based sauce, poultry, and added vegetables, ready-to-heat	Macarrão, tomate, ave e legumes, pronto		
-Pasta with tomato-based sauce, poultry, and added vegetables, restaurant	Macarrão, tomate, ave, legumes, restaurante		
-Pasta with tomato-based sauce, ready-to-heat	Macarrão ao molho de tomate pronto		
-Pasta with tomato-based sauce, restaurant	Macarrão ao molho de tomate de restaurante		
-Pasta with tomato-based sauce, seafood, and added vegetables, home recipe	Macarrão, tomate, frutos do mar e legumes, caseiro		
-Pasta with tomato-based sauce, seafood, and added vegetables, ready-to-heat	Macarrão, tomate, frutos do mar e legumes, pronto		
-Pasta with tomato-based sauce, seafood, and added vegetables, restaurant	Macarrão, tomate, frutos do mar, legumes, restaurante		
+Pasta with tomato-based sauce and meat, home recipe	Macarrão ao molho de tomate com carne, caseiro		
+Pasta with tomato-based sauce and meat, ready-to-heat	Macarrão ao molho de tomate com carne, pronto para aquecer		
+Pasta with tomato-based sauce and meat, restaurant	Macarrão ao molho de tomate com carne, de restaurante		
+Pasta with tomato-based sauce and poultry, home recipe	Macarrão ao molho de tomate com aves, caseiro		
+Pasta with tomato-based sauce and poultry, ready-to-heat	Macarrão ao molho de tomate com aves, pronto para aquecer		
+Pasta with tomato-based sauce and poultry, restaurant	Macarrão ao molho de tomate com aves, de restaurante		
+Pasta with tomato-based sauce and seafood, home recipe	Macarrão ao molho de tomate com frutos do mar, caseiro		
+Pasta with tomato-based sauce and seafood, ready-to-heat	Macarrão ao molho de tomate com frutos do mar, pronto para aquecer		
+Pasta with tomato-based sauce and seafood, restaurant	Macarrão ao molho de tomate com frutos do mar, de restaurante		
+Pasta with tomato-based sauce, and added vegetables, home recipe	Macarrão ao molho de tomate com legumes, caseiro		
+Pasta with tomato-based sauce, and added vegetables, ready-to-heat	Macarrão ao molho de tomate com legumes, pronto para aquecer		
+Pasta with tomato-based sauce, and added vegetables, restaurant	Macarrão ao molho de tomate com legumes, de restaurante		
+Pasta with tomato-based sauce, cheese and meat	Macarrão ao molho de tomate com carne e queijo		
+Pasta with tomato-based sauce, home recipe	Macarrão ao molho de tomate, caseiro		
+Pasta with tomato-based sauce, meat, and added vegetables, home recipe	Macarrão ao molho de tomate com carne e legumes, caseiro		
+Pasta with tomato-based sauce, meat, and added vegetables, ready-to-heat	Macarrão ao molho de tomate com carne e legumes, pronto para aquecer		
+Pasta with tomato-based sauce, meat, and added vegetables, restaurant	Macarrão ao molho de tomate com carne e legumes, de restaurante		
+Pasta with tomato-based sauce, poultry, and added vegetables, home recipe	Macarrão ao molho de tomate com aves e legumes, caseiro		
+Pasta with tomato-based sauce, poultry, and added vegetables, ready-to-heat	Macarrão ao molho de tomate com aves e legumes, pronto para aquecer		
+Pasta with tomato-based sauce, poultry, and added vegetables, restaurant	Macarrão ao molho de tomate com aves e legumes, de restaurante		
+Pasta with tomato-based sauce, ready-to-heat	Macarrão ao molho de tomate, pronto para aquecer		
+Pasta with tomato-based sauce, restaurant	Macarrão ao molho de tomate, de restaurante		
+Pasta with tomato-based sauce, seafood, and added vegetables, home recipe	Macarrão ao molho de tomate com frutos do mar e legumes, caseiro		
+Pasta with tomato-based sauce, seafood, and added vegetables, ready-to-heat	Macarrão ao molho de tomate com frutos do mar e legumes, pronto para aquecer		
+Pasta with tomato-based sauce, seafood, and added vegetables, restaurant	Macarrão ao molho de tomate com frutos do mar e legumes, de restaurante		
 Pasta with vegetables, no sauce or dressing	Macarrão com legumes, sem molho		
 Pasta, cooked	Macarrão cozido	cozido	
 Pasta, cooked, with added salt	Macarrão cozido com sal	cozido	
@@ -5685,54 +5685,54 @@ Pasta, whole grain, 51% whole wheat, remaining enriched semolina, dry (Includes 
 Pasta, whole grain, 51% whole wheat, remaining unenriched semolina, cooked	Macarrão 51% integral cozido	cozido	
 Pasta, whole grain, 51% whole wheat, remaining unenriched semolina, dry	Macarrão 51% integral seco		
 Pasta, whole grain, cooked	Macarrão integral cozido	cozido	
-Pasta, whole grain, with cream sauce and meat, home recipe	Macarrão integral, molho branco e carne, caseiro		
-Pasta, whole grain, with cream sauce and meat, ready-to-heat	Macarrão integral, molho branco e carne, pronto		
-Pasta, whole grain, with cream sauce and meat, restaurant	Macarrão integral, molho branco, carne, restaurante		
-Pasta, whole grain, with cream sauce and poultry, home recipe	Macarrão integral, molho branco e ave, caseiro		
-Pasta, whole grain, with cream sauce and poultry, ready-to-heat	Macarrão integral, molho branco e ave, pronto		
-Pasta, whole grain, with cream sauce and poultry, restaurant	Macarrão integral, molho branco, ave, restaurante		
-Pasta, whole grain, with cream sauce and seafood, home recipe	Macarrão integral, molho branco, frutos do mar, caseiro		
-Pasta, whole grain, with cream sauce and seafood, ready-to-heat	Macarrão integral, molho branco, frutos do mar, pronto		
-Pasta, whole grain, with cream sauce and seafood, restaurant	Macarrão integral, molho branco, frutos do mar, restaurante		
-Pasta, whole grain, with cream sauce, and added vegetables, home recipe	Macarrão integral, molho branco, legumes, caseiro		
-Pasta, whole grain, with cream sauce, and added vegetables, ready-to-heat	Macarrão integral, molho branco, legumes, pronto		
-Pasta, whole grain, with cream sauce, and added vegetables, restaurant	Macarrão integral, molho branco, legumes, restaurante		
-Pasta, whole grain, with cream sauce, home recipe	Macarrão integral com molho branco, caseiro		
-Pasta, whole grain, with cream sauce, meat, and added vegetables, home recipe	Macarrão integral, molho branco, carne e legumes, caseiro		
-Pasta, whole grain, with cream sauce, meat, and added vegetables, ready-to-heat	Macarrão integral, molho branco, carne e legumes, congelado		
-Pasta, whole grain, with cream sauce, meat, and added vegetables, restaurant	Macarrão integral, molho branco, carne, legumes, restaurante		
-Pasta, whole grain, with cream sauce, poultry, and added vegetables, home recipe	Macarrão integral, molho branco, aves e legumes, caseiro		
-Pasta, whole grain, with cream sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral, molho branco, aves, legumes, para aquecer		
-Pasta, whole grain, with cream sauce, poultry, and added vegetables, restaurant	Macarrão integral, molho branco, aves, legumes, restaurante		
-Pasta, whole grain, with cream sauce, ready-to-heat	Macarrão integral com molho branco, pronto para aquecer		
-Pasta, whole grain, with cream sauce, restaurant	Macarrão integral com molho branco, de restaurante		
-Pasta, whole grain, with cream sauce, seafood, and added vegetables, home recipe	Macarrão integral, molho branco, frutos do mar, legumes		
-Pasta, whole grain, with cream sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral, molho branco, frutos do mar, legumes, para aquecer		
-Pasta, whole grain, with cream sauce, seafood, and added vegetables, restaurant	Macarrão integral, molho branco, frutos do mar, legumes, restaurante		
+Pasta, whole grain, with cream sauce and meat, home recipe	Macarrão integral ao molho branco com carne, caseiro		
+Pasta, whole grain, with cream sauce and meat, ready-to-heat	Macarrão integral ao molho branco com carne, pronto para aquecer		
+Pasta, whole grain, with cream sauce and meat, restaurant	Macarrão integral ao molho branco com carne, de restaurante		
+Pasta, whole grain, with cream sauce and poultry, home recipe	Macarrão integral ao molho branco com aves, caseiro		
+Pasta, whole grain, with cream sauce and poultry, ready-to-heat	Macarrão integral ao molho branco com aves, pronto para aquecer		
+Pasta, whole grain, with cream sauce and poultry, restaurant	Macarrão integral ao molho branco com aves, de restaurante		
+Pasta, whole grain, with cream sauce and seafood, home recipe	Macarrão integral ao molho branco com frutos do mar, caseiro		
+Pasta, whole grain, with cream sauce and seafood, ready-to-heat	Macarrão integral ao molho branco com frutos do mar, pronto para aquecer		
+Pasta, whole grain, with cream sauce and seafood, restaurant	Macarrão integral ao molho branco com frutos do mar, de restaurante		
+Pasta, whole grain, with cream sauce, and added vegetables, home recipe	Macarrão integral ao molho branco com legumes, caseiro		
+Pasta, whole grain, with cream sauce, and added vegetables, ready-to-heat	Macarrão integral ao molho branco com legumes, pronto para aquecer		
+Pasta, whole grain, with cream sauce, and added vegetables, restaurant	Macarrão integral ao molho branco com legumes, de restaurante		
+Pasta, whole grain, with cream sauce, home recipe	Macarrão integral ao molho branco, caseiro		
+Pasta, whole grain, with cream sauce, meat, and added vegetables, home recipe	Macarrão integral ao molho branco com carne e legumes, caseiro		
+Pasta, whole grain, with cream sauce, meat, and added vegetables, ready-to-heat	Macarrão integral ao molho branco com carne e legumes, pronto para aquecer		
+Pasta, whole grain, with cream sauce, meat, and added vegetables, restaurant	Macarrão integral ao molho branco com carne e legumes, de restaurante		
+Pasta, whole grain, with cream sauce, poultry, and added vegetables, home recipe	Macarrão integral ao molho branco com aves e legumes, caseiro		
+Pasta, whole grain, with cream sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral ao molho branco com aves e legumes, pronto para aquecer		
+Pasta, whole grain, with cream sauce, poultry, and added vegetables, restaurant	Macarrão integral ao molho branco com aves e legumes, de restaurante		
+Pasta, whole grain, with cream sauce, ready-to-heat	Macarrão integral ao molho branco, pronto para aquecer		
+Pasta, whole grain, with cream sauce, restaurant	Macarrão integral ao molho branco, de restaurante		
+Pasta, whole grain, with cream sauce, seafood, and added vegetables, home recipe	Macarrão integral ao molho branco com frutos do mar e legumes, caseiro		
+Pasta, whole grain, with cream sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral ao molho branco com frutos do mar e legumes, pronto para aquecer		
+Pasta, whole grain, with cream sauce, seafood, and added vegetables, restaurant	Macarrão integral ao molho branco com frutos do mar e legumes, de restaurante		
 Pasta, whole grain, with tomato-based sauce and added vegetables, home recipe	Macarrão integral ao molho de tomate com legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce and added vegetables, ready-to-heat	Macarrão integral, molho de tomate e legumes, para aquecer		
-Pasta, whole grain, with tomato-based sauce and added vegetables, restaurant	Macarrão integral, molho de tomate e legumes, restaurante		
+Pasta, whole grain, with tomato-based sauce and added vegetables, ready-to-heat	Macarrão integral ao molho de tomate com legumes, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce and added vegetables, restaurant	Macarrão integral ao molho de tomate com legumes, de restaurante		
 Pasta, whole grain, with tomato-based sauce and meat, home recipe	Macarrão integral ao molho de tomate com carne, caseiro		
-Pasta, whole grain, with tomato-based sauce and meat, ready-to-heat	Macarrão integral, molho de tomate e carne, para aquecer		
-Pasta, whole grain, with tomato-based sauce and meat, restaurant	Macarrão integral, molho de tomate e carne, restaurante		
+Pasta, whole grain, with tomato-based sauce and meat, ready-to-heat	Macarrão integral ao molho de tomate com carne, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce and meat, restaurant	Macarrão integral ao molho de tomate com carne, de restaurante		
 Pasta, whole grain, with tomato-based sauce and poultry, home recipe	Macarrão integral ao molho de tomate com aves, caseiro		
-Pasta, whole grain, with tomato-based sauce and poultry, ready-to-heat	Macarrão integral, molho de tomate e aves, para aquecer		
-Pasta, whole grain, with tomato-based sauce and poultry, restaurant	Macarrão integral, molho de tomate e aves, restaurante		
-Pasta, whole grain, with tomato-based sauce and seafood, home recipe	Macarrão integral, molho de tomate e frutos do mar, caseiro		
-Pasta, whole grain, with tomato-based sauce and seafood, ready-to-heat	Macarrão integral, tomate e frutos do mar, para aquecer		
-Pasta, whole grain, with tomato-based sauce and seafood, restaurant	Macarrão integral, tomate e frutos do mar, restaurante		
+Pasta, whole grain, with tomato-based sauce and poultry, ready-to-heat	Macarrão integral ao molho de tomate com aves, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce and poultry, restaurant	Macarrão integral ao molho de tomate com aves, de restaurante		
+Pasta, whole grain, with tomato-based sauce and seafood, home recipe	Macarrão integral ao molho de tomate com frutos do mar, caseiro		
+Pasta, whole grain, with tomato-based sauce and seafood, ready-to-heat	Macarrão integral ao molho de tomate com frutos do mar, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce and seafood, restaurant	Macarrão integral ao molho de tomate com frutos do mar, de restaurante		
 Pasta, whole grain, with tomato-based sauce, home recipe	Macarrão integral ao molho de tomate, caseiro		
-Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, home recipe	Macarrão integral, molho de tomate, carne, legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, ready-to-heat	Macarrão integral, tomate, carne, legumes, para aquecer		
-Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, restaurant	Macarrão integral, tomate, carne, legumes, restaurante		
-Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, home recipe	Macarrão integral, molho de tomate, aves, legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral, tomate, aves, legumes, para aquecer		
-Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, restaurant	Macarrão integral, tomate, aves, legumes, restaurante		
-Pasta, whole grain, with tomato-based sauce, ready-to-heat	Macarrão integral ao molho de tomate, para aquecer		
+Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, home recipe	Macarrão integral ao molho de tomate com carne e legumes, caseiro		
+Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, ready-to-heat	Macarrão integral ao molho de tomate com carne e legumes, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, restaurant	Macarrão integral ao molho de tomate com carne e legumes, de restaurante		
+Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, home recipe	Macarrão integral ao molho de tomate com aves e legumes, caseiro		
+Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral ao molho de tomate com aves e legumes, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, restaurant	Macarrão integral ao molho de tomate com aves e legumes, de restaurante		
+Pasta, whole grain, with tomato-based sauce, ready-to-heat	Macarrão integral ao molho de tomate, pronto para aquecer		
 Pasta, whole grain, with tomato-based sauce, restaurant	Macarrão integral ao molho de tomate, de restaurante		
-Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, home recipe	Macarrão integral, molho de tomate, frutos do mar, legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral, molho de tomate, frutos do mar, legumes, para aquecer		
-Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, restaurant	Macarrão integral, molho de tomate, frutos do mar, legumes, restaurante		
+Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, home recipe	Macarrão integral ao molho de tomate com frutos do mar e legumes, caseiro		
+Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral ao molho de tomate com frutos do mar e legumes, pronto para aquecer		
+Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, restaurant	Macarrão integral ao molho de tomate com frutos do mar e legumes, de restaurante		
 Pasta, whole-wheat, cooked (Includes foods for USDA's Food Distribution Program)	Macarrão integral cozido	cozido	
 Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)	Macarrão integral seco, cru	cru	
 Pastrami, beef, 98% fat-free	Pastrami bovino 98% sem gordura		
@@ -5905,7 +5905,7 @@ Peppers, jalapeno, seeded, raw	Pimenta jalapeño sem sementes, crua	cru
 Peppers, jalapenos	Pimenta jalapeño		
 Peppers, pasilla, dried	Pimenta pasilla seca	desidratado	
 Peppers, poblano, seeded, raw	Pimenta poblano sem sementes, crua	cru	
-Peppers, raw, NFS	Pimentão ou pimenta, cru	cru	R
+Peppers, raw, NFS	Pimentão ou pimenta, cru	cru	
 Peppers, red, cooked	Pimentão vermelho cozido	cozido	
 Peppers, serrano, raw	Pimenta serrano crua	cru	
 Peppers, serrano, seeded, raw	Pimenta serrano sem sementes, crua	cru	
@@ -5957,7 +5957,7 @@ Pickles, fried	Picles frito	frito
 Pickles, sweet	Picles doce		
 Picnic loaf, pork, beef	Embutido de porco e boi		
 Pie Crust, Cookie-type, Chocolate, Ready Crust	Massa de torta de biscoito de chocolate (Ready Crust)		
-Pie Crust, Cookie-type, Graham Cracker, Ready Crust	Massa de torta de biscoito integral graham (Ready Crust)		
+Pie Crust, Cookie-type, Graham Cracker, Ready Crust	Massa de torta de biscoito graham (Ready Crust)		
 Pie crust, cookie-type, prepared from recipe, graham cracker, chilled	Massa de torta de biscoito graham, caseira, gelada		
 Pie crust, cookie-type, prepared from recipe, vanilla wafer, chilled	Massa de torta de biscoito de baunilha, caseira, gelada		
 Pie crust, deep dish, frozen, baked, made with enriched flour	Massa de torta funda congelada, assada	assado	
@@ -6036,7 +6036,7 @@ Pineapple, raw, extra sweet variety	Abacaxi extradoce cru	cru
 Pineapple, raw, traditional varieties	Abacaxi tradicional cru	cru	
 Pink beans, cooked	Feijão rosinha cozido	cozido	
 Pinto beans and brown rice	Feijão carioca com arroz integral		
-Pinto beans and rice, from fast food / restaurant	Feijão carioca com arroz, de fast food		
+Pinto beans and rice, from fast food / restaurant	Feijão-carioca com arroz, de lanchonete ou restaurante		
 Pinto beans and white rice	Feijão carioca com arroz branco		
 Pinto beans with meat	Feijão carioca com carne		
 Pinto beans, NFS	Feijão carioca		
@@ -6045,7 +6045,7 @@ Pinto beans, from canned, no added fat	Feijão carioca em lata, sem gordura
 Pinto beans, from canned, reduced sodium	Feijão carioca em lata, menos sódio		
 Pinto beans, from dried, fat added	Feijão carioca do grão seco, com gordura	cozido	
 Pinto beans, from dried, no added fat	Feijão carioca do grão seco, sem gordura	cozido	
-Pinto beans, from fast food / restaurant	Feijão carioca de fast food		
+Pinto beans, from fast food / restaurant	Feijão-carioca, de lanchonete ou restaurante		
 Pitanga, (surinam-cherry), raw	Pitanga crua	cru	
 Plantain, cooked with butter or margarine	Banana-da-terra cozida com manteiga ou margarina	cozido	
 Plantain, cooked with oil	Banana-da-terra preparada com óleo	cozido	
@@ -6480,7 +6480,7 @@ Pot pie, no meat	Empadão sem carne
 Potato chips, reduced fat	Batata chips com menos gordura		
 Potato from Puerto Rican beef stew, with gravy	Batata de ensopado de carne porto-riquenho, com molho	ensopado	
 Potato from Puerto Rican chicken fricassee, with sauce	Batata de fricassê de frango porto-riquenho, com molho		
-Potato from Puerto Rican style stuffed pot roast, with gravy	Batata de carne assada recheada porto-riquenha, com molho		
+Potato from Puerto Rican style stuffed pot roast, with gravy	Batata do assado recheado porto-riquenho, com molho		
 Potato only from Puerto Rican mixed dishes, gravy and other components reported separately	Batata de pratos mistos porto-riquenhos		
 Potato pancake	Panqueca de batata		
 Potato pancakes	Panquecas de batata		
@@ -8195,7 +8195,7 @@ Sweet Potato puffs, frozen, unprepared	Bolinhos de batata-doce congelados, crus	
 Sweet Potatoes, french fried, crosscut, frozen, unprepared	Batata-doce para fritar, em gomos ondulados, congelada		
 Sweet Potatoes, french fried, frozen as packaged, salt added in processing	Batata-doce palito congelada, com sal		
 Sweet potato fries, NFS	Batata-doce frita	frito	
-Sweet potato fries, fast food / restaurant	Batata-doce frita de fast-food	frito	
+Sweet potato fries, fast food / restaurant	Batata-doce frita, de lanchonete ou restaurante	frito	
 Sweet potato fries, from fresh	Batata-doce frita, feita de batata fresca	frito	
 Sweet potato fries, frozen	Batata-doce frita, de congelada		
 Sweet potato fries, school	Batata-doce frita de cantina escolar		
@@ -8203,7 +8203,7 @@ Sweet potato leaves, cooked, steamed	Folha de batata-doce no vapor	vapor
 Sweet potato leaves, cooked, steamed, with salt	Folha de batata-doce no vapor com sal	vapor	
 Sweet potato leaves, raw	Folha de batata-doce crua	cru	
 Sweet potato tots	Bolinho de batata-doce (tots)		
-Sweet potato tots, fast food / restaurant	Bolinho de batata-doce (tots) de fast-food		
+Sweet potato tots, fast food / restaurant	Bolinho de batata-doce (tots), de lanchonete ou restaurante		
 Sweet potato tots, school	Bolinho de batata-doce (tots) escolar		
 Sweet potato, NFS	Batata-doce		
 Sweet potato, baked, NS as to fat	Batata-doce assada	assado	
@@ -8440,7 +8440,7 @@ Turkey from whole, light meat, meat only, with added solution, cooked, roasted	P
 Turkey from whole, light meat, meat only, with added solution, raw	Peru, carne clara s/ pele, injetada, crua	cru	
 Turkey light or dark meat, stewed, skin eaten	Peru ensopado com pele	ensopado	
 Turkey roast, frozen, seasoned, light and dark meat, raw	Peru para assar temperado, congelado, cru	cru	
-Turkey sticks, breaded, battered, fried	Palitos de peru empanados fritos	frito	
+Turkey sticks, breaded, battered, fried	Palitos de peru fritos, empanados em massa	frito	
 Turkey thigh, pre-basted, meat and skin, cooked, roasted	Sobrecoxa de peru temperada assada, com pele	assado	
 Turkey with gravy	Peru ao molho		
 Turkey with gravy, dressing, potatoes, vegetable, frozen meal	Peru com molho, farofa, batata e legumes, cong.		
@@ -8654,18 +8654,18 @@ Veal, ground, cooked, broiled	Carne moída de vitela grelhada	grelhado
 Veal, ground, cooked, pan-fried	Carne moída de vitela frita	frito	
 Veal, ground, raw	Carne moída de vitela crua	cru	
 Veal, leg (top round), separable lean and fat, cooked, braised	Coxão mole de vitela ensopado, com gordura	ensopado	
-Veal, leg (top round), separable lean and fat, cooked, pan-fried, breaded	Coxão mole de vitela empanado frito, com gord.	frito	
-Veal, leg (top round), separable lean and fat, cooked, pan-fried, not breaded	Coxão mole de vitela frito, com gordura	frito	
+Veal, leg (top round), separable lean and fat, cooked, pan-fried, breaded	Coxão mole de vitela frito empanado, com gordura	frito	
+Veal, leg (top round), separable lean and fat, cooked, pan-fried, not breaded	Coxão mole de vitela frito sem empanamento, com gordura	frito	
 Veal, leg (top round), separable lean and fat, cooked, roasted	Coxão mole de vitela assado, com gordura	assado	
 Veal, leg (top round), separable lean and fat, raw	Coxão mole de vitela cru, com gordura	cru	
 Veal, leg (top round), separable lean only, cooked, braised	Coxão mole de vitela ensopado, magro	ensopado	
-Veal, leg (top round), separable lean only, cooked, pan-fried, breaded	Coxão mole de vitela empanado frito, magro	frito	
-Veal, leg (top round), separable lean only, cooked, pan-fried, not breaded	Coxão mole de vitela frito, magro	frito	
+Veal, leg (top round), separable lean only, cooked, pan-fried, breaded	Coxão mole de vitela frito empanado, magro	frito	
+Veal, leg (top round), separable lean only, cooked, pan-fried, not breaded	Coxão mole de vitela frito sem empanamento, magro	frito	
 Veal, leg (top round), separable lean only, cooked, roasted	Coxão mole de vitela assado, magro	assado	
 Veal, leg (top round), separable lean only, raw	Coxão mole de vitela cru, magro	cru	
 Veal, leg, top round, cap off, cutlet, cooked, grilled	Bife de coxão mole de vitela grelhado	grelhado	
 Veal, leg, top round, cap off, cutlet, raw	Bife de coxão mole de vitela cru	cru	
-Veal, loin, chop, separable lean and fat, cooked, grilled	Chuleta de lombo de vitela grelhada, com gord.	grelhado	
+Veal, loin, chop, separable lean and fat, cooked, grilled	Chuleta de vitela grelhada, com gordura	grelhado	
 Veal, loin, chop, separable lean only, cooked, grilled	Chuleta de lombo de vitela grelhada, magra	grelhado	
 Veal, loin, separable lean and fat, cooked, braised	Lombo de vitela ensopado, com gordura	ensopado	
 Veal, loin, separable lean and fat, cooked, roasted	Lombo de vitela assado, com gordura	assado	
@@ -8693,7 +8693,7 @@ Veal, shoulder, arm, separable lean and fat, raw	Paleta (braço) de vitela crua,
 Veal, shoulder, arm, separable lean only, cooked, braised	Paleta (braço) de vitela ensopada, magra	ensopado	
 Veal, shoulder, arm, separable lean only, cooked, roasted	Paleta (braço) de vitela assada, magra	assado	
 Veal, shoulder, arm, separable lean only, raw	Paleta (braço) de vitela crua, magra	cru	
-Veal, shoulder, blade chop, separable lean and fat, cooked, grilled	Bisteca de paleta de vitela grelhada, com gord.	grelhado	
+Veal, shoulder, blade chop, separable lean and fat, cooked, grilled	Bisteca de paleta de vitela grelhada, com gordura	grelhado	
 Veal, shoulder, blade chop, separable lean and fat, raw	Bisteca de paleta de vitela crua, com gordura	cru	
 Veal, shoulder, blade chop, separable lean only, cooked, grilled	Bisteca de paleta de vitela grelhada, magra	grelhado	
 Veal, shoulder, blade chop, separable lean only, raw	Bisteca de paleta de vitela crua, magra	cru	
@@ -8794,21 +8794,21 @@ Waffle, NFS	Waffle
 Waffle, buttermilk, frozen, ready-to-heat, microwaved	Waffle de leitelho congelado, no micro-ondas		
 Waffle, buttermilk, frozen, ready-to-heat, toasted	Waffle de leitelho congelado, tostado		
 Waffle, chocolate	Waffle de chocolate		
-Waffle, chocolate, fast food / restaurant	Waffle de chocolate de fast-food		
+Waffle, chocolate, fast food / restaurant	Waffle de chocolate, de lanchonete ou restaurante		
 Waffle, chocolate, frozen	Waffle de chocolate congelado		
 Waffle, cinnamon	Waffle de canela		
 Waffle, fruit	Waffle de fruta		
-Waffle, fruit, fast food / restaurant	Waffle de fruta de fast-food		
+Waffle, fruit, fast food / restaurant	Waffle de fruta, de lanchonete ou restaurante		
 Waffle, fruit, frozen	Waffle de fruta congelado		
 Waffle, gluten free	Waffle sem glúten		
 Waffle, plain	Waffle tradicional		
-Waffle, plain, fast food / restaurant	Waffle tradicional de fast-food		
+Waffle, plain, fast food / restaurant	Waffle tradicional, de lanchonete ou restaurante		
 Waffle, plain, frozen	Waffle tradicional congelado		
 Waffle, plain, frozen, ready-to-heat, microwave	Waffle congelado, no micro-ondas		
 Waffle, plain, reduced fat	Waffle com menos gordura		
 Waffle, school	Waffle de cantina escolar		
 Waffle, whole grain	Waffle integral		
-Waffle, whole grain, fast food / restaurant	Waffle integral de fast-food		
+Waffle, whole grain, fast food / restaurant	Waffle integral, de lanchonete ou restaurante		
 Waffle, whole grain, frozen	Waffle integral congelado		
 Waffle, whole grain, fruit, frozen	Waffle integral de fruta congelado		
 Waffle, whole grain, reduced fat	Waffle integral com menos gordura		
@@ -9016,3 +9016,20 @@ taco:263	Margarina hidrogenada com sal, 65% de gordura
 taco:264	Margarina hidrogenada sem sal, 80% de gordura		
 taco:265	Margarina interesterificada com sal, 65% de gordura		
 taco:266	Margarina interesterificada sem sal, 65% de gordura		
+taco:473	Caldo de cana		
+taco:478	Água de coco		
+taco:14	Mistura para bolo		
+taco:15	Bolo pronto de aipim		
+taco:16	Bolo pronto de chocolate		
+taco:17	Bolo pronto de coco		
+taco:18	Bolo pronto de milho		
+taco:214	Laranja-pera crua	cru	
+taco:215	Suco de laranja-pera		
+taco:357	Filé-mignon de boi cru sem gordura	cru	
+taco:358	Filé-mignon de boi grelhado sem gordura	grelhado	
+taco:384	Carne seca de boi cozida	cozido	
+taco:385	Carne seca de boi crua	cru	
+taco:472	Aguardente de cana (cachaça)		
+taco:540	Feijoada		
+taco:242	Pera Park crua	cru	
+taco:243	Pera Williams crua	cru	

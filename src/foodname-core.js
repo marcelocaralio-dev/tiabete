@@ -259,10 +259,10 @@ const FN_PREP_RX = { cru: /\bcru[as]?\b/, cozido: /(?<!pre-)(?<!pre )\bcozid[oa]
 function fnPrepOf(s) { const t = FN_NOACC(s), hit = Object.keys(FN_PREP_RX).filter(k => FN_PREP_RX[k].test(t)); return hit.length === 1 ? hit[0] : ''; }
 const FN_CAR = [['Empanado', /\b(empanad[oa]s?|a milanesa)\b/], ['Sem pele', /\bsem (a )?pele\b/], ['Com pele', /\bcom (a )?pele\b/], ['Sem osso', /\bsem osso\b/], ['Com osso', /\bcom osso\b/], ['Sem gordura', /\bsem gordura\b/], ['Com gordura', /\bcom gordura\b/],
   ['Integral', /\bintegra(l|is)\b/], ['Sem açúcar', /\bsem acucar\b|\bzero acucar\b/], ['Com açúcar', /\bcom acucar\b|\badocad[oa]\b/], ['Desnatado', /\bdesnatad[oa]\b/], ['Light', /\blight\b/], ['Sem sal', /\bsem sal\b/], ['Com óleo', /\bcom oleo\b/], ['Sem óleo', /\bsem oleo\b/]];
-const fnCarOf = s => { const t = FN_NOACC(s); return FN_CAR.filter(c => c[1].test(t)).map(c => c[0]); };
+const fnCarOf = s => { const t = FN_NOACC(s), ret = /empanado retirado/.test(t); return FN_CAR.filter(c => c[1].test(t) && !(ret && c[0] === 'Empanado')).map(c => c[0]); };
 /* termos que as pessoas usam na pesquisa */
-const FN_SYN = [[/\bempanad/, 'à milanesa'], [/\ba milanesa\b/, 'empanado'], [/\bmandioca\b/, 'aipim macaxeira'], [/\btangerina\b/, 'mexerica bergamota'], [/\babobora\b/, 'jerimum'], [/\bfile-mignon\b|\bfile mignon\b/, 'filé mignon'], [/\bcarne moida\b|\bmoid[oa]\b/, 'carne moída'], [/\bcuscuz\b/, 'cuzcuz'], [/\bbiscoito\b/, 'bolacha']];
-const fnSynOf = s => { const t = FN_NOACC(s); return FN_SYN.filter(x => x[0].test(t)).map(x => x[1]); };
+const FN_SYN = [[/\bempanad[oa]/, 'à milanesa'], [/\ba milanesa\b/, 'empanado'], [/\bmandioca\b/, 'aipim macaxeira'], [/\btangerina\b/, 'mexerica bergamota'], [/\babobora\b/, 'jerimum'], [/\bfile-mignon\b|\bfile mignon\b/, 'filé mignon'], [/\bcarne moida\b|\bmoid[oa]\b/, 'carne moída'], [/\bcuscuz\b/, 'cuzcuz'], [/\bbiscoito\b/, 'bolacha']];
+const fnSynOf = s => { const t = FN_NOACC(s); return FN_SYN.filter(x => x[0].test(t) && !(x[1] === 'à milanesa' && /empanado retirado/.test(t))).map(x => x[1]); };
 /* TACO (já em português): "Frango, peito, sem pele, grelhado" → "Peito de frango grelhado sem pele" */
 const FN_TACO_CUT = /^(acém|patinho|picanha|maminha|fraldinha|alcatra|contra-filé|filé mignon|coxão duro|coxão mole|lagarto|cupim|músculo|paleta)\b/i;
 function fnTacoName(desc) {

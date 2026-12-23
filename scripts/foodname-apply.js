@@ -18,7 +18,8 @@ j.foods.forEach(o => {
   o.name = name.slice(0, 120); if (fn.fnKey(o.name) !== fn.fnKey(o.on)) s.mudou++;
   if (prep) { o.prep = prep; s.preparo++; } else delete o.prep;
   const car = fn.fnCarOf(o.name); if (car.length) o.car = car; else delete o.car;
-  const syn = [...new Set((o.syn || []).concat(fn.fnSynOf(o.name)))].slice(0, 6); if (syn.length) o.syn = syn;
+  /* sinônimos herdados que trocam o preparo ("frito cru", vindo de "from raw") ou chamam de milanesa o que teve o empanado retirado são descartados */
+  const syn = [...new Set((o.syn || []).concat(fn.fnSynOf(o.name)))].filter(x => !/ (frito|assado) cru$/.test(x) && !(x === 'à milanesa' && /empanado retirado/.test(o.name))).slice(0, 6); if (syn.length) o.syn = syn; else delete o.syn;
   if (rev) { o.nr = 1; s.revisar++; } else delete o.nr;
 });
 const before = fs.readFileSync(F, 'utf8'); j.nameVer = fn.FN_VER; j.revisao = j.foods.filter(o => o.nr).length; j.traduzidos = j.foods.filter(o => o.ds !== 'taco' && !o.nr).length;

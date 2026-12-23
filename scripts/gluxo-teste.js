@@ -292,7 +292,7 @@ const cmds = {
       'GLUXO TESTE — resumo da compilação', '',
       'Commit: ' + (process.env.GITHUB_SHA || sh('git rev-parse HEAD')),
       'Branch: ' + (process.env.GITHUB_REF_NAME || sh('git rev-parse --abbrev-ref HEAD')),
-      'Branch oficial (main) no momento da compilação: ' + (process.env.GLUXO_MAIN_SHA || 'não informado'),
+      'Branch oficial (apk-oficial) no momento da compilação: ' + (process.env.GLUXO_MAIN_SHA || 'não informado'),
       'Execução (run): ' + t.run + (process.env.GITHUB_SERVER_URL ? ' — ' + process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY + '/actions/runs/' + process.env.GITHUB_RUN_ID : ''),
       'Versão do app (package.json): ' + pkg().version,
       'versionName do APK de teste: ' + t.versionName, 'versionCode do APK de teste: ' + t.versionCode,
