@@ -276,7 +276,7 @@ function fnTacoName(desc) {
   return fnPolish([base].concat(rest.filter(isPrep), rest.filter(x => !isPrep(x))).join(' '));
 }
 /* nomes antigos da biblioteca nativa → nomes simplificados (só quando o texto ainda é exatamente o original) */
-const FN_NATIVE = { 'Frango grelhado (peito)': 'Peito de frango grelhado', 'Carne bovina grelhada (patinho)': 'Patinho grelhado', 'Peixe grelhado (tilápia)': 'Tilápia grelhada', 'Tapioca (goma hidratada)': 'Tapioca (goma)', 'Suco de laranja natural (sem açúcar)': 'Suco de laranja sem açúcar', 'Arroz de leite (sem açúcar)': 'Arroz de leite sem açúcar' };
+const FN_NATIVE = { 'Pêra': 'Pera', 'Frango grelhado (peito)': 'Peito de frango grelhado', 'Carne bovina grelhada (patinho)': 'Patinho grelhado', 'Peixe grelhado (tilápia)': 'Tilápia grelhada', 'Tapioca (goma hidratada)': 'Tapioca (goma)', 'Suco de laranja natural (sem açúcar)': 'Suco de laranja sem açúcar', 'Arroz de leite (sem açúcar)': 'Arroz de leite sem açúcar' };
 /* aplica a normalização a um alimento da biblioteca do usuário (S.bl.foods) sem tocar em id, valores, porções, favoritos ou referências.
    Só o NOME (e marcadores locais) mudam. Nome que a pessoa editou de propósito só recebe a correção de escrita, nunca uma tradução. Idempotente. */
 function fnApplyFood(f) {

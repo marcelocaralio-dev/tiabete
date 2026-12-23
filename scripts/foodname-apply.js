@@ -9,7 +9,7 @@ j.foods.forEach(o => {
   if (!o.on) o.on = o.name;
   const s = st[o.ds] || (st[o.ds] = { total: 0, curado: 0, mudou: 0, preparo: 0, revisar: 0, pendente: 0 }); s.total++;
   let name = o.name, prep = o.prep || '', rev = !!o.nr, ok = false;
-  if (o.ds === 'taco') { name = fn.fnTacoName(o.desc || o.on); prep = fn.fnPrepOf(name); rev = false; ok = true; }
+  if (o.ds === 'taco') { name = (T.get(o.id) && T.get(o.id).name) || fn.fnTacoName(o.desc || o.on); prep = fn.fnPrepOf(name); rev = false; ok = true; }
   else { const t = T.get(key(o.on)); if (t && t.name) { name = fn.fnPolish(t.name); prep = fn.FN_PREPS[t.prep] ? t.prep : ''; rev = t.rev; ok = true; } }
   if (ok) { s.curado++; o.nv = fn.FN_VER; delete o.ol; } else { s.pendente++; o.nv = fn.FN_VER; prep = fn.fnPrepOf(name); rev = true; }
   /* nunca dois preparos no mesmo nome: sem certeza de qual foi, fica "preparado" sem categoria */

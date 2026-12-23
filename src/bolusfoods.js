@@ -27,7 +27,7 @@ const BL_PRE_ROWS = [
   'banana|Banana prata|un|70|98|26|1.3|0.1|2|1|fruta|c1 l1 e1',
   'mamao|Mamão papaia|fatia|100|40|10.4|0.5|0.1|1|1|fruta|c1 l2 e2',
   'maca|Maçã|un|130|56|15.2|0.3|0|1.3|1|fruta|c2 l1 e1',
-  'pera|Pêra|un|140|53|14|0.6|0.1|3|1|fruta|l2 e2 c3',
+  'pera|Pera|un|140|53|14|0.6|0.1|3|1|fruta|l2 e2 c3',
   'uva|Uva|g|0|53|13.6|0.7|0.2|0.9|100|fruta|l2 e3',
   'melancia|Melancia|g|0|33|8.1|0.9|0|0.1|150|fruta|l3',
   'abacaxi|Abacaxi|fatia|75|48|12.3|0.9|0.1|1|1|fruta|l3 c3',

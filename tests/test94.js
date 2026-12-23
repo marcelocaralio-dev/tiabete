@@ -13,4 +13,6 @@ const r = fl.flReadCatalog(j).foods.find(x => x.id === 'taco:' + j.foods.find(y 
 ok(fl.flRename([antigo], () => r) === 1 && antigo.name === r.name && antigo.kcal === c.kcal && antigo.id === c.id && !fl.flModified(antigo), 'cópia sem edição recebe o nome novo');
 const meu = { ...c, name: 'Meu nome' }; ok(fl.flRename([meu], () => r) === 0 && meu.name === 'Meu nome', 'nome editado pela pessoa fica');
 const p = { id: 'x', name: 'Meu bolo da vovó', carb: 10 }; fn.fnApplyFood(p); ok(p.name === 'Meu bolo da vovó' && p.carb === 10, 'personalizado intacto');
+const fs = require('fs'), path = require('path'), bytes = p => fs.readFileSync(path.join(__dirname, '..', p));
+ok(bytes('assets/foodlib/catalog.json').equals(bytes('deploy/gluxo-worker/public/foodlib/catalog.json')), 'cópia do Worker idêntica ao catálogo de assets');
 console.log(f ? f + ' falha(s)' : 'ok'); process.exit(f ? 1 : 0);

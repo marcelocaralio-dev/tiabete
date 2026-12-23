@@ -46,7 +46,7 @@ Alcoholic beverage, rice (sake)	Saquê
 Alcoholic beverage, tequila sunrise, canned	Tequila sunrise em lata		
 Alcoholic beverage, whiskey sour	Whiskey sour		
 Alcoholic beverage, whiskey sour, canned	Whiskey sour em lata		
-Alcoholic beverage, whiskey sour, prepared from item 14028	Whiskey sour preparado com mistura		R
+Alcoholic beverage, whiskey sour, prepared from item 14028	Whiskey sour preparado com mistura		
 Alcoholic beverage, whiskey sour, prepared with water, whiskey and powder mix	Whiskey sour com uísque, água e pó		
 Alcoholic beverage, wine, cooking	Vinho para cozinhar		
 Alcoholic beverage, wine, dessert, dry	Vinho de sobremesa seco		
@@ -88,7 +88,7 @@ Amaranth leaves, cooked, boiled, with salt	Folhas de amaranto cozidas com sal	fe
 Amaranth leaves, raw	Folhas de amaranto cruas	cru	
 Amaranth, flour, pre-gelatinized, organic	Farinha de amaranto pré-gelatinizada orgânica		
 Amaranth, puffed, organic	Amaranto expandido orgânico		
-Ambrosia	Salada ambrosia (frutas com creme)		R
+Ambrosia	Salada de frutas com creme (ambrosia)		
 Anchovies, canned in olive oil, with salt	Anchovas em azeite, com sal		
 Andrea's, Gluten Free Soft Dinner Roll	Pão macio sem glúten (Andrea's)		
 Animal fat, bacon grease	Gordura de bacon		
@@ -156,7 +156,7 @@ Archway Home Style Cookies, Molasses	Biscoito de melaço (Archway)
 Archway Home Style Cookies, Oatmeal	Biscoito de aveia (Archway)		
 Archway Home Style Cookies, Oatmeal Raisin	Biscoito de aveia com passas (Archway)		
 Archway Home Style Cookies, Old Fashioned Molasses	Biscoito de melaço tradicional (Archway)		
-Archway Home Style Cookies, Old Fashioned Windmill Cookies	Biscoito Windmill tradicional (Archway)		R
+Archway Home Style Cookies, Old Fashioned Windmill Cookies	Biscoito Windmill tradicional (Archway)		
 Archway Home Style Cookies, Peanut Butter	Biscoito de pasta de amendoim (Archway)		
 Archway Home Style Cookies, Raspberry Filled	Biscoito recheado de framboesa (Archway)		
 Archway Home Style Cookies, Reduced Fat Ginger Snaps	Biscoito de gengibre, menos gordura (Archway)		
@@ -165,7 +165,7 @@ Archway Home Style Cookies, Sugar Free Oatmeal	Biscoito de aveia sem açúcar (A
 Arepa Dominicana	Arepa dominicana		
 Arrowhead, cooked, boiled	Sagitária cozida	fervido	
 Arrowhead, cooked, boiled, with salt	Sagitária cozida com sal	fervido	
-Arrowhead, raw	Sagitária crua (tubérculo)	cru	R
+Arrowhead, raw	Sagitária crua (tubérculo)	cru	
 Arrowroot flour	Fécula de araruta		
 Arrowroot, raw	Araruta crua	cru	
 Artichoke	Alcachofra		
@@ -232,11 +232,11 @@ Bagels, plain, without calcium propionate (includes onion, poppy, sesame)	Bagel 
 Bagels, plain, without calcium propionate(includes onion, poppy, sesame)	Bagel tradicional sem conservante		
 Bagels, wheat	Bagel de trigo		
 Bagels, whole grain white	Bagel de trigo branco integral		
-Baked beans	Feijão ao molho (baked beans)		
-Baked beans from fast food / restaurant	Baked beans de restaurante fast food		
-Baked beans, Original, canned, with pork	Baked beans em lata com carne de porco		
-Baked beans, reduced sodium	Baked beans com menos sódio		
-Baked beans, vegetarian	Baked beans vegetariano		
+Baked beans	Feijão ao molho		
+Baked beans from fast food / restaurant	Feijão ao molho de restaurante fast food		
+Baked beans, Original, canned, with pork	Feijão ao molho em lata com carne de porco		
+Baked beans, reduced sodium	Feijão ao molho com menos sódio		
+Baked beans, vegetarian	Feijão ao molho vegetariano		
 Baking chocolate, mexican, squares	Chocolate mexicano para culinária, em tabletes		
 Baking chocolate, unsweetened, liquid	Chocolate culinário sem açúcar, líquido		
 Baking chocolate, unsweetened, squares	Chocolate culinário sem açúcar, em tablete		
@@ -307,13 +307,13 @@ Beans, adzuki, canned, sweetened	Feijão azuki em lata, adoçado
 Beans, adzuki, cooked, boiled	Feijão azuki cozido	fervido	
 Beans, adzuki, mature seed, cooked, boiled, with salt	Feijão azuki cozido com sal	fervido	
 Beans, adzuki, raw	Feijão azuki cru	cru	
-Beans, baked, canned, no salt added	Baked beans em lata sem sal		
-Beans, baked, canned, vegetarian	Baked beans vegetariano em lata		
-Beans, baked, canned, with beef	Baked beans com carne bovina, em lata		
-Beans, baked, canned, with franks	Baked beans com salsicha, em lata		
-Beans, baked, canned, with pork and sweet sauce	Baked beans com porco e molho doce		
-Beans, baked, canned, with pork and tomato sauce	Baked beans com porco e molho de tomate		
-Beans, baked, home prepared	Baked beans caseiro		
+Beans, baked, canned, no salt added	Feijão ao molho em lata sem sal		
+Beans, baked, canned, vegetarian	Feijão ao molho vegetariano em lata		
+Beans, baked, canned, with beef	Feijão ao molho com carne bovina, em lata		
+Beans, baked, canned, with franks	Feijão ao molho com salsicha, em lata		
+Beans, baked, canned, with pork and sweet sauce	Feijão ao molho com porco e molho doce		
+Beans, baked, canned, with pork and tomato sauce	Feijão ao molho com porco e molho de tomate		
+Beans, baked, home prepared	Feijão ao molho caseiro		
 Beans, black turtle, canned	Feijão preto turtle em lata		
 Beans, black turtle, cooked, boiled	Feijão preto turtle cozido	fervido	
 Beans, black turtle, cooked, boiled, with salt	Feijão preto turtle cozido com sal	fervido	
@@ -394,7 +394,7 @@ Beans, pinto, raw (Includes foods for USDA's Food Distribution Program)	Feijão 
 Beans, pinto, sprouted, cooked, boiled	Broto de feijão pinto cozido	fervido	
 Beans, pinto, sprouted, cooked, boiled, with salt	Broto de feijão pinto cozido com sal	fervido	
 Beans, pinto, sprouted, raw	Broto de feijão pinto cru	cru	
-Beans, shellie, canned, solids and liquids	Feijão debulhado em lata com caldo		R
+Beans, shellie, canned, solids and liquids	Feijão debulhado em lata com caldo		
 Beans, small white, cooked, boiled	Feijão-branco miúdo cozido	fervido	
 Beans, small white, cooked, boiled, with salt	Feijão-branco miúdo cozido com sal	fervido	
 Beans, small white, raw	Feijão-branco miúdo cru	cru	
@@ -850,7 +850,7 @@ Beef, rice, and vegetables including carrots, broccoli, and/or dark-green leafy;
 Beef, rice, and vegetables including carrots, broccoli, and/or dark-green leafy; no sauce	Carne, arroz, cenoura/verdes, sem molho		
 Beef, rice, and vegetables including carrots, broccoli, and/or dark-green leafy; tomato-based sauce	Carne, arroz, cenoura/verdes, molho tomate		
 Beef, roast	Carne bovina assada	assado	
-Beef, roast, hash	Picadinho de carne assada com batata (hash)		R
+Beef, roast, hash	Refogado de carne assada com batata		
 Beef, round, bottom round roast, separable lean only, cooked, roasted	Coxão duro assado, só magro (round)	assado	
 Beef, round, bottom round, roast, separable lean and fat, cooked, roasted	Coxão duro assado, carne e gordura	assado	
 Beef, round, bottom round, roast, separable lean only, cooked	Coxão duro preparado, só carne magra		
@@ -936,7 +936,7 @@ Beef, shoulder pot roast, separable lean and fat, cooked, braised	Paleta de pane
 Beef, shoulder pot roast, separable lean only, cooked, braised	Paleta de panela ensopada, só magra	ensopado	
 Beef, shoulder steak, separable lean and fat, cooked, grilled	Bife de paleta grelhado, com gordura	grelhado	
 Beef, shoulder steak, separable lean only, cooked, grilled	Bife de paleta grelhado, só magro	grelhado	
-Beef, shoulder top blade steak, separable lean and fat, cooked, grilled	Bife de raquete (paleta) grelhado, c/ gordura	grelhado	
+Beef, shoulder top blade steak, separable lean and fat, cooked, grilled	Bife de raquete (paleta) grelhado, com gordura	grelhado	
 Beef, shoulder top blade steak, separable lean and fat, raw	Bife de raquete (paleta) cru, com gordura	cru	
 Beef, shoulder top blade steak, separable lean only, cooked, grilled	Bife de raquete (paleta) grelhado, só magro	grelhado	
 Beef, shoulder top blade steak, separable lean only, raw	Bife de raquete (paleta) cru, só magro	cru	
@@ -946,8 +946,8 @@ Beef, steak, T-bone, NS as to fat eaten	Bife T-bone
 Beef, steak, T-bone, lean and fat eaten	T-bone, comido com a gordura		
 Beef, steak, T-bone, lean only eaten	T-bone, só a carne magra		
 Beef, steak, chuck	Bife de acém		
-Beef, steak, country fried	Bife empanado frito (country fried)	frito	
-Beef, steak, cube	Bife amaciado (cube steak)		
+Beef, steak, country fried	Bife empanado frito	frito	
+Beef, steak, cube	Bife amaciado		
 Beef, steak, flank	Bife de fraldinha		
 Beef, steak, ribeye, NS as to fat eaten	Bife ancho		
 Beef, steak, ribeye, lean and fat eaten	Bife ancho, comido com a gordura		
@@ -1174,14 +1174,14 @@ Beverages, coffee, brewed, espresso, restaurant-prepared	Café expresso
 Beverages, coffee, brewed, espresso, restaurant-prepared, decaffeinated	Café expresso descafeinado		
 Beverages, coffee, brewed, prepared with tap water	Café coado		
 Beverages, coffee, brewed, prepared with tap water, decaffeinated	Café coado descafeinado		
-Beverages, coffee, instant, chicory	Chicória solúvel		R
+Beverages, coffee, instant, chicory	Chicória solúvel		
 Beverages, coffee, instant, decaffeinated, powder	Café solúvel descafeinado em pó		
 Beverages, coffee, instant, decaffeinated, prepared with water	Café solúvel descafeinado preparado		
 Beverages, coffee, instant, mocha, sweetened	Café solúvel mocha adoçado		
 Beverages, coffee, instant, regular, half the caffeine	Café solúvel com metade da cafeína		
 Beverages, coffee, instant, regular, powder	Café solúvel em pó		
 Beverages, coffee, instant, regular, prepared with water	Café solúvel preparado		
-Beverages, coffee, instant, vanilla, sweetened, decaffeinated, with non dairy creamer	Cappuccino de baunilha descafeinado em pó		R
+Beverages, coffee, instant, vanilla, sweetened, decaffeinated, with non dairy creamer	Cappuccino de baunilha descafeinado em pó		
 Beverages, coffee, instant, with chicory	Café solúvel com chicória		
 Beverages, coffee, instant, with whitener, reduced calorie	Café solúvel com creme, menos calorias		
 Beverages, coffee, ready to drink, iced, mocha, milk based	Café gelado mocha pronto, com leite		
@@ -1365,7 +1365,7 @@ Bread, Italian, Grecian, Armenian	Pão italiano, grego ou armênio
 Bread, Italian, Grecian, Armenian, toasted	Pão italiano, grego ou armênio torrado		
 Bread, NS as to major flour	Pão		
 Bread, NS as to major flour, toasted	Pão torrado		
-Bread, Spanish coffee	Pão de café espanhol		R
+Bread, Spanish coffee	Pão de café espanhol		
 Bread, banana, prepared from recipe, made with margarine	Pão de banana caseiro, com margarina		
 Bread, barley	Pão de cevada		
 Bread, barley, toasted	Pão de cevada torrado		
@@ -1442,7 +1442,7 @@ Bread, pita, whole wheat	Pão sírio integral
 Bread, pita, whole-wheat	Pão sírio de trigo integral		
 Bread, potato	Pão de batata		
 Bread, potato, toasted	Pão de batata torrado		
-Bread, pound cake type, pan de torta salvadoran	Pão salvadorenho tipo bolo inglês (torta)		R
+Bread, pound cake type, pan de torta salvadoran	Pão salvadorenho tipo bolo inglês (torta)		
 Bread, protein (includes gluten)	Pão proteico (com glúten)		
 Bread, protein, (includes gluten), toasted	Pão proteico (com glúten) torrado		
 Bread, pumpernickel	Pão pumpernickel (centeio escuro)		
@@ -1535,7 +1535,7 @@ Breadsticks, soft, stuffed or topped with melted cheese	Palitos de pão macios r
 Breadsticks, soft, with parmesan cheese, fast food / restaurant	Palitos de pão com parmesão, de restaurante		
 Breakfast bar, corn flake crust with fruit	Barra matinal de flocos de milho com fruta		
 Breakfast bars, oats, sugar, raisins, coconut (include granola bar)	Barra de aveia com açúcar, passas e coco		
-Breakfast pastry, NFS	Massa doce de café da manhã		R
+Breakfast pastry, NFS	Massa doce de café da manhã		
 Breakfast tart	Tortinha doce de café da manhã		
 Breakfast tart, lowfat	Tortinha doce de café da manhã light		
 Brioche	Brioche		
@@ -1667,11 +1667,11 @@ Cake, cheesecake, prepared from mix, no-bake type	Cheesecake de mistura, sem for
 Cake, cherry fudge with chocolate frosting	Bolo de cereja e chocolate com cobertura		
 Cake, chocolate, commercially prepared with chocolate frosting, in-store bakery	Bolo de chocolate com cobertura, de padaria		
 Cake, chocolate, prepared from recipe without frosting	Bolo de chocolate caseiro sem cobertura		
-Cake, coffeecake, cheese	Bolo tipo coffee cake com queijo		
-Cake, coffeecake, cinnamon with crumb topping, commercially prepared	Coffee cake de canela com farofa		
-Cake, coffeecake, cinnamon with crumb topping, dry mix, prepared	Coffee cake de canela com farofa, de mistura		
-Cake, coffeecake, creme-filled with chocolate frosting	Coffee cake recheado, cobertura de chocolate		
-Cake, coffeecake, fruit	Bolo tipo coffee cake com frutas		
+Cake, coffeecake, cheese	Cuca com queijo		
+Cake, coffeecake, cinnamon with crumb topping, commercially prepared	Cuca de canela com farofa		
+Cake, coffeecake, cinnamon with crumb topping, dry mix, prepared	Cuca de canela com farofa, de mistura		
+Cake, coffeecake, creme-filled with chocolate frosting	Cuca recheada com cobertura de chocolate		
+Cake, coffeecake, fruit	Cuca com frutas		
 Cake, fruitcake, commercially prepared	Bolo de frutas industrializado		
 Cake, gingerbread, dry mix	Mistura para bolo de gengibre		
 Cake, gingerbread, prepared from recipe	Bolo de gengibre caseiro		
@@ -1684,7 +1684,7 @@ Cake, pudding-type, carrot, dry mix	Mistura para bolo de cenoura com pudim
 Cake, pudding-type, chocolate, dry mix	Mistura para bolo de chocolate com pudim		
 Cake, pudding-type, white, dry mix	Mistura para bolo branco com pudim		
 Cake, pudding-type, yellow, dry mix	Mistura para bolo amarelo com pudim		
-Cake, shortcake, biscuit-type, prepared from recipe	Bolo shortcake tipo biscoito, caseiro		R
+Cake, shortcake, biscuit-type, prepared from recipe	Bolo shortcake tipo biscoito, caseiro		
 Cake, snack cakes, creme-filled, chocolate with frosting	Bolinho de chocolate recheado com cobertura		
 Cake, snack cakes, creme-filled, chocolate with frosting, low-fat, with added fiber	Bolinho chocolate recheado light com fibras		
 Cake, snack cakes, creme-filled, sponge	Bolinho de pão de ló recheado		
@@ -1748,7 +1748,7 @@ Candies, halavah, plain	Halva (doce de gergelim) simples
 Candies, hard	Balas duras		
 Candies, hard, dietetic or low calorie (sorbitol)	Balas duras diet ou de baixa caloria		
 Candies, honey-combed, with peanut butter	Doce crocante tipo favo com amendoim		
-Candies, jellybeans	Jujubas (jelly beans)		
+Candies, jellybeans	Jujubas		
 Candies, marshmallows	Marshmallow		
 Candies, milk chocolate	Chocolate ao leite		
 Candies, milk chocolate coated coffee beans	Grãos de café com chocolate ao leite		
@@ -2080,17 +2080,17 @@ Cherry juice, tart	Suco de cereja ácida
 Chewing gum	Chiclete		
 Chewing gum, sugarless	Chiclete sem açúcar		
 Chia seeds, dry, raw	Semente de chia crua	cru	
-Chicken "wings" with hot sauce, from fast food / restaurant	Asinha de frango sem osso picante, fast food		R
-Chicken "wings" with hot sauce, from other sources	Asinha de frango sem osso ao molho picante		R
-Chicken "wings" with hot sauce, from precooked	Asinha sem osso picante, de pré-cozido		R
-Chicken "wings" with other sauces or seasoning, from fast food / restaurant	Asinha de frango sem osso com molho, fast food		R
-Chicken "wings" with other sauces or seasoning, from other sources	Asinha de frango sem osso com outros molhos		R
-Chicken "wings" with other sauces or seasoning, from precooked	Asinha sem osso com molho, de pré-cozido		R
-Chicken "wings", plain, from fast food / restaurant	Asinha de frango sem osso simples, fast food		R
-Chicken "wings", plain, from other sources	Asinha de frango sem osso simples		R
-Chicken "wings", plain, from precooked	Asinha sem osso simples, de pré-cozido		R
-Chicken "wings", with hot sauce, from fast food / restaurant	Asinha sem osso com pimenta, de restaurante		R
-Chicken "wings", with hot sauce, from other sources	Asinha sem osso com molho de pimenta		R
+Chicken "wings" with hot sauce, from fast food / restaurant	Asinha de frango sem osso picante, fast food		
+Chicken "wings" with hot sauce, from other sources	Asinha de frango sem osso ao molho picante		
+Chicken "wings" with hot sauce, from precooked	Asinha sem osso picante, de pré-cozido		
+Chicken "wings" with other sauces or seasoning, from fast food / restaurant	Asinha de frango sem osso com molho, fast food		
+Chicken "wings" with other sauces or seasoning, from other sources	Asinha de frango sem osso com outros molhos		
+Chicken "wings" with other sauces or seasoning, from precooked	Asinha sem osso com molho, de pré-cozido		
+Chicken "wings", plain, from fast food / restaurant	Asinha de frango sem osso simples, fast food		
+Chicken "wings", plain, from other sources	Asinha de frango sem osso simples		
+Chicken "wings", plain, from precooked	Asinha sem osso simples, de pré-cozido		
+Chicken "wings", with hot sauce, from fast food / restaurant	Asinha sem osso com pimenta, de restaurante		
+Chicken "wings", with hot sauce, from other sources	Asinha sem osso com molho de pimenta		
 Chicken and vegetable entree with noodles and cream sauce, frozen meal	Refeição congelada: frango, legumes, macarrão e creme		
 Chicken and vegetable entree with noodles, diet frozen meal	Refeição diet congelada: frango, legumes e massa		
 Chicken and vegetable entree with rice, diet frozen meal	Refeição diet congelada: frango, legumes e arroz		
@@ -2130,7 +2130,7 @@ Chicken breast, sauteed, skin eaten	Peito de frango refogado, com pele	refogado
 Chicken breast, sauteed, skin not eaten	Peito de frango refogado, sem pele	refogado	
 Chicken breast, stewed, skin eaten	Peito de frango ensopado, com pele	ensopado	
 Chicken breast, stewed, skin not eaten	Peito de frango ensopado, sem pele	ensopado	
-Chicken cornbread	Frango com pão de milho		R
+Chicken cornbread	Frango com pão de milho		
 Chicken curry	Frango ao curry		
 Chicken curry with rice	Frango ao curry com arroz		
 Chicken dinner, NFS, frozen meal	Refeição congelada de frango		
@@ -2222,11 +2222,11 @@ Chicken or turkey divan	Frango/peru divan (gratinado com brócolis)
 Chicken or turkey fricassee	Fricassê de frango/peru		
 Chicken or turkey fricassee, no sauce, no potatoes, Puerto Rican style	Fricassê porto-riquenho de frango/peru, sem molho		
 Chicken or turkey fricassee, with sauce, no potatoes, potatoes reported separately, Puerto Rican style	Fricassê porto-riquenho de frango/peru, com molho		
-Chicken or turkey garden salad with bacon and cheese, chicken and/or turkey, bacon, cheese, lettuce and/or greens, tomat	Salada de frango/peru com bacon e queijo, sem molho		R
-Chicken or turkey garden salad with cheese, chicken and/or turkey, cheese, lettuce and/or greens, tomato and/or carrots, 	Salada de frango/peru com queijo		R
+Chicken or turkey garden salad with bacon and cheese, chicken and/or turkey, bacon, cheese, lettuce and/or greens, tomat	Salada de frango/peru com bacon e queijo, sem molho		
+Chicken or turkey garden salad with cheese, chicken and/or turkey, cheese, lettuce and/or greens, tomato and/or carrots, 	Salada de frango/peru com queijo		
 Chicken or turkey garden salad, chicken and/or turkey, other vegetables excluding tomato and carrots, no dressing	Salada verde com frango/peru, sem tomate e cenoura		
 Chicken or turkey garden salad, chicken and/or turkey, tomato and/or carrots, other vegetables, no dressing	Salada com frango/peru, tomate/cenoura, sem molho		
-Chicken or turkey hash	Picadinho de frango/peru com batata (hash)		
+Chicken or turkey hash	Refogado de frango ou peru com batata		
 Chicken or turkey parmigiana	Frango/peru à parmegiana		
 Chicken or turkey salad with egg	Salada de frango/peru com ovo		
 Chicken or turkey salad with nuts and/or fruits	Salada de frango/peru com nozes e/ou frutas		
@@ -2655,7 +2655,7 @@ Chrysanthemum, garland, raw	Crisântemo comestível cru	cru
 Churros	Churros		
 Cinnamon buns, frosted (includes honey buns)	Pão doce de canela com cobertura		
 Clam cake or patty	Bolinho de marisco		
-Clams Casino	Vôngoles Casino (gratinados com bacon)		R
+Clams Casino	Vôngoles gratinados com bacon		
 Clams, NFS	Vôngole		
 Clams, baked or broiled	Vôngole assado ou grelhado		
 Clams, canned	Vôngole enlatado		
@@ -2691,10 +2691,10 @@ Coconut water, unsweetened	Água de coco sem açúcar
 Cod, Pacific or Alaskan, frozen, wild caught	Bacalhau do Pacífico selvagem congelado		
 Codfish salad, Puerto Rican style, Serenata	Salada de bacalhau porto-riquenha (serenata)		
 Codfish with starchy vegetables, Puerto Rican style	Bacalhau com tubérculos à porto-riquenha		
-Coffee cake, crumb or quick-bread type	Bolo de café com farofa		R
-Coffee cake, crumb or quick-bread type, cheese-filled	Bolo de café com farofa, recheio de queijo		R
-Coffee cake, crumb or quick-bread type, with fruit	Bolo de café com farofa e frutas		R
-Coffee cake, yeast type	Rosca doce fermentada (coffee cake)		R
+Coffee cake, crumb or quick-bread type	Cuca com farofa		
+Coffee cake, crumb or quick-bread type, cheese-filled	Cuca com farofa e recheio de queijo		
+Coffee cake, crumb or quick-bread type, with fruit	Cuca com farofa e frutas		
+Coffee cake, yeast type	Cuca de massa fermentada		
 Coleslaw	Salada de repolho (coleslaw)		
 Coleslaw dressing	Molho para salada de repolho		
 Coleslaw, fast food / restaurant	Salada de repolho de fast food		
@@ -2749,12 +2749,12 @@ Cookies, chocolate sandwich, with creme filling, regular	Biscoito recheado de ch
 Cookies, chocolate sandwich, with creme filling, regular, chocolate-coated	Biscoito recheado de chocolate com cobertura		
 Cookies, chocolate sandwich, with creme filling, special dietary	Biscoito recheado de chocolate, dietético		
 Cookies, chocolate sandwich, with extra creme filling	Biscoito de chocolate com recheio extra		
-Cookies, chocolate wafers	Biscoito wafer fino de chocolate		R
+Cookies, chocolate wafers	Biscoito wafer fino de chocolate		
 Cookies, chocolate, made with rice cereal	Biscoito de chocolate com arroz crocante		
 Cookies, coconut macaroon	Biscoito de coco (macaroon)		
 Cookies, fig bars	Biscoito recheado de figo		
 Cookies, fortune	Biscoito da sorte		
-Cookies, fudge, cake-type (includes trolley cakes)	Biscoito fudge tipo bolinho		R
+Cookies, fudge, cake-type (includes trolley cakes)	Biscoito fudge tipo bolinho		
 Cookies, gingersnaps	Biscoito de gengibre		
 Cookies, gluten-free, chocolate sandwich, with creme filling	Biscoito recheado de chocolate sem glúten		
 Cookies, gluten-free, chocolate wafer	Wafer fino de chocolate sem glúten		
@@ -2799,8 +2799,8 @@ Cookies, sugar, refrigerated dough	Massa refrigerada de biscoito doce
 Cookies, sugar, refrigerated dough, baked	Biscoito doce de massa refrigerada	assado	
 Cookies, vanilla sandwich with creme filling	Biscoito recheado de baunilha		
 Cookies, vanilla sandwich with creme filling, reduced fat	Biscoito recheado de baunilha, menos gordura		
-Cookies, vanilla wafers, higher fat	Biscoito wafer de baunilha, mais gordura		R
-Cookies, vanilla wafers, lower fat	Biscoito wafer de baunilha, menos gordura		R
+Cookies, vanilla wafers, higher fat	Biscoito wafer de baunilha, mais gordura		
+Cookies, vanilla wafers, lower fat	Biscoito wafer de baunilha, menos gordura		
 Coriander (cilantro) leaves, raw	Coentro cru	cru	
 Corn bran, crude	Farelo de milho cru	cru	
 Corn flour patty or tart, fried	Bolinho frito de farinha de milho	frito	
@@ -2991,7 +2991,7 @@ Cream cheese, light	Cream cheese light
 Cream cheese, regular, flavored	Cream cheese com sabor		
 Cream cheese, regular, plain	Cream cheese tradicional		
 Cream of rice	Creme de arroz		
-Cream of wheat, NFS	Mingau de semolina de trigo (cream of wheat)		
+Cream of wheat, NFS	Mingau de semolina de trigo		
 Cream of wheat, instant, made with water, fat added	Mingau de trigo instantâneo com água e gordura		
 Cream of wheat, instant, made with water, no added fat	Mingau de trigo instantâneo com água		
 Cream of wheat, regular or quick, made with water, fat added	Mingau de trigo com água e gordura		
@@ -3085,7 +3085,7 @@ Currants, dried	Groselha seca	desidratado
 Currants, european black, raw	Groselha-preta crua	cru	
 Currants, red and white, raw	Groselha vermelha e branca crua	cru	
 Currants, zante, dried	Passas de Corinto	desidratado	
-Custard-apple, (bullock's-heart), raw	Coração-de-boi (fruta-do-conde) cru	cru	R
+Custard-apple, (bullock's-heart), raw	Coração-de-boi (anona) cru	cru	
 Dal	Dal (ensopado indiano de lentilhas)		
 Dandelion greens, cooked	Folhas de dente-de-leão cozidas	cozido	
 Dandelion greens, cooked, boiled	Folhas de dente-de-leão cozidas na água	fervido	
@@ -3111,15 +3111,15 @@ Desserts, apple crisp, prepared-from-recipe	Crumble de maçã caseiro
 Desserts, egg custard, baked, prepared-from-recipe	Pudim de ovos assado caseiro	assado	
 Desserts, flan, caramel custard, prepared-from-recipe	Flan de caramelo caseiro		
 Desserts, mousse, chocolate, prepared-from-recipe	Mousse de chocolate caseiro		
-Desserts, rennin, chocolate, dry mix	Mistura em pó para coalhada de chocolate		R
-Desserts, rennin, tablets, unsweetened	Coalho (renina) em tabletes, sem açúcar		R
-Desserts, rennin, vanilla, dry mix	Mistura em pó para coalhada de baunilha		R
+Desserts, rennin, chocolate, dry mix	Mistura em pó para coalhada de chocolate		
+Desserts, rennin, tablets, unsweetened	Coalho (renina) em tabletes, sem açúcar		
+Desserts, rennin, vanilla, dry mix	Mistura em pó para coalhada de baunilha		
 Dill weed, fresh	Endro (dill) fresco		
 Dip, FRITO'S, bean, original flavor	Patê de feijão Frito's		
 Dip, TOSTITOS, salsa con queso, medium	Molho de queijo com salsa Tostitos		
 Dip, bean, original flavor	Patê de feijão		
 Dip, salsa con queso, cheese and salsa- medium	Molho de queijo com salsa mexicana		
-Dirty rice	Arroz com miúdos à moda cajun (dirty rice)		
+Dirty rice	Arroz cajun com miúdos		
 Dock, cooked, boiled	Labaça cozida	fervido	
 Dock, cooked, boiled, with salt	Labaça cozida com sal	fervido	
 Dock, raw	Labaça crua	cru	
@@ -3384,7 +3384,7 @@ Emu, ground, raw	Carne moída de emu crua	cru
 Emu, inside drum, raw	Emu, parte interna da coxa crua	cru	
 Emu, inside drums, cooked, broiled	Emu, parte interna da coxa grelhada	grelhado	
 Emu, outside drum, raw	Emu, parte externa da coxa crua	cru	
-Emu, oyster, raw	Emu, corte ostra cru	cru	R
+Emu, oyster, raw	Emu, corte ostra cru	cru	
 Emu, top loin, cooked, broiled	Emu, contrafilé grelhado	grelhado	
 Enchilada, NFS	Enchilada		
 Enchilada, beef	Enchilada de carne bovina		
@@ -3431,7 +3431,7 @@ Figs, canned, water pack, solids and liquids	Figo enlatado em água
 Figs, dried, stewed	Figo seco cozido	ensopado	
 Figs, dried, uncooked	Figo seco sem cozimento	desidratado	
 Figs, raw	Figos crus	cru	
-Fireweed, leaves, raw	Folhas de epilóbio cruas	cru	R
+Fireweed, leaves, raw	Folhas de epilóbio cruas	cru	
 Fish and noodles with mushroom sauce	Peixe com macarrão ao molho de cogumelos		
 Fish and rice with cream sauce	Peixe com arroz ao molho branco		
 Fish and rice with mushroom sauce	Peixe com arroz ao molho de cogumelos		
@@ -3464,8 +3464,8 @@ Fish, anchovy, european, raw	Anchova europeia crua	cru
 Fish, bass, NFS	Robalo		
 Fish, bass, baked or broiled	Robalo assado ou grelhado		
 Fish, bass, baked or broiled, coated	Robalo empanado, assado ou grelhado		
-Fish, bass, fresh water, mixed species, raw	Black bass de água doce cru	cru	R
-Fish, bass, freshwater, mixed species, cooked, dry heat	Black bass de água doce assado	assado	R
+Fish, bass, fresh water, mixed species, raw	Achigã cru	cru	
+Fish, bass, freshwater, mixed species, cooked, dry heat	Achigã assado	assado	
 Fish, bass, fried	Robalo frito	frito	
 Fish, bass, grilled	Robalo grelhado	grelhado	
 Fish, bass, steamed	Robalo no vapor	vapor	
@@ -3473,8 +3473,8 @@ Fish, bass, striped, cooked, dry heat	Robalo-listrado assado	assado
 Fish, bass, striped, raw	Robalo-listrado cru	cru	
 Fish, bluefish, cooked, dry heat	Anchova-azul (enchova) assada	assado	
 Fish, bluefish, raw	Anchova-azul (enchova) crua	cru	
-Fish, burbot, cooked, dry heat	Lota assada	assado	R
-Fish, burbot, raw	Lota crua	cru	R
+Fish, burbot, cooked, dry heat	Lota assada	assado	
+Fish, burbot, raw	Lota crua	cru	
 Fish, butterfish, cooked, dry heat	Peixe-manteiga assado	assado	
 Fish, butterfish, raw	Peixe-manteiga cru	cru	
 Fish, cake or patty	Bolinho de peixe		
@@ -3494,8 +3494,8 @@ Fish, catfish, fried	Bagre frito	frito
 Fish, catfish, grilled	Bagre grelhado	grelhado	
 Fish, catfish, steamed	Bagre no vapor	vapor	
 Fish, caviar, black and red, granular	Caviar preto e vermelho		
-Fish, cisco, raw	Peixe cisco (arenque de lago) cru	cru	R
-Fish, cisco, smoked	Peixe cisco (arenque de lago) defumado	defumado	R
+Fish, cisco, raw	Peixe cisco (arenque de lago) cru	cru	
+Fish, cisco, smoked	Peixe cisco (arenque de lago) defumado	defumado	
 Fish, cod, Atlantic, canned, solids and liquid	Bacalhau do Atlântico enlatado, com líquido		
 Fish, cod, Atlantic, cooked, dry heat	Bacalhau do Atlântico assado	assado	
 Fish, cod, Atlantic, dried and salted	Bacalhau do Atlântico salgado seco	desidratado	
@@ -3553,10 +3553,10 @@ Fish, herring, Atlantic, pickled	Arenque do Atlântico em conserva
 Fish, herring, Atlantic, raw	Arenque do Atlântico cru	cru	
 Fish, herring, Pacific, cooked, dry heat	Arenque do Pacífico assado	assado	
 Fish, herring, Pacific, raw	Arenque do Pacífico cru	cru	
-Fish, ling, cooked, dry heat	Peixe ling assado	assado	R
-Fish, ling, raw	Peixe ling cru	cru	R
-Fish, lingcod, cooked, dry heat	Lingcod assado	assado	R
-Fish, lingcod, raw	Lingcod cru	cru	R
+Fish, ling, cooked, dry heat	Peixe ling assado	assado	
+Fish, ling, raw	Peixe ling cru	cru	
+Fish, lingcod, cooked, dry heat	Lingcod assado	assado	
+Fish, lingcod, raw	Lingcod cru	cru	
 Fish, mackerel, Atlantic, cooked, dry heat	Cavala do Atlântico assada	assado	
 Fish, mackerel, Atlantic, raw	Cavala do Atlântico crua	cru	
 Fish, mackerel, NFS	Cavala		
@@ -3583,7 +3583,7 @@ Fish, mullet	Tainha
 Fish, mullet, striped, cooked, dry heat	Tainha listrada assada	assado	
 Fish, mullet, striped, raw	Tainha listrada crua	cru	
 Fish, noodles, and vegetables excluding carrots, broccoli, and dark-green leafy; cheese sauce	Peixe, macarrão, legumes s/ verde-escuros, queijo		
-Fish, noodles, and vegetables including carrots, broccoli, and/or dark green leafy; cheese sauce	Peixe, macarrão, legumes c/ verde-escuros, queijo		
+Fish, noodles, and vegetables including carrots, broccoli, and/or dark green leafy; cheese sauce	Peixe, macarrão, legumes com verde-escuros, queijo		
 Fish, ocean perch, Atlantic, cooked, dry heat	Cantarilho do Atlântico assado	assado	
 Fish, ocean perch, Atlantic, raw	Cantarilho do Atlântico cru	cru	
 Fish, perch, NFS	Perca		
@@ -3613,8 +3613,8 @@ Fish, pompano, florida, raw	Pampo da Flórida cru	cru
 Fish, pompano, fried	Pampo frito	frito	
 Fish, pompano, grilled	Pampo grelhado	grelhado	
 Fish, pompano, steamed	Pampo no vapor	vapor	
-Fish, pout, ocean, cooked, dry heat	Peixe pout do oceano assado	assado	R
-Fish, pout, ocean, raw	Peixe pout do oceano cru	cru	R
+Fish, pout, ocean, cooked, dry heat	Peixe pout do oceano assado	assado	
+Fish, pout, ocean, raw	Peixe pout do oceano cru	cru	
 Fish, raw	Peixe cru	cru	
 Fish, rockfish, Pacific, mixed species, cooked, dry heat	Peixe-vermelho (rockfish) do Pacífico assado	assado	
 Fish, rockfish, Pacific, mixed species, raw	Peixe-vermelho (rockfish) do Pacífico cru	cru	
@@ -3622,9 +3622,9 @@ Fish, roe, mixed species, cooked, dry heat	Ovas de peixe assadas	assado
 Fish, roe, mixed species, raw	Ovas de peixe cruas	cru	
 Fish, roughy, orange, cooked, dry heat	Peixe-relógio assado	assado	
 Fish, roughy, orange, raw	Peixe-relógio cru	cru	
-Fish, sablefish, cooked, dry heat	Peixe-carvão (black cod) assado	assado	
-Fish, sablefish, raw	Peixe-carvão (black cod) cru	cru	
-Fish, sablefish, smoked	Peixe-carvão (black cod) defumado	defumado	
+Fish, sablefish, cooked, dry heat	Peixe-carvão assado	assado	
+Fish, sablefish, raw	Peixe-carvão cru	cru	
+Fish, sablefish, smoked	Peixe-carvão defumado	defumado	
 Fish, salmon cake or patty	Bolinho de salmão		
 Fish, salmon, Atlantic, farm raised, raw	Salmão do Atlântico de cativeiro cru	cru	
 Fish, salmon, Atlantic, farmed, cooked, dry heat	Salmão do Atlântico de cativeiro assado	assado	
@@ -3664,8 +3664,8 @@ Fish, salmon, steamed	Salmão no vapor	vapor
 Fish, sardine, Atlantic, canned in oil, drained solids with bone	Sardinha do Atlântico em óleo, com espinhas		
 Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone	Sardinha do Pacífico ao molho de tomate, lata		
 Fish, sardines, canned	Sardinha enlatada		
-Fish, scup, cooked, dry heat	Pargo scup assado	assado	R
-Fish, scup, raw	Pargo scup cru	cru	R
+Fish, scup, cooked, dry heat	Pargo scup assado	assado	
+Fish, scup, raw	Pargo scup cru	cru	
 Fish, sea bass, mixed species, cooked, dry heat	Robalo-do-mar assado	assado	
 Fish, sea bass, mixed species, raw	Robalo-do-mar cru	cru	
 Fish, seatrout, mixed species, cooked, dry heat	Pescada (truta-do-mar) assada	assado	
@@ -3675,16 +3675,16 @@ Fish, shad, american, raw	Sável americano cru	cru
 Fish, shark	Cação (tubarão)		
 Fish, shark, mixed species, cooked, batter-dipped and fried	Cação empanado frito	frito	
 Fish, shark, mixed species, raw	Cação cru	cru	
-Fish, sheepshead, cooked, dry heat	Sargo-de-dentes assado	assado	R
-Fish, sheepshead, raw	Sargo-de-dentes cru	cru	R
+Fish, sheepshead, cooked, dry heat	Sargo-de-dentes assado	assado	
+Fish, sheepshead, raw	Sargo-de-dentes cru	cru	
 Fish, smelt, rainbow, cooked, dry heat	Eperlano arco-íris assado	assado	
 Fish, smelt, rainbow, raw	Eperlano arco-íris cru	cru	
 Fish, smoked	Peixe defumado	defumado	
 Fish, snapper	Vermelho (pargo)		
 Fish, snapper, mixed species, cooked, dry heat	Vermelho (pargo) assado	assado	
 Fish, snapper, mixed species, raw	Vermelho (pargo) cru	cru	
-Fish, spot, cooked, dry heat	Corvina spot assada	assado	R
-Fish, spot, raw	Corvina spot crua	cru	R
+Fish, spot, cooked, dry heat	Corvina spot assada	assado	
+Fish, spot, raw	Corvina spot crua	cru	
 Fish, stick	Palito de peixe		
 Fish, sturgeon, mixed species, cooked, dry heat	Esturjão assado	assado	
 Fish, sturgeon, mixed species, raw	Esturjão cru	cru	
@@ -3745,9 +3745,9 @@ Fish, white, mixed species, baked or broiled, coated	Peixe branco empanado, assa
 Fish, white, mixed species, fried	Peixe branco frito	frito	
 Fish, white, mixed species, grilled	Peixe branco grelhado	grelhado	
 Fish, white, mixed species, steamed	Peixe branco no vapor	vapor	
-Fish, whitefish, mixed species, cooked, dry heat	Coregono (whitefish) assado	assado	R
-Fish, whitefish, mixed species, raw	Coregono (whitefish) cru	cru	R
-Fish, whitefish, mixed species, smoked	Coregono (whitefish) defumado	defumado	R
+Fish, whitefish, mixed species, cooked, dry heat	Peixe-branco (coregono) assado	assado	
+Fish, whitefish, mixed species, raw	Peixe-branco (coregono) cru	cru	
+Fish, whitefish, mixed species, smoked	Peixe-branco (coregono) defumado	defumado	
 Fish, whiting, NFS	Pescada (whiting)		
 Fish, whiting, baked or broiled	Pescada assada ou grelhada		
 Fish, whiting, baked or broiled, coated	Pescada empanada, assada ou grelhada		
@@ -3778,7 +3778,7 @@ Flour, amaranth	Farinha de amaranto
 Flour, barley	Farinha de cevada		
 Flour, bread, white, unbleached	Farinha de trigo para pão, sem branqueamento		
 Flour, buckwheat	Farinha de trigo-sarraceno		
-Flour, cassava	Farinha de mandioca (cassava)		R
+Flour, cassava	Farinha de mandioca		
 Flour, chestnut	Farinha de castanha portuguesa		
 Flour, coconut	Farinha de coco		
 Flour, corn, yellow, fine meal	Fubá amarelo fino		
@@ -3848,7 +3848,7 @@ Fried onion rings	Anéis de cebola fritos	frito
 Fried stuffed potatoes, Puerto Rican style	Batata recheada frita, à porto-riquenha	frito	
 Fried summer squash, yellow or green	Abobrinha frita (amarela ou verde)	frito	
 Frijoles rojos volteados (Refried beans, red, canned)	Feijão vermelho refrito enlatado		
-Frito pie	Torta Frito pie (salgadinho de milho e chili)		R
+Frito pie	Chili com salgadinho de milho		
 Fritter, corn	Bolinho frito de milho	frito	
 Fritter, fruit	Bolinho frito de fruta	frito	
 Fritter, plain	Bolinho frito simples	frito	
@@ -3946,8 +3946,8 @@ Fruit, chocolate covered	Fruta coberta com chocolate
 Fruit, pickled	Fruta em conserva		
 Fufu	Fufu (massa africana de tubérculos)		
 Fungi, Cloud ears, dried	Cogumelo orelha-de-judas seco	desidratado	
-Funnel cake with sugar	Bolo de funil com açúcar (funnel cake)		
-Funnel cake with sugar and fruit	Funnel cake com açúcar e frutas		
+Funnel cake with sugar	Bolo de funil com açúcar		
+Funnel cake with sugar and fruit	Bolo de funil com açúcar e frutas		
 Game meat, antelope, cooked, roasted	Carne de antílope assada	assado	
 Game meat, antelope, raw	Carne de antílope crua	cru	
 Game meat, bear, cooked, simmered	Carne de urso cozida em fogo brando	cozido	
@@ -4058,7 +4058,7 @@ Gourd, dishcloth (towelgourd), raw	Bucha (cabaça comestível) crua	cru
 Gourd, white-flowered (calabash), cooked, boiled	Cabaça de flor branca cozida	fervido	
 Gourd, white-flowered (calabash), cooked, boiled, with salt	Cabaça de flor branca cozida com sal	fervido	
 Gourd, white-flowered (calabash), raw	Cabaça de flor branca crua	cru	
-Granola bar, soft, milk chocolate coated, peanut butter	Barra de granola macia c/ chocolate e amendoim		
+Granola bar, soft, milk chocolate coated, peanut butter	Barra de granola macia com chocolate e amendoim		
 Grape juice drink, light	Bebida de suco de uva light		
 Grape juice, 100%	Suco de uva integral 100%		
 Grape juice, 100%, with calcium added	Suco de uva 100% com cálcio		
@@ -4223,7 +4223,7 @@ Ham, sliced, regular (approximately 11% fat)	Presunto fatiado comum (11% de gord
 Ham, sliced, restaurant	Presunto fatiado de restaurante		
 Ham, smoked, extra lean, low sodium	Presunto defumado extramagro, pouco sódio	defumado	
 Ham, turkey, sliced, extra lean, prepackaged or deli	Presunto de peru fatiado extramagro		
-Hash, NS as to type of meat	Picadinho de carne com batata (hash)		
+Hash, NS as to type of meat	Refogado de carne com batata		
 Hayacas, Puerto Rican style	Hayaca porto-riquenha (pamonha recheada)		
 Headcheese, pork	Queijo de porco		
 Hearts of palm, canned	Palmito em conserva		
@@ -4412,187 +4412,187 @@ Lamb or mutton, rice, and vegetables including carrots, broccoli, and/or dark-gr
 Lamb or mutton, rice, and vegetables including carrots, broccoli, and/or dark-green leafy; tomato-based sauce	Cordeiro, arroz e legumes com verdes/cenoura, tomate		
 Lamb shish kabob with vegetables, excluding potatoes	Espetinho de cordeiro com legumes, sem batata		
 Lamb, Australian, ground, 85% lean / 15% fat, raw	Cordeiro moído 85% magro cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro, cortes variados c/ gordura, cozido (Austrália)	cozido	
-Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, raw	Cordeiro, cortes variados c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro, cortes variados com gordura, cozido (Austrália)	cozido	
+Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean and fat, raw	Cordeiro, cortes variados com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean only, cooked	Cordeiro, cortes variados magros, cozido (Austrália)	cozido	
 Lamb, Australian, imported, fresh, composite of trimmed retail cuts, separable lean only, raw	Cordeiro, cortes variados magros, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, external fat, cooked	Gordura externa de cordeiro cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, external fat, raw	Gordura externa de cordeiro crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro c/ gordura ensopada (Austrália)	ensopado	
-Lamb, Australian, imported, fresh, foreshank, separable lean and fat, raw	Canela dianteira de cordeiro c/ gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro com gordura, ensopada (Austrália)	ensopado	
+Lamb, Australian, imported, fresh, foreshank, separable lean and fat, raw	Canela dianteira de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, foreshank, separable lean only, cooked, braised	Canela dianteira de cordeiro magra, ensopada (Austrália)	ensopado	
 Lamb, Australian, imported, fresh, foreshank, separable lean only, raw	Canela dianteira de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, cooked, roasted	Pernil baixo de cordeiro c/ gordura, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, raw	Pernil baixo de cordeiro c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, cooked, roasted	Pernil baixo de cordeiro com gordura, assado (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, bottom, separable lean and fat, raw	Pernil baixo de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, bottom, separable lean only, cooked, roasted	Pernil baixo de cordeiro magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, bottom, separable lean only, raw	Pernil baixo de cordeiro magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, cooked, broi	Fatia de pernil de cordeiro c/ gordura, grelhada (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, raw	Fatia de pernil de cordeiro c/ gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, cooked, broi	Fatia de pernil de cordeiro com gordura, grelhada (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean and fat, raw	Fatia de pernil de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean only, cooked, broiled	Fatia de pernil de cordeiro magra, grelhada (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, leg, center slice, bone-in, separable lean only, raw	Fatia de pernil de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, cooked	Canela traseira de cordeiro c/ gordura, cozida (Austrália)	cozido	
-Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, raw	Canela traseira de cordeiro c/ gordura, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean only, cooked, b	Canela traseira de cordeiro magra, cozida (Austrália)	cozido	R
+Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, cooked	Canela traseira de cordeiro com gordura, cozida (Austrália)	cozido	
+Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean and fat, raw	Canela traseira de cordeiro com gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean only, cooked, b	Canela traseira de cordeiro magra, cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, separable lean only, raw	Canela traseira de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, cooked, roasted	Pernil de cordeiro (canela) c/ gordura, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, raw	Pernil de cordeiro (canela) c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, cooked, roasted	Pernil de cordeiro (canela) com gordura, assado (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, shank half, separable lean and fat, raw	Pernil de cordeiro (canela) com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, shank half, separable lean only, cooked, roasted	Pernil de cordeiro (canela) magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, shank half, separable lean only, raw	Pernil de cordeiro (canela) magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, cooked, br	Bife de alcatra de cordeiro c/ gordura, grelhado (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, raw	Bife de alcatra de cordeiro c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, cooked, br	Bife de alcatra de cordeiro com gordura, grelhado (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean and fat, raw	Bife de alcatra de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean only, cooked, broil	Bife de alcatra de cordeiro magro, grelhado (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, leg, sirloin chops, separable lean only, raw	Bife de alcatra de cordeiro magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, sirloin half, separable lean and fat, cooked, roa	Alcatra de cordeiro c/ gordura, assada (Austrália)	assado	
-Lamb, Australian, imported, fresh, leg, sirloin half, separable lean and fat, raw	Alcatra de cordeiro c/ gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, sirloin half, separable lean and fat, cooked, roa	Alcatra de cordeiro com gordura, assada (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, sirloin half, separable lean and fat, raw	Alcatra de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, sirloin half, separable lean only, cooked, roaste	Alcatra de cordeiro magra, assada (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, sirloin half, separable lean only, raw	Alcatra de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, cooked, roast	Pernil de cordeiro sem pé, c/ gordura, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, raw	Pernil de cordeiro sem pé, c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, cooked, roast	Pernil de cordeiro sem pé, com gordura, assado (Austrália)	assado	
+Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean and fat, raw	Pernil de cordeiro sem pé, com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean only, cooked, roasted	Pernil de cordeiro sem pé, magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, trotter off, bone-in, separable lean only, raw	Pernil de cordeiro sem pé, magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, cooked, 	Pernil inteiro de cordeiro c/ gordura, cozido (Austrália)	cozido	R
-Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil inteiro de cordeiro c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, cooked, 	Pernil inteiro de cordeiro com gordura, cozido (Austrália)	cozido	
+Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil inteiro de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean only, cooked, roa	Pernil inteiro de cordeiro magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), separable lean only, raw	Pernil inteiro de cordeiro magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, loin, separable lean and fat, cooked, broiled	Lombo de cordeiro c/ gordura, grelhado (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, loin, separable lean and fat, raw	Lombo de cordeiro c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, loin, separable lean and fat, cooked, broiled	Lombo de cordeiro com gordura, grelhado (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, loin, separable lean and fat, raw	Lombo de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, loin, separable lean only, cooked, broiled	Lombo de cordeiro magro, grelhado (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, loin, separable lean only, raw	Lombo de cordeiro magro, cru (Austrália)	cru	
-Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in, separable lean and fat, cooked, 	Carré de cordeiro c/ gordura, preparado (Austrália)		R
+Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in, separable lean and fat, cooked, 	Carré de cordeiro com gordura, preparado (Austrália)		
 Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in, separable lean only, cooked, roa	Carré de cordeiro magro, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean and fat, c	Carré de cordeiro limpo c/ gordura, preparado (Austrália)		R
-Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean only, cook	Carré de cordeiro limpo magro, preparado (Austrália)		R
-Lamb, Australian, imported, fresh, rib chop, frenched, bone-in, separable lean and fat, cooked, gri	Costeleta de cordeiro c/ gordura, grelhada (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean and fat, c	Carré de cordeiro limpo com gordura, preparado (Austrália)		
+Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, separable lean only, cook	Carré de cordeiro limpo magro, preparado (Austrália)		
+Lamb, Australian, imported, fresh, rib chop, frenched, bone-in, separable lean and fat, cooked, gri	Costeleta de cordeiro com gordura, grelhada (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, rib chop, frenched, bone-in, separable lean only, cooked, grille	Costeleta de cordeiro magra, grelhada (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean and fat, cook	Costeleta de cordeiro limpa c/ gordura preparada (Austrália)		R
-Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean only, cooked, 	Costeleta de cordeiro limpa magra, preparada (Austrália)		R
-Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean and fat, 	Costeleta/carré de cordeiro c/ gordura, cru (Austrália)	cru	R
+Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean and fat, cook	Costeleta de cordeiro limpa com gordura, preparada (Austrália)		
+Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, separable lean only, cooked, 	Costeleta de cordeiro limpa magra, preparada (Austrália)		
+Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean and fat, 	Costeleta/carré de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean only, raw	Costeleta/carré de cordeiro magro, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, seam fat, cooked	Gordura entre músculos de cordeiro cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, seam fat, raw	Gordura entre músculos de cordeiro crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, separable fat, cooked	Gordura de cordeiro cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, separable fat, raw	Gordura de cordeiro crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, cooked, braised	Paleta (braço) de cordeiro c/ gordura, ensopada (Austrália)	ensopado	
-Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, raw	Paleta (braço) de cordeiro c/ gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, cooked, braised	Paleta (braço) de cordeiro com gordura, ensopada (Austrália)	ensopado	
+Lamb, Australian, imported, fresh, shoulder, arm, separable lean and fat, raw	Paleta (braço) de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, shoulder, arm, separable lean only, cooked, braised	Paleta (braço) de cordeiro magra, ensopada (Austrália)	ensopado	
 Lamb, Australian, imported, fresh, shoulder, arm, separable lean only, raw	Paleta (braço) de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, cooked, broiled	Paleta (pá) de cordeiro c/ gordura, grelhada (Austrália)	grelhado	
-Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, raw	Paleta (pá) de cordeiro c/ gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, cooked, broiled	Paleta (pá) de cordeiro com gordura, grelhada (Austrália)	grelhado	
+Lamb, Australian, imported, fresh, shoulder, blade, separable lean and fat, raw	Paleta (pá) de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, shoulder, blade, separable lean only, cooked, broiled	Paleta (pá) de cordeiro magra, grelhada (Austrália)	grelhado	
 Lamb, Australian, imported, fresh, shoulder, blade, separable lean only, raw	Paleta (pá) de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, cooked	Paleta inteira de cordeiro c/ gordura, cozida (Austrália)	cozido	
-Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta inteira de cordeiro c/ gordura, crua (Austrália)	cru	
+Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, cooked	Paleta inteira de cordeiro com gordura, cozida (Austrália)	cozido	
+Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta inteira de cordeiro com gordura, crua (Austrália)	cru	
 Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean only, cooked	Paleta inteira de cordeiro magra, cozida (Austrália)	cozido	
 Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), separable lean only, raw	Paleta inteira de cordeiro magra, crua (Austrália)	cru	
-Lamb, Australian, imported, fresh, tenderloin, separable lean and fat, cooked, roasted	Filé-mignon de cordeiro c/ gordura, assado (Austrália)	assado	
-Lamb, Australian, imported, fresh, tenderloin, separable lean and fat, raw	Filé-mignon de cordeiro c/ gordura, cru (Austrália)	cru	
+Lamb, Australian, imported, fresh, tenderloin, separable lean and fat, cooked, roasted	Filé-mignon de cordeiro com gordura, assado (Austrália)	assado	
+Lamb, Australian, imported, fresh, tenderloin, separable lean and fat, raw	Filé-mignon de cordeiro com gordura, cru (Austrália)	cru	
 Lamb, Australian, imported, fresh, tenderloin, separable lean only, cooked, roasted	Filé-mignon de cordeiro magro, assado (Austrália)	assado	
 Lamb, Australian, imported, fresh, tenderloin, separable lean only, raw	Filé-mignon de cordeiro magro, cru (Austrália)	cru	
-Lamb, New Zealand, imported, Intermuscular fat, cooked	Gordura entre músculos de cordeiro cozida (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, Intermuscular fat, raw	Gordura entre músculos de cordeiro crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, brains, cooked, soaked and fried	Miolos de cordeiro demolhados e fritos (N. Zelândia)	frito	
-Lamb, New Zealand, imported, brains, raw	Miolos de cordeiro crus (N. Zelândia)	cru	
-Lamb, New Zealand, imported, breast, separable lean only, cooked, braised	Peito de cordeiro magro, ensopado (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, breast, separable lean only, raw	Peito de cordeiro magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, chump, separable lean only, cooked, fast roasted	Alcatra (chump) de cordeiro magra, assada (N. Zelândia)	assado	
-Lamb, New Zealand, imported, chump, separable lean only, raw	Alcatra (chump) de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, flap, separable lean and fat, cooked, braised	Fralda de cordeiro com gordura, ensopada (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, flap, separable lean and fat, raw	Fralda de cordeiro com gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, flap, separable lean only, cooked, braised	Fralda de cordeiro magra, ensopada (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, flap, separable lean only, raw	Fralda de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, fore-shank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro c/ gordura, ensopada (N. Zel.)	ensopado	
-Lamb, New Zealand, imported, fore-shank, separable lean and fat, raw	Canela dianteira de cordeiro c/ gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, fore-shank, separable lean only, cooked, braised	Canela dianteira de cordeiro magra, ensopada (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, fore-shank, separable lean only, raw	Canela dianteira de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, cooked	Gordura de cordeiro congelado, cozida (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, raw	Gordura de cordeiro congelado, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, cook	Cordeiro congelado c/ gordura, cozido (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro congelado c/ gordura, cozido (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, raw	Cordeiro congelado c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean only, cooked	Cordeiro congelado, só carne magra, cozido (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean only, raw	Cordeiro congelado, só carne magra, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, cooked, braised	Canela diant. de cordeiro congelada c/ gordura (N. Zel.)	ensopado	
-Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, raw	Canela diant. cordeiro congelada c/ gordura, crua (N. Zel.)	cru	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked	Pernil de cordeiro congelado c/ gordura, cozido (N. Zel.)	cozido	R
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked, roasted	Pernil de cordeiro congelado c/ gordura, assado (N. Zel.)	assado	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil de cordeiro congelado c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean only, cooked, roasted	Pernil de cordeiro congelado magro, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, frozen, loin, separable lean and fat, cooked, broiled	Lombo de cordeiro congelado c/ gordura, grelhado (N. Zel.)	grelhado	
-Lamb, New Zealand, imported, frozen, loin, separable lean and fat, raw	Lombo de cordeiro congelado c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, loin, separable lean only, cooked, broiled	Lombo de cordeiro congelado magro, grelhado (N. Zelândia)	grelhado	
-Lamb, New Zealand, imported, frozen, rib, separable lean and fat, cooked, roasted	Costela de cordeiro congelada c/ gordura, assada (N. Zel.)	assado	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooke	Paleta de cordeiro congelada c/ gordura, cozida (N. Zel.)	cozido	R
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooked, braised	Paleta de cordeiro congelada c/ gordura, ensopada (N. Zel.)	ensopado	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta de cordeiro congelada c/ gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean only, cooked, braised	Paleta de cordeiro congelada magra, ensopada (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, ground lamb, cooked, braised	Cordeiro moído ensopado (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, ground lamb, raw	Cordeiro moído cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, heart, cooked, soaked and simmered	Coração de cordeiro demolhado e cozido (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, heart, raw	Coração de cordeiro cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, hind-shank, separable lean and fat, cooked, braised	Canela traseira de cordeiro c/ gordura, ensopada (N. Zel.)	ensopado	
-Lamb, New Zealand, imported, hind-shank, separable lean and fat, raw	Canela traseira de cordeiro c/ gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, hind-shank, separable lean only, cooked, braised	Canela traseira de cordeiro magra, ensopada (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, hind-shank, separable lean only, raw	Canela traseira de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, kidney, cooked, soaked and fried	Rim de cordeiro demolhado e frito (N. Zelândia)	frito	
-Lamb, New Zealand, imported, kidney, raw	Rim de cordeiro cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, cooked, fast fried	Bife de pernil de cordeiro c/ gordura, frito (N. Zelândia)	frito	
-Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, raw	Bife de pernil de cordeiro c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean only, cooked, fast fried	Bife de pernil de cordeiro magro, frito (N. Zelândia)	frito	
-Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean only, raw	Bife de pernil de cordeiro magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, liver, cooked, soaked and fried	Fígado de cordeiro demolhado e frito (N. Zelândia)	frito	
-Lamb, New Zealand, imported, liver, raw	Fígado de cordeiro cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, loin chop, separable lean and fat, cooked, fast fried	Costeleta de lombo de cordeiro c/ gordura, frita (N. Zel.)	frito	
-Lamb, New Zealand, imported, loin chop, separable lean and fat, raw	Costeleta de lombo de cordeiro c/ gordura, crua (N. Zel.)	cru	
-Lamb, New Zealand, imported, loin chop, separable lean only, cooked, fast fried	Costeleta de lombo de cordeiro magra, frita (N. Zelândia)	frito	
-Lamb, New Zealand, imported, loin chop, separable lean only, raw	Costeleta de lombo de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, loin saddle, separable lean and fat, cooked, fast roasted	Sela de lombo de cordeiro c/ gordura, assada (N. Zelândia)	assado	
-Lamb, New Zealand, imported, loin saddle, separable lean and fat, raw	Sela de lombo de cordeiro c/ gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, loin saddle, separable lean only, cooked, fast roasted	Sela de lombo de cordeiro magra, assada (N. Zelândia)	assado	
-Lamb, New Zealand, imported, loin saddle, separable lean only, raw	Sela de lombo de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, loin, separable lean and fat, cooked, fast roasted	Lombo de cordeiro sem osso c/ gordura, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, loin, separable lean and fat, raw	Lombo de cordeiro sem osso c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, loin, separable lean only, cooked, fast roasted	Lombo de cordeiro sem osso magro, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, loin, separable lean only, raw	Lombo de cordeiro sem osso magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, neck chops, separable lean and fat, cooked, braised	Pescoço de cordeiro c/ gordura, ensopado (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, neck chops, separable lean and fat, raw	Pescoço de cordeiro c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, neck chops, separable lean only, cooked, braised	Pescoço de cordeiro magro, ensopado (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, neck chops, separable lean only, raw	Pescoço de cordeiro magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, cooked, slow roasted	Paleta de cordeiro enrolada c/ gordura, assada (N. Zelândia)	assado	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, raw	Paleta de cordeiro enrolada c/ gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, cooked, slow roasted	Paleta de cordeiro enrolada magra, assada (N. Zelândia)	assado	
-Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, raw	Paleta de cordeiro enrolada magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, cooked, fast roasted	Carré francês de cordeiro c/ gordura, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, raw	Carré francês de cordeiro c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, rack - fully frenched, separable lean only, cooked, fast roasted	Carré francês de cordeiro magro, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, rack - fully frenched, separable lean only, raw	Carré francês de cordeiro magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, cooked, fast roasted	Carré semilimpo de cordeiro c/ gordura, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, raw	Carré semilimpo de cordeiro c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean only, cooked, fast roasted	Carré semilimpo de cordeiro magro, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, rack - partly frenched, separable lean only, raw	Carré semilimpo de cordeiro magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, cooked, braised	Bisteca de paleta de cordeiro c/ gordura ensopada (N. Zel.)	ensopado	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, raw	Bisteca de paleta de cordeiro c/ gordura, crua (N. Zel.)	cru	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, cooked, braised	Bisteca de paleta de cordeiro magra, ensopada (N. Zelândia)	ensopado	
-Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, raw	Bisteca de paleta de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, cooked, slow roasted	Paleta quadrada de cordeiro c/ gordura, assada (N. Zel.)	assado	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, raw	Paleta quadrada de cordeiro c/ gordura, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean only, cooked, slow roasted	Paleta quadrada de cordeiro magra, assada (N. Zelândia)	assado	
-Lamb, New Zealand, imported, square-cut shoulder, separable lean only, raw	Paleta quadrada de cordeiro magra, crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, subcutaneous fat, cooked	Gordura subcutânea de cordeiro cozida (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, subcutaneous fat, raw	Gordura subcutânea de cordeiro crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, sweetbread, cooked, soaked and simmered	Moleja de cordeiro demolhada e cozida (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, sweetbread, raw	Moleja de cordeiro crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, tenderloin, separable lean and fat, cooked, fast fried	Filé-mignon de cordeiro c/ gordura, frito (N. Zelândia)	frito	
-Lamb, New Zealand, imported, tenderloin, separable lean and fat, raw	Filé-mignon de cordeiro c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, tenderloin, separable lean only, cooked, fast fried	Filé-mignon de cordeiro magro, frito (N. Zelândia)	frito	
-Lamb, New Zealand, imported, tenderloin, separable lean only, raw	Filé-mignon de cordeiro magro, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, testes, cooked, soaked and fried	Testículos de cordeiro demolhados e fritos (N. Zelândia)	frito	
-Lamb, New Zealand, imported, testes, raw	Testículos de cordeiro crus (N. Zelândia)	cru	
-Lamb, New Zealand, imported, tongue - swiss cut, cooked, soaked and simmered	Língua de cordeiro demolhada e cozida (N. Zelândia)	cozido	
-Lamb, New Zealand, imported, tongue - swiss cut, raw	Língua de cordeiro crua (N. Zelândia)	cru	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, cooked, slow roasted	Pernil de cordeiro desossado c/ gordura, assado (N. Zel.)	assado	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, raw	Pernil de cordeiro desossado c/ gordura, cru (N. Zelândia)	cru	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, cooked, slow roasted	Pernil de cordeiro desossado magro, assado (N. Zelândia)	assado	
-Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, raw	Pernil de cordeiro desossado magro, cru (N. Zelândia)	cru	
+Lamb, New Zealand, imported, Intermuscular fat, cooked	Gordura entre músculos de cordeiro cozida (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, Intermuscular fat, raw	Gordura entre músculos de cordeiro crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, brains, cooked, soaked and fried	Miolos de cordeiro demolhados e fritos (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, brains, raw	Miolos de cordeiro crus (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, breast, separable lean only, cooked, braised	Peito de cordeiro magro, ensopado (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, breast, separable lean only, raw	Peito de cordeiro magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, chump, separable lean only, cooked, fast roasted	Alcatra (chump) de cordeiro magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, chump, separable lean only, raw	Alcatra (chump) de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, flap, separable lean and fat, cooked, braised	Fralda de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, flap, separable lean and fat, raw	Fralda de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, flap, separable lean only, cooked, braised	Fralda de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, flap, separable lean only, raw	Fralda de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, fore-shank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, fore-shank, separable lean and fat, raw	Canela dianteira de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, fore-shank, separable lean only, cooked, braised	Canela dianteira de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, fore-shank, separable lean only, raw	Canela dianteira de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, cooked	Gordura de cordeiro congelado, cozida (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, raw	Gordura de cordeiro congelado, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, cook	Cordeiro congelado com gordura, cozido (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro congelado com gordura, cozido (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean and fat, raw	Cordeiro congelado com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean only, cooked	Cordeiro congelado, magro, cozido (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable lean only, raw	Cordeiro congelado, só carne magra, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, cooked, braised	Canela dianteira de cordeiro congelada com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, frozen, foreshank, separable lean and fat, raw	Canela dianteira cordeiro congelada com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked	Pernil de cordeiro congelado com gordura, cozido (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, cooked, roasted	Pernil de cordeiro congelado com gordura, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean and fat, raw	Pernil de cordeiro congelado com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), separable lean only, cooked, roasted	Pernil de cordeiro congelado magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, frozen, loin, separable lean and fat, cooked, broiled	Lombo de cordeiro congelado com gordura, grelhado (Nova Zelândia)	grelhado	
+Lamb, New Zealand, imported, frozen, loin, separable lean and fat, raw	Lombo de cordeiro congelado com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, loin, separable lean only, cooked, broiled	Lombo de cordeiro congelado magro, grelhado (Nova Zelândia)	grelhado	
+Lamb, New Zealand, imported, frozen, rib, separable lean and fat, cooked, roasted	Costela de cordeiro congelada com gordura, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooke	Paleta de cordeiro congelada com gordura, cozida (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, cooked, braised	Paleta de cordeiro congelada com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean and fat, raw	Paleta de cordeiro congelada com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), separable lean only, cooked, braised	Paleta de cordeiro congelada magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, ground lamb, cooked, braised	Cordeiro moído ensopado (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, ground lamb, raw	Cordeiro moído cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, heart, cooked, soaked and simmered	Coração de cordeiro demolhado e cozido (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, heart, raw	Coração de cordeiro cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, hind-shank, separable lean and fat, cooked, braised	Canela traseira de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, hind-shank, separable lean and fat, raw	Canela traseira de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, hind-shank, separable lean only, cooked, braised	Canela traseira de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, hind-shank, separable lean only, raw	Canela traseira de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, kidney, cooked, soaked and fried	Rim de cordeiro demolhado e frito (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, kidney, raw	Rim de cordeiro cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, cooked, fast fried	Bife de pernil de cordeiro com gordura, frito (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, raw	Bife de pernil de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean only, cooked, fast fried	Bife de pernil de cordeiro magro, frito (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean only, raw	Bife de pernil de cordeiro magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, liver, cooked, soaked and fried	Fígado de cordeiro demolhado e frito (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, liver, raw	Fígado de cordeiro cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin chop, separable lean and fat, cooked, fast fried	Costeleta de lombo de cordeiro com gordura, frita (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, loin chop, separable lean and fat, raw	Costeleta de lombo de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin chop, separable lean only, cooked, fast fried	Costeleta de lombo de cordeiro magra, frita (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, loin chop, separable lean only, raw	Costeleta de lombo de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin saddle, separable lean and fat, cooked, fast roasted	Sela de lombo de cordeiro com gordura, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin saddle, separable lean and fat, raw	Sela de lombo de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin saddle, separable lean only, cooked, fast roasted	Sela de lombo de cordeiro magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin saddle, separable lean only, raw	Sela de lombo de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin, separable lean and fat, cooked, fast roasted	Lombo de cordeiro sem osso com gordura, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin, separable lean and fat, raw	Lombo de cordeiro sem osso com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, loin, separable lean only, cooked, fast roasted	Lombo de cordeiro sem osso magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, loin, separable lean only, raw	Lombo de cordeiro sem osso magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, neck chops, separable lean and fat, cooked, braised	Pescoço de cordeiro com gordura, ensopado (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, neck chops, separable lean and fat, raw	Pescoço de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, neck chops, separable lean only, cooked, braised	Pescoço de cordeiro magro, ensopado (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, neck chops, separable lean only, raw	Pescoço de cordeiro magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, cooked, slow roasted	Paleta de cordeiro enrolada com gordura, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean and fat, raw	Paleta de cordeiro enrolada com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, cooked, slow roasted	Paleta de cordeiro enrolada magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, netted shoulder, rolled, separable lean only, raw	Paleta de cordeiro enrolada magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, cooked, fast roasted	Carré francês de cordeiro com gordura, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - fully frenched, separable lean and fat, raw	Carré francês de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, rack - fully frenched, separable lean only, cooked, fast roasted	Carré francês de cordeiro magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - fully frenched, separable lean only, raw	Carré francês de cordeiro magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, cooked, fast roasted	Carré semilimpo de cordeiro com gordura, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean and fat, raw	Carré semilimpo de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean only, cooked, fast roasted	Carré semilimpo de cordeiro magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, rack - partly frenched, separable lean only, raw	Carré semilimpo de cordeiro magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, cooked, braised	Bisteca de paleta de cordeiro com gordura, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean and fat, raw	Bisteca de paleta de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, cooked, braised	Bisteca de paleta de cordeiro magra, ensopada (Nova Zelândia)	ensopado	
+Lamb, New Zealand, imported, square-cut shoulder chops, separable lean only, raw	Bisteca de paleta de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, cooked, slow roasted	Paleta quadrada de cordeiro com gordura, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean and fat, raw	Paleta quadrada de cordeiro com gordura, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean only, cooked, slow roasted	Paleta quadrada de cordeiro magra, assada (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, square-cut shoulder, separable lean only, raw	Paleta quadrada de cordeiro magra, crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, subcutaneous fat, cooked	Gordura subcutânea de cordeiro cozida (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, subcutaneous fat, raw	Gordura subcutânea de cordeiro crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, sweetbread, cooked, soaked and simmered	Moleja de cordeiro demolhada e cozida (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, sweetbread, raw	Moleja de cordeiro crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tenderloin, separable lean and fat, cooked, fast fried	Filé-mignon de cordeiro com gordura, frito (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, tenderloin, separable lean and fat, raw	Filé-mignon de cordeiro com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tenderloin, separable lean only, cooked, fast fried	Filé-mignon de cordeiro magro, frito (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, tenderloin, separable lean only, raw	Filé-mignon de cordeiro magro, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, testes, cooked, soaked and fried	Testículos de cordeiro demolhados e fritos (Nova Zelândia)	frito	
+Lamb, New Zealand, imported, testes, raw	Testículos de cordeiro crus (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tongue - swiss cut, cooked, soaked and simmered	Língua de cordeiro demolhada e cozida (Nova Zelândia)	cozido	
+Lamb, New Zealand, imported, tongue - swiss cut, raw	Língua de cordeiro crua (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, cooked, slow roasted	Pernil de cordeiro desossado com gordura, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean and fat, raw	Pernil de cordeiro desossado com gordura, cru (Nova Zelândia)	cru	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, cooked, slow roasted	Pernil de cordeiro desossado magro, assado (Nova Zelândia)	assado	
+Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, separable lean only, raw	Pernil de cordeiro desossado magro, cru (Nova Zelândia)	cru	
 Lamb, composite of trimmed retail cuts, separable fat, cooked	Gordura de cordeiro cozida	cozido	
 Lamb, composite of trimmed retail cuts, separable fat, raw	Gordura de cordeiro crua	cru	
 Lamb, composite of trimmed retail cuts, separable lean and fat, cooked	Cordeiro, cortes variados com gordura, cozido	cozido	
@@ -4626,7 +4626,7 @@ Lamb, loin, separable lean and fat, raw	Lombo de cordeiro com gordura, cru	cru
 Lamb, loin, separable lean only, cooked, broiled	Lombo de cordeiro magro, grelhado	grelhado	
 Lamb, loin, separable lean only, cooked, roasted	Lombo de cordeiro magro, assado	assado	
 Lamb, loin, separable lean only, raw	Lombo de cordeiro magro, cru	cru	
-Lamb, new zealand, imported, frozen, rib, separable lean and fat, raw	Costela de cordeiro congelada c/ gordura, crua (N. Zel.)	cru	
+Lamb, new zealand, imported, frozen, rib, separable lean and fat, raw	Costela de cordeiro congelada com gordura, crua (Nova Zelândia)	cru	
 Lamb, rib, separable lean and fat, cooked, broiled	Costela de cordeiro com gordura, grelhada	grelhado	
 Lamb, rib, separable lean and fat, cooked, roasted	Costela de cordeiro com gordura, assada	assado	
 Lamb, rib, separable lean and fat, raw	Costela de cordeiro com gordura, crua	cru	
@@ -4786,7 +4786,7 @@ Limeade, frozen concentrate, prepared with water	Limonada de limão verde, de co
 Limes, raw	Limão cru	cru	
 Litchis, dried	Lichia seca	desidratado	
 Litchis, raw	Lichia crua	cru	
-Liver cheese, pork	Embutido de fígado suíno (liver cheese)		R
+Liver cheese, pork	Embutido de fígado suíno (liver cheese)		
 Liver sausage, liverwurst, pork	Salsicha de fígado suíno (liverwurst)		
 Liver, beef or calves, and onions	Fígado de boi ou vitelo acebolado		
 Livers, chicken, chopped, with eggs and onion	Fígado de frango picado com ovo e cebola		
@@ -4826,7 +4826,7 @@ Lunchmeat, turkey, oven roasted, sliced	Peito de peru assado fatiado (frios)	ass
 Lupins, cooked, boiled	Tremoço cozido, sem sal	cozido	
 Lupins, cooked, boiled, with salt	Tremoço cozido, com sal	cozido	
 Lupins, raw	Tremoço cru	cru	
-Luxury loaf, pork	Fiambre de porco (luxury loaf)		R
+Luxury loaf, pork	Fiambre de porco		
 Lychee	Lichia		
 MORI-NU, Tofu, silken, extra firm	Tofu macio sedoso extrafirme (Mori-Nu)		
 MORI-NU, Tofu, silken, firm	Tofu sedoso firme (Mori-Nu)		
@@ -4938,7 +4938,7 @@ Mayonnaise, made with tofu	Maionese de tofu
 Mayonnaise, reduced fat, with olive oil	Maionese com azeite, menos gordura		
 Mayonnaise, reduced-calorie or diet, cholesterol-free	Maionese diet sem colesterol		
 Mckee Baking, Little Debbie Nutty Bars, Wafers with Peanut Butter, Chocolate Covered	Wafer de amendoim com chocolate (Little Debbie)		
-Meat extender	Extensor de carne (proteína vegetal)		R
+Meat extender	Extensor de carne (proteína vegetal)		
 Meat loaf dinner, NFS, frozen meal	Bolo de carne, refeição congelada		
 Meat loaf made with beef	Bolo de carne bovina		
 Meat loaf made with beef and pork	Bolo de carne bovina e suína		
@@ -4998,7 +4998,7 @@ Milk, chocolate, lowfat, reduced sugar	Achocolatado light, menos açúcar
 Milk, chocolate, lowfat, with added vitamin A and vitamin D	Leite achocolatado baixo teor de gordura		
 Milk, condensed, sweetened	Leite condensado		
 Milk, dry, nonfat, calcium reduced	Leite em pó desnatado, cálcio reduzido	desidratado	
-Milk, dry, nonfat, instant, with added vitamin A and vitamin D	Leite em pó desnatado instantâneo c/ vit.	desidratado	
+Milk, dry, nonfat, instant, with added vitamin A and vitamin D	Leite em pó desnatado instantâneo com vit.	desidratado	
 Milk, dry, nonfat, instant, without added vitamin A and vitamin D	Leite em pó desnatado instantâneo s/ vit.	desidratado	
 Milk, dry, nonfat, regular, with added vitamin A and vitamin D	Leite em pó desnatado com vitaminas	desidratado	
 Milk, dry, nonfat, regular, without added vitamin A and vitamin D	Leite em pó desnatado sem vitaminas	desidratado	
@@ -5067,7 +5067,7 @@ Mollusks, clam, mixed species, canned, liquid	Líquido de vôngole enlatado
 Mollusks, clam, mixed species, cooked, breaded and fried	Vôngole empanado frito	frito	
 Mollusks, clam, mixed species, cooked, moist heat	Vôngole cozido	cozido	
 Mollusks, clam, mixed species, raw	Vôngole cru	cru	
-Mollusks, conch, baked or broiled	Concha (conch) assada ou grelhada		R
+Mollusks, conch, baked or broiled	Búzio preparado		
 Mollusks, cuttlefish, mixed species, cooked, moist heat	Siba (choco) cozida	cozido	
 Mollusks, cuttlefish, mixed species, raw	Siba (choco) crua	cru	
 Mollusks, mussel, blue, cooked, moist heat	Mexilhão-azul cozido	cozido	
@@ -5093,10 +5093,10 @@ Mollusks, squid, mixed species, raw	Lula crua	cru
 Mollusks, whelk, unspecified, cooked, moist heat	Búzio cozido	cozido	
 Mollusks, whelk, unspecified, raw	Búzio cru	cru	
 Mortadella, beef, pork	Mortadela de carne bovina e suína		
-Mothbeans, cooked, boiled	Feijão-mariposa (moth) cozido	cozido	R
-Mothbeans, cooked, boiled, with salt	Feijão-mariposa (moth) cozido com sal	cozido	R
-Mothbeans, raw	Feijão-mariposa (moth) cru	cru	R
-Mother's loaf, pork	Embutido tipo Mother's loaf, suíno		R
+Mothbeans, cooked, boiled	Feijão moth cozido	cozido	
+Mothbeans, cooked, boiled, with salt	Feijão moth cozido com sal	cozido	
+Mothbeans, raw	Feijão moth cru	cru	
+Mother's loaf, pork	Embutido suíno para fatiar		
 Mountain yam, hawaii, cooked, steamed	Inhame do Havaí no vapor	vapor	
 Mountain yam, hawaii, cooked, steamed, with salt	Inhame do Havaí no vapor com sal	vapor	
 Mountain yam, hawaii, raw	Inhame do Havaí cru	cru	
@@ -5152,7 +5152,7 @@ Mung beans, sprouted, raw	Broto de feijão-mungo cru	cru
 Mungo beans, cooked, boiled	Feijão urad (mungo preto) cozido	cozido	
 Mungo beans, cooked, boiled, with salt	Feijão urad (mungo preto) cozido com sal	cozido	
 Mungo beans, raw	Feijão urad (mungo preto) cru	cru	
-Mushroom corn, puffed, organic	Milho-cogumelo (mushroom) expandido orgânico		R
+Mushroom corn, puffed, organic	Milho-cogumelo inflado orgânico		
 Mushroom, Asian, cooked, from dried	Cogumelo asiático seco, cozido	cozido	
 Mushroom, beech	Cogumelo shimeji (beech)		
 Mushroom, crimini	Cogumelo cremini		
@@ -5199,7 +5199,7 @@ Mustard greens, fresh, cooked, fat added	Folhas de mostarda cozidas com gordura	
 Mustard greens, fresh, cooked, no added fat	Folhas de mostarda cozidas sem gordura	cozido	
 Mustard greens, frozen, cooked, boiled	Folhas de mostarda congeladas cozidas	cozido	
 Mustard greens, frozen, cooked, boiled, with salt	Folhas de mostarda congeladas com sal	cozido	
-Mustard greens, frozen, cooked, fat added	Folhas de mostarda cong. cozidas c/ gordura	cozido	
+Mustard greens, frozen, cooked, fat added	Folhas de mostarda cong. cozidas com gordura	cozido	
 Mustard greens, frozen, cooked, no added fat	Folhas de mostarda cong. cozidas s/ gordura	cozido	
 Mustard greens, frozen, unprepared	Folhas de mostarda congeladas, sem preparo		
 Mustard greens, raw	Folhas de mostarda cruas	cru	
@@ -5223,7 +5223,7 @@ Non-dairy milk, NFS	Leite vegetal
 Noodle pudding	Pudim de macarrão		
 Noodles with vegetables in tomato-based sauce, diet frozen meal	Macarrão com legumes ao tomate, congelado diet		
 Noodles, chinese, cellophane or long rice (mung beans), dehydrated	Macarrão de feijão-mungo (bifum), seco	desidratado	
-Noodles, chinese, chow mein	Macarrão chinês frito (chow mein)		R
+Noodles, chinese, chow mein	Macarrão chinês frito (chow mein)		
 Noodles, cooked	Macarrão cozido	cozido	
 Noodles, egg, cooked	Macarrão com ovos cozido	cozido	
 Noodles, egg, cooked, with added salt	Macarrão com ovos cozido com sal	cozido	
@@ -5292,20 +5292,20 @@ Nuts, coconut milk, canned (liquid expressed from grated meat and water)	Leite d
 Nuts, coconut milk, frozen (liquid expressed from grated meat and water)	Leite de coco congelado		
 Nuts, coconut milk, raw (liquid expressed from grated meat and water)	Leite de coco fresco	cru	
 Nuts, coconut water (liquid from coconuts)	Água de coco		
-Nuts, formulated, wheat-based, all flavors except macadamia	Imitação de nozes à base de trigo, sabores		R
-Nuts, formulated, wheat-based, unflavored, with salt added	Imitação de nozes de trigo, natural, com sal		R
+Nuts, formulated, wheat-based, all flavors except macadamia	Imitação de nozes à base de trigo, sabores		
+Nuts, formulated, wheat-based, unflavored, with salt added	Imitação de nozes de trigo, natural, com sal		
 Nuts, ginkgo nuts, canned	Nozes de ginkgo enlatadas		
 Nuts, ginkgo nuts, dried	Nozes de ginkgo secas	desidratado	
 Nuts, ginkgo nuts, raw	Nozes de ginkgo cruas	cru	
 Nuts, hazelnuts or filberts, blanched	Avelã sem pele		
 Nuts, hazelnuts or filberts, dry roasted	Avelã torrada a seco		
 Nuts, hazelnuts or filberts, raw	Avelã crua	cru	
-Nuts, hickorynuts, dried	Noz-pecã hickory seca	desidratado	R
+Nuts, hickorynuts, dried	Noz-pecã hickory seca	desidratado	
 Nuts, macadamia nuts, dry roasted	Macadâmia torrada a seco		
 Nuts, macadamia nuts, dry roasted, with salt added	Macadâmia torrada a seco com sal		
 Nuts, macadamia nuts, raw	Macadâmia crua	cru	
 Nuts, mixed nuts, dry roasted, with peanuts	Mix de castanhas torradas, com amendoim		
-Nuts, mixed nuts, dry roasted, with peanuts, salt added, PLANTERS pistachio blend	Mix de castanhas c/ pistache, sal (Planters)		
+Nuts, mixed nuts, dry roasted, with peanuts, salt added, PLANTERS pistachio blend	Mix de castanhas com pistache, sal (Planters)		
 Nuts, mixed nuts, dry roasted, with peanuts, with salt added	Mix de castanhas torradas, amendoim, sal		
 Nuts, mixed nuts, oil roasted, with peanuts	Mix de castanhas no óleo, com amendoim		
 Nuts, mixed nuts, oil roasted, with peanuts, lightly salted	Mix de castanhas no óleo, amendoim, pouco sal		
@@ -5319,7 +5319,7 @@ Nuts, pecans, halves, raw	Noz-pecã em metades crua	cru
 Nuts, pecans, oil roasted	Noz-pecã torrada no óleo		
 Nuts, pecans, oil roasted, with salt added	Noz-pecã torrada no óleo com sal		
 Nuts, pilinuts, dried	Noz pili seca	desidratado	
-Nuts, pine nuts, pinyon, dried	Pinhão pinyon seco	desidratado	R
+Nuts, pine nuts, pinyon, dried	Pinhão pinyon seco	desidratado	
 Nuts, pine nuts, raw	Pinoli cru	cru	
 Nuts, pistachio nuts, dry roasted	Pistache torrado a seco		
 Nuts, pistachio nuts, dry roasted, with salt added	Pistache torrado a seco com sal		
@@ -5507,7 +5507,7 @@ Oscar Mayer, Braunschweiger Liver Sausage (sliced)	Salsicha de fígado fatiada (
 Oscar Mayer, Chicken Breast (honey glazed)	Peito de frango ao mel (Oscar Mayer)		
 Oscar Mayer, Ham (chopped with natural juice)	Presunto picado (Oscar Mayer)		
 Oscar Mayer, Salami (hard)	Salame duro (Oscar Mayer)		
-Oscar Mayer, Smokies Sausage Little Cheese (pork, turkey)	Linguicinha defumada c/ queijo (Oscar Mayer)		
+Oscar Mayer, Smokies Sausage Little Cheese (pork, turkey)	Linguicinha defumada com queijo (Oscar Mayer)		
 Oscar Mayer, Wieners (beef franks)	Salsicha bovina (Oscar Mayer)		
 Ostrich	Avestruz		
 Ostrich, fan, raw	Avestruz, corte leque cru	cru	
@@ -5520,12 +5520,12 @@ Ostrich, inside strip, raw	Avestruz, filé interno cru	cru
 Ostrich, outside leg, raw	Avestruz, coxa externa crua	cru	
 Ostrich, outside strip, cooked	Avestruz, filé externo cozido	cozido	
 Ostrich, outside strip, raw	Avestruz, filé externo cru	cru	
-Ostrich, oyster, cooked	Avestruz, corte ostra cozido	cozido	R
-Ostrich, oyster, raw	Avestruz, corte ostra cru	cru	R
-Ostrich, round, raw	Avestruz, coxão cru	cru	R
+Ostrich, oyster, cooked	Avestruz, corte ostra cozido	cozido	
+Ostrich, oyster, raw	Avestruz, corte ostra cru	cru	
+Ostrich, round, raw	Avestruz, coxão cru	cru	
 Ostrich, tenderloin, raw	Filé-mignon de avestruz cru	cru	
-Ostrich, tip trimmed, cooked	Avestruz, ponta de alcatra limpa cozida	cozido	R
-Ostrich, tip trimmed, raw	Avestruz, ponta de alcatra limpa crua	cru	R
+Ostrich, tip trimmed, cooked	Avestruz, ponta de alcatra limpa cozida	cozido	
+Ostrich, tip trimmed, raw	Avestruz, ponta de alcatra limpa crua	cru	
 Ostrich, top loin, cooked	Contrafilé de avestruz cozido	cozido	
 Ostrich, top loin, raw	Contrafilé de avestruz cru	cru	
 Oysters Rockefeller	Ostras à Rockefeller		
@@ -5544,7 +5544,7 @@ Paella, NFS	Paella
 Pakora	Pakora (bolinho indiano)		
 Palak Paneer	Palak paneer (espinafre com queijo)		
 Palm hearts, cooked	Palmito cozido	cozido	
-Pan Dulce, La Ricura, Salpora de Arroz con Azucar, cookie-like, contains wheat flour and rice flour	Pão doce salpora de arroz (La Ricura)		R
+Pan Dulce, La Ricura, Salpora de Arroz con Azucar, cookie-like, contains wheat flour and rice flour	Pão doce salpora de arroz (La Ricura)		
 Pan Dulce, no topping	Pão doce sem cobertura		
 Pan Dulce, with fruit, no frosting	Pão doce com frutas, sem glacê		
 Pan Dulce, with raisins and icing	Pão doce com passas e glacê		
@@ -5581,8 +5581,8 @@ Pancakes, whole grain	Panqueca integral
 Pancakes, whole grain, fast food / restaurant	Panqueca integral de lanchonete		
 Pancakes, whole grain, frozen	Panqueca integral congelada		
 Pancakes, whole grain, reduced fat	Panqueca integral, menos gordura		
-Pancakes, whole wheat, dry mix, incomplete	Mistura incompleta p/ panqueca integral		
-Pancakes, whole-wheat, dry mix, incomplete	Mistura p/ panqueca de trigo integral		
+Pancakes, whole wheat, dry mix, incomplete	Mistura incompleta para panqueca integral		
+Pancakes, whole-wheat, dry mix, incomplete	Mistura para panqueca de trigo integral		
 Pancakes, whole-wheat, dry mix, incomplete, prepared	Panqueca de trigo integral de mistura		
 Pannetone	Panetone		
 Papad	Papad (disco indiano de lentilha)		
@@ -5699,46 +5699,46 @@ Pasta, whole grain, with cream sauce, and added vegetables, ready-to-heat	Macarr
 Pasta, whole grain, with cream sauce, and added vegetables, restaurant	Macarrão integral, molho branco, legumes, restaurante		
 Pasta, whole grain, with cream sauce, home recipe	Macarrão integral com molho branco, caseiro		
 Pasta, whole grain, with cream sauce, meat, and added vegetables, home recipe	Macarrão integral, molho branco, carne e legumes, caseiro		
-Pasta, whole grain, with cream sauce, meat, and added vegetables, ready-to-heat	Macarrão integral, molho branco, carne e legumes, congelado		R
+Pasta, whole grain, with cream sauce, meat, and added vegetables, ready-to-heat	Macarrão integral, molho branco, carne e legumes, congelado		
 Pasta, whole grain, with cream sauce, meat, and added vegetables, restaurant	Macarrão integral, molho branco, carne, legumes, restaurante		
 Pasta, whole grain, with cream sauce, poultry, and added vegetables, home recipe	Macarrão integral, molho branco, aves e legumes, caseiro		
-Pasta, whole grain, with cream sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral, molho branco, aves, legumes, p/ aquecer		
+Pasta, whole grain, with cream sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral, molho branco, aves, legumes, para aquecer		
 Pasta, whole grain, with cream sauce, poultry, and added vegetables, restaurant	Macarrão integral, molho branco, aves, legumes, restaurante		
 Pasta, whole grain, with cream sauce, ready-to-heat	Macarrão integral com molho branco, pronto para aquecer		
 Pasta, whole grain, with cream sauce, restaurant	Macarrão integral com molho branco, de restaurante		
 Pasta, whole grain, with cream sauce, seafood, and added vegetables, home recipe	Macarrão integral, molho branco, frutos do mar, legumes		
-Pasta, whole grain, with cream sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral, branco, frutos do mar, leg., p/ aquecer		
-Pasta, whole grain, with cream sauce, seafood, and added vegetables, restaurant	Macarrão integral, branco, frutos do mar, leg., restaurante		
+Pasta, whole grain, with cream sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral, molho branco, frutos do mar, legumes, para aquecer		
+Pasta, whole grain, with cream sauce, seafood, and added vegetables, restaurant	Macarrão integral, molho branco, frutos do mar, legumes, restaurante		
 Pasta, whole grain, with tomato-based sauce and added vegetables, home recipe	Macarrão integral ao molho de tomate com legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce and added vegetables, ready-to-heat	Macarrão integral, molho de tomate e legumes, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce and added vegetables, ready-to-heat	Macarrão integral, molho de tomate e legumes, para aquecer		
 Pasta, whole grain, with tomato-based sauce and added vegetables, restaurant	Macarrão integral, molho de tomate e legumes, restaurante		
 Pasta, whole grain, with tomato-based sauce and meat, home recipe	Macarrão integral ao molho de tomate com carne, caseiro		
-Pasta, whole grain, with tomato-based sauce and meat, ready-to-heat	Macarrão integral, molho de tomate e carne, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce and meat, ready-to-heat	Macarrão integral, molho de tomate e carne, para aquecer		
 Pasta, whole grain, with tomato-based sauce and meat, restaurant	Macarrão integral, molho de tomate e carne, restaurante		
 Pasta, whole grain, with tomato-based sauce and poultry, home recipe	Macarrão integral ao molho de tomate com aves, caseiro		
-Pasta, whole grain, with tomato-based sauce and poultry, ready-to-heat	Macarrão integral, molho de tomate e aves, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce and poultry, ready-to-heat	Macarrão integral, molho de tomate e aves, para aquecer		
 Pasta, whole grain, with tomato-based sauce and poultry, restaurant	Macarrão integral, molho de tomate e aves, restaurante		
 Pasta, whole grain, with tomato-based sauce and seafood, home recipe	Macarrão integral, molho de tomate e frutos do mar, caseiro		
-Pasta, whole grain, with tomato-based sauce and seafood, ready-to-heat	Macarrão integral, tomate e frutos do mar, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce and seafood, ready-to-heat	Macarrão integral, tomate e frutos do mar, para aquecer		
 Pasta, whole grain, with tomato-based sauce and seafood, restaurant	Macarrão integral, tomate e frutos do mar, restaurante		
 Pasta, whole grain, with tomato-based sauce, home recipe	Macarrão integral ao molho de tomate, caseiro		
 Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, home recipe	Macarrão integral, molho de tomate, carne, legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, ready-to-heat	Macarrão integral, tomate, carne, legumes, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, ready-to-heat	Macarrão integral, tomate, carne, legumes, para aquecer		
 Pasta, whole grain, with tomato-based sauce, meat, and added vegetables, restaurant	Macarrão integral, tomate, carne, legumes, restaurante		
 Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, home recipe	Macarrão integral, molho de tomate, aves, legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral, tomate, aves, legumes, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, ready-to-heat	Macarrão integral, tomate, aves, legumes, para aquecer		
 Pasta, whole grain, with tomato-based sauce, poultry, and added vegetables, restaurant	Macarrão integral, tomate, aves, legumes, restaurante		
-Pasta, whole grain, with tomato-based sauce, ready-to-heat	Macarrão integral ao molho de tomate, p/ aquecer		
+Pasta, whole grain, with tomato-based sauce, ready-to-heat	Macarrão integral ao molho de tomate, para aquecer		
 Pasta, whole grain, with tomato-based sauce, restaurant	Macarrão integral ao molho de tomate, de restaurante		
-Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, home recipe	Macarrão integral, tomate, frutos do mar, legumes, caseiro		
-Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral, tomate, frutos do mar, leg., p/ aquecer		
-Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, restaurant	Macarrão integral, tomate, frutos do mar, leg., restaurante		
+Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, home recipe	Macarrão integral, molho de tomate, frutos do mar, legumes, caseiro		
+Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, ready-to-heat	Macarrão integral, molho de tomate, frutos do mar, legumes, para aquecer		
+Pasta, whole grain, with tomato-based sauce, seafood, and added vegetables, restaurant	Macarrão integral, molho de tomate, frutos do mar, legumes, restaurante		
 Pasta, whole-wheat, cooked (Includes foods for USDA's Food Distribution Program)	Macarrão integral cozido	cozido	
 Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)	Macarrão integral seco, cru	cru	
 Pastrami, beef, 98% fat-free	Pastrami bovino 98% sem gordura		
 Pastrami, turkey	Pastrami de peru		
-Pastry, Chinese, made with rice flour	Massa doce chinesa de farinha de arroz		R
-Pastry, Italian, with cheese	Doce folhado italiano com queijo		R
+Pastry, Chinese, made with rice flour	Doce chinês de farinha de arroz		
+Pastry, Italian, with cheese	Doce folhado italiano com queijo		
 Pastry, Pastelitos de Guava (guava pastries)	Pastelito de goiaba		
 Pastry, cheese-filled	Massa folhada recheada com queijo		
 Pastry, cookie type, fried	Doce de massa tipo biscoito, frito	frito	
@@ -5753,7 +5753,7 @@ Pate, chicken liver, canned	Patê de fígado de frango, enlatado
 Pate, goose liver, smoked, canned	Patê de fígado de ganso defumado, enlatado	defumado	
 Pate, liver, not specified, canned	Patê de fígado, enlatado		
 Pate, truffle flavor	Patê sabor trufa		
-Pawpaw, peeled, seeded, raw	Pawpaw (asimina) sem casca e sem semente, cru	cru	R
+Pawpaw, peeled, seeded, raw	Pawpaw (fruta asimina) crua, sem casca	cru	
 Pea salad	Salada de ervilha		
 Pea salad with cheese	Salada de ervilha com queijo		
 Peach nectar	Néctar de pêssego		
@@ -5869,12 +5869,12 @@ Peas, sprouted, cooked, boiled, with salt	Broto de ervilha cozido, com sal	cozid
 Peas, sprouted, raw	Broto de ervilha cru	cru	
 Pectin, liquid	Pectina líquida		
 Pectin, unsweetened, dry mix	Pectina em pó, sem açúcar		
-Pepeao, dried	Cogumelo orelha-de-pau seco	desidratado	R
-Pepper steak	Carne com pimentão em tiras (pepper steak)		R
+Pepeao, dried	Cogumelo orelha-de-pau seco	desidratado	
+Pepper steak	Tiras de carne com pimentão		
 Pepper, banana, raw	Pimenta banana crua	cru	
-Peppered loaf, pork, beef	Embutido de porco e boi com pimenta-do-reino		R
+Peppered loaf, pork, beef	Embutido de porco e boi com pimenta-do-reino		
 Pepperidge Farm, Goldfish, Baked Snack Crackers, Cheddar	Biscoito Goldfish cheddar (Pepperidge Farm)	assado	
-Pepperidge Farm, Goldfish, Baked Snack Crackers, Explosive Pizza	Biscoito Goldfish pizza picante (Pepperidge Farm)	assado	R
+Pepperidge Farm, Goldfish, Baked Snack Crackers, Explosive Pizza	Biscoito Goldfish sabor pizza (Pepperidge Farm)	assado	
 Pepperidge Farm, Goldfish, Baked Snack Crackers, Original	Biscoito Goldfish original (Pepperidge Farm)	assado	
 Pepperidge Farm, Goldfish, Baked Snack Crackers, Parmesan	Biscoito Goldfish parmesão (Pepperidge Farm)	assado	
 Pepperidge Farm, Goldfish, Baked Snack Crackers, Pizza	Biscoito Goldfish pizza (Pepperidge Farm)	assado	
@@ -5890,7 +5890,7 @@ Peppers, bell, orange, raw	Pimentão laranja cru	cru
 Peppers, bell, red, raw	Pimentão vermelho cru	cru	
 Peppers, bell, yellow, raw	Pimentão amarelo cru	cru	
 Peppers, chili, green, canned	Pimenta verde em lata		
-Peppers, green, cooked	Pimenta verde cozida	cozido	R
+Peppers, green, cooked	Pimentão verde cozido	cozido	
 Peppers, hot chile, sun-dried	Pimenta ardida seca ao sol	desidratado	
 Peppers, hot chili, green, canned, pods, excluding seeds, solids and liquids	Pimenta verde ardida em lata, sem sementes		
 Peppers, hot chili, green, raw	Pimenta verde ardida crua	cru	
@@ -5945,7 +5945,7 @@ Pickle relish, hamburger	Relish de picles para hambúrguer
 Pickle relish, hot dog	Relish de picles para cachorro-quente		
 Pickle relish, sweet	Relish de picles doce		
 Pickles, NFS	Picles		
-Pickles, chowchow, with cauliflower onion mustard, sweet	Picles doce misto com couve-flor e mostarda (chowchow)		R
+Pickles, chowchow, with cauliflower onion mustard, sweet	Picles doce misto com couve-flor e mostarda (chowchow)		
 Pickles, cucumber, dill or kosher dill	Pepino em conserva com endro (dill)		
 Pickles, cucumber, dill, reduced sodium	Pepino em conserva com endro, menos sódio		
 Pickles, cucumber, sour	Pepino em conserva azedo		
@@ -5955,7 +5955,7 @@ Pickles, cucumber, sweet, low sodium (includes bread and butter pickles)	Pepino 
 Pickles, dill	Picles com endro		
 Pickles, fried	Picles frito	frito	
 Pickles, sweet	Picles doce		
-Picnic loaf, pork, beef	Embutido de porco e boi (picnic loaf)		R
+Picnic loaf, pork, beef	Embutido de porco e boi		
 Pie Crust, Cookie-type, Chocolate, Ready Crust	Massa de torta de biscoito de chocolate (Ready Crust)		
 Pie Crust, Cookie-type, Graham Cracker, Ready Crust	Massa de torta de biscoito integral graham (Ready Crust)		
 Pie crust, cookie-type, prepared from recipe, graham cracker, chilled	Massa de torta de biscoito graham, caseira, gelada		
@@ -5995,7 +5995,7 @@ Pie, fried pies, fruit	Pastel doce frito de fruta	frito
 Pie, fried pies, lemon	Pastel doce frito de limão	frito	
 Pie, lemon meringue, commercially prepared	Torta de limão com merengue, industrializada		
 Pie, lemon meringue, prepared from recipe	Torta de limão com merengue caseira		
-Pie, mince, prepared from recipe	Torta mince (frutas secas e especiarias), caseira		R
+Pie, mince, prepared from recipe	Torta mince (frutas secas e especiarias), caseira		
 Pie, peach	Torta de pêssego		
 Pie, pecan, commercially prepared	Torta de noz-pecã industrializada		
 Pie, pecan, prepared from recipe	Torta de noz-pecã caseira		
@@ -6073,10 +6073,10 @@ Plums, dried (prunes), stewed, without added sugar	Ameixa seca cozida, sem açú
 Plums, dried (prunes), uncooked	Ameixa seca	desidratado	
 Plums, raw	Ameixas frescas cruas	cru	
 Poi	Poi (purê de taro)		
-Poke greens, cooked	Folhas de fitolaca (poke) cozidas	cozido	R
-Pokeberry shoots, (poke), cooked, boiled	Brotos de fitolaca (poke) cozidos, sem sal	cozido	R
-Pokeberry shoots, (poke), cooked, boiled, with salt	Brotos de fitolaca (poke) cozidos, com sal	cozido	R
-Pokeberry shoots, (poke), raw	Brotos de fitolaca (poke) crus	cru	R
+Poke greens, cooked	Folhas de fitolaca cozidas	cozido	
+Pokeberry shoots, (poke), cooked, boiled	Brotos de fitolaca cozidos, sem sal	cozido	
+Pokeberry shoots, (poke), cooked, boiled, with salt	Brotos de fitolaca cozidos, com sal	cozido	
+Pokeberry shoots, (poke), raw	Brotos de fitolaca crus	cru	
 Polish sausage, pork	Linguiça polonesa suína		
 Pomegranate juice beverage, 40-50% juice, light	Bebida de suco de romã 40-50%, light		
 Pomegranate juice, 100%	Suco de romã 100%		
@@ -6086,11 +6086,11 @@ Pomegranates, raw	Romãs frescas cruas	cru
 Popcorn, microwave, low fat and sodium	Pipoca de micro-ondas, pouca gordura e sódio		
 Popcorn, microwave, regular (butter) flavor, made with palm oil	Pipoca de micro-ondas sabor manteiga, óleo de palma		
 Popcorn, sugar syrup/caramel, fat-free	Pipoca doce caramelizada, sem gordura		
-Popover	Popover (pão oco assado)		R
-Popovers, dry mix	Mistura em pó para popover, sem enriquecimento		R
+Popover	Popover (pão oco assado)		
+Popovers, dry mix	Mistura em pó para popover, sem enriquecimento		
 Poppy seed dressing	Molho para salada com semente de papoula		
-Porcupine balls with mushroom sauce	Almôndegas com arroz e molho de cogumelo		R
-Porcupine balls with tomato-based sauce	Almôndegas com arroz e molho de tomate		R
+Porcupine balls with mushroom sauce	Almôndegas com arroz e molho de cogumelo		
+Porcupine balls with tomato-based sauce	Almôndegas com arroz e molho de tomate		
 Pork and beans	Carne de porco com feijão		
 Pork and rice with tomato-based sauce	Porco com arroz e molho de tomate		
 Pork and vegetables excluding carrots, broccoli, and dark-green leafy; no potatoes, no sauce	Porco com legumes sem folhosos, sem molho		
@@ -6099,10 +6099,10 @@ Pork and vegetables including carrots, broccoli, and/or dark-green leafy; no pot
 Pork and vegetables including carrots, broccoli, and/or dark-green leafy; no potatoes, tomato-based sauce	Porco com legumes e verduras, molho de tomate		
 Pork chow mein or chop suey with noodles	Chow mein ou chop suey de porco com macarrão		
 Pork chow mein or chop suey, no noodles	Chow mein ou chop suey de porco sem macarrão		
-Pork hash	Picadinho de porco com batata (hash)		R
+Pork hash	Refogado de porco com batata		
 Pork loin, fresh, backribs, bone-in, cooked-roasted, lean only	Costelinha do lombo suíno assada, só a carne	assado	
 Pork loin, fresh, backribs, bone-in, raw, lean only	Costelinha do lombo suíno crua, só a carne	cru	
-Pork sausage rice links, brown and serve, cooked	Linguiça suína com arroz, pré-dourada, cozida	cozido	R
+Pork sausage rice links, brown and serve, cooked	Linguiça de porco com arroz, cozida	cozido	
 Pork sausage, link/patty, cooked, pan-fried	Linguiça suína frita	frito	
 Pork sausage, link/patty, fully cooked, microwaved	Linguiça suína pré-cozida, no micro-ondas		
 Pork sausage, link/patty, fully cooked, unheated	Linguiça suína pré-cozida, sem aquecer		
@@ -6113,17 +6113,17 @@ Pork sausage, reduced sodium, cooked	Linguiça suína com menos sódio, cozida	c
 Pork shish kabob with vegetables, excluding potatoes	Espetinho de porco com legumes, sem batata		
 Pork skin rinds	Torresmo de pele de porco (pururuca)		
 Pork with chili and tomatoes	Porco com pimenta e tomate		
-Pork, Leg Cap Steak, separable lean and fat, raw	Bife de capa do pernil suíno, carne e gordura, cru	cru	R
-Pork, Leg sirloin tip roast, separable lean and fat, cooked, braised	Alcatra suína do pernil ensopada, carne e gordura	ensopado	R
-Pork, Leg sirloin tip roast, separable lean and fat, raw	Alcatra suína do pernil crua, carne e gordura	cru	R
+Pork, Leg Cap Steak, separable lean and fat, raw	Bife de capa do pernil suíno, carne e gordura, cru	cru	
+Pork, Leg sirloin tip roast, separable lean and fat, cooked, braised	Alcatra suína do pernil ensopada, carne e gordura	ensopado	
+Pork, Leg sirloin tip roast, separable lean and fat, raw	Alcatra suína do pernil crua, carne e gordura	cru	
 Pork, NFS	Carne de porco		
-Pork, Shoulder breast, separable lean and fat, cooked, broiled	Peito da paleta suína grelhado, carne e gordura	grelhado	R
-Pork, Shoulder breast, separable lean and fat, raw	Peito da paleta suína cru, carne e gordura	cru	R
-Pork, Shoulder petite tender, separable lean and fat, raw	Filezinho da paleta suína cru, carne e gordura	cru	R
+Pork, Shoulder breast, separable lean and fat, cooked, broiled	Peito da paleta suína grelhado, carne e gordura	grelhado	
+Pork, Shoulder breast, separable lean and fat, raw	Peito da paleta suína cru, carne e gordura	cru	
+Pork, Shoulder petite tender, separable lean and fat, raw	Filezinho da paleta suína cru, carne e gordura	cru	
 Pork, bacon, rendered fat, cooked	Gordura de bacon derretida		
 Pork, belly	Barriga de porco		
 Pork, belly, with skin, raw	Barriga de porco crua, com pele	cru	
-Pork, bones	Ossos de porco		R
+Pork, bones	Ossos de porco		
 Pork, carnitas	Carnitas de porco (desfiado mexicano)		
 Pork, chop, NS as to fat eaten	Bisteca suína		
 Pork, chop, center cut, raw	Bisteca suína crua, corte central	cru	
@@ -6451,7 +6451,7 @@ Pork, ground, 96% lean / 4% fat, cooked, pan-broiled	Porco moído 96% magro, na 
 Pork, ground, 96% lean / 4% fat, raw	Porco moído 96% magro, cru	cru	
 Pork, ground, raw	Carne de porco moída crua	cru	
 Pork, ham hocks	Joelho de porco		
-Pork, loin, leg cap steak, separable lean and fat, cooked, broiled	Bife de capa do pernil (lombo), carne e gordura, grelhado	grelhado	R
+Pork, loin, leg cap steak, separable lean and fat, cooked, broiled	Bife de capa do pernil, carne e gordura, grelhado	grelhado	
 Pork, loin, raw	Lombo de porco cru	cru	
 Pork, loin, tenderloin, raw	Filé-mignon suíno cru	cru	
 Pork, oriental style, dehydrated	Carne de porco desidratada estilo oriental	desidratado	
@@ -6468,15 +6468,15 @@ Pork, ribs	Costela de porco
 Pork, rice, and vegetables excluding carrots, broccoli, and dark-green leafy; tomato-based sauce	Porco, arroz e legumes (sem verdes), molho de tomate		
 Pork, rice, and vegetables including carrots, broccoli, and/or dark-green leafy; tomato-based sauce	Porco, arroz, cenoura/brócolis/folhas, molho de tomate		
 Pork, roast	Carne de porco assada	assado	
-Pork, shoulder, petite tender, separable lean and fat, cooked, broiled	Filezinho da paleta suína grelhado, carne e gordura	grelhado	R
+Pork, shoulder, petite tender, separable lean and fat, cooked, broiled	Filezinho da paleta suína grelhado, carne e gordura	grelhado	
 Pork, steak, NS as to fat eaten	Bife de porco		
 Pork, steak, coated	Bife de porco empanado		
 Pork, steak, lean and fat eaten	Bife de porco, carne e gordura		
 Pork, steak, lean only eaten	Bife de porco, só a carne magra		
 Pork, tenderloin	Filé-mignon suíno		
-Pot pie, beef	Torta de carne (pot pie)		
-Pot pie, chicken	Torta de frango (pot pie)		
-Pot pie, no meat	Torta sem carne (pot pie)		
+Pot pie, beef	Empadão de carne		
+Pot pie, chicken	Empadão de frango		
+Pot pie, no meat	Empadão sem carne		
 Potato chips, reduced fat	Batata chips com menos gordura		
 Potato from Puerto Rican beef stew, with gravy	Batata de ensopado de carne porto-riquenho, com molho	ensopado	
 Potato from Puerto Rican chicken fricassee, with sauce	Batata de fricassê de frango porto-riquenho, com molho		
@@ -6571,17 +6571,17 @@ Potato, french fries, with chili	Batata frita com chili	frito
 Potato, french fries, with chili and cheese	Batata frita com chili e queijo	frito	
 Potato, french fries, with chili and cheese, fast food / restaurant	Batata frita com chili e queijo, de lanchonete	frito	
 Potato, french fries, with chili, fast food / restaurant	Batata frita com chili, de lanchonete	frito	
-Potato, hash brown, NFS	Batata ralada dourada (hash brown)		
-Potato, hash brown, from dry mix	Hash brown de batata, de mistura seca		
-Potato, hash brown, from fast food	Hash brown de batata, de lanchonete		
-Potato, hash brown, from fast food, with cheese	Hash brown de batata com queijo, de lanchonete		
-Potato, hash brown, from fresh	Hash brown de batata fresca		
-Potato, hash brown, from fresh, with cheese	Hash brown de batata fresca, com queijo		
-Potato, hash brown, from restaurant	Hash brown de batata, de restaurante		
-Potato, hash brown, from restaurant, with cheese	Hash brown de batata com queijo, de restaurante		
-Potato, hash brown, from school lunch	Hash brown de batata, merenda escolar		
-Potato, hash brown, ready-to-heat	Hash brown de batata, pronto para aquecer		
-Potato, hash brown, ready-to-heat, with cheese	Hash brown de batata com queijo, pronto p/ aquecer		
+Potato, hash brown, NFS	Batata rösti		
+Potato, hash brown, from dry mix	Batata rösti de mistura seca		
+Potato, hash brown, from fast food	Batata rösti de lanchonete		
+Potato, hash brown, from fast food, with cheese	Batata rösti com queijo, de lanchonete		
+Potato, hash brown, from fresh	Batata rösti de batata fresca		
+Potato, hash brown, from fresh, with cheese	Batata rösti de batata fresca com queijo		
+Potato, hash brown, from restaurant	Batata rösti de restaurante		
+Potato, hash brown, from restaurant, with cheese	Batata rösti com queijo, de restaurante		
+Potato, hash brown, from school lunch	Batata rösti de merenda escolar		
+Potato, hash brown, ready-to-heat	Batata rösti pronta para aquecer		
+Potato, hash brown, ready-to-heat, with cheese	Batata rösti com queijo, pronta para aquecer		
 Potato, home fries, NFS	Batata salteada (home fries)	frito	
 Potato, home fries, from fresh	Batata salteada de batata fresca	frito	
 Potato, home fries, from restaurant / fast food	Batata salteada de restaurante ou lanchonete	frito	
@@ -6626,7 +6626,7 @@ Potato, scalloped, from fast food or restaurant	Batata em fatias ao creme, de re
 Potato, scalloped, from fresh	Batata em fatias ao creme, caseira		
 Potato, scalloped, from fresh, with meat	Batata em fatias ao creme, caseira, com carne		
 Potato, scalloped, ready-to-heat	Batata em fatias ao creme, pronta para aquecer		
-Potato, scalloped, ready-to-heat, with meat	Batata em fatias ao creme com carne, p/ aquecer		
+Potato, scalloped, ready-to-heat, with meat	Batata em fatias ao creme com carne, para aquecer		
 Potatoes, Russet, flesh and skin, baked	Batata Russet assada com casca	assado	
 Potatoes, au gratin, dry mix, prepared with water, whole milk and butter	Batata gratinada de mistura, com leite e manteiga		
 Potatoes, au gratin, dry mix, unprepared	Batata gratinada, mistura seca		
@@ -6657,7 +6657,7 @@ Potatoes, french fried, cottage-cut, salt not added in processing, frozen, oven-
 Potatoes, french fried, crinkle or regular cut, salt added in processing, frozen, as purchased	Batata ondulada ou reta congelada, com sal		
 Potatoes, french fried, crinkle or regular cut, salt added in processing, frozen, oven-heated	Batata ondulada ou reta congelada, com sal, assada	assado	
 Potatoes, french fried, cross cut, frozen, unprepared	Batata corte waffle congelada, sem preparo		
-Potatoes, french fried, shoestring, salt added in processing, frozen, as purchased	Batata palha fina congelada, com sal		R
+Potatoes, french fried, shoestring, salt added in processing, frozen, as purchased	Batata frita palito fina congelada, com sal		
 Potatoes, french fried, shoestring, salt added in processing, frozen, oven-heated	Batata fina (shoestring) congelada, assada	assado	
 Potatoes, french fried, steak cut, salt not added in processing, frozen, unprepared	Batata corte grosso congelada, sem sal		
 Potatoes, french fried, steak fries, salt added in processing, frozen, as purchased	Batata corte grosso congelada, com sal		
@@ -6669,13 +6669,13 @@ Potatoes, frozen, french fried, par fried, extruded, unprepared	Batata moldada p
 Potatoes, frozen, whole, cooked, boiled	Batata inteira congelada, cozida	cozido	
 Potatoes, frozen, whole, cooked, boiled, with salt	Batata inteira congelada, cozida, com sal	cozido	
 Potatoes, gold, without skin, raw	Batata amarela sem casca, crua	cru	
-Potatoes, hash brown, frozen, plain, prepared, pan fried in canola oil	Hash brown congelado, frito em óleo de canola	frito	
-Potatoes, hash brown, frozen, plain, unprepared	Hash brown de batata congelado, sem preparo		
-Potatoes, hash brown, frozen, with butter sauce, prepared	Hash brown congelado com molho de manteiga, pronto		
-Potatoes, hash brown, frozen, with butter sauce, unprepared	Hash brown congelado com molho de manteiga, cru	cru	
-Potatoes, hash brown, home-prepared	Hash brown de batata caseiro		
-Potatoes, hash brown, refrigerated, prepared, pan-fried in canola oil	Hash brown refrigerado, frito em óleo de canola	frito	
-Potatoes, hash brown, refrigerated, unprepared	Hash brown de batata refrigerado, sem preparo		
+Potatoes, hash brown, frozen, plain, prepared, pan fried in canola oil	Batata rösti congelada, frita em óleo de canola	frito	
+Potatoes, hash brown, frozen, plain, unprepared	Batata rösti congelada, sem preparo		
+Potatoes, hash brown, frozen, with butter sauce, prepared	Batata rösti congelada com molho de manteiga, pronta		
+Potatoes, hash brown, frozen, with butter sauce, unprepared	Batata rösti congelada com molho de manteiga, crua	cru	
+Potatoes, hash brown, home-prepared	Batata rösti caseira		
+Potatoes, hash brown, refrigerated, prepared, pan-fried in canola oil	Batata rösti refrigerada, frita em óleo de canola	frito	
+Potatoes, hash brown, refrigerated, unprepared	Batata rösti refrigerada, sem preparo		
 Potatoes, mashed, dehydrated, flakes without milk, dry form	Purê de batata em flocos, sem leite, seco	desidratado	
 Potatoes, mashed, dehydrated, granules with milk, dry form	Purê de batata em grânulos, com leite, seco	desidratado	
 Potatoes, mashed, dehydrated, granules without milk, dry form	Purê de batata em grânulos, sem leite, seco	desidratado	
@@ -6711,9 +6711,9 @@ Potatoes, scalloped, home-prepared with margarine	Batata em fatias ao creme case
 Potatoes, white, flesh and skin, baked	Batata branca assada com casca	assado	
 Potatoes, white, flesh and skin, raw	Batata branca crua com casca	cru	
 Potatoes, yellow fleshed, french fried, frozen, unprepared	Batata amarela frita congelada, sem preparo		
-Potatoes, yellow fleshed, hash brown, shredded, salt added in processing, frozen, unprepared	Hash brown de batata amarela, congelado, com sal		
+Potatoes, yellow fleshed, hash brown, shredded, salt added in processing, frozen, unprepared	Batata rösti de batata amarela, congelada, com sal		
 Potatoes, yellow fleshed, roasted, salt added in processing, frozen, unprepared	Batata amarela assada congelada, com sal		
-Poultry salad sandwich spread	Pasta de salada de frango para sanduíche		R
+Poultry salad sandwich spread	Pasta de salada de frango para sanduíche		
 Poultry, mechanically deboned, from backs and necks with skin, raw	Carne de ave separada mecanicamente, com pele	cru	
 Poultry, mechanically deboned, from backs and necks without skin, raw	Carne de ave separada mecanicamente, sem pele	cru	
 Poultry, mechanically deboned, from mature hens, raw	Carne de galinha separada mecanicamente	cru	
@@ -6779,7 +6779,7 @@ Puddings, vanilla, dry mix, regular, prepared with whole milk	Pudim de baunilha 
 Puddings, vanilla, dry mix, regular, with added oil	Pudim de baunilha de cozinhar, pó com óleo		
 Puddings, vanilla, ready-to-eat	Pudim de baunilha pronto		
 Puddings, vanilla, ready-to-eat, fat free	Pudim de baunilha pronto, sem gordura		
-Puerto Rican pasteles	Pasteles porto-riquenhos (tipo pamonha salgada)		R
+Puerto Rican pasteles	Pasteles porto-riquenhos (tipo pamonha salgada)		
 Puerto Rican white cheese	Queijo branco porto-riquenho		
 Puff pastry, frozen, ready-to-bake	Massa folhada congelada, crua	cru	
 Puff pastry, frozen, ready-to-bake, baked	Massa folhada congelada, assada	assado	
@@ -6835,7 +6835,7 @@ Quinoa, uncooked	Quinoa crua	cru
 Radicchio, raw	Radicchio cru	cru	
 Radish	Rabanete		
 Radish seeds, sprouted, raw	Broto de rabanete cru	cru	
-Radishes, hawaiian style, pickled	Nabo em conserva à moda havaiana		R
+Radishes, hawaiian style, pickled	Nabo em conserva à moda havaiana		
 Radishes, oriental, cooked, boiled	Nabo japonês (daikon) cozido	fervido	
 Radishes, oriental, cooked, boiled, with salt	Nabo japonês (daikon) cozido, com sal	fervido	
 Radishes, oriental, dried	Nabo japonês (daikon) seco	desidratado	
@@ -6847,7 +6847,7 @@ Radishes, white icicle, raw	Rabanete branco comprido cru	cru
 Raisins	Uva-passa		
 Raisins, dark, seedless	Uva-passa escura sem semente		
 Raisins, golden, seedless	Uva-passa branca sem semente		
-Raisins, seeded	Uva-passa sem sementes (semeada)		R
+Raisins, seeded	Uva-passa sem sementes (semeada)		
 Rambutan, canned, syrup pack	Rambutã em calda, enlatado		
 Ramen bowl with beef	Lámen com carne bovina		
 Ramen bowl with chicken	Lámen com frango		
@@ -6895,10 +6895,10 @@ Refried beans, from canned, reduced sodium	Feijão refrito de lata, menos sódio
 Refried beans, from fast food / restaurant	Feijão refrito de lanchonete ou restaurante		
 Relish, corn	Relish de milho		
 Relish, pickle	Relish de pepino em conserva		
-Rennin, chocolate, dry mix, prepared with 2% milk	Sobremesa coalhada de chocolate, com leite 2%		R
-Rennin, chocolate, dry mix, prepared with whole milk	Sobremesa coalhada de chocolate, com leite integral		R
-Rennin, vanilla, dry mix, prepared with 2% milk	Sobremesa coalhada de baunilha, com leite 2%		R
-Rennin, vanilla, dry mix, prepared with whole milk	Sobremesa coalhada de baunilha, com leite integral		R
+Rennin, chocolate, dry mix, prepared with 2% milk	Sobremesa coalhada de chocolate, com leite 2%		
+Rennin, chocolate, dry mix, prepared with whole milk	Sobremesa coalhada de chocolate, com leite integral		
+Rennin, vanilla, dry mix, prepared with 2% milk	Sobremesa coalhada de baunilha, com leite 2%		
+Rennin, vanilla, dry mix, prepared with whole milk	Sobremesa coalhada de baunilha, com leite integral		
 Rhubarb	Ruibarbo		
 Rhubarb, frozen, cooked, with sugar	Ruibarbo congelado cozido, com açúcar	cozido	
 Rhubarb, frozen, uncooked	Ruibarbo congelado cru	cru	
@@ -6911,7 +6911,7 @@ Rice cake, cracker (include hain mini rice cakes)	Bolacha de arroz
 Rice crackers	Biscoito de arroz		
 Rice croquette	Croquete de arroz		
 Rice dessert or salad with fruit	Sobremesa ou salada de arroz com frutas		
-Rice dressing	Arroz temperado com miúdos (rice dressing)		R
+Rice dressing	Arroz temperado com miúdos		R
 Rice milk	Bebida de arroz		
 Rice noodles, cooked	Macarrão de arroz cozido	cozido	
 Rice noodles, dry	Macarrão de arroz seco		
@@ -6996,7 +6996,7 @@ Rice, fried, with chicken	Arroz frito com frango	frito
 Rice, fried, with pork	Arroz frito com carne suína	frito	
 Rice, fried, with shrimp	Arroz frito com camarão	frito	
 Rice, red, dry, raw	Arroz vermelho cru	cru	
-Rice, sweet, cooked with honey	Arroz glutinoso cozido com mel	cozido	R
+Rice, sweet, cooked with honey	Arroz glutinoso cozido com mel	cozido	
 Rice, white and wild, cooked, NS as to fat	Arroz branco e selvagem cozido	cozido	
 Rice, white and wild, cooked, fat added	Arroz branco e selvagem cozido, com gordura	cozido	
 Rice, white and wild, cooked, no added fat	Arroz branco e selvagem cozido, sem gordura	cozido	
@@ -7083,7 +7083,7 @@ Rice, white, with vegetables, soy-based sauce, no added fat	Arroz branco, legume
 Rice, wild, 100%, cooked, NS as to fat	Arroz selvagem cozido	cozido	
 Rice, wild, 100%, cooked, fat added	Arroz selvagem cozido, com gordura	cozido	
 Rice, wild, 100%, cooked, no added fat	Arroz selvagem cozido, sem gordura	cozido	
-Ripe plantain meat pie, Puerto Rican style	Torta de banana-da-terra madura com carne (piñón)		R
+Ripe plantain meat pie, Puerto Rican style	Torta de banana-da-terra madura com carne (piñón)		
 Roast beef spread	Pasta de rosbife		
 Roll with meat and/or shrimp, vegetables and rice paper, not fried	Rolinho de papel de arroz com carne/camarão, não frito		
 Roll, French or Vienna	Pão francês ou de Viena		
@@ -7149,7 +7149,7 @@ Roselle, raw	Hibisco (vinagreira) cru	cru
 Rosemary, fresh	Alecrim fresco		
 Rowal, raw	Rowal cru	cru	R
 Rudi's, Gluten-Free Bakery, Original Sandwich Bread	Pão de sanduíche sem glúten (Rudi's)		
-Ruffed Grouse, breast meat, skinless, raw	Peito de tetraz sem pele, cru	cru	R
+Ruffed Grouse, breast meat, skinless, raw	Peito de tetraz sem pele, cru	cru	
 Russian dressing	Molho russo para salada		
 Rutabaga, cooked	Rutabaga cozida	cozido	
 Rutabaga, peeled, raw	Rutabaga descascada crua	cru	
@@ -7280,7 +7280,7 @@ Sauce, cheese sauce mix, dry	Molho de queijo, mistura seca
 Sauce, cheese, ready-to-serve	Molho de queijo pronto		
 Sauce, chili, peppers, hot, immature green, canned	Molho de pimenta verde picante, enlatado		
 Sauce, cocktail, ready-to-serve	Molho coquetel pronto		
-Sauce, duck, ready-to-serve	Molho agridoce tipo duck sauce		
+Sauce, duck, ready-to-serve	Molho agridoce para pato		
 Sauce, enchilada, red, mild, ready to serve	Molho de enchilada vermelho suave		
 Sauce, fish, ready-to-serve	Molho de peixe		
 Sauce, hoisin, ready-to-serve	Molho hoisin		
@@ -7311,7 +7311,7 @@ Sauce, sweet and sour, ready-to-serve	Molho agridoce pronto
 Sauce, tartar, ready-to-serve	Molho tártaro		
 Sauce, teriyaki, ready-to-serve	Molho teriyaki		
 Sauce, teriyaki, ready-to-serve, reduced sodium	Molho teriyaki com menos sódio		
-Sauce, tomato chili sauce, bottled, with salt	Molho de tomate com pimenta (chili sauce), com sal		
+Sauce, tomato chili sauce, bottled, with salt	Molho de tomate com pimenta, com sal		
 Sauce, white, thin, prepared-from-recipe, with butter	Molho branco ralo caseiro, com manteiga		
 Sauce, worcestershire	Molho inglês		
 Sauerkraut	Chucrute		
@@ -7460,7 +7460,7 @@ Shellfish and noodles with tomato-based sauce	Marisco com macarrão ao molho de 
 Shellfish mixture and vegetables excluding carrots, broccoli, and dark-green leafy; no potatoes, mushroom sauce	Frutos do mar e legumes, molho de cogumelos		
 Shellfish mixture and vegetables including carrots, broccoli, and/or dark-green leafy; no potatoes, mushroom sauce	Frutos do mar, cenoura/folhas, molho de cogumelos		
 Shellfish, NFS	Frutos do mar		
-Shepherd's pie	Escondidinho inglês (shepherd's pie)		
+Shepherd's pie	Escondidinho inglês		
 Sherbet, orange	Sorbet cremoso de laranja (sherbet)		
 Shirley Temple	Coquetel Shirley Temple (sem álcool)		
 Shortening bread, soybean (hydrogenated) and cottonseed	Gordura vegetal para pão, soja e algodão		
@@ -7808,7 +7808,7 @@ Soup, mulligatawany	Sopa mulligatawny (com curry)
 Soup, mushroom barley, canned, condensed	Sopa de cogumelos com cevada, condensada		
 Soup, mushroom barley, canned, prepared with equal volume water	Sopa de cogumelos com cevada, com água		
 Soup, mushroom with beef stock, canned, condensed	Sopa de cogumelos e caldo de carne, condens.		
-Soup, mushroom with beef stock, canned, prepared with equal volume water	Sopa de cogumelos e caldo de carne, c/ água		
+Soup, mushroom with beef stock, canned, prepared with equal volume water	Sopa de cogumelos e caldo de carne, com água		
 Soup, noodle, NFS	Sopa de macarrão		
 Soup, onion, canned, condensed	Sopa de cebola, condensada		
 Soup, onion, dry, mix	Sopa de cebola, mistura seca		
@@ -7824,7 +7824,7 @@ Soup, pea, split with ham, canned, chunky, ready-to-serve	Sopa de ervilha partid
 Soup, pea, split with ham, canned, condensed	Sopa de ervilha e presunto, condensada		
 Soup, pea, split with ham, canned, prepared with equal volume water	Sopa de ervilha e presunto, com água		
 Soup, peanut	Sopa de amendoim		
-Soup, pepperpot	Sopa pepperpot (apimentada)		R
+Soup, pepperpot	Sopa pepperpot		R
 Soup, pho, no meat	Pho sem carne		
 Soup, pho, with meat	Pho com carne		
 Soup, pork or ham	Sopa de porco ou presunto		
@@ -7850,7 +7850,7 @@ Soup, stock, chicken, home-prepared	Caldo de galinha caseiro
 Soup, stock, fish, home-prepared	Caldo de peixe caseiro		
 Soup, tomato	Sopa de tomate		
 Soup, tomato beef with noodle, canned, condensed	Sopa de tomate, carne e macarrão, condens.		
-Soup, tomato beef with noodle, canned, prepared with equal volume water	Sopa de tomate, carne e macarrão, c/ água		
+Soup, tomato beef with noodle, canned, prepared with equal volume water	Sopa de tomate, carne e macarrão, com água		
 Soup, tomato bisque, canned, condensed	Bisque de tomate, condensado		
 Soup, tomato bisque, canned, prepared with equal volume milk	Bisque de tomate, com leite		
 Soup, tomato bisque, canned, prepared with equal volume water	Bisque de tomate, com água		
@@ -7876,7 +7876,7 @@ Soup, vegetable broth, ready to serve	Caldo de legumes pronto
 Soup, vegetable chicken, canned, prepared with water, low sodium	Sopa de legumes com frango, pouco sódio		
 Soup, vegetable soup, condensed, low sodium, prepared with equal volume water	Sopa de legumes condensada com pouco sódio		
 Soup, vegetable with beef broth, canned, condensed	Sopa de legumes em caldo de carne, condens.		
-Soup, vegetable with beef broth, canned, prepared with equal volume water	Sopa de legumes em caldo de carne, c/ água		
+Soup, vegetable with beef broth, canned, prepared with equal volume water	Sopa de legumes em caldo de carne, com água		
 Soup, vegetable, canned	Sopa de legumes enlatada		
 Soup, vegetable, canned, low sodium, condensed	Sopa de legumes condensada, pouco sódio		
 Soup, vegetable, canned, reduced sodium	Sopa de legumes enlatada, menos sódio		
@@ -7887,12 +7887,12 @@ Soup, wonton	Sopa wonton
 Soup, wonton, Chinese restaurant	Sopa wonton, restaurante chinês		
 Soupy rice mixture with chicken and potatoes, Puerto Rican style	Arroz caldoso com frango e batata, porto-riq.		
 Soupy rice with chicken, Puerto Rican style	Arroz caldoso com frango, porto-riquenho		
-Sour cream, fat free	Creme azedo (sour cream) sem gordura		
-Sour cream, imitation	Creme azedo (sour cream) imitação		
+Sour cream, fat free	Creme azedo sem gordura		
+Sour cream, imitation	Creme azedo imitação		
 Sour cream, imitation, cultured	Creme azedo imitação, fermentado		
-Sour cream, light	Creme azedo (sour cream) light		
+Sour cream, light	Creme azedo light		
 Sour cream, reduced fat	Creme azedo com gordura reduzida		
-Sour cream, regular	Creme azedo (sour cream) tradicional		
+Sour cream, regular	Creme azedo tradicional		
 Sour dressing, non-butterfat, cultured, filled cream-type	Molho azedo cremoso sem gordura láctea		
 Soursop, nectar	Néctar de graviola		
 Soursop, raw	Graviola crua	cru	
@@ -7950,7 +7950,7 @@ Spaghetti sauce with meat and added vegetables	Molho para espaguete com carne e 
 Spaghetti sauce with poultry	Molho para espaguete com aves		
 Spaghetti sauce with poultry and added vegetables	Molho para espaguete com aves e legumes		
 Spaghetti sauce with seafood	Molho para espaguete com frutos do mar		
-Spaghetti sauce with seafood and added vegetables	Molho de espaguete c/ frutos do mar e legumes		
+Spaghetti sauce with seafood and added vegetables	Molho de espaguete com frutos do mar e legumes		
 Spaghetti sauce, fat free	Molho para espaguete sem gordura		
 Spaghetti sauce, reduced sodium	Molho para espaguete com menos sódio		
 Spaghetti squash, cooked	Abóbora-espaguete cozida	cozido	
@@ -8085,7 +8085,7 @@ Squash, winter, spaghetti, raw	Abóbora-espaguete crua	cru
 Squash, zucchini, baby, raw	Mini abobrinha crua	cru	
 Squid (calamari), frozen, tubes only	Lula congelada, só os tubos		
 Starfruit, raw	Carambola crua	cru	
-Steak tartare	Steak tartare (carne crua temperada)	cru	
+Steak tartare	Steak tartare	cru	
 Steak, NS as to type of meat, NS as to fat eaten	Bife		
 Stew, NFS	Ensopado	ensopado	
 Stew, beef	Ensopado de carne bovina	ensopado	
@@ -8153,7 +8153,7 @@ Succotash, (corn and limas), canned, with whole kernel corn, solids and liquids	
 Succotash, (corn and limas), cooked, boiled	Milho e feijão-de-lima fervidos	fervido	
 Succotash, (corn and limas), cooked, boiled, with salt	Milho e feijão-de-lima fervidos com sal	fervido	
 Succotash, (corn and limas), frozen, cooked, boiled	Milho e feijão-de-lima congelados, fervidos	fervido	
-Succotash, (corn and limas), frozen, cooked, boiled, with salt	Milho e feijão-de-lima congel. fervidos c/ sal	fervido	
+Succotash, (corn and limas), frozen, cooked, boiled, with salt	Milho e feijão-de-lima congel. fervidos com sal	fervido	
 Succotash, (corn and limas), frozen, unprepared	Milho e feijão-de-lima congelados, crus	cru	
 Succotash, (corn and limas), raw	Milho e feijão-de-lima crus	cru	
 Sugar cane beverage	Caldo de cana		
@@ -8192,7 +8192,7 @@ Sushi, topped with shrimp	Sushi com cobertura de camarão
 Sushi, topped with tuna	Sushi com cobertura de atum		
 Swedish meatballs with cream or white sauce	Almôndegas suecas com molho branco ou creme		
 Sweet Potato puffs, frozen, unprepared	Bolinhos de batata-doce congelados, crus	cru	
-Sweet Potatoes, french fried, crosscut, frozen, unprepared	Batata-doce p/ fritar em gomos cruzados, cong.		
+Sweet Potatoes, french fried, crosscut, frozen, unprepared	Batata-doce para fritar, em gomos ondulados, congelada		
 Sweet Potatoes, french fried, frozen as packaged, salt added in processing	Batata-doce palito congelada, com sal		
 Sweet potato fries, NFS	Batata-doce frita	frito	
 Sweet potato fries, fast food / restaurant	Batata-doce frita de fast-food	frito	
@@ -8247,7 +8247,7 @@ Sweeteners, tabletop, fructose, dry, powder	Frutose em pó
 Sweeteners, tabletop, fructose, liquid	Frutose líquida		
 Sweeteners, tabletop, saccharin (sodium saccharin)	Adoçante sacarina sódica		
 Sweeteners, tabletop, sucralose, SPLENDA packets	Adoçante sucralose em sachê (Splenda)		
-Swiss steak	Bife ensopado à suíça (Swiss steak)	ensopado	
+Swiss steak	Bife ensopado à suíça	ensopado	
 Swiss steak, with gravy, meatless	Bife à suíça vegetariano com molho		
 Swisswurst, pork and beef, with swiss cheese, smoked	Salsicha suíça defumada com queijo	defumado	
 Swordfish, frozen, wild caught	Peixe-espada (espadarte) selvagem congelado		
@@ -8434,8 +8434,8 @@ Turkey and gravy, frozen	Peru ao molho, congelado
 Turkey breast, low salt, prepackaged or deli, luncheon meat	Peito de peru fatiado com pouco sal (frios)		
 Turkey breast, pre-basted, meat and skin, cooked, roasted	Peito de peru temperado assado, com pele	assado	
 Turkey breast, sliced, prepackaged	Peito de peru fatiado embalado		
-Turkey from whole, light meat, meat and skin, with added solution, cooked, roasted	Peru, carne clara c/ pele, injetada, assada	assado	
-Turkey from whole, light meat, meat and skin, with added solution, raw	Peru, carne clara c/ pele, injetada, crua	cru	
+Turkey from whole, light meat, meat and skin, with added solution, cooked, roasted	Peru, carne clara com pele, injetada, assada	assado	
+Turkey from whole, light meat, meat and skin, with added solution, raw	Peru, carne clara com pele, injetada, crua	cru	
 Turkey from whole, light meat, meat only, with added solution, cooked, roasted	Peru, carne clara s/ pele, injetada, assada	assado	
 Turkey from whole, light meat, meat only, with added solution, raw	Peru, carne clara s/ pele, injetada, crua	cru	
 Turkey light or dark meat, stewed, skin eaten	Peru ensopado com pele	ensopado	
@@ -8471,8 +8471,8 @@ Turkey, breast, from whole bird, meat only, with added solution, roasted	Peito d
 Turkey, breast, smoked, lemon pepper flavor, 97% fat-free	Peito de peru defumado, limão e pimenta, magro	defumado	
 Turkey, canned	Peru enlatado		
 Turkey, canned, meat only, with broth	Peru enlatado com caldo		
-Turkey, dark meat from whole, meat and skin, with added solution, cooked, roasted	Peru, carne escura c/ pele, injetada, assada	assado	
-Turkey, dark meat from whole, meat and skin, with added solution, raw	Peru, carne escura c/ pele, injetada, crua	cru	
+Turkey, dark meat from whole, meat and skin, with added solution, cooked, roasted	Peru, carne escura com pele, injetada, assada	assado	
+Turkey, dark meat from whole, meat and skin, with added solution, raw	Peru, carne escura com pele, injetada, crua	cru	
 Turkey, dark meat from whole, meat only, with added solution, raw	Peru, carne escura s/ pele, injetada, crua	cru	
 Turkey, dark meat, meat and skin, raw	Peru, carne escura com pele, crua	cru	
 Turkey, dark meat, meat only, with added solution, cooked, roasted	Peru, carne escura s/ pele, injetada, assada	assado	
@@ -8520,7 +8520,7 @@ Turkey, neck	Pescoço de peru
 Turkey, nuggets	Nuggets de peru		
 Turkey, retail parts, breast, meat and skin, cooked, roasted	Peito de peru (corte) assado, com pele	assado	
 Turkey, retail parts, breast, meat and skin, raw	Peito de peru (corte) cru, com pele	cru	
-Turkey, retail parts, breast, meat and skin, with added solution, raw	Peito de peru c/ pele, injetado, cru	cru	
+Turkey, retail parts, breast, meat and skin, with added solution, raw	Peito de peru com pele, injetado, cru	cru	
 Turkey, retail parts, breast, meat only, cooked, roasted	Peito de peru (corte) assado, sem pele	assado	
 Turkey, retail parts, breast, meat only, raw	Peito de peru (corte) cru, sem pele	cru	
 Turkey, retail parts, breast, meat only, with added solution, cooked, roasted	Peito de peru s/ pele, corte injetado, assado	assado	
@@ -8563,8 +8563,8 @@ Turkey, whole, light meat, meat and skin, raw	Peru inteiro, carne clara com pele
 Turkey, whole, light meat, raw	Peru inteiro, carne clara crua	cru	
 Turkey, whole, meat and skin, cooked, roasted	Peru inteiro assado, carne e pele	assado	
 Turkey, whole, meat and skin, raw	Peru inteiro cru, carne e pele	cru	
-Turkey, whole, meat and skin, with added solution, raw	Peru inteiro c/ pele, injetado, cru	cru	
-Turkey, whole, meat and skin, with added solution, roasted	Peru inteiro c/ pele, injetado, assado	assado	
+Turkey, whole, meat and skin, with added solution, raw	Peru inteiro com pele, injetado, cru	cru	
+Turkey, whole, meat and skin, with added solution, roasted	Peru inteiro com pele, injetado, assado	assado	
 Turkey, whole, meat only, cooked, roasted	Peru inteiro assado, só a carne	assado	
 Turkey, whole, meat only, raw	Peru inteiro cru, só a carne	cru	
 Turkey, whole, meat only, with added solution, raw	Peru inteiro s/ pele, injetado, cru	cru	
@@ -8623,15 +8623,15 @@ Veal Marsala	Vitela ao Marsala
 Veal cordon bleu	Vitela cordon bleu		
 Veal parmigiana	Vitela à parmegiana		
 Veal scallopini	Escalope de vitela		
-Veal, Australian, rib, rib roast, separable lean and fat, raw	Costela de vitela australiana c/ gordura, crua	cru	
+Veal, Australian, rib, rib roast, separable lean and fat, raw	Costela de vitela australiana com gordura, crua	cru	
 Veal, Australian, rib, rib roast, separable lean only, raw	Costela de vitela australiana magra, crua	cru	
 Veal, Australian, separable fat, raw	Gordura de vitela australiana crua	cru	
-Veal, Australian, shank, fore, bone-in, separable lean and fat, raw	Músculo diant. vitela austral. c/ gord. cru	cru	
-Veal, Australian, shank, fore, bone-in, separable lean only, raw	Músculo diant. vitela austral. magro cru	cru	
-Veal, Australian, shank, hind, bone-in, separable lean and fat, raw	Músculo tras. vitela austral. c/ gord. cru	cru	
+Veal, Australian, shank, fore, bone-in, separable lean and fat, raw	Músculo dianteira vitela austral. com gord. cru	cru	
+Veal, Australian, shank, fore, bone-in, separable lean only, raw	Músculo dianteira vitela austral. magro cru	cru	
+Veal, Australian, shank, hind, bone-in, separable lean and fat, raw	Músculo tras. vitela austral. com gord. cru	cru	
 Veal, Australian, shank, hind, bone-in, separable lean only, raw	Músculo tras. vitela austral. magro cru	cru	
 Veal, breast, plate half, separable lean and fat, cooked, braised	Peito de vitela (ponta de baixo) ensopado	ensopado	
-Veal, breast, point half, separable lean and fat, cooked, braised	Peito de vitela (ponta) ensopado, c/ gordura	ensopado	
+Veal, breast, point half, separable lean and fat, cooked, braised	Peito de vitela (ponta) ensopado, com gordura	ensopado	
 Veal, breast, separable fat, cooked	Gordura do peito de vitela cozida	cozido	
 Veal, breast, whole, separable lean and fat, cooked, braised	Peito de vitela ensopado, com gordura	ensopado	
 Veal, breast, whole, separable lean and fat, raw	Peito de vitela cru, com gordura	cru	
@@ -8654,7 +8654,7 @@ Veal, ground, cooked, broiled	Carne moída de vitela grelhada	grelhado
 Veal, ground, cooked, pan-fried	Carne moída de vitela frita	frito	
 Veal, ground, raw	Carne moída de vitela crua	cru	
 Veal, leg (top round), separable lean and fat, cooked, braised	Coxão mole de vitela ensopado, com gordura	ensopado	
-Veal, leg (top round), separable lean and fat, cooked, pan-fried, breaded	Coxão mole de vitela empanado frito, c/ gord.	frito	
+Veal, leg (top round), separable lean and fat, cooked, pan-fried, breaded	Coxão mole de vitela empanado frito, com gord.	frito	
 Veal, leg (top round), separable lean and fat, cooked, pan-fried, not breaded	Coxão mole de vitela frito, com gordura	frito	
 Veal, leg (top round), separable lean and fat, cooked, roasted	Coxão mole de vitela assado, com gordura	assado	
 Veal, leg (top round), separable lean and fat, raw	Coxão mole de vitela cru, com gordura	cru	
@@ -8665,7 +8665,7 @@ Veal, leg (top round), separable lean only, cooked, roasted	Coxão mole de vitel
 Veal, leg (top round), separable lean only, raw	Coxão mole de vitela cru, magro	cru	
 Veal, leg, top round, cap off, cutlet, cooked, grilled	Bife de coxão mole de vitela grelhado	grelhado	
 Veal, leg, top round, cap off, cutlet, raw	Bife de coxão mole de vitela cru	cru	
-Veal, loin, chop, separable lean and fat, cooked, grilled	Chuleta de lombo de vitela grelhada, c/ gord.	grelhado	
+Veal, loin, chop, separable lean and fat, cooked, grilled	Chuleta de lombo de vitela grelhada, com gord.	grelhado	
 Veal, loin, chop, separable lean only, cooked, grilled	Chuleta de lombo de vitela grelhada, magra	grelhado	
 Veal, loin, separable lean and fat, cooked, braised	Lombo de vitela ensopado, com gordura	ensopado	
 Veal, loin, separable lean and fat, cooked, roasted	Lombo de vitela assado, com gordura	assado	
@@ -8687,14 +8687,14 @@ Veal, shank (fore and hind), separable lean only, cooked, braised	Músculo de vi
 Veal, shank (fore and hind), separable lean only, raw	Músculo de vitela cru, só carne magra	cru	
 Veal, shank, separable lean and fat, raw	Jarrete de vitela cru, com gordura	cru	
 Veal, shank, separable lean only, raw	Jarrete de vitela cru, só carne magra	cru	
-Veal, shoulder, arm, separable lean and fat, cooked, braised	Paleta (braço) de vitela ensopada, c/ gordura	ensopado	
-Veal, shoulder, arm, separable lean and fat, cooked, roasted	Paleta (braço) de vitela assada, c/ gordura	assado	
+Veal, shoulder, arm, separable lean and fat, cooked, braised	Paleta (braço) de vitela ensopada, com gordura	ensopado	
+Veal, shoulder, arm, separable lean and fat, cooked, roasted	Paleta (braço) de vitela assada, com gordura	assado	
 Veal, shoulder, arm, separable lean and fat, raw	Paleta (braço) de vitela crua, com gordura	cru	
 Veal, shoulder, arm, separable lean only, cooked, braised	Paleta (braço) de vitela ensopada, magra	ensopado	
 Veal, shoulder, arm, separable lean only, cooked, roasted	Paleta (braço) de vitela assada, magra	assado	
 Veal, shoulder, arm, separable lean only, raw	Paleta (braço) de vitela crua, magra	cru	
-Veal, shoulder, blade chop, separable lean and fat, cooked, grilled	Bisteca de paleta de vitela grelhada, c/ gord.	grelhado	
-Veal, shoulder, blade chop, separable lean and fat, raw	Bisteca de paleta de vitela crua, c/ gordura	cru	
+Veal, shoulder, blade chop, separable lean and fat, cooked, grilled	Bisteca de paleta de vitela grelhada, com gord.	grelhado	
+Veal, shoulder, blade chop, separable lean and fat, raw	Bisteca de paleta de vitela crua, com gordura	cru	
 Veal, shoulder, blade chop, separable lean only, cooked, grilled	Bisteca de paleta de vitela grelhada, magra	grelhado	
 Veal, shoulder, blade chop, separable lean only, raw	Bisteca de paleta de vitela crua, magra	cru	
 Veal, shoulder, blade, separable lean and fat, cooked, braised	Paleta (pá) de vitela ensopada, com gordura	ensopado	
@@ -8917,11 +8917,11 @@ Yambean (jicama), raw	Jacatupé (jicama) cru	cru
 Yardlong bean, cooked, boiled	Feijão-de-metro fervido	fervido	
 Yardlong bean, cooked, boiled, with salt	Feijão-de-metro fervido com sal	fervido	
 Yardlong bean, raw	Feijão-de-metro cru	cru	
-Yardlong beans, cooked, boiled	Feijão-de-metro em grão fervido	fervido	R
-Yardlong beans, cooked, boiled, with salt	Feijão-de-metro em grão fervido com sal	fervido	R
-Yardlong beans, raw	Feijão-de-metro em grão cru	cru	R
-Yat Ga Mein with meat, fish, or poultry	Sopa de macarrão yat ga mein com carne		R
-Yautia (tannier), raw	Taioba (yautia), tubérculo cru	cru	R
+Yardlong beans, cooked, boiled	Feijão-de-metro em grão fervido	fervido	
+Yardlong beans, cooked, boiled, with salt	Feijão-de-metro em grão fervido com sal	fervido	
+Yardlong beans, raw	Feijão-de-metro em grão cru	cru	
+Yat Ga Mein with meat, fish, or poultry	Sopa de macarrão yat ga mein com carne		
+Yautia (tannier), raw	Taioba (yautia), tubérculo cru	cru	
 Yeast extract spread	Pasta de extrato de levedura		
 Yellow rice, cooked, NS as to fat	Arroz amarelo cozido	cozido	
 Yellow rice, cooked, fat added	Arroz amarelo cozido com gordura	cozido	
@@ -9012,3 +9012,7 @@ Yogurt, whole milk, plain	Iogurte integral natural
 Yokan, prepared from adzuki beans and sugar	Yokan (doce de feijão azuki)		
 Yuca fries	Mandioca frita (palitos)	frito	
 Zucchini, pickled	Abobrinha em conserva		
+taco:263	Margarina hidrogenada com sal, 65% de gordura		
+taco:264	Margarina hidrogenada sem sal, 80% de gordura		
+taco:265	Margarina interesterificada com sal, 65% de gordura		
+taco:266	Margarina interesterificada sem sal, 65% de gordura		
