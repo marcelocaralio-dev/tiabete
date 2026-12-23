@@ -346,10 +346,10 @@ function flSearch(idx, q, opt) {
     if (!ok) continue;
     if (e.f && qt[0] && (e.f === qt[0] || e.f.startsWith(qt[0]))) s += 2;
     if (e.n === nq) s += 20; else if (e.n.startsWith(nq)) s += 2;
-    if (qp) s += e.p === qp ? 6 : e.p ? -6 : -2;
+    if (qp) s += e.p === qp ? 6 : (qp === 'cozido' && /^(ensopado|fervido|vapor)$/.test(e.p)) ? 2 : e.p ? -4 : -2; /* cozimento em líquido é parente próximo de cozido */
     if (e.e !== qe && (qp || qe)) s -= 8;
     s -= Math.min(flToks(r.name).length, 12) * 0.3; /* nome mais simples primeiro */
-    if (qt[0] && new RegExp('^(peito|coxa|sobrecoxa|asa|file) de ' + qt[0].replace(/[^a-z0-9]/g, '')).test(e.n)) s += 2; s -= (FL_SRC[r.ds].pri) * 0.01; if (r.nr) s -= 6; /* nome ainda não traduzido: aparece depois dos traduzidos */
+    if (qt[0] && new RegExp('^((peito|coxa|sobrecoxa|asa|file) de )?' + qt[0].replace(/[^a-z0-9]/g, '') + '\\b').test(e.n)) s += 8; /* o alimento É o pedido (não hambúrguer ou linguiça dele) */ s -= (FL_SRC[r.ds].pri) * 0.01; if (r.nr) s -= 6; /* nome ainda não traduzido: aparece depois dos traduzidos */
     out.push({ r, s });
   }
   out.sort((a, b) => (b.s - a.s) || a.r.name.localeCompare(b.r.name, 'pt-BR'));
