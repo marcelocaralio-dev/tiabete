@@ -274,7 +274,8 @@ function flNormLib(foods) {
   return n;
 }
 /* utilizável no cálculo do bolus: carboidratos e fibras presentes e sem erro de validação */
-const flUsable = r => !!r && r.carb != null && r.fiber != null && !(r.bad && r.bad.length);
+/* disponibilidade: carboidrato informado; a fibra só é dispensada quando o carboidrato é 0 (ela continua null, nada é preenchido) */
+const flUsable = r => !!r && r.carb != null && (r.fiber != null || r.carb === 0) && !(r.bad && r.bad.length);
 
 /* ---------- duplicações ---------- */
 /* 1) mesmo id da fonte; 2) mesmo registro USDA (ndbNumber) em bases diferentes: prevalece a de maior prioridade; 3) mesmo nome e mesmos valores na mesma fonte */
