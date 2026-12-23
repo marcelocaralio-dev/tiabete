@@ -199,7 +199,7 @@ function blfSummaryHTML() {
 function blfRowSub(it, fd, x) {
   if (!fd) return 'Não existe mais no cadastro';
   if (x) { const w = blCalc(it) && blCalc(it).why; return x.k === 'qty' ? 'Informe a quantidade' : w === 'unid' ? 'Falta o peso da unidade' : 'Cadastro sem carboidratos ou fibras'; }
-  const eq = blfQtyLine(it, fd), c = blCalc(it), cb = c && !c.inv && isFinite(c.net) ? `<b class="blf-cn num">${blN(c.net)} g carb. líq.</b>` : '';
+  const eq = blfQtyLine(it, fd), c = blCalc(it), cb = c && !c.inv && isFinite(c.net) ? `<b class="blf-cn num">${blN(c.net)} g carb. líq.</b>${c.fnd ? ' · fibra não informada' : ''}` : '';
   return cb + (eq ? (cb ? ' · ' : '') + esc(eq) : '') + (fd.est ? (cb || eq ? ' · ' : '') + '<em class="blf-est">estimado</em>' : '');
 }
 function blfItemRow(it, i, is) {
@@ -391,7 +391,7 @@ function blfResMsg(f, o) { /* estados sem número: etiqueta, título, explicaç�
 function blfDetailsHTML(f, items, st) { /* seção recolhida: tudo o que explica o número, sem repetir o que já está em destaque */
   const t = st.t, cd = st.cd, r = cd.ratio, ex = cd.exact, mn = blMeal(f.meal), pn = mn.name.toLowerCase(), src = blRatioSrc(f.meal), rr = blRoundRule(), lim = blLimits(f.meal, items), cfg = blfRatioCfg(f.meal);
   const row = (k, v, sub) => `<div class="blr-r"><dt>${k}</dt><dd><span class="num">${v}</span>${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
-  const rows = row('Carboidratos considerados', `${fn(t.net, 4)} g`, `carboidratos totais (${fn(t.carb, 4)} g) menos fibras (${fn(t.fiber, 4)} g)${t.est ? ' · inclui valores estimados' : ''}`)
+  const rows = row('Carboidratos considerados', `${fn(t.net, 4)} g`, `carboidratos totais (${fn(t.carb, 4)} g) menos fibras (${blFib(t) == null ? 'não informadas' : fn(t.fiber, 4) + ' g'})${t.est ? ' · inclui valores estimados' : ''}`)
     + row('Razão utilizada', `1 Ui para ${fn(r, 4)} g`, src === 'periodo' ? `razão cadastrada para ${esc(pn)}` : `razão geral (não há razão própria para ${esc(pn)})`)
     + row('Operação matemática', `${fn(t.net, 4)} ÷ ${fn(r, 4)}`, 'carboidratos considerados ÷ gramas que 1 Ui cobre')
     + row('Resultado matemático', `${blfRaw(ex)} Ui`, 'resultado exato da divisão; é o valor guardado no cálculo')

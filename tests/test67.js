@@ -92,7 +92,7 @@ function grab(re) { const m = src.match(re); if (!m) throw new Error('não achei
 const line = re => { const m = src.match(re); if (!m) throw new Error('não achei ' + re); return m[0]; };
 const S = { bl: { foods: [{ id: 'pao', name: 'Meu pão', basis: 'un', unit: 'un', gpu: 50, carb: 30, fiber: 2, prot: 4, fat: 1, kcal: 150, usr: true, at: 1.7e12 }] } };
 const cx = vm.createContext({ S, isFinite, Math, Number, String });
-vm.runInContext([line(/const blNumV = .*\n/), line(/const blFood = .*\n/), grab(/function blCalc\(it\)/)].join('\n'), cx);
+vm.runInContext([line(/const blNumV = .*\n/), line(/const blFood = .*\n/), line(/const blZeroSemFibra = .*\n/), grab(/function blCalc\(it\)/)].join('\n'), cx);
 const arroz = F.flToFood(T('taco:1'), 77); S.bl.foods.push(arroz);
 const c = vm.runInContext('blCalc({ f: "taco-1", q: 200 })', cx);
 ok(!c.inv && Math.abs(c.carb - 51.6) < 1e-9 && Math.abs(c.fiber - 5.4) < 1e-9 && Math.abs(c.net - 46.2) < 1e-9, 'cópia: blCalc usa carb total − fibras (200 g de arroz = 46,2 g líquidos)');

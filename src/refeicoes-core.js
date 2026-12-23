@@ -44,7 +44,7 @@ function rfDedupeMeals(ms) {
 /* mesma conta do Bolus (blCalc), usada só para reconhecer a composição; o app pode injetar a própria (opt.calc) */
 function rfCalcDefault(foods) {
   const map = new Map((foods || []).map(f => [f.id, f]));
-  return it => { if (!it || typeof it !== 'object') return null; const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - fiber) }; };
+  return it => { if (!it || typeof it !== 'object') return null; const f = map.get(it.f); if (!f) return null; const k = f.basis === 'g' ? it.q / 100 : (it.u === 'g' && f.gpu > 0 ? it.q / f.gpu : it.q); const carb = f.carb * k, fiber = f.fiber == null ? null : f.fiber * k; return { f, q: it.q, carb, fiber, net: Math.max(0, carb - (fiber || 0)) }; };
 }
 function rfFoodsOf(log, bl, calc) {
   const own = Array.isArray(log.its) && log.its.length ? log.its : null; /* alimentos guardados no próprio registro: nunca se completa pela lista do dia */

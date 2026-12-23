@@ -5,7 +5,7 @@ const src = rd('src/bolus.js') + '\n' + rd('src/refcomp.js');
 function grab(re) { const m = src.match(re); if (!m) throw new Error('não achei ' + re); let i = m.index, s = src.indexOf('{', src.indexOf(')', i)), d = 0, j = s; for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) break; } return src.slice(i, j + 1); }
 const line = re => { const m = src.match(re); if (!m) throw new Error('não achei ' + re); return m[0]; };
 const code = [line(/const blFood = .*\n/), line(/const blUnit = .*\n/), line(/const mcNum = .*\n/), line(/const mcRound = .*\n/), 'const MC_MAXQ = 10000;', line(/const blNumV = .*\n/) || '',
-  grab(/function blCalc\(it\)/), grab(/function blSum\(id, mm\)/), line(/const mcLogItem = .*\n/), grab(/function mfSave\(\)/)].join('\n');
+  line(/const blZeroSemFibra = .*\n/), line(/const blFib = .*\n/), line(/const blRecFib = .*\n/), grab(/function blCalc\(it\)/), grab(/function blSum\(id, mm\)/), line(/const mcLogItem = .*\n/), grab(/function mfSave\(\)/)].join('\n');
 const errEl = { textContent: '' }, S = { bl: { foods: [
   { id: 'pao', name: 'Pão', basis: 'un', unit: 'un', gpu: 50, carb: 30, fiber: 2, prot: 4, fat: 1, kcal: 150 },
   { id: 'ovo', name: 'Ovo', basis: 'un', unit: 'un', gpu: 50, carb: 0.4, fiber: 0, prot: 6, fat: 5, kcal: 70 },

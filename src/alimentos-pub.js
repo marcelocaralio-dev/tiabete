@@ -111,7 +111,7 @@ function blfUnvHTML() {
 function blfRowSub(it, fd, x) {
   if (!fd) return 'Não existe mais no cadastro';
   if (x) { const w = blCalc(it) && blCalc(it).why; return x.k === 'qty' ? 'Informe a quantidade' : w === 'unid' ? 'Falta o peso da unidade' : 'Cadastro sem carboidratos ou fibras'; }
-  const eq = blfQtyLine(it, fd), c = blCalc(it), cb = c && !c.inv && isFinite(c.net) ? `<b class="blf-cn num">${blN(c.net)} g carb. líq.</b>` : '';
+  const eq = blfQtyLine(it, fd), c = blCalc(it), cb = c && !c.inv && isFinite(c.net) ? `<b class="blf-cn num">${blN(c.net)} g carb. líq.</b>${c.fnd ? ' · fibra não informada' : ''}` : '';
   return cb + (eq ? (cb ? ' · ' : '') + esc(eq) : '') + (fd.est ? (cb || eq ? ' · ' : '') + '<em class="blf-est">estimado</em>' : '');
 }
 function blfItemRow(it, i, is) {
@@ -313,7 +313,7 @@ function alSaveRefeicao() {
   const tm = ($('#al-tm') || {}).value; if (!/^\d{2}:\d{2}$/.test(tm || '')) return err('Informe o horário da refeição.');
   const ts = mkTs(f.date, tm); if (ts > Date.now() + 60000) return err('O horário não pode estar no futuro.');
   const its = (blM()[f.meal] || []).map(mcLogItem).filter(Boolean);
-  const rec = { id: uid(), ts, date: f.date, time: tm, meal: f.meal, net: t.net, carb: t.carb, fiber: t.fiber, prot: t.prot, fat: t.fat, kcal: t.kcal, ui: null, calcTs: null, ex: null, adj: null, rnd: null, ratio: null, ...(its.length ? { its } : {}) };
+  const rec = { id: uid(), ts, date: f.date, time: tm, meal: f.meal, net: t.net, carb: t.carb, ...blRecFib(t), prot: t.prot, fat: t.fat, kcal: t.kcal, ui: null, calcTs: null, ex: null, adj: null, rnd: null, ratio: null, ...(its.length ? { its } : {}) };
   blMeals().push(rec); blM(true)[f.meal] = [];
   S.blUi.lastSaved = { id: rec.id, until: Date.now() + 90000 }; S.blUi.flow = null; blfPick = blfPickNew(); blSave(); blfRender(null, true);
   toast('Refeição salva. Ela também está no Histórico.');
@@ -353,7 +353,7 @@ function blfStep(step, dir) { const f = blfF(); if (!f) return; f.step = step; b
 function alLegacyApp(m) { const a = m && m.app; return a && a.st === 'sim' ? blAppTag(m) : a && a.st === 'nao' ? blAppTag(m) : ''; } /* registros antigos com aplicação informada continuam visíveis; nada novo é criado */
 function mealLogForm(m) {
   if (!m) return '';
-  const meal = blMeal(m.meal) || { name: 'Refeição' }, its = m.its || [], now = new Date(), t = { carb: m.carb, fiber: m.fiber, net: m.net, prot: m.prot, fat: m.fat, kcal: m.kcal, est: false, rows: [], inv: 0, gone: 0 };
+  const meal = blMeal(m.meal) || { name: 'Refeição' }, its = m.its || [], now = new Date(), t = { carb: m.carb, fiber: m.fiber, fpar: m.fpar, net: m.net, prot: m.prot, fat: m.fat, kcal: m.kcal, est: false, rows: [], inv: 0, gone: 0 };
   return `<h2>${esc(meal.name)}</h2><p class="hint" style="margin:0 0 10px">${blfDay(m.date)}, ${fmtDate(m.date)} às ${esc(m.time)} · Registro nutricional. É o mesmo registro de Alimentos e do Histórico.</p>
     ${blSumCompact(t, null)}
     <p class="blf-cap" style="margin-top:14px">Alimentos e quantidades</p>

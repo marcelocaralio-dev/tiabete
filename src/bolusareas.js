@@ -89,7 +89,7 @@ const BLA_SUB = { nutri: 'Médias por registro e divisão por refeição', cmp: 
 const BLA_PER = [['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['all', 'Tudo']];
 const blaPer = () => BLA_PER.some(p => p[0] === S.blUi.anP) ? S.blUi.anP : '30';
 function blaRecs() { const p = blaPer(), l = blMeals(); if (p === 'all') return l.slice(); const from = blAdd(blToday(), 1 - Number(p)); return l.filter(m => m.date >= from && m.date <= blToday()); }
-const blaMean = (l, k) => l.length ? l.reduce((s, m) => s + (+m[k] || 0), 0) / l.length : null;
+const blaMean = (l, k) => { const v = l.filter(m => m[k] !== null); /* dado não informado fica fora da média */ return v.length ? v.reduce((s, m) => s + (+m[k] || 0), 0) / v.length : null; };
 const blaByMeal = l => BL_MEALS.map(m => ({ m, l: l.filter(x => x.meal === m.id) })).filter(g => g.l.length);
 const blaCount = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const blaRow = (title, right, text, pct) => `<div class="bla-r"><div class="bla-rh"><b>${title}</b><span class="num">${right}</span></div>${pct != null ? `<div class="bla-bar" aria-hidden="true"><i style="width:${Math.max(2, Math.min(100, pct))}%"></i></div>` : ''}${text ? `<p>${text}</p>` : ''}</div>`;

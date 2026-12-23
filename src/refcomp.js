@@ -24,24 +24,25 @@ function mcItemCalc(it) {
   const f = blFood(it.f); if (!f) return null;
   const q = mcNum(it.q) || 0, k = f.basis === 'g' ? q / 100 : (it.u === 'g' && f.gpu > 0 ? q / f.gpu : q), v = {};
   ['carb', 'fiber', 'prot', 'fat', 'kcal'].forEach(n => { const b = mcNum(f[n]); v[n] = b == null ? null : b * k; });
-  v.net = v.carb == null || v.fiber == null ? null : Math.max(0, v.carb - v.fiber); /* mesma definição do app: totais − fibras, por item */
+  v.net = v.carb === 0 && f.fiber == null ? 0 : v.carb == null || v.fiber == null ? null : Math.max(0, v.carb - v.fiber); /* mesma definição do app: totais − fibras, por item */
   return { f, v };
 }
 function mcTotals(items) {
-  const t = { n: 0, gone: [], est: false, miss: {}, missBy: [] };
+  const t = { n: 0, gone: [], est: false, miss: {}, missBy: [], fnd: 0 };
   MC_NUT.forEach(x => { t[x[0]] = 0; t.miss[x[0]] = 0; });
   (items || []).forEach(it => {
     const c = mcItemCalc(it); t.n++;
     if (!c) { t.gone.push(it.n || 'Alimento removido'); return; }
-    if (c.f.est) t.est = true; const lack = [];
+    if (c.f.est) t.est = true; const lack = []; if (c.v.fiber == null && blZeroSemFibra(c.f)) t.fnd++;
     MC_NUT.forEach(x => { const k = x[0]; if (c.v[k] == null) { t.miss[k]++; if (k !== 'net') lack.push(MC_LAB[k]); } else t[k] += c.v[k]; });
     if (lack.length) t.missBy.push(c.f.name + ': ' + lack.join(', '));
   });
   const known = t.n - t.gone.length; /* itens ainda cadastrados; se nenhum tem o dado, o total é "—" */
   MC_NUT.forEach(x => { if (known === 0 || t.miss[x[0]] >= known) t[x[0]] = null; });
+  if (t.fnd && !t.fiber) t.fiber = null; /* nunca mostrar 0 g de fibra quando ela não foi informada */
   return t;
 }
-const mcComplete = t => !t.gone.length && MC_NUT.every(x => !t.miss[x[0]]);
+const mcComplete = t => !t.gone.length && MC_NUT.every(x => !t.miss[x[0]] || (x[0] === 'fiber' && t.miss.fiber === t.fnd));
 /* valor mostrado: soma dos itens que têm o dado; "parcial" quando algum item não tem */
 const mcVal = (t, k, d) => t[k] == null ? '—' : mcFmt(t[k], d) + (t.miss[k] ? '*' : '');
 
@@ -199,7 +200,7 @@ function mcLoad(mid, target, mode) {
   const m = mcSaved().find(x => x.id === mid), e = $('#mc-uerr'), fail = s => { if (e) e.textContent = s; return false; };
   if (!m || !mcIsComp(m) || !BL_MEALS.some(x => x.id === target)) return fail('Refeição ou destino inválido.');
   const gone = m.items.filter(i => !blFood(i.f)), bad = [];
-  m.items.forEach(i => { const f = blFood(i.f); if (f && (mcNum(f.carb) == null || mcNum(f.fiber) == null)) bad.push(f.name); });
+  m.items.forEach(i => { const f = blFood(i.f); if (f && (mcNum(f.carb) == null || (mcNum(f.fiber) == null && !blZeroSemFibra(f)))) bad.push(f.name); });
   if (gone.length) return fail('Alimento removido do cadastro: ' + gone.map(i => i.n || 'sem nome').join(', ') + '. Edite a refeição antes de usar.');
   if (bad.length) return fail('Faltam carboidratos ou fibras no cadastro de: ' + bad.join(', ') + '. Complete em Alimentos para o bolus receber o total correto.');
   const fl = S.blUi.flow; S.blUi.date = fl && fl.meal === target && fl.date !== blToday() ? fl.date : null; /* hoje, ou o dia da refeição em andamento */
@@ -353,7 +354,7 @@ function mfSave() {
   if (t.inv) return err('Há alimento com quantidade inválida ou sem carboidrato/fibra no cadastro. Corrija em Alimentos ou remova o item.');
   if (m.ex != null && m.onet == null) m.onet = m.net; /* carboidratos que o bolus original usou: guardados na primeira correção */
   m.its = list.map(mcLogItem).filter(Boolean);
-  m.net = t.net; m.carb = t.carb; m.fiber = t.fiber; m.prot = t.prot; m.fat = t.fat; m.kcal = t.kcal; m.fed = Date.now();
+  m.net = t.net; m.carb = t.carb; delete m.fpar; Object.assign(m, blRecFib(t)); m.prot = t.prot; m.fat = t.fat; m.kcal = t.kcal; m.fed = Date.now();
   return true;
 }
 document.addEventListener('click', e => {

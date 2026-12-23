@@ -16,15 +16,18 @@ ok(F.filter(r => fl.flUsable(r) && r.fiber == null).length === 251, '251 liberad
 /* seleção real: flPromote (src/foodlib.js) e cálculo real: blCalc (src/bolus.js) */
 const corta = (txt, ini) => { const a = txt.indexOf(ini); if (a < 0) throw new Error('não achei ' + ini); return txt.slice(a, txt.indexOf('\n}', a) + 2); };
 const S = { bl: { foods: [] } }, ctx = { S, FL: { byId: by }, flUsable: fl.flUsable, flToFood: fl.flToFood, blSave() {}, blFood: id => S.bl.foods.find(x => x.id === id) || null, blNumV: v => Number(String(v).replace(',', '.')), Date };
-vm.createContext(ctx); vm.runInContext(corta(src('src/foodlib.js'), 'function flPromote(') + '\n' + corta(src('src/bolus.js'), 'function blCalc('), ctx);
+vm.createContext(ctx); vm.runInContext(corta(src('src/foodlib.js'), 'function flPromote(') + '\n' + src('src/bolus.js').match(/^const blZeroSemFibra = .*$/m)[0] + '\n' + corta(src('src/bolus.js'), 'function blCalc('), ctx);
 if (frango) {
   const id = ctx.flPromote(frango.id), c = ctx.blFood(id);
   ok(c && c.fiber === null && c.carb === 0 && frango.fiber === null && by.get(frango.id).fiber === null, '7 fibra continua null após busca e seleção');
   const r = ctx.blCalc({ f: id, q: 100 });
-  ok(r.why === 'dado' && r.inv && Number.isNaN(r.fiber) && Number.isNaN(r.net), '8 cálculo não trata fibra desconhecida como zero');
+  ok(!r.inv && r.net === 0 && Number.isNaN(r.fiber) && r.fnd === true, '8 carboidrato 0 entra no cálculo sem transformar a fibra em zero');
 }
-/* 9: fórmula idêntica à do commit dd9706b */
-const b = src('src/bolus.js'), formula = corta(b, 'function blCalc(') + (b.match(/^const blExact = .*$/m) || [''])[0] + (b.match(/^const blRoundBy = .*$/m) || [''])[0] + (b.match(/\/\* @clinico:inicio[\s\S]*?@clinico:fim \*\//g) || []).join('');
-ok(crypto.createHash('sha256').update(formula).digest('hex') === 'd59a0a5af8d238ac51c0f12c77de923e40bf6865947982dd1980451514a00a6f', '9 fórmula inalterada');
+/* 9: a razão/dose não mudou desde o commit dd9706b, e o líquido de dados válidos continua totais − fibras */
+const b = src('src/bolus.js'), linha = re => (b.match(re) || [''])[0];
+const formula = linha(/^const blExact = .*$/m) + linha(/^const blRoundBy = .*$/m) + corta(b, 'function blDoseOf(') + linha(/^function blDoseCalc[\s\S]*?\n}/m);
+ok(crypto.createHash('sha256').update(formula).digest('hex') === '3be1b2adb3441ce94af792efde103b04be858d4da882dbb7acd363c7c9cb5f69', '9 fórmula inalterada');
+let dif = 0; F.filter(r => fl.flUsable(r) && r.fiber != null).forEach(r => { S.bl.foods = [fl.flToFood(r, 1)]; const c = ctx.blCalc({ f: S.bl.foods[0].id, q: 137 }); if (c.inv || c.net !== Math.max(0, r.carb * 1.37 - r.fiber * 1.37)) dif++; });
+ok(dif === 0, '9 mesmos carboidratos líquidos para todos os registros com fibra informada');
 ok(busca('arroz integral cozido').length > 0 && busca('peito de frango grelhado')[0].prep === 'grelhado' && /empanad|milanesa/i.test(busca('frango a milanesa')[0].name), '10 demais critérios de busca');
 console.log(f ? f + ' falha(s)' : `test96 ok (${n} verificações)`); process.exit(f ? 1 : 0);
