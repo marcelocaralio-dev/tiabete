@@ -160,7 +160,7 @@ function mcAddFood(fid) {
 }
 function mcSearchRes(q) {
   const s = blNm(q); if (!s) return '';
-  const hit = S.bl.foods.filter(f => blNm(f.name).includes(s)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || a.name.localeCompare(b.name, 'pt-BR'));
+  const hit = S.bl.foods.filter(f => blNm(f.name).includes(s) || faiLocalMatch(f, q)).sort((a, b) => (blNm(b.name).startsWith(s) - blNm(a.name).startsWith(s)) || ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) || a.name.localeCompare(b.name, 'pt-BR'));
   if (!hit.length) return '<p class="hint" style="margin:8px 0 0">Nada encontrado. Cadastre o alimento em Alimentos.</p>';
   return hit.slice(0, 20).map(f => `<button type="button" class="bl-sri" data-mc="addf" data-food="${esc(f.id)}"><span class="fc-n">${f.fav ? '<i aria-hidden="true">★</i> ' : ''}${esc(f.name)}</span><span class="fc-m">${esc(blPortion(f, blRefOf(f)))}</span></button>`).join('');
 }

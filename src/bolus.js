@@ -24,8 +24,8 @@ const BL_FOODS = [
   { id: 'linhaca', gpu: 10, name: 'Farinha de linhaça', basis: 'un', unit: 'colher de sopa', kcal: 50, carb: 4.3, prot: 1.4, fat: 3.2, fiber: 3.4, est: true },
   { id: 'chia', gpu: 12, name: 'Semente de chia', basis: 'un', unit: 'colher de sopa', kcal: 58, carb: 5, prot: 2, fat: 3.7, fiber: 4.1, est: true },
   { id: 'psyllium', name: 'Psyllium', basis: 'g', unit: 'g', kcal: 200, carb: 80, prot: 2, fat: 0.5, fiber: 75, est: true },
-  { id: 'pao', gpu: 50, name: 'Pão francês', basis: 'un', unit: 'un', kcal: 150, carb: 29.3, prot: 4, fat: 1.6, fiber: 1.2, est: true },
-  { id: 'ovo', gpu: 50, name: 'Ovo', basis: 'un', unit: 'un', kcal: 72, carb: 0.4, prot: 6.3, fat: 4.8, fiber: 0, est: true },
+  { id: 'pao', gpu: 50, name: 'Pão francês', basis: 'un', unit: 'un', kcal: 150, carb: 29.3, prot: 4, fat: 1.55, fiber: 1.15, est: true },
+  { id: 'ovo', gpu: 50, name: 'Ovo cozido', basis: 'un', unit: 'un', kcal: 73, carb: 0.3, prot: 6.65, fat: 4.75, fiber: 0, est: true },
   { id: 'margarina', gpu: 5, name: 'Margarina', basis: 'un', unit: 'colher de chá', kcal: 36, carb: 0, prot: 0, fat: 4, fiber: 0, est: true },
   { id: 'arroz', name: 'Arroz parboilizado cozido', basis: 'g', unit: 'g', kcal: 123, carb: 26, prot: 2.6, fat: 0.3, fiber: 1, est: true },
   { id: 'feijao', name: 'Feijão de corda cozido', basis: 'g', unit: 'g', kcal: 80, carb: 14, prot: 5.5, fat: 0.5, fiber: 4.5, est: true },
@@ -74,7 +74,7 @@ function blLoad(v) {
   const rc = blRatioClass(v);
   S.bl = { v: 1, ratio: rc.ratio, ratioSrc: rc.src, bolusOn: { ...d.bolusOn, ...(ok(v.bolusOn) ? v.bolusOn : {}) }, foods: v.foods.filter(f => f && f.id && typeof f.name === 'string'), tpl: { sem: ok(v.tpl.sem) ? blCleanMM(v.tpl.sem) : d.tpl.sem, fds: ok(v.tpl.fds) ? blCleanMM(v.tpl.fds) : d.tpl.fds }, days: blCleanDays(v.days), meals: blCleanMeals(v.meals), ratios: blCleanRatios(v.ratios), rhist: blCleanRhist(v.rhist), rlog: blCleanRlog(v.rlog), seed: v.seed, fcache: faiCacheClean(v.fcache) };
   const rn = blCleanRnd(v.rnd); if (rn) S.bl.rnd = rn; /* só existe com regra individual válida: sem ela o objeto continua igual ao padrão (blDirty) */
-  blSeed(blNorm(S.bl));
+  blAjusta(blSeed(blNorm(S.bl)));
 }
 /* dias e modelos vindos de backup/armazenamento: descarta só o que não tem forma de dado (dia que não é objeto, data inválida, item sem alimento); itens com quantidade inválida são mantidos e tratados pelo cálculo (inv) */
 const blCleanMM = m => { const o = {}; if (m && typeof m === 'object') Object.keys(m).forEach(k => { o[k] = Array.isArray(m[k]) ? m[k].filter(it => it && typeof it === 'object' && typeof it.f === 'string') : m[k]; }); return o; };
@@ -460,7 +460,7 @@ function blFoodCard(f) {
     <div class="bl-grid">${blNum(f.id, 'carb', 'Carboidratos totais (g)', f.carb)}${blNum(f.id, 'fiber', 'Fibras (g)', f.fiber)}${blNum(f.id, 'prot', 'Proteínas (g)', f.prot)}${blNum(f.id, 'fat', 'Gorduras (g)', f.fat)}${blNum(f.id, 'kcal', 'Calorias (kcal)', f.kcal)}</div></div></div></div>`;
 }
 /* ---- Alimentos: categorias recolhíveis (só apresentação; os dados do alimento não mudam) ---- */
-const BL_GRP = [['cereal', 'Cereais e massas'], ['pao', 'Pães'], ['amil', 'Tapioca, raízes e tubérculos'], ['leg', 'Feijões e leguminosas'], ['verd', 'Verduras e legumes'], ['fruta', 'Frutas'], ['prot', 'Carnes, ovos e frios'], ['lat', 'Laticínios'], ['beb', 'Bebidas'], ['gord', 'Gorduras'], ['ole', 'Castanhas e oleaginosas'], ['dce', 'Doces e biscoitos'], ['sopa', 'Sopas'], ['outros', 'Outros alimentos']];
+const BL_GRP = [['cereal', 'Cereais e massas'], ['pao', 'Pães e biscoitos salgados'], ['amil', 'Tapioca, raízes e tubérculos'], ['leg', 'Feijões e leguminosas'], ['verd', 'Verduras e legumes'], ['fruta', 'Frutas'], ['prot', 'Carnes, ovos e frios'], ['lat', 'Laticínios'], ['beb', 'Bebidas'], ['gord', 'Gorduras'], ['ole', 'Castanhas e oleaginosas'], ['dce', 'Doces e biscoitos'], ['sopa', 'Sopas'], ['outros', 'Outros alimentos']];
 const blGrpOf = f => BL_GRP.some(g => g[0] === f.grp) ? f.grp : 'outros';
 const blFltOn = () => !!blNm(S.blUi.fq || '') || (S.blUi.ff || 'todos') !== 'todos';
 const blGoOpen = k => { const go = S.blUi.go || {}; return k in go ? !!go[k] : k === 'fav'; };

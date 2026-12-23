@@ -68,7 +68,7 @@ function blfHead(step) {
 }
 const blfCta = (label, o) => { o = o || {}; return `<div class="blf-cta">${o.link || ''}<button type="button" class="btn pri full blf-go" id="blf-go" data-bf="${o.act || 'next'}"${o.dis ? ' disabled' : ''}>${label}</button></div>`; };
 const blfLk = (act, txt, extra) => `<button type="button" class="blf-lk" data-bf="${act}"${extra || ''}>${txt}</button>`;
-const BLF_CATS = { cereal: 'Cereais', pao: 'Pães', amil: 'Raízes', leg: 'Leguminosas', verd: 'Legumes', fruta: 'Frutas', prot: 'Proteínas', lat: 'Laticínios', beb: 'Bebidas', gord: 'Gorduras', ole: 'Castanhas', dce: 'Doces', sopa: 'Sopas', outros: 'Outros' };
+const BLF_CATS = { cereal: 'Cereais', pao: 'Pães e salgados', amil: 'Raízes', leg: 'Leguminosas', verd: 'Legumes', fruta: 'Frutas', prot: 'Proteínas', lat: 'Laticínios', beb: 'Bebidas', gord: 'Gorduras', ole: 'Castanhas', dce: 'Doces e biscoitos', sopa: 'Sopas', outros: 'Outros' };
 let blfPick = { q: '', cat: '', id: null, i: -1, g: false, undo: null };
 const blfAlpha = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
 const blfQtyShort = (f, it) => `${blfFmtQ(it.q)} ${f.basis === 'g' || it.u === 'g' ? 'g' : blUnit(f)}`;

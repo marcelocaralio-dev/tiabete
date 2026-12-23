@@ -16,6 +16,14 @@ const FAI_PREP = { cozid: 'cozido', cru: 'cru', frit: 'frito', assad: 'assado', 
 const faiNm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const faiNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).trim().replace(',', '.')); return isFinite(n) ? n : null; };
 const faiR = (v, d = 2) => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+/* nome vindo da IA: corta em palavra inteira (nunca no meio) e descarta parêntese que ficou sem fechar */
+function faiName(s, max = 60) {
+  let t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (t.length > max) { t = t.slice(0, max + 1); t = t.slice(0, t.lastIndexOf(' ') > 0 ? t.lastIndexOf(' ') : max); }
+  const open = []; for (let i = 0; i < t.length; i++) { if (t[i] === '(') open.push(i); else if (t[i] === ')') open.pop(); }
+  if (open.length && open[0] > 0) t = t.slice(0, open[0]);
+  return t.replace(/[\s,;:(–-]+$/, '');
+}
 /* palavras canônicas: sem artigos, sem plural, com o gênero do preparo unificado e sinônimos regionais reduzidos a um só */
 function faiToks(s) {
   return faiNm(s).split(' ').filter(w => w && !FAI_STOP.has(w)).map(w => {
@@ -105,7 +113,7 @@ function faiValidate(raw, q) {
   if (tipo === 'estimativa') lv = Math.min(lv, 2);
   if (tipo !== 'estimativa' && !code && !item) lv = Math.min(lv, 2);
   if (kc) lv = 1;
-  const nome = String(raw.nome || '').replace(/\s+/g, ' ').trim().slice(0, 60) || String(q || '').trim().slice(0, 60);
+  const nome = faiName(raw.nome) || faiName(q);
   if (!nome) return faiErr('formato', 'A IA não informou o nome do alimento. Tente de novo.');
   const syn = [...new Set((Array.isArray(raw.sinonimos) ? raw.sinonimos : []).map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40)).filter(x => x.length >= 2 && faiNm(x) !== faiNm(nome)))].slice(0, 5);
   const grupo = FAI_GRP.includes(raw.grupo) ? raw.grupo : 'outros';
@@ -194,7 +202,7 @@ function faiValidateId(raw) {
   const st = String(raw.status || 'ok').toLowerCase();
   if (st === 'nao_alimento' || raw.erro) return { ok: true, status: 'nao_alimento' };
   if (st !== 'ok' && st !== 'incerto') return faiErr('formato', 'A IA respondeu em formato inesperado. Tente de novo.');
-  const cl = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), nome = cl(raw.nome).slice(0, 60);
+  const cl = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), nome = faiName(raw.nome);
   if (nome.length < 2) return faiErr('formato', 'Não consegui identificar o alimento na foto. Tente outra foto ou escreva o nome.');
   /* certeza só quando a IA disse "alta" e não marcou incerto; qualquer outra coisa é apresentada como incerta */
   let lv = { alta: 3, media: 2, baixa: 1 }[cl(raw.confianca).toLowerCase().replace('é', 'e')] || 1; if (st === 'incerto') lv = Math.min(lv, 2);
@@ -242,4 +250,4 @@ function faiCacheClean(c) {
   const ks = Object.keys(o).sort((a, b) => o[b].ts - o[a].ts); ks.slice(FAI_CAP).forEach(k => { delete o[k]; });
   return Object.keys(o).length ? o : undefined;
 }
-if (typeof module !== 'undefined') module.exports = { faiNm, faiToks, faiKey, faiLocalMatch, faiLocalAny, faiPrompt, faiValidate, faiDupe, faiNear, faiBuildFood, faiOrigin, faiCacheGet, faiCachePut, faiCacheClean, faiToRaw, faiUnverified, faiAltQuery, faiPhotoPrompt, faiValidateId, faiMatchLocal, faiIdQuery, FAI_GRP, FAI_MINQ };
+if (typeof module !== 'undefined') module.exports = { faiName, faiNm, faiToks, faiKey, faiLocalMatch, faiLocalAny, faiPrompt, faiValidate, faiDupe, faiNear, faiBuildFood, faiOrigin, faiCacheGet, faiCachePut, faiCacheClean, faiToRaw, faiUnverified, faiAltQuery, faiPhotoPrompt, faiValidateId, faiMatchLocal, faiIdQuery, FAI_GRP, FAI_MINQ };

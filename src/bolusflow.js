@@ -133,7 +133,7 @@ function blfStepMeal() {
 /* ---- Passo 2: alimentos (buscar, escolher, informar a quantidade e adicionar) ----
    A busca é o caminho principal. Recentes, favoritos e categorias só aceleram o uso recorrente. Ao tocar num alimento abre-se uma folha
    curta com nome, medida, quantidade e "Adicionar"; os dados nutricionais ficam numa área recolhida. Nada aqui altera cadastro nem cálculo. */
-const BLF_CATS = { cereal: 'Cereais', pao: 'Pães', amil: 'Raízes', leg: 'Leguminosas', verd: 'Legumes', fruta: 'Frutas', prot: 'Proteínas', lat: 'Laticínios', beb: 'Bebidas', gord: 'Gorduras', ole: 'Castanhas', dce: 'Doces', sopa: 'Sopas', outros: 'Outros' };
+const BLF_CATS = { cereal: 'Cereais', pao: 'Pães e salgados', amil: 'Raízes', leg: 'Leguminosas', verd: 'Legumes', fruta: 'Frutas', prot: 'Proteínas', lat: 'Laticínios', beb: 'Bebidas', gord: 'Gorduras', ole: 'Castanhas', dce: 'Doces e biscoitos', sopa: 'Sopas', outros: 'Outros' };
 let blfPick = { q: '', cat: '', id: null, i: -1, g: false, undo: null };
 const blfAlpha = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
 const blfQtyShort = (f, it) => `${blfFmtQ(it.q)} ${f.basis === 'g' || it.u === 'g' ? 'g' : blUnit(f)}`;

@@ -30,11 +30,13 @@ const fsQSave = async () => { try { await Store.put('meta', { id: FL_QID, value:
 /* ---- quais alimentos entram: tudo o que é da pessoa e o que de fábrica foi editado ou marcado; o resto é igual em todo aparelho ---- */
 function fsFactory() {
   if (FS.factory) return FS.factory; const m = new Map();
-  try { BL_PRE_ROWS.forEach(r => { const f = blPreParse(r).food; try { fnApplyFood(f); } catch (e) { } const d = fsPack(f); if (d) m.set(f.id, fsHashC(d)); }); } catch (e) { }
-  try { if (!BL_PUBLIC && typeof BL_FOODS !== 'undefined') BL_FOODS.forEach(f0 => { const f = { ...f0 }; try { fnApplyFood(f); } catch (e) { } const d = fsPack(f); if (d) m.set(f.id, fsHashC(d)); }); } catch (e) { }
+  /* cada id guarda todas as versões de fábrica (atual e anteriores): quem nunca editou continua sem nada a sincronizar */
+  const add = f => { try { fnApplyFood(f); } catch (e) { } const d = fsPack(f); if (d) (m.get(f.id) || m.set(f.id, new Set()).get(f.id)).add(fsHashC(d)); };
+  try { BL_PRE_ROWS.concat(BL_ANTES).forEach(r => add(blPreParse(r).food)); } catch (e) { }
+  try { if (!BL_PUBLIC && typeof BL_FOODS !== 'undefined') BL_FOODS.forEach(f => { add({ ...f }); if (f.id === 'pao') add({ ...f, fat: 1.6, fiber: 1.2 }); if (f.id === 'ovo') add({ ...f, name: 'Ovo', kcal: 72, carb: 0.4, prot: 6.3, fat: 4.8 }); }); } catch (e) { }
   return (FS.factory = m);
 }
-const fsPristine = f => { const h = fsFactory().get(f.id), d = fsPack(f); return h != null && !!d && fsHashC(d) === h && !f.fav; };
+const fsPristine = f => { const h = fsFactory().get(f.id), d = fsPack(f); return !!h && !!d && h.has(fsHashC(d)) && !f.fav; };
 const fsViewOnly = f => !!f.pv && !f.lu && !f.fav && !(f.meals && f.meals.length) && !flModified(f);
 const fsHeld = f => !!(window.TB_CONTA && TB_CONTA.seguraAlimento && TB_CONTA.seguraAlimento(f));   /* ficou de uma conta excluída: não vai para a nuvem */
 function fsSyncable(f) { return !!f && typeof f.id === 'string' && FS_ID_RE.test(f.id) && !fsViewOnly(f) && !fsHeld(f) && (!!FS.base[f.id] || !fsFactory().has(f.id) || !fsPristine(f)); }

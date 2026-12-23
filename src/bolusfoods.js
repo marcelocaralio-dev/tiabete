@@ -37,13 +37,13 @@ const BL_PRE_ROWS = [
   'suco-l|Suco de laranja sem açúcar|copo|200|41|9.5|0.7|0.1|0.2|1|beb|c2 l3',
   'aveia|Aveia em flocos|colher de sopa|15|394|67|13.9|8.5|9.1|2|cereal|c2 l3 e2',
   'bolo|Bolo simples|fatia|60|363|59.2|6.1|11.2|1.3|1|dce|c3 l2',
-  'cracker|Biscoito cream cracker|un|6|432|68.7|10.1|14.4|2.5|3|dce|c3 l1 e1',
+  'cracker|Biscoito cream cracker|un|6|432|68.7|10.1|14.4|2.5|3|pao|c3 l1 e1',
   'maria|Biscoito maria|un|6|443|75.2|8|11.8|2.1|4|dce|l2 e3',
-  'barra|Barra de cereal|un|25|390|70|5|9|4|1|dce|l3',
-  'pipoca|Pipoca (com óleo, sem sal)|g|0|448|60.1|9.9|15.9|14.3|20|cereal|l3',
+  'barra|Barra de cereal|un|25|390|70|5|9|4|1|cereal|l3',
+  'pipoca|Pipoca (com óleo, sem sal)|g|0|448|70.3|9.9|15.9|14.3|20|cereal|l3',
   'cast-p|Castanha-do-pará|un|4|643|15.1|14.5|63.5|7.9|2|ole|l2 e2',
-  'cast-c|Castanha-de-caju|un|2|570|29.1|18.5|46.3|3.7|5|ole|l2 e1',
-  'amend|Amendoim torrado|g|0|606|18.7|22.5|54|7.8|20|ole|l2 e3',
+  'cast-c|Castanha-de-caju torrada salgada|un|2|570|29.1|18.5|46.3|3.7|5|ole|l2 e1',
+  'amend|Amendoim torrado salgado|g|0|606|18.7|22.5|54|7.8|20|ole|l2 e3',
   'arroz|Arroz parboilizado cozido|g|0|123|26|2.6|0.3|1|100|cereal|a1 j1',
   'arroz-b|Arroz branco cozido|g|0|128|28.1|2.5|0.2|1.6|100|cereal|a1 j1',
   'arroz-i|Arroz integral cozido|g|0|124|25.8|2.6|1|2.7|100|cereal|a2 j2',
@@ -57,7 +57,7 @@ const BL_PRE_ROWS = [
   'bat-d|Batata-doce cozida|g|0|77|18.4|0.6|0.1|2.2|100|amil|a2 j2',
   'mand|Mandioca cozida|g|0|125|30.1|0.6|0.3|1.6|100|amil|a2 j2',
   'pure|Purê de batata|g|0|83|14.7|1.8|1.8|1.1|100|amil|a3 j3',
-  'farofa|Farofa de mandioca|g|0|365|89.2|1.2|0.3|6.5|30|cereal|a3 j3',
+  'farofa|Farinha de mandioca torrada|g|0|365|89.2|1.2|0.3|6.5|30|cereal|a3 j3',
   'frgr|Peito de frango grelhado|g|0|159|0|32|2.5|0|120|prot|a1 j1',
   'carne|Patinho grelhado|g|0|219|0|35.9|7.3|0|100|prot|a1 j2',
   'peixe|Tilápia grelhada|g|0|128|0|26.1|2.7|0|120|prot|a2 j2',
@@ -66,8 +66,8 @@ const BL_PRE_ROWS = [
   'cen|Cenoura cozida|g|0|30|6.7|0.8|0.2|2.6|60|verd|a2 j2',
   'broc|Brócolis cozido|g|0|25|4.4|2.1|0.5|3.4|70|verd|a2 j2',
   'couve|Couve refogada|g|0|90|8.7|1.7|6.6|5.7|40|verd|a3 j3',
-  'abob|Abobrinha cozida|g|0|15|3|1.1|0.2|1.4|70|verd|a3 j2',
-  'beter|Beterraba cozida|g|0|32|7.2|1.3|0.1|3.4|50|verd|a3 j3',
+  'abob|Abobrinha cozida|g|0|15|3|1.1|0.2|1.6|70|verd|a3 j2',
+  'beter|Beterraba cozida|g|0|32|7.2|1.3|0.1|1.9|50|verd|a3 j3',
   'sopa|Sopa de legumes|g|0|45|7.5|1.7|1|1.2|300|sopa|j2'
 ];
 /* alimentos pessoais já existentes na biblioteca (versão não pública): só ganham refeição e porção, nada mais muda */
@@ -79,6 +79,29 @@ function blPreParse(r) {
   return { food, tok: p[11] };
 }
 function blTokens(tok) { const meals = [], pr = {}; String(tok || '').split(/\s+/).filter(Boolean).forEach(t => { const m = BL_MKEY[t[0]]; if (m) { meals.push(m); pr[m] = +t[1] || 2; } }); return { meals, pr }; }
+/* Cadastros de fábrica anteriores à auditoria (id|nome|unidade|g por unidade|kcal|carb|prot|gord|fibras|porção|grupo|refeições). Só servem para reconhecer um alimento
+   que a pessoa nunca editou: a sincronização não o trata como pessoal, e nome/categoria podem ser corrigidos sem tocar nos valores. */
+const BL_ANTES = [
+  'pipoca|Pipoca (com óleo, sem sal)|g|0|448|60.1|9.9|15.9|14.3|20|cereal|l3',
+  'beter|Beterraba cozida|g|0|32|7.2|1.3|0.1|3.4|50|verd|a3 j3',
+  'abob|Abobrinha cozida|g|0|15|3|1.1|0.2|1.4|70|verd|a3 j2',
+  'farofa|Farofa de mandioca|g|0|365|89.2|1.2|0.3|6.5|30|cereal|a3 j3',
+  'cast-c|Castanha-de-caju|un|2|570|29.1|18.5|46.3|3.7|5|ole|l2 e1',
+  'amend|Amendoim torrado|g|0|606|18.7|22.5|54|7.8|20|ole|l2 e3',
+  'cracker|Biscoito cream cracker|un|6|432|68.7|10.1|14.4|2.5|3|dce|c3 l1 e1',
+  'barra|Barra de cereal|un|25|390|70|5|9|4|1|dce|l3'
+];
+/* só categoria e nome, e só em cadastro de fábrica intacto; valores, porções, ids, favoritos e registros não mudam. Idempotente. */
+function blAjusta(bl) {
+  const novo = {}; BL_PRE_ROWS.forEach(r => { const f = blPreParse(r).food; novo[f.id] = f; });
+  (bl.foods || []).forEach(f => {
+    const row = BL_ANTES.find(r => r.startsWith(f.id + '|')); if (!row || f.usr || f.cid) return;
+    const a = blPreParse(row).food, n = novo[f.id];
+    if (f.grp === a.grp) f.grp = n.grp;
+    if (f.name === a.name && f.basis === a.basis && ['kcal', 'carb', 'prot', 'fat', 'fiber'].every(k => f[k] === a[k])) f.name = n.name;
+  });
+  return bl;
+}
 /* mantém um único cadastro: o que já existe só ganha refeição, prioridade e porção; o que falta é incluído (valores estimados) */
 function blSeed(bl) {
   if (!bl || bl.seed >= 1) return bl;
