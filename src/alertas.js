@@ -18,6 +18,11 @@ function caSeed() { if (S.ca.seeded) return false; S.ca.seeded = true; return tr
 function caPrune() { const lim = Date.now() - 3 * 864e5; for (const k of ['seen', 'dis']) for (const x of Object.keys(S.ca.state[k])) if (S.ca.state[k][x] < lim) delete S.ca.state[k][x]; for (const x of Object.keys(S.ca.state.rec)) if ((+x.split('|')[1] || 0) * 60000 < lim) delete S.ca.state.rec[x]; }
 function caSync() {
   try { S._caList = caCompute(S.ca.rules, S.records, Date.now(), { state: S.ca.state, quiet: caQuiet() }); } catch (e) { S._caList = []; }
+  /* avisos cuja condição escolhida já foi cumprida saem da lista: bolha, central e Android */
+  try {
+    S._caDone = ocCaDone(S._caList, S.ca.rules, S.records.filter(r => !isEx(r)), ocAppLogs(), Date.now());
+    S.caDoneIds = S._caList.filter(x => S._caDone[x.key]).map(x => x.id); S._caList = S._caList.filter(x => !S._caDone[x.key]);
+  } catch (e) { S._caDone = {}; S.caDoneIds = []; console.error(e); }
   try { if (typeof window.caNativeSync === 'function') window.caNativeSync(S._caList); } catch (e) { }
 }
 const caDue = () => { const n = Date.now(); return S._caList.filter(x => x.at <= n && n - x.at < 3 * 3600e3 && !S.ca.state.dis[x.key]); };
@@ -31,6 +36,7 @@ async function caTick() {
   if (k !== (S._cak || '')) { S._cak = k; if ((S.route === 'painel' || S.route === 'lembretes') && !document.getElementById('sheet-bg') && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) render(); }
 }
 setInterval(caTick, 30000);
+(function () { let t = 0; for (const fn of ['putMany', 'delMany']) { const orig = Store[fn]; Store[fn] = function (st) { const r = orig.apply(this, arguments); if (st === 'records' || st === 'inslog') Promise.resolve(r).then(() => { clearTimeout(t); t = setTimeout(() => { caSync(); try { render(); } catch (e) { } }, 300); }, () => { }); return r; }; } })();
 (function () { const _l = loadAll; loadAll = async function () { const r = await _l.apply(this, arguments); caSync(); caTick(); return r; }; })();
 function caBanner() {
   if (S.route !== 'painel' && !S._acCollect) return '';
@@ -41,6 +47,7 @@ function caOccStatus(occ, now) {
   const key = String(occ).replace(/^ca:/, ''), [rid, mn] = key.split('|'), r = S.ca.rules.find(x => x.id === rid);
   if (!r) return { st: 'cancelado', why: 'excluido' }; if (!r.on) return { st: 'desativado', why: 'config' };
   if (S.ca.state.dis[key]) return { st: 'concluido', why: 'confirmado' };
+  if (S._caDone && S._caDone[key]) return { st: 'concluido', why: 'registro' };
   const at = (+mn || 0) * 60000; if (now - at >= 3 * 3600e3) return { st: 'expirado', why: 'janela' };
   if (!S._caList.some(x => x.key === key)) return { st: 'cancelado', why: 'condicao' }; /* o registro que disparava o aviso foi apagado ou editado */
   return now < at ? { st: 'programado', why: '' } : { st: 'pendente', why: '' };
@@ -54,11 +61,11 @@ const caFmtAt = at => { const d = new Date(at), td = isoDate(new Date()), dd = i
 const CA_LEADS = [[0, 'Na hora da refeição'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 h antes']], CA_AFTER = [15, 30, 45, 60, 90, 120, 180, 240];
 const CA_FQ = [['daily', 'No máximo uma vez por dia'], ['each', 'A cada vez que acontecer'], ['once', 'Uma única vez']];
 function caDraft(r, blankName) {
-  return { id: r.id, on: r.on, name: blankName ? '' : r.name, tk: r.trig.k, mark: r.trig.mark || 'perna', v: r.trig.v != null ? String(r.trig.v) : '', wt: r.when.t, meal: r.when.meal || 'next', lead: String(r.when.lead || 0), time: r.when.time || '12:00', min: String(r.when.min || 30), freq: r.freq, msg: r.msg };
+  return { done: r.done || '', id: r.id, on: r.on, name: blankName ? '' : r.name, tk: r.trig.k, mark: r.trig.mark || 'perna', v: r.trig.v != null ? String(r.trig.v) : '', wt: r.when.t, meal: r.when.meal || 'next', lead: String(r.when.lead || 0), time: r.when.time || '12:00', min: String(r.when.min || 30), freq: r.freq, msg: r.msg };
 }
 const caAutoName = d => (d.tk === 'mark' ? (MARKS[d.mark] || MARKS_OLD[d.mark] || d.mark) : d.tk === 'low' ? 'Glicemia abaixo de ' + (d.v || '…') : 'Glicemia acima de ' + (d.v || '…')).slice(0, 60);
 function caFromDraft(d) {
-  return caClean({ id: d.id, name: String(d.name || '').trim() || caAutoName(d), on: d.on, trig: d.tk === 'mark' ? { k: 'mark', mark: d.mark } : { k: d.tk, v: d.v }, when: d.wt === 'meal' ? { t: 'meal', meal: d.meal, lead: +d.lead } : d.wt === 'time' ? { t: 'time', time: d.time } : { t: 'after', min: d.min }, freq: d.freq, msg: d.msg });
+  return caClean({ done: d.done, id: d.id, name: String(d.name || '').trim() || caAutoName(d), on: d.on, trig: d.tk === 'mark' ? { k: 'mark', mark: d.mark } : { k: d.tk, v: d.v }, when: d.wt === 'meal' ? { t: 'meal', meal: d.meal, lead: +d.lead } : d.wt === 'time' ? { t: 'time', time: d.time } : { t: 'after', min: d.min }, freq: d.freq, msg: d.msg });
 }
 /* devolve a primeira orientação de preenchimento, ou '' quando está tudo certo */
 function caCheck(d) {
@@ -81,9 +88,11 @@ function caFormHtml() {
   else if (d.wt === 'time') { const q = caQuiet(), inQ = d.tk === 'mark' && /^\d\d:\d\d$/.test(d.time) && caInQuiet(mkTs(isoDate(new Date()), d.time), q); when += `<div class="field"><label class="fl" for="ca-time">Horário</label><input class="in" type="time" id="ca-time" data-f="time" value="${esc(d.time)}"></div><p class="hint" style="margin:0">Vale para o dia do registro: se esse horário já tiver passado quando você registrar, não há aviso.${inQ ? ` Esse horário cai no silêncio noturno (${esc(q.from)}–${esc(q.to)}): o aviso aparece quando ele terminar.` : ''}</p>`; }
   else { const l = CA_AFTER.includes(+d.min) ? CA_AFTER : [...CA_AFTER, +d.min].sort((a, b) => a - b); when += `<div class="field"><label class="fl" for="ca-min">Quanto tempo depois do registro?</label><select class="in" id="ca-min" data-f="min">${opts(l.map(m => [m, m >= 60 && m % 60 === 0 ? (m / 60) + ' h' : m + ' min']), d.min)}</select></div>`; }
   const msg = `<div class="field"><label class="fl" for="ca-msg">Mensagem do aviso</label><textarea class="in" id="ca-msg" data-f="msg" rows="3" maxlength="${CA_MAXMSG}" placeholder="Ex.: Lembrar de levar um lanche para o treino.">${esc(d.msg)}</textarea><p class="hint" style="margin:6px 0 0">Escreva apenas um lembrete seu. O GLUXO não define doses nem percentuais. Em branco, o aviso mostra: “Alerta personalizado: confira sua orientação.”</p></div>`;
+  const dn = [['', 'Não concluir sozinho'], ['check', 'Quando eu registrar uma medição'], ['ins', 'Quando eu registrar uma aplicação de insulina'], ...((S.plan && S.plan.insulin) || []).filter(x => x.id && x.name).map(x => ['ins:' + x.id, 'Quando eu registrar ' + x.name])];
+  const doneF = `<div class="field"><label class="fl" for="ca-done">Concluir o aviso sozinho?</label><select class="in" id="ca-done" data-f="done">${opts(dn, d.done)}</select></div>`;
   const fq = CA_FQ.filter(x => !(x[0] === 'each' && d.wt === 'time'));
   const more = `<details class="ca-more" id="ca-more" ${W.more ? 'open' : ''}><summary>Mais opções: frequência e nome</summary><div class="field"><label class="fl" for="ca-freq">Com que frequência pode avisar?</label><select class="in" id="ca-freq" data-f="freq">${opts(fq, d.freq)}</select><p class="hint" style="margin:6px 0 0">${d.freq === 'each' ? 'Registros seguidos em até 1 hora contam como um só acontecimento.' : d.freq === 'once' ? 'Depois do primeiro aviso o alerta fica concluído; reative-o para voltar a avisar.' : 'Um aviso por dia, mesmo com vários registros.'}</p></div><div class="field"><label class="fl" for="ca-name">Nome do alerta (opcional)</label><input class="in" id="ca-name" data-f="name" maxlength="60" value="${esc(d.name)}" placeholder="${esc(caAutoName(d))}"></div></details>`;
-  return `<h3 style="margin:0">${W.isNew ? 'Novo alerta' : 'Editar alerta'}</h3><p class="hint" style="margin:4px 0 12px">Preencha de cima para baixo. O resumo no fim mostra como o aviso vai ficar.</p><div class="stack ca-form">${what}${when}${msg}${more}<div class="ca-sum" id="ca-sumv">${caSumHtml(d)}</div></div><p class="err" id="ca-err" role="alert"></p><div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn grow" data-act="ca-cancel">Cancelar</button><button type="button" class="btn pri grow" data-act="ca-save">Salvar</button></div>`;
+  return `<h3 style="margin:0">${W.isNew ? 'Novo alerta' : 'Editar alerta'}</h3><p class="hint" style="margin:4px 0 12px">Preencha de cima para baixo. O resumo no fim mostra como o aviso vai ficar.</p><div class="stack ca-form">${what}${when}${msg}${doneF}${more}<div class="ca-sum" id="ca-sumv">${caSumHtml(d)}</div></div><p class="err" id="ca-err" role="alert"></p><div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn grow" data-act="ca-cancel">Cancelar</button><button type="button" class="btn pri grow" data-act="ca-save">Salvar</button></div>`;
 }
 function caWz() { const box = document.getElementById('ca-wz'); if (!box || !S._caW) return; box.innerHTML = caFormHtml(); }
 function caOpen(r, isNew, blankName) { const d = caDraft(r, blankName); S._caW = { d, isNew, more: !!(d.name && !blankName) || d.freq !== 'daily' }; openSheet('<div id="ca-wz"></div>'); caWz(); }

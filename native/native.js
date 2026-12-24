@@ -178,7 +178,7 @@ if (NATIVE) {
       if (!window.arPhone('rem:' + it.k)) continue; /* a pessoa escolheu não receber este por notificação */
       const every = gx && window.gxPersistCfg()['rem:' + it.k];
       /* já cumprido hoje pelo histórico: o motor nativo assume e pula só a ocorrência de hoje (o agendamento repetitivo do Capacitor não pula) */
-      const done = it.k === 'basal' ? S.inslog.some(l => l.kind === 'basal' && l.date === isoDate(new Date())) : plCheckDone(it.t, it.k);
+      const done = it.k === 'basal' ? ocAppLogs().some(l => l.kind === 'basal' && l.date === isoDate(new Date())) : plCheckDone(it.t, it.k);
       if (done) { try { await ln.removeDeliveredNotifications({ notifications: [{ id: REM_ID[it.k] }] }); } catch (e) { } }
       if (every || (gx && done)) { gxList.push({ id: REM_ID[it.k], ref: 'rem:' + it.k, title: 'GLUXO', body: it.title + '. Registre no app depois.', hour: h, minute: m, days: 127, min: every || 0, doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0 }); continue; }
       list.push({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
@@ -235,10 +235,12 @@ if (NATIVE) {
         if (!alPhoneOn() || !KEY[x.kind] || !c[KEY[x.kind]] || !x.ts || !window.arPhone('post:' + x.kind)) continue;
         if (x.ts < now - (POST_MIN + POST_WIN + 5) * 60000 || x.ts > now + 60000) continue;
         const at = x.ts + POST_MIN * 60000; if (planPostCovers(at, x.kind)) continue; /* o tratamento já tem alarme de medição "após" por perto: um aviso só */
-        const done = recs.some(q => q.ts >= at - 20 * 60000 && q.ts <= at + POST_WIN * 60000);
         let pid = postId(x.ts); while (want[pid]) pid = 310000 + ((pid - 310000 + 1) % 100000); /* duas insulinas no mesmo minuto não podem dividir o mesmo id (uma substituía a outra) */
-        want[pid] = { at, kind: x.kind, done };
+        want[pid] = { at, kind: x.kind };
       }
+      const hit = ocPostDone(Object.entries(want).map(([id, w]) => ({ id, ...w })), recs, 20, POST_WIN);
+      for (const id of Object.keys(want)) want[id].done = !!hit[id];
+      await rmDelivered(Object.keys(hit).map(Number));
       const gx = await window.gxApply(), cfg = gx ? window.gxPersistCfg() : {}, per = k => cfg['post:' + k], gxList = [], stop = [];
       for (const [id, w] of Object.entries(want)) { if (w.done) stop.push(+id); else if (per(w.kind)) { const d = new Date(w.at); if (!inQuiet(d.getHours(), d.getMinutes())) gxList.push({ id: +id, ref: 'post:' + w.kind, title: 'GLUXO · hora de medir', body: 'Meça a glicemia pós-prandial e registre no app.', once: w.at, min: per(w.kind) }); } }
       if (gx) await gx.sync({ cat: 'post', items: gxList, on: alPhoneOn() ? ['fast', 'lunch', 'dinner'].filter(k => c[KEY[k]] && per(k) && window.arPhone('post:' + k)).map(k => 'post:' + k) : [], stop });
@@ -365,7 +367,9 @@ if (NATIVE) {
       const now = Date.now(), fut = alPhoneOn() ? (list || []).filter(x => x.at > now + 3000 && window.arPhone('ca:' + x.ruleId)) : [], granted = fut.length ? await hasPerm() : true;
       if (fut.length && granted) { try { await ln.createChannel({ id: 'alertasp', name: 'Alertas personalizados', description: 'Avisos que você configurou no GLUXO', importance: 4, vibration: true }); } catch (x) { } }
       const gx = await window.gxApply(), cfg = gx ? window.gxPersistCfg() : {}, per = x => cfg['ca:' + x.ruleId];
-      if (gx) await gx.sync({ cat: 'ca', items: fut.filter(per).map(x => ({ id: x.id, ref: 'ca:' + x.ruleId, title: x.title, body: x.body, once: x.at, min: per(x) })), on: alPhoneOn() ? (S.ca.rules || []).filter(r => r.on && cfg['ca:' + r.id] && window.arPhone('ca:' + r.id)).map(r => 'ca:' + r.id) : [] });
+      if (gx) await gx.sync({ cat: 'ca', items: fut.filter(per).map(x => ({ id: x.id, ref: 'ca:' + x.ruleId, title: x.title, body: x.body, once: x.at, min: per(x) })), on: alPhoneOn() ? (S.ca.rules || []).filter(r => r.on && cfg['ca:' + r.id] && window.arPhone('ca:' + r.id)).map(r => 'ca:' + r.id) : [], stop: S.caDoneIds || [] });
+      const off = S.caDoneIds || [];
+      await rmDelivered(off);
       await reconcile('ca', CA_IN, fut.filter(x => !per(x)).map(x => ({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } })), granted);
     } catch (e) { console.error(e); } finally { caBusy = false; if (caNext) { const n = caNext; caNext = null; setTimeout(() => window.caNativeSync(n.list), 50); } }
   };

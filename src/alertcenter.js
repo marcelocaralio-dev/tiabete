@@ -123,7 +123,7 @@ const AC_SW = { basal: 'bBasal', rem: 'bMiss', hipo: 'bHypo', hiper: 'bHyper', c
 function acResolve(it, now) {
   try {
     if (it.occ) {
-      const r = it.src === 'insrem' ? irOccStatus(S.ir, S.plan, it.occ, now, S.inslog) : it.src === 'plano' ? plOccStatus(it.occ, now) : it.src === 'ca' ? caOccStatus(it.occ, now) : null;
+      const r = it.src === 'insrem' ? irOccStatus(S.ir, S.plan, it.occ, now, ocAppLogs()) : it.src === 'plano' ? plOccStatus(it.occ, now) : it.src === 'ca' ? caOccStatus(it.occ, now) : null;
       if (r) return r.st === 'pendente' || r.st === 'exibido' ? { st: 'programado', why: 'oculto' } : r;
     }
   } catch (e) { console.error(e); }

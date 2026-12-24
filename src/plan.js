@@ -81,7 +81,7 @@ const plAlarmKind = a => { const it = plItemOf(a); return it ? ocDoseKind(it.rol
 /* alarmes de insulina de hoje que o histórico de insulinas já mostra como aplicados: { 'pl:dia|chave': registro } */
 function plInsMatched(day) {
   day = day || isoDate(new Date()); const occs = planAlarms(day).filter(a => a.sec === 'Insulina').map(a => ({ key: plOccId(day, a.key), day, at: mkTs(day, a.time), kind: plAlarmKind(a), name: (plItemOf(a) || {}).name, insId: (plItemOf(a) || {}).id || '' }));
-  return occs.length ? ocMatchLogs(occs, S.inslog, 120 * 60000) : {};
+  return occs.length ? ocMatchLogs(occs, ocAppLogs(), 120 * 60000) : {};
 }
 function plPending() {
   if (!alCfg().plan) return []; plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), day = isoDate(now), mt = plInsMatched(day);

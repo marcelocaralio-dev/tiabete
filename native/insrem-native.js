@@ -39,7 +39,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     const phone = n => window.arPhone('ir:' + n.extra.rid);
     let want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(phone) : [], snz = on ? irSnoozes(S.ir, S.plan, now).filter(phone) : [];
     if (gx) {
-      const day = isoDate(new Date()), mt = irMatched(S.ir, S.plan, now, S.inslog), snzOf = new Map(snz.map(n => [n.extra.rid, n.at]));
+      const day = isoDate(new Date()), mt = irMatched(S.ir, S.plan, now, ocAppLogs()), snzOf = new Map(snz.map(n => [n.extra.rid, n.at]));
       const done = n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; return st === 'done' || st === 'ignored' || !!mt[irOccId(key)]; };
       const eng = n => !!per(n) || done(n);
       const gone = want.filter(done).map(n => ({ id: n.nid })); if (gone.length) { try { await ln.removeDeliveredNotifications({ notifications: gone }); } catch (e) { } }

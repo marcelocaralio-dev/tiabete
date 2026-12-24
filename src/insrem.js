@@ -20,7 +20,7 @@ const irCovers = id => !!(S.ir && S.ir.adopted.includes(id));
 const irCoversTime = (itemId, t) => !!(S.ir && S.ir.items.some(r => r.itemId === itemId && (r.src || r.time) === t));
 const irCoverSig = () => S.ir.items.map(r => r.itemId + '@' + (r.src || r.time)).sort().join();
 /* avisos pendentes agora, já descontando o que o histórico de insulinas mostra como aplicado */
-const irDueNow = () => irDue(S.ir, S.plan, Date.now(), S.inslog);
+const irDueNow = () => irDue(S.ir, S.plan, Date.now(), ocAppLogs());
 const irName = r => irNameOf(S.plan, r);
 const irById = id => S.ir.items.find(x => x.id === id);
 const irRepOf = d => { const k = irDays(d).join(); return !k ? 'all' : k === '1,2,3,4,5' ? 'util' : k === '0,6' ? 'fds' : 'custom'; };
@@ -88,7 +88,7 @@ async function irConfirm(rid, day) {
   const r = irById(rid); if (!r) { closeSheet(); toast('Este lembrete não existe mais.'); return false; }
   day = day || irDueDay(r); const key = irKey(day, rid, r.time), occ = irOccId(key);
   if (S.ir.state[key] === 'done') { closeSheet(); toast('Esta aplicação já foi confirmada.'); return false; }
-  const have = irMatched(S.ir, S.plan, Date.now(), S.inslog)[occ];
+  const have = irMatched(S.ir, S.plan, Date.now(), ocAppLogs())[occ];
   if (have) { closeSheet(); render(); toast('Esta aplicação já estava registrada no histórico (' + HM(have.ts) + '). Nada foi duplicado.'); irNativeClear(r); return false; }
   const name = irName(r), kind = irLogKind(r), res = await doseConfirm({ kind, name, occ, rem: r.id, sched: r.time, insulin: name, insId: r.itemId || '', src: 'lembrete' });
   if (res.dup && !res.rec) return false; /* outro toque do mesmo aviso ainda está registrando */

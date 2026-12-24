@@ -43,6 +43,53 @@ function ocDoseKind(role, name, time) {
 }
 /* insulina identificada dos dois lados e diferente: não conclui (registro antigo sem identificação continua valendo) */
 const ocSameIns = (o, l) => !o.insId || !l.insId || o.insId === l.insId;
+/* Registro sem identificador (antigo ou rápido): só vale se o nome não contradiz, não há outra insulina disputando o mesmo tipo no dia e,
+   para refeição, se foi feito a até 4 h do horário. */
+function ocLegacyOk(o, l, occs) {
+  if (l.insId) return true;
+  const name = l.insulin || l.name;
+  if (name && o.name && !ocNameEq(o.name, name)) return false;
+  if (!name && occs.some(x => x !== o && x.day === o.day && x.kind === o.kind && x.insId && o.insId && x.insId !== o.insId)) return false;
+  return !OC_MEAL_KIND[o.kind] || Math.abs(l.ts - o.at) <= OC_BEFORE_MIN * 60000;
+}
+/* Doses anotadas junto da medição (tela de registro) também contam, sem repetir a que já está no histórico de insulinas. */
+function ocWithRecords(logs, records) {
+  const out = (logs || []).slice(), MEAL = { cafe: 'fast', almoco: 'lunch', jantar: 'dinner' };
+  for (const r of records || []) {
+    if (!r || r.noTime || typeof r.ts !== 'number') continue;
+    for (const [v, kind] of [[r.insBasal, 'basal'], [r.insMeal, MEAL[r.meal]]]) {
+      if (!(v > 0) || !kind || (logs || []).some(l => l.kind === kind && Math.abs(l.ts - r.ts) <= 3600000)) continue;
+      out.push({ id: 'rec:' + r.id + ':' + kind, kind, date: r.date, ts: r.ts });
+    }
+  }
+  return out;
+}
+const ocAppLogs = () => ocWithRecords(S.inslog, S.records.filter(r => !isEx(r)));
+
+/* Alertas personalizados: só se concluem quando a PESSOA escolheu a condição (regra.done = 'check' | 'ins' | 'ins:<id>').
+   items = avisos calculados; o registro precisa ser posterior ao que gerou o aviso, na janela de 30 min antes a 3 h depois; cada um vale para um aviso só. */
+function ocCaDone(items, rules, records, logs, now) {
+  const out = {}, used = new Set(), byId = new Map((records || []).map(r => [r.id, r]));
+  for (const x of [...(items || [])].sort((a, b) => a.at - b.at)) {
+    const rule = (rules || []).find(r => r.id === x.ruleId), done = rule && rule.done; if (!done) continue;
+    const trig = byId.get(x.recId), after = Math.max(x.at - 30 * 60000, trig ? trig.ts : 0), until = Math.min(x.at + 180 * 60000, now);
+    const meal = rule.when && rule.when.t === 'meal' && rule.when.meal !== 'next' ? rule.when.meal : '';
+    const list = done === 'check' ? (records || []).filter(r => !r.noTime && typeof r.glucose === 'number' && !(x.recIds || []).includes(r.id) && (!meal || !r.meal || r.meal === meal))
+      : (logs || []).filter(l => done === 'ins' || l.insId === done.slice(4));
+    const hit = list.filter(r => r.ts > after && r.ts <= until && !used.has(r.id)).sort((a, b) => a.ts - b.ts)[0];
+    if (hit) { out[x.key] = hit; used.add(hit.id); }
+  }
+  return out;
+}
+/* Medição 2 h depois da insulina rápida: só uma medição "Depois da refeição" (da mesma refeição, quando informada) conclui. wants: [{ id, at, kind }] */
+function ocPostDone(wants, records, beforeMin, afterMin) {
+  const out = {}, used = new Set(), MEAL = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' };
+  for (const w of [...wants].sort((a, b) => a.at - b.at)) {
+    const hit = (records || []).find(r => !used.has(r) && !r.noTime && r.glucose != null && r.context === 'depois' && (!r.meal || r.meal === MEAL[w.kind]) && r.ts >= w.at - beforeMin * 60000 && r.ts <= w.at + afterMin * 60000);
+    if (hit) { out[w.id] = hit; used.add(hit); }
+  }
+  return out;
+}
 const OC_MEAL_KIND = { fast: 1, lunch: 1, dinner: 1 };
 const ocNameEq = (a, b) => { a = String(a || '').trim().toLowerCase(); b = String(b || '').trim().toLowerCase(); return !a || !b || a === b || a.includes(b) || b.includes(a); };
 
@@ -59,9 +106,9 @@ function ocMatchLogs(occs, logs, afterMs) {
   const pairs = [];
   for (const o of occs) {
     if (out[o.key]) continue;
-    if (OC_MEAL_KIND[o.kind]) { const c = logs.filter(l => l.kind === o.kind && l.date === o.day && !used.has(l.id) && !l.occ && ocSameIns(o, l)); if (c.length) { out[o.key] = c[c.length - 1]; used.add(c[c.length - 1].id); } continue; }
+    if (OC_MEAL_KIND[o.kind]) { const c = logs.filter(l => l.kind === o.kind && l.date === o.day && !used.has(l.id) && !l.occ && ocSameIns(o, l) && ocLegacyOk(o, l, occs)); if (c.length) { out[o.key] = c[c.length - 1]; used.add(c[c.length - 1].id); } continue; }
     for (const l of logs) {
-      if (l.kind !== o.kind || l.occ || used.has(l.id) || !ocSameIns(o, l) || !ocNameEq(o.kind === 'extra' ? o.name : '', o.kind === 'extra' ? l.name : '')) continue;
+      if (l.kind !== o.kind || l.occ || used.has(l.id) || !ocSameIns(o, l) || !ocLegacyOk(o, l, occs) || !ocNameEq(o.kind === 'extra' ? o.name : '', o.kind === 'extra' ? l.name : '')) continue;
       if (l.ts < o.at - OC_BEFORE_MIN * 60000 || l.ts > o.at + after) continue;
       pairs.push({ o, l, d: Math.abs(l.ts - o.at) });
     }
@@ -109,4 +156,4 @@ function ocMatchChecks(occs, records) {
 function ocParse(occ) {
   const m = /^(ir|pl|ca):(\d{4}-\d\d-\d\d)\|([^@]+?)(?:@(\d\d:\d\d))?$/.exec(String(occ || '')); return m ? { src: m[1], day: m[2], id: m[3], time: m[4] || '' } : null;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { OC_STATES, OC_FINAL, OC_NEXT, OC_BEFORE_MIN, ocCan, ocMove, ocIsFinal, ocDoseKind, ocMatchLogs, ocParse, ocCheckWant, ocCheckFit, ocMatchChecks };
+if (typeof module !== 'undefined' && module.exports) module.exports = { OC_STATES, OC_FINAL, OC_NEXT, OC_BEFORE_MIN, ocCan, ocMove, ocIsFinal, ocDoseKind, ocMatchLogs, ocParse, ocCheckWant, ocCheckFit, ocMatchChecks, ocWithRecords, ocCaDone, ocPostDone };

@@ -939,7 +939,7 @@ function caClean(r) {
     id: String(r.id || '').replace(/[|\s]/g, '').slice(0, 40) || ('ca' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), name: String(r.name || 'Meu alerta').slice(0, 60).trim() || 'Meu alerta', on: r.on !== false,
     trig: k === 'mark' ? { k, mark: String(t.mark || 'perna').slice(0, 20) } : { k, v: num(t.v) },
     when: wt === 'meal' ? { t: wt, meal: ['next', ...Object.keys(CA_MEAL_DEF)].includes(w.meal) ? w.meal : 'next', lead: [0, 15, 30, 60].includes(+w.lead) ? +w.lead : 0 } : wt === 'time' ? { t: wt, time: /^\d\d:\d\d$/.test(w.time) ? w.time : '12:00' } : { t: wt, min: Math.min(720, Math.max(5, Math.round(+w.min) || 30)) },
-    freq: wt === 'time' && fq === 'each' ? 'daily' : fq, msg: String(r.msg || '').slice(0, CA_MAXMSG).trim()
+    freq: wt === 'time' && fq === 'each' ? 'daily' : fq, done: /^(check|ins|ins:[^|\s]{1,60})$/.test(r.done) ? r.done : '', msg: String(r.msg || '').slice(0, CA_MAXMSG).trim()
   };
 }
 function caHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 710000 + (Math.abs(h) % 80000); }
