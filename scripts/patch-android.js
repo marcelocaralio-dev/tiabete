@@ -818,7 +818,7 @@ public class PersistentAlarm extends BroadcastReceiver {
             String raw = sp(c).getString(String.valueOf(id), null);
             JSONObject o = raw == null ? null : new JSONObject(raw);
             if (o != null && once && o.optBoolean("dead") && o.optLong("once") == w.getLong("once")) continue;
-            if (o == null || !sig.equals(o.optString("sig")) || o.optLong("base") <= done) {
+            if (o == null || !sig.equals(o.optString("sig")) || o.optLong("base") <= done || (done == 0 && o.optLong("doneUntil") > now)) {
                 boolean ringing = o != null && !o.optBoolean("dead") && o.optLong("base") <= now && o.optLong("base") > done && (!once || o.optLong("once") == w.getLong("once"));
                 long base = ringing ? o.getLong("base") : once ? w.getLong("once") : first(w, Math.max(now, done));
                 long at = ringing ? now + w.getInt("min") * 60000L : Math.max(base, now + 1000);

@@ -382,7 +382,7 @@ S.remOff = {};
 function remPendingRaw() {
   const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), day = isoDate(now);
   const w = REM_WIN.find(x => m >= x.a && m < x.b); if (!w || S.remOff[day + w.k]) return null;
-  const has = S.records.some(r => r.date === day && !r.noTime && (() => { const t = parseTime(r.time); if (!t) return false; const [h, mi] = t.split(':').map(Number); const mm = h * 60 + mi; return mm >= w.a && mm < w.b; })());
+  const want = ocCheckWant(w.k), has = S.records.some(r => { if (r.date !== day || r.noTime || isEx(r)) return false; const t = parseTime(r.time); if (!t) return false; const [h, mi] = t.split(':').map(Number), mm = h * 60 + mi, fit = ocCheckFit(want, r); return fit === 2 ? mm >= w.a - 120 && mm < w.b : fit === 1 && mm >= w.a && mm < w.b; });
   return has ? null : { ...w, key: day + w.k };
 }
 /* Uma medição, um aviso: se Meu tratamento já tem alarme de medição dentro desta janela (plMeasureOwns, plan.js), é ele quem avisa (com "Feito" e adiar próprios)

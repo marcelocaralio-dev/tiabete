@@ -41,6 +41,8 @@ function ocDoseKind(role, name, time) {
   if (t === 'rapida') return { cafe: 'fast', almoco: 'lunch', jantar: 'dinner' }[irMealGuess(name, time)] || 'extra';
   return 'extra';
 }
+/* insulina identificada dos dois lados e diferente: não conclui (registro antigo sem identificação continua valendo) */
+const ocSameIns = (o, l) => !o.insId || !l.insId || o.insId === l.insId;
 const OC_MEAL_KIND = { fast: 1, lunch: 1, dinner: 1 };
 const ocNameEq = (a, b) => { a = String(a || '').trim().toLowerCase(); b = String(b || '').trim().toLowerCase(); return !a || !b || a === b || a.includes(b) || b.includes(a); };
 
@@ -57,9 +59,9 @@ function ocMatchLogs(occs, logs, afterMs) {
   const pairs = [];
   for (const o of occs) {
     if (out[o.key]) continue;
-    if (OC_MEAL_KIND[o.kind]) { const c = logs.filter(l => l.kind === o.kind && l.date === o.day); if (c.length) out[o.key] = c[c.length - 1]; continue; }
+    if (OC_MEAL_KIND[o.kind]) { const c = logs.filter(l => l.kind === o.kind && l.date === o.day && !used.has(l.id) && !l.occ && ocSameIns(o, l)); if (c.length) { out[o.key] = c[c.length - 1]; used.add(c[c.length - 1].id); } continue; }
     for (const l of logs) {
-      if (l.kind !== o.kind || l.occ || used.has(l.id) || !ocNameEq(o.kind === 'extra' ? o.name : '', o.kind === 'extra' ? l.name : '')) continue;
+      if (l.kind !== o.kind || l.occ || used.has(l.id) || !ocSameIns(o, l) || !ocNameEq(o.kind === 'extra' ? o.name : '', o.kind === 'extra' ? l.name : '')) continue;
       if (l.ts < o.at - OC_BEFORE_MIN * 60000 || l.ts > o.at + after) continue;
       pairs.push({ o, l, d: Math.abs(l.ts - o.at) });
     }
@@ -68,8 +70,43 @@ function ocMatchLogs(occs, logs, afterMs) {
   for (const p of pairs) { if (out[p.o.key] || used.has(p.l.id)) continue; out[p.o.key] = p.l; used.add(p.l.id); }
   return out;
 }
+/* ---------- medições: a classificação do registro decide; o horário sozinho só vale quando falta classificação ---------- */
+function ocCheckWant(name) {
+  const n = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const meal = /cafe|desjejum/.test(n) ? 'cafe' : /almoco/.test(n) ? 'almoco' : /jantar/.test(n) ? 'jantar' : /lanche/.test(n) ? 'lanche' : '';
+  if (/depois|apos|pos[- ]?prandial/.test(n)) return { ctx: 'depois', meal };
+  if (/jejum/.test(n)) return { ctx: 'jejum', meal: 'cafe' };
+  if (/deitar|dormir/.test(n)) return { ctx: 'deitar', meal: '' };
+  if (/madrugada/.test(n)) return { ctx: 'madrugada', meal: '' };
+  return meal ? { ctx: 'antes', meal } : null;
+}
+/* 2 = classificação confere; 1 = falta classificação (no aviso ou no registro); 0 = é outra medição */
+function ocCheckFit(w, r) {
+  if (!w || !r.context) return 1;
+  if ((w.ctx === 'jejum' || (w.ctx === 'antes' && w.meal === 'cafe')) && (r.context === 'jejum' || (r.context === 'antes' && r.meal === 'cafe'))) return 2;
+  if (r.context !== w.ctx) return 0;
+  if (!w.meal) return 2;
+  return !r.meal ? 1 : r.meal === w.meal ? 2 : 0;
+}
+/* occs: [{ key, day, at, name }]; records: S.records já sem exercícios. Cada registro conclui no máximo UMA ocorrência. */
+function ocMatchChecks(occs, records) {
+  const pairs = [], out = {}, used = new Set();
+  for (const o of occs) {
+    const w = ocCheckWant(o.name);
+    for (const r of records || []) {
+      if (!r || r.noTime || r.date !== o.day || typeof r.ts !== 'number') continue;
+      const fit = ocCheckFit(w, r); if (!fit) continue;
+      if (r.ts < o.at - (fit === 2 ? 120 : 30) * 60000 || r.ts > o.at + 90 * 60000) continue;
+      pairs.push({ o, r, fit, d: Math.abs(r.ts - o.at) });
+    }
+  }
+  pairs.sort((a, b) => b.fit - a.fit || a.d - b.d || a.o.at - b.o.at);
+  for (const p of pairs) { if (out[p.o.key] || used.has(p.r)) continue; out[p.o.key] = p.r; used.add(p.r); }
+  return out;
+}
+
 /* "ir:AAAA-MM-DD|id@HH:MM" / "pl:AAAA-MM-DD|id@HH:MM" -> { src, day, id, time } */
 function ocParse(occ) {
   const m = /^(ir|pl|ca):(\d{4}-\d\d-\d\d)\|([^@]+?)(?:@(\d\d:\d\d))?$/.exec(String(occ || '')); return m ? { src: m[1], day: m[2], id: m[3], time: m[4] || '' } : null;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { OC_STATES, OC_FINAL, OC_NEXT, OC_BEFORE_MIN, ocCan, ocMove, ocIsFinal, ocDoseKind, ocMatchLogs, ocParse };
+if (typeof module !== 'undefined' && module.exports) module.exports = { OC_STATES, OC_FINAL, OC_NEXT, OC_BEFORE_MIN, ocCan, ocMove, ocIsFinal, ocDoseKind, ocMatchLogs, ocParse, ocCheckWant, ocCheckFit, ocMatchChecks };

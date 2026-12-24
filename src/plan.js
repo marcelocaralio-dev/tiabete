@@ -80,12 +80,12 @@ const plItemOf = a => (S.plan.insulin || []).find(x => x.id === a.itemId);
 const plAlarmKind = a => { const it = plItemOf(a); return it ? ocDoseKind(it.role, it.name, a.time) : 'extra'; };
 /* alarmes de insulina de hoje que o histórico de insulinas já mostra como aplicados: { 'pl:dia|chave': registro } */
 function plInsMatched(day) {
-  day = day || isoDate(new Date()); const occs = planAlarms(day).filter(a => a.sec === 'Insulina').map(a => ({ key: plOccId(day, a.key), day, at: mkTs(day, a.time), kind: plAlarmKind(a), name: (plItemOf(a) || {}).name }));
+  day = day || isoDate(new Date()); const occs = planAlarms(day).filter(a => a.sec === 'Insulina').map(a => ({ key: plOccId(day, a.key), day, at: mkTs(day, a.time), kind: plAlarmKind(a), name: (plItemOf(a) || {}).name, insId: (plItemOf(a) || {}).id || '' }));
   return occs.length ? ocMatchLogs(occs, S.inslog, 120 * 60000) : {};
 }
 function plPending() {
   if (!alCfg().plan) return []; plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), day = isoDate(now), mt = plInsMatched(day);
-  return planAlarms().filter(a => { const [h, mi] = a.time.split(':').map(Number), mm = h * 60 + mi, st = S.planDone.map[a.key]; if (st === 1) return false; if (typeof st === 'number' && st > Date.now()) return false; if (a.sec === 'Medição' && plCheckDone(a.time)) return false; if (a.sec === 'Insulina' && mt[plOccId(day, a.key)]) return false; return m >= mm && (a.pump || m < mm + 120); });
+  return planAlarms().filter(a => { const [h, mi] = a.time.split(':').map(Number), mm = h * 60 + mi, st = S.planDone.map[a.key]; if (st === 1) return false; if (typeof st === 'number' && st > Date.now()) return false; if (a.sec === 'Medição' && plCheckDone(a.time, a.label)) return false; if (a.sec === 'Insulina' && mt[plOccId(day, a.key)]) return false; return m >= mm && (a.pump || m < mm + 120); });
 }
 /* Estado de uma ocorrência do tratamento (id "pl:dia|item@HH:MM"), calculado do que está gravado */
 function plOccStatus(occ, now) {
@@ -100,7 +100,7 @@ function plOccStatus(occ, now) {
   { const dd = lcRemDays(it, p.time, alCfg().rp, lcExtraOf(alCfg(), it, p.time)); if (dd.length && !dd.includes(new Date(mkTs(p.day, '12:00')).getDay())) return { st: 'cancelado', why: 'dia' }; } /* dias do aviso = dias do item ∩ preferência de aviso */
   const key = p.id + '@' + p.time; plDoneRoll();
   if (S.planDone.day === p.day) { const st = S.planDone.map[key]; if (st === 1) return { st: 'concluido', why: 'confirmado' }; if (typeof st === 'number' && st > now) return { st: 'programado', why: 'adiado' }; }
-  if (sec === 'checks' && p.day === isoDate(new Date(now)) && plCheckDone(p.time)) return { st: 'concluido', why: 'registro' };
+  if (sec === 'checks' && p.day === isoDate(new Date(now)) && plCheckDone(p.time, it.name)) return { st: 'concluido', why: 'registro' };
   if (sec === 'insulin' && plInsMatched(p.day)[occ]) return { st: 'concluido', why: 'registro' };
   const at = mkTs(p.day, p.time); if (now >= at + 120 * 60000) return { st: 'expirado', why: 'janela' };
   return now < at ? { st: 'programado', why: '' } : { st: 'pendente', why: '' };
@@ -343,7 +343,13 @@ function extraInsCard() {
 document.addEventListener('click', e => { const el = e.target.closest('[data-act="ins-extra"]'); if (el) openSheet(extraInsForm()); });
 
 /* ----- Painel: card "Meu tratamento" (muda conforme o que foi configurado em Meu tratamento) ----- */
-function plCheckDone(t) { const [h, m] = t.split(':').map(Number), a = mkTs(isoDate(new Date()), t); return S.records.some(r => !isEx(r) && !r.noTime && r.date === isoDate(new Date()) && r.ts >= a - 30 * 60000 && r.ts <= a + 90 * 60000); }
+function plCheckDone(t, name) {
+  const day = isoDate(new Date()), key = x => { const w = ocCheckWant(x.name); return x.time + '|' + (w ? w.ctx + w.meal : ''); };
+  const list = planAlarms(day).filter(a => a.sec === 'Medição').map(a => ({ time: a.time, name: a.label })), me = key({ time: t, name });
+  if (!list.some(x => key(x) === me)) list.push({ time: t, name });
+  const occs = list.map(x => ({ key: key(x), day, at: mkTs(day, x.time), name: x.name }));
+  return !!ocMatchChecks(occs, S.records.filter(r => !isEx(r)))[me];
+}
 function plChips(it, sec) {
   const tl = (it.times || []).filter(t => !(it.guess || []).includes(t) && !(it.off || []).includes(t)), dow = new Date().getDay();
   if (!(it.times || []).length) return '<span class="dim" style="font-size:14px">Só quando necessário</span>';
@@ -351,7 +357,7 @@ function plChips(it, sec) {
   if (!tl.length) return `<span class="dim" style="font-size:14px">${(it.times || []).every(t => (it.guess || []).includes(t)) ? 'Horário a confirmar' : 'Horários desligados'}</span>`;
   plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
   return tl.map(t => {
-    const key = it.id + '@' + t, done = sec === 'checks' ? plCheckDone(t) : S.planDone.map[key] === 1, [h, mi] = t.split(':').map(Number), late = !done && m >= h * 60 + mi + 30;
+    const key = it.id + '@' + t, done = sec === 'checks' ? plCheckDone(t, it.name) : S.planDone.map[key] === 1, [h, mi] = t.split(':').map(Number), late = !done && m >= h * 60 + mi + 30;
     return sec === 'checks' ? `<span class="btn sm pl-chip ${done ? 'pri' : ''} ${late ? 'late' : ''}">${done ? '✓ ' : ''}${t}</span>` : `<button class="btn sm pl-chip ${done ? 'pri' : ''} ${late ? 'late' : ''}" data-act="pl-tgl" data-k="${esc(key)}" aria-pressed="${done}">${done ? '✓ ' : ''}${t}</button>`;
   }).join('');
 }

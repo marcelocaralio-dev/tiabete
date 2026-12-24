@@ -27,6 +27,22 @@ public class AlarmTest {
     }
 
     public static void main(String[] args) throws Exception {
+        /* já cumprido pelo histórico: pula só hoje; excluir o registro devolve a ocorrência */
+        {
+            reset(); java.util.Calendar k = java.util.Calendar.getInstance(); k.add(java.util.Calendar.MINUTE, 90);
+            JSONArray l = items(0); l.getJSONObject(0).put("hour", k.get(java.util.Calendar.HOUR_OF_DAY)).put("minute", k.get(java.util.Calendar.MINUTE)).put("days", 127);
+            java.util.Calendar e = java.util.Calendar.getInstance(); e.set(java.util.Calendar.HOUR_OF_DAY, 23); e.set(java.util.Calendar.MINUTE, 59); e.set(java.util.Calendar.SECOND, 59);
+            JSONArray d = new JSONArray(l.toString()); d.getJSONObject(0).put("doneUntil", e.getTimeInMillis()); l.getJSONObject(0).put("doneUntil", 0);
+            for (int min : new int[] { 0, 5 }) {
+                reset(); l.getJSONObject(0).put("min", min); d.getJSONObject(0).put("min", min);
+                PersistentAlarm.sync(ctx, "plan", new JSONArray(d.toString()), null, null);
+                ok(at() > e.getTimeInMillis(), "cumprido: não toca mais hoje (repetição " + min + ")");
+                boot(Intent.ACTION_BOOT_COMPLETED); ok(at() > e.getTimeInMillis(), "cumprido: segue assim após reiniciar");
+                PersistentAlarm.sync(ctx, "plan", new JSONArray(l.toString()), null, null);
+                ok(at() <= k.getTimeInMillis(), "registro excluído: a ocorrência de hoje volta (repetição " + min + ")");
+            }
+            reset();
+        }
         reset(); sync(5);
         ok(AlarmManager.set.size() == 1 && at() > System.currentTimeMillis() && NotificationManager.posts == 0, "agenda o horário original sem avisar antes");
         sync(5); sync(5);

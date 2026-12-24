@@ -131,7 +131,7 @@ function irOccs(ir, plan, now) {
     if (!irActive(ir, r, plan)) continue;
     for (const day of [yest, today]) {
       const dow = new Date(mkTs(day, '12:00')).getDay(); if (!irEffDays(r).includes(dow)) continue;
-      out.push({ key: irOccId(irKey(day, r.id, r.time)), day, at: mkTs(day, r.time), kind: irLogKind(r), name: irNameOf(plan, r), r });
+      out.push({ key: irOccId(irKey(day, r.id, r.time)), day, at: mkTs(day, r.time), kind: irLogKind(r), name: irNameOf(plan, r), insId: r.itemId || '', r });
     }
   }
   return out;
