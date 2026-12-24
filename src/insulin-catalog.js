@@ -40,8 +40,11 @@ const insCadProduct = b => INSC_CAT.find(x => insCadNorm(x.b) === insCadNorm(b))
 /* Opções de um campo, sempre compatíveis com o que já foi escolhido (it = item do tratamento). */
 function insCadOptions(field, it) {
   const t = INSC_ING[it.role] ? it.role : '', pr = insCadProduct(it.brand);
+  const manualOnly = it.role === 'mista' || it.role === 'outra';
   const byType = INSC_CAT.filter(x => !t || x.t === t);
   const byIng = byType.filter(x => !it.ingredient || insCadNorm(x.i) === insCadNorm(it.ingredient));
+  /* Pré-misturada e "outra" não têm catálogo validado aqui: não sugerir basal/rápida por aproximação. */
+  if (manualOnly && ['ingredient', 'brand', 'maker'].includes(field)) return [];
   if (field === 'ingredient') return (t ? INSC_ING[t] : INSC_ING.basal.concat(INSC_ING.rapida)).map(v => ({ v, s: '' }));
   if (field === 'brand') return byIng.map(x => ({ v: x.b, s: [x.i, x.f, x.n].filter(Boolean).join(' · ') }));
   if (field === 'pres') return (pr && pr.p.length ? pr.p : INSC_PRES).map(v => ({ v, s: pr && pr.p.length ? '' : 'formato comum: confira na embalagem' }));
@@ -61,7 +64,17 @@ function insCadApply(it, field, value) {
   const v = String(value || '').trim().slice(0, 80), auto = INSC_GENERIC.includes(insCadNorm(it.name)) || [it.brand, it.ingredient].some(x => x && insCadNorm(x) === insCadNorm(it.name));
   if (insCadNorm(it[field]) === insCadNorm(v)) return false;
   const clear = keys => keys.forEach(k => { it[k] = ''; });
-  if (field === 'role') { it.role = v; const pr = insCadProduct(it.brand), other = INSC_ING[v === 'basal' ? 'rapida' : 'basal'] || []; if (pr ? pr.t !== v : other.some(x => insCadNorm(x) === insCadNorm(it.ingredient))) clear(['ingredient', 'brand', 'pres', 'conc', 'maker']); }
+  if (field === 'role') {
+    it.role = v;
+    const pr = insCadProduct(it.brand);
+    if (v === 'mista' || v === 'outra') {
+      /* Só apagar dados de catálogo comprovadamente incompatíveis; preservar identificação manual. */
+      if (pr) clear(['ingredient', 'brand', 'pres', 'conc', 'maker']);
+    } else {
+      const other = INSC_ING[v === 'basal' ? 'rapida' : 'basal'] || [];
+      if (pr ? pr.t !== v : other.some(x => insCadNorm(x) === insCadNorm(it.ingredient))) clear(['ingredient', 'brand', 'pres', 'conc', 'maker']);
+    }
+  }
   else if (field === 'ingredient') {
     const had = !!it.ingredient, pr = insCadProduct(it.brand); it.ingredient = v;
     /* marca própria digitada antes do princípio ativo fica; só sai o que é comprovadamente de outro princípio */
