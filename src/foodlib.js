@@ -47,19 +47,18 @@ function flRefreshUi() {
   try { if (document.getElementById('blf-zone') && typeof blfZoneRefresh === 'function') blfZoneRefresh(); } catch (e) { }
   try { if (typeof faiLibSync === 'function') faiLibSync(); } catch (e) { }
 }
-/* alimentos do catálogo que ainda não estão na biblioteca (mesmo id de origem ou mesmo nome ficam de fora: nada duplica) */
+/* alimentos do catálogo que ainda não estão na biblioteca (ver flMine em foodlib-core: nada duplica e nada distinto some) */
 function flFind(q, limit) {
   q = String(q || '').trim(); if (q.length < 2 || FL.st === 'absent' || FL.st === 'mem') return [];
   if (!FL.idx) { flEnsure().then(flRefreshUi); return []; }
   if (!FL.idx.length) return [];
-  const have = new Set(), nm = new Set(); (S.bl.foods || []).forEach(f => { if (f.cid) have.add(f.cid); nm.add(blNm(f.name)); nm.add(flKey(f.name)); });
-  return flSearch(FL.idx, q, { limit: limit || 12, skip: r => have.has(r.id) || nm.has(blNm(r.name)) || nm.has(flKey(r.name)) });
+  return flSearch(FL.idx, q, { limit: limit || 12, skip: flMine(S.bl.foods, flKey) });
 }
 /* linha discreta do card: preparo · até 2 características que o nome ainda não diz · fonte */
 const flSrcTxt = r => [typeof FN_PREPS !== 'undefined' && FN_PREPS[r.prep]].concat((r.car || []).filter(c => !flNm(r.name).includes(flNm(c))).slice(0, 2), [r.src && r.src.ref]).filter(Boolean).join(' · ');
 const flSubTxt = r => `${r.kcal != null ? Math.round(r.kcal) + ' kcal em ' : ''}100 g · ${flSrcTxt(r)}`;
-const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(r.name)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>${esc(flSubTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
-const flLibHtml = list => `<div class="fai" role="status"><p class="fai-st">Na biblioteca nutricional</p><p class="fai-sub">Toque para trazer o alimento para a sua biblioteca.</p><div class="blf-fl2">${list.map(r => `<button type="button" class="blf-fr" data-fl-pick="${esc(r.id)}"><span class="blf-rn"><b>${esc(r.name)}</b><small>${esc(flSubTxt(r))}</small></span></button>`).join('')}</div></div>`;
+const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(ftShow(r.name))}"><span class="blf-rn"><b>${esc(ftShow(r.name))}</b><small>${esc(flSubTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
+const flLibHtml = list => `<div class="fai" role="status"><p class="fai-st">Na biblioteca nutricional</p><p class="fai-sub">Toque para trazer o alimento para a sua biblioteca.</p><div class="blf-fl2">${list.map(r => `<button type="button" class="blf-fr" data-fl-pick="${esc(r.id)}"><span class="blf-rn"><b>${esc(ftShow(r.name))}</b><small>${esc(flSubTxt(r))}</small></span></button>`).join('')}</div></div>`;
 
 /* ---- cópia para a biblioteca do usuário: id local derivado do id da fonte, então copiar de novo nunca duplica ---- */
 function flPromote(cid, byView) {

@@ -25,6 +25,23 @@ ok(JSON.stringify(F) === antes, '10 valores intactos');
 ok(ft.ftParse({ name: 'Sobrecoxa de frango frita' }).c.corte === 'sobrecoxa' && ft.ftParse({ name: 'Leite em pó integral Itambé' }).c.forma === 'po', '11 nativos');
 ok(!L.some(x => ft.ftMatch(x.p, 'frango', { corte: 'peito', cob: 'milanesa' })), '13 sem correspondência exata');
 ok(ft.ftFacets(L.map(x => x.p), 'frango', sel).every(g => g.opts.every(o => o.n > 0 || o.on)), 'sem etiqueta vazia');
+/* situação: seguro, parcial, ambíguo, composto, não identificado */
+const st = d => ft.ftParse({ ds: 'usda-sr', desc: d }).st;
+ok(st('Chicken, broilers or fryers, breast, meat and skin, cooked, fried, flour') === 'seguro' && st('Chicken, broilers or fryers, breast, cooked') === 'parcial' && st('Chicken or turkey salad') === 'ambiguo' && st('Potato salad, made with creamy dressing') === 'composto' && st('Fireweed, leaves, raw') === 'nao', 'cinco situações');
+ok(ft.ftParse({ name: 'Arroz com feijão' }).st === 'composto' && !ft.ftParse({ name: 'Arroz com feijão' }).a && !ft.ftParse({ name: 'Estrogonofe de frango' }).a, 'prato misto não vira um alimento só');
+const e = d => ft.ftParse({ ds: 'usda-fndds', desc: d });
+ok(e('Candies, sugar coated almonds').c.cob === undefined && e('Chicken breast, coated').c.cob === undefined && e('Chicken breast, fried, coated').c.cob === 'empanado', '"coated" sozinho não é empanado');
+ok(e('Fish, cod, baked or broiled').c.preparo === undefined && e('Egg omelet or scrambled egg, made with animal fat or meat drippings').c.comp !== 'carnes', 'não escolhe entre dois preparos; gordura animal não é carne');
+ok(ft.ftParse({ ds: 'usda-sr', desc: 'Chicken, broilers or fryers, meat and skin, cooked, fried, flour' }).c.corte === undefined, '"meat and skin" não é "só a pele"');
+ok(ft.ftParse(byId.get('taco:140')).a === 'pao-queijo' && ft.ftQuery('salmão grelhado').c.tipo === 'salmao' && ft.ftQuery('macaxeira').a === 'mandioca' && ft.ftQuery('siri').a === 'caranguejo', 'nomes compostos e regionais em português');
+/* três estados e etiqueta de desconhecido */
+ok(ft.ftState({ c: {} }, 'cob') === 'desconhecido' && ft.ftState({ c: { cob: 'sem' } }, 'cob') === 'inexistente' && ft.ftState({ c: { cob: 'retirado' } }, 'cob') === 'removido', 'desconhecido, inexistente e removido');
+ok(ft.ftFacets(L.map(x => x.p), 'frango', {}).every(g => g.opts.every(o => o.v !== '?' && !/informado/i.test(o.label))), 'sem "Não informado" selecionável');
+ok(ft.ftLabel('preparo', 'braseado') === 'Cozido lentamente' && ft.ftLabel('preparo', 'poche', 'ovo') === 'Poché' && ft.ftShow('Coxa braseada, empanado retirado') === 'Coxa cozida lentamente, empanamento removido', 'vocabulário');
+ok(!F.some(r => /\b(chicken|breast|fried|coated|raw|half and half|salt pork|NFS)\b/i.test(ft.ftShow(r.name))), 'nenhum nome exibido com termo técnico em inglês');
+/* deduplicação: só o próprio registro ou cópia idêntica sem origem */
+const r0 = byId.get('taco:410'), k = x => ft.ftShow(x).toLowerCase(), vals = { name: r0.name, basis: 'g', kcal: r0.kcal, carb: r0.carb, prot: r0.prot, fat: r0.fat, fiber: r0.fiber };
+ok(fl.flMine([{ ...vals, cid: r0.id }], k)(r0) && fl.flMine([vals], k)(r0) && !fl.flMine([{ ...vals, kcal: r0.kcal + 1 }], k)(r0) && !fl.flMine([{ name: r0.name }], k)(r0) && !fl.flMine([{ ...vals, basis: 'un' }], k)(r0), 'nome igual com valores diferentes não esconde');
 /* 12: arquivo preparado confere com o catálogo e com o interpretador; o catálogo não mudou */
 const saved = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/foodlib/tags.json')));
 ok(JSON.stringify(saved) === JSON.stringify(build()), '12 tags.json atualizado');

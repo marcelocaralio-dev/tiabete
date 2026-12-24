@@ -91,7 +91,7 @@ function faiCardHTML(key, q, ctx) {
     <p class="fai-st fai-ok">${FAI_ICON}Alimento encontrado pela IA!</p>
     <div class="fai-hd"><h3 class="fai-nm">${esc(res.nome)}</h3>${res.preparo ? `<span class="fai-chip">Preparo: ${esc(res.preparo)}</span>` : ''}${res.brand ? `<span class="fai-chip">Marca: ${esc(res.brand)}</span>` : ''}</div>
     <p class="fai-per">Valores por 100 g</p>${faiRows(res)}
-    <div class="fai-meta"><div class="fai-org"><span class="fai-lbl">Origem dos dados</span><b>${esc(org)}</b>${res.item ? `<small>${esc(res.item)}${res.code ? ' · cód. ' + esc(res.code) : ''}</small>` : ''}</div>
+    <div class="fai-meta"><div class="fai-org"><span class="fai-lbl">Origem dos dados</span><b>${esc(org)}</b></div>
       <div class="fai-rel" data-lv="${lv}" role="img" aria-label="Confiabilidade ${relTxt}"><span class="fai-lbl">Confiabilidade</span><span class="fai-bars" aria-hidden="true"><i></i><i></i><i></i></span><b>${relTxt}</b></div></div>
     <p class="fai-note${est ? ' est' : ''}">${est ? '<b>Estimativa da IA, não é um dado oficial.</b> ' : ''}Valores informados pela IA, sem consulta ao vivo à tabela. ${est ? 'Se tiver o rótulo, use os números dele.' : 'Confira com o rótulo quando puder.'} O alimento entra na biblioteca como estimado (≈).</p>
     ${res.warn.length ? `<ul class="fai-warn">${res.warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}${res.obs ? `<p class="fai-obs">${esc(res.obs)}</p>` : ''}

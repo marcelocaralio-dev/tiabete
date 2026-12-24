@@ -21,11 +21,11 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   ok(await busca('peito de frango frito'), 'busca renderiza');
   let e = await estado();
   ok(e.on.includes('corte:peito') && e.on.includes('preparo:frito') && e.rows.length > 1 && e.texto, 'alimento e preparo reconhecidos; busca por texto continua');
-  ok(['cob:empanado', 'cob:enfarinhado', 'cob:retirado', 'cob:?'].every(v => e.chips.includes(v)) && !e.chips.includes('cob:milanesa'), 'só etiquetas com registro');
+  ok(['cob:empanado', 'cob:enfarinhado', 'cob:retirado'].every(v => e.chips.includes(v)) && !e.chips.includes('cob:milanesa') && !e.chips.some(c => c.endsWith(':?')) && !/Não informado/.test(e.txt), 'só etiquetas com registro; sem "Não informado"');
   await toca('cob:empanado'); e = await estado();
-  ok(e.rows.length && e.rows.every(r => /Empanado/.test(r.t) && !/retirado/.test(r.t)), 'empanado não inclui removido nem enfarinhado');
+  ok(e.rows.length && e.rows.every(r => /empanad/i.test(r.t) && !/removido|retirado|enfarinhad/i.test(r.t)), 'empanado não inclui removido nem enfarinhado');
   await toca('cob:empanado'); await toca('cob:retirado'); e = await estado();
-  ok(e.rows.length && e.rows.every(r => /Empanamento retirado/.test(r.t)), 'desmarcar, voltar e trocar a escolha');
+  ok(e.rows.length && e.rows.every(r => /empanamento removido/.test(r.t)), 'desmarcar, voltar e trocar a escolha');
   ok(e.over <= 1, 'cabe em 320 px sem rolagem lateral');
   ok(!/\b(chicken|breast|fried|coated|skin|raw)\b/i.test(e.txt), 'nada em inglês no painel');
   /* id original e valores intactos ao levar para a biblioteca */
@@ -33,6 +33,9 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   ok(v.cid && v.v && v.mine === 'frango', 'id e valores originais preservados');
   await busca('peito de frango frito'); const e2 = await estado();
   ok(e2.rows.some(r => !r.id.startsWith('cat:')) && !e2.rows.some(r => r.id === e.rows[0].id), 'registro copiado aparece uma vez, pela biblioteca da pessoa');
+  /* alimento pessoal com o mesmo nome e valores diferentes não esconde o registro do catálogo */
+  const dup = await pg.evaluate(() => { const r = FL.byId.get('taco:410'); S.bl.foods.push({ id: 'meu-x', name: r.name, basis: 'g', unit: 'g', kcal: 1, carb: 1, prot: 1, fat: 1, fiber: 0 }); const a = ftCands('frango').filter(x => x.f.name === r.name).map(x => x.id), b = flFind(r.name, 12).some(x => x.id === r.id); S.bl.foods.pop(); return { a, b }; });
+  ok(dup.a.includes('meu-x') && dup.a.includes('cat:taco:410') && dup.b, 'mesmo nome, valores diferentes: os dois aparecem (etiquetas e texto)');
   await busca('frango à milanesa'); e = await estado();
   ok(e.on.includes('cob:milanesa') && e.rows.every(r => /milanesa/i.test(r.t)) && e.rows.length, 'milanesa não vira empanado');
   await busca('peito de frango à milanesa'); e = await estado();

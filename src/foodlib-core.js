@@ -277,6 +277,14 @@ function flNormLib(foods) {
 /* disponibilidade: carboidrato informado; a fibra só é dispensada quando o carboidrato é 0 (ela continua null, nada é preenchido) */
 const flUsable = r => !!r && r.carb != null && (r.fiber != null || r.carb === 0) && !(r.bad && r.bad.length);
 
+/* o registro do catálogo só sai da lista quando a biblioteca da pessoa já tem ELE (mesmo id) ou um alimento sem origem com o mesmo nome E os
+   mesmos valores por 100 g. Nome parecido sozinho nunca esconde nada. */
+function flMine(foods, key) {
+  const ids = new Set(), sig = new Set(), s = f => [key(f.name), f.kcal, f.carb, f.prot, f.fat, f.fiber].map(v => v == null ? '' : v).join('|');
+  (foods || []).forEach(f => { if (f.cid) ids.add(f.cid); else if ((f.basis || 'g') === 'g') sig.add(s(f)); });
+  return r => ids.has(r.id) || sig.has(s(r));
+}
+
 /* ---------- duplicações ---------- */
 /* 1) mesmo id da fonte; 2) mesmo registro USDA (ndbNumber) em bases diferentes: prevalece a de maior prioridade; 3) mesmo nome e mesmos valores na mesma fonte */
 function flDedupe(list) {
@@ -412,4 +420,4 @@ function flQueueAdd(q, op, id, ts) {
 }
 const flQueueClean = q => (Array.isArray(q) ? q : []).filter(x => x && (x.op === 'upsert' || x.op === 'delete') && typeof x.id === 'string' && isFinite(x.ts)).slice(-FL_QCAP);
 
-if (typeof module !== 'undefined') module.exports = { flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flRename, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
+if (typeof module !== 'undefined') module.exports = { flMine, flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flRename, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };

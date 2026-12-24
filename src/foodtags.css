@@ -8,3 +8,6 @@
 .ft-none { margin: 12px 4px; color: var(--mut); font-size: 14px; }
 .ft-more { margin-top: 8px; }
 .ft .blf-rn b, .ft .blf-rn small { white-space: normal; }
+
+/* o nome inteiro aparece: é ele que distingue um registro do outro */
+#bl .ft .blf-rn > b, .ft .blf-rn > b { display: block; -webkit-line-clamp: unset; overflow: visible; }

@@ -11,7 +11,7 @@ function ftLoad() {
 function ftOfRec(r) {
   let p = FTU.mem.get(r.id); if (p) return p;
   const t = FTU.tags && FTU.tags[r.id];
-  p = t === 0 ? { a: null, c: {} } : t ? { a: t[0], c: t[1] } : ftParse(r);
+  p = t === 0 ? { a: null, c: {} } : t ? { a: t[0], c: t[1], st: t[2] } : ftParse(r);
   FTU.mem.set(r.id, p); return p;
 }
 function ftOfFood(f) {
@@ -19,16 +19,17 @@ function ftOfFood(f) {
   const k = 'f:' + f.id + ':' + f.name; let p = FTU.mem.get(k); if (!p) { p = ftParse({ name: f.name }); FTU.mem.set(k, p); } return p;
 }
 function ftCands(a) {
-  const out = [], have = new Set(), nm = new Set();
-  (S.bl.foods || []).forEach(f => { if (f.cid) have.add(f.cid); nm.add(blNm(f.name)); const p = ftOfFood(f); if (p.a === a) out.push({ p, id: f.id, f, mine: true }); });
-  (FL.idx || []).forEach(e => { const r = e.r; if (have.has(r.id) || nm.has(blNm(r.name)) || !flUsable(r)) return; const p = ftOfRec(r); if (p.a === a) out.push({ p, id: 'cat:' + r.id, f: r }); });
+  const out = [], mine = flMine(S.bl.foods, flKey);
+  (S.bl.foods || []).forEach(f => { const p = ftOfFood(f); if (p.a === a) out.push({ p, id: f.id, f, mine: true }); });
+  (FL.idx || []).forEach(e => { const r = e.r; if (mine(r) || !flUsable(r)) return; const p = ftOfRec(r); if (p.a === a) out.push({ p, id: 'cat:' + r.id, f: r }); });
   return out;
 }
 const ftNum = v => v == null ? '—' : String(Math.round(v * 10) / 10).replace('.', ',');
-function ftRow(x) { /* o nome do registro vai sempre junto: pratos mistos têm detalhes que as etiquetas não cobrem */
-  const f = x.f, per = f.basis === 'un' ? f.unit : '100 g', src = (f.src && f.src.ref) || (x.mine ? 'Sua biblioteca' : '');
-  const sub = [f.name, `${ftNum(f.carb)} g carb em ${per}`, src].filter(Boolean).join(' · ');
-  return `<button type="button" class="blf-fr" data-bf="fopen" data-food="${esc(x.id)}"><span class="blf-rn"><b>${esc(ftTitle(x.p))}</b><small>${esc(sub)}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
+/* o título é o nome do registro em português (completo e fiel, inclusive nos pratos mistos); as etiquetas servem para filtrar */
+function ftRow(x) {
+  const f = x.f, per = f.basis === 'un' ? f.unit : '100 g', src = x.mine ? 'Sua biblioteca' : (f.src && f.src.ref) || '';
+  const sub = [`${ftNum(f.carb)} g carb em ${per}`, x.p.st === 'composto' ? 'Prato composto' : '', src].filter(Boolean).join(' · ');
+  return `<button type="button" class="blf-fr" data-bf="fopen" data-food="${esc(x.id)}"><span class="blf-rn"><b>${esc(ftShow(f.name))}</b><small>${esc(sub)}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
 }
 function ftPanelHTML(q) {
   const query = ftQuery(q);
@@ -39,7 +40,7 @@ function ftPanelHTML(q) {
   const all = ftCands(FTU.a), sel = FTU.sel;
   if (!all.length || (all.length < 2 && !Object.keys(sel).length)) return '';
   const hit = all.filter(x => ftMatch(x.p, FTU.a, sel)), facets = ftFacets(all.map(x => x.p), FTU.a, sel);
-  hit.sort((x, y) => (y.mine ? 1 : 0) - (x.mine ? 1 : 0) || Object.keys(x.p.c).length - Object.keys(y.p.c).length || ftTitle(x.p).localeCompare(ftTitle(y.p), 'pt-BR'));
+  hit.sort((x, y) => (y.mine ? 1 : 0) - (x.mine ? 1 : 0) || (x.p.st === 'composto' ? 1 : 0) - (y.p.st === 'composto' ? 1 : 0) || Object.keys(x.p.c).length - Object.keys(y.p.c).length || x.f.name.localeCompare(y.f.name, 'pt-BR'));
   const head = ftTitle({ a: FTU.a, c: sel.corte && sel.corte !== '?' ? { corte: sel.corte } : {} });
   const chips = facets.map(g => `<p class="ft-q">${esc(g.q)}</p><div class="ft-chips" role="group" aria-label="${esc(g.q)}">${g.opts.map(o => `<button type="button" class="blf-pill ft-chip${o.on ? ' on' : ''}" data-ft="${g.d}:${esc(o.v)}" aria-pressed="${o.on}">${o.on ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}</div>`).join('');
   const list = hit.length
