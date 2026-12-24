@@ -66,6 +66,30 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   });
   ok(t.nome && t.hist && t.nomeEd, 'mesmo nome na biblioteca e no histórico, também depois de editar');
   ok(t.mine && t.dois && t.tags, 'original e versão editada convivem, identificados, com valores separados e sem duplicar');
+  /* Etapa 2.2: backup não mistura versões com unidade/porção/valores diferentes. */
+  const merge22 = await pg.evaluate(() => {
+    const saved = S.bl;
+    const base = blDefault();
+    const original = { id: 'cat-original', cid: 'usda-sr:900001', name: 'Alimento teste', basis: 'g', unit: 'g', gpu: 0, ref: 100, kcal: 100, carb: 20, prot: 2, fat: 1, fiber: 1, est: false };
+    const porcao = { ...original, id: 'cat-porcao', unit: 'porção', gpu: 50 };
+    const semCid = { ...original, id: 'local-distinto', cid: undefined, carb: 31 };
+    S.bl = { ...base, foods: [original] };
+    const prev = blMergePreview({ foods: [porcao, semCid], tpl: {}, days: {} });
+    blMerge({ foods: [porcao, semCid], tpl: {}, days: {} }, {});
+    const preserva = S.bl.foods.length === 3 &&
+      S.bl.foods.some(x => x.id === 'cat-original' && x.carb === 20) &&
+      S.bl.foods.some(x => x.id === 'cat-porcao' && x.unit === 'porção') &&
+      S.bl.foods.some(x => x.name === 'Alimento teste' && x.carb === 31);
+    const originalTela = { ...original, id: 'orig-tela' };
+    const pessoalTela = { ...original, id: 'pessoal-tela', carb: 29, ps: 'assinatura-anterior' };
+    S.bl.foods = [originalTela, pessoalTela];
+    const html = blfItemRow({ f: 'orig-tela', q: 100 }, 0, []);
+    const htmlP = blfItemRow({ f: 'pessoal-tela', q: 100 }, 0, []);
+    S.bl = saved;
+    return { prev: prev.foods.added === 2, preserva, original: /Original/.test(html), pessoal: /Sua versão/.test(htmlP) };
+  });
+  ok(merge22.prev && merge22.preserva, 'backup: versões distintas não são fundidas e valores/unidades permanecem separados');
+  ok(merge22.original && merge22.pessoal, 'refeição: mostra Original/Sua versão na linha do alimento');
   ok(!errs.length, 'sem erros na página ' + errs.join(' / '));
   if (process.env.SHOT) { await busca('peito de frango frito'); await pg.screenshot({ path: process.env.SHOT }); }
   await b.close(); srv.close(); process.exit(bad ? 1 : 0);
