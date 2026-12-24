@@ -47,16 +47,20 @@ function icView(r) {
 /* Identificação assistida de um registro sem marca: só opções para a pessoa confirmar (nada é escolhido sozinho). */
 function icCandidates(r, plan, cat) {
   if (!r || (r.med && r.med.b)) return [];
-  const name = (r.med && r.med.n) || icName(r); if (!(r.med && r.med.n) && icSplit(name, '').b) return [];
-  const txt = ' ' + icNorm(name).replace(/[^a-z0-9]+/g, ' ') + ' ', has = w => txt.includes(' ' + icNorm(w).replace(/[^a-z0-9]+/g, ' ') + ' ');
+  const name = (r.med && r.med.n) || icName(r);
+  if (name && !(r.med && r.med.n) && icSplit(name, '').b) return [];
+  const txt = ' ' + icNorm(name).replace(/[^a-z0-9]+/g, ' ') + ' ', has = w => !!name && txt.includes(' ' + icNorm(w).replace(/[^a-z0-9]+/g, ' ') + ' ');
   const role = r.kind === 'basal' ? 'basal' : r.kind === 'extra' ? '' : 'rapida';
   const marcas = cat.filter(x => has(x.b)), ings = [...new Set(cat.filter(x => has(x.i)).map(x => x.i))];
   const same = (a, b) => icNorm(a) === icNorm(b);
   const regs = (plan.insulin || []).concat(plan.archive || []).filter(x => x.brand && (!role || !x.role || x.role === role)
-    && (marcas.length ? marcas.some(m => same(m.b, x.brand)) : ings.length ? ings.some(i => same(i, x.ingredient)) : true));
+    && (!name || (marcas.length ? marcas.some(m => same(m.b, x.brand)) : ings.length ? ings.some(i => same(i, x.ingredient)) : true)));
   const out = [], add = (key, label, o) => { if (out.some(c => c.key === key)) return; const med = { n: name || o.b }; Object.keys(o).forEach(k => { if (o[k]) med[k] = o[k]; }); out.push({ key, label, med }); };
   regs.forEach(x => add(icNorm(x.brand + '|' + (x.pres || '')), x.brand + (x.pres ? ' · ' + x.pres : '') + ' (do seu tratamento)', { b: x.brand, p: x.pres, r: x.role, i: x.ingredient, f: x.maker, c: x.conc }));
-  (marcas.length ? marcas : cat.filter(x => ings.includes(x.i))).forEach(x => { if (!regs.some(y => same(y.brand, x.b))) add(icNorm(x.b + '|'), x.b, { b: x.b, i: x.i, r: x.t }); });
+  const catalogOptions = name
+    ? (marcas.length ? marcas : cat.filter(x => ings.includes(x.i)))
+    : cat.filter(x => !role || x.t === role);
+  catalogOptions.forEach(x => { if (!regs.some(y => same(y.brand, x.b))) add(icNorm(x.b + '|'), x.b, { b: x.b, i: x.i, r: x.t }); });
   return out;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { IC_CTX, icSplit, icIdentify, icView, icCandidates };
