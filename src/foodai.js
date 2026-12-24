@@ -156,8 +156,19 @@ document.addEventListener('click', ev => {
   const a = b.dataset.fai, key = b.dataset.key, ctx = b.dataset.ctx === 'flow' ? 'flow' : 'lib';
   if (a === 'retry') { const e = FAI.map[key]; if (e) { e.st = 'wait'; faiRun(key, e.q, true); } return; }
   if (a === 'opt') {
-    const e = FAI.map[key]; if (!e) return; const q2 = `${e.q} ${b.dataset.opt}`.slice(0, 80), k2 = faiKey(q2);
-    const t = FAI.map[k2] || (FAI.map[k2] = { st: 'wait', q: q2 }); t.root = e.root || e.q; e.alias = k2; faiRun(k2, q2); return;
+    const e = FAI.map[key]; if (!e) return;
+    const q2 = `${e.q} ${b.dataset.opt}`.replace(/\\s+/g, ' ').trim().slice(0, 80), k2 = faiKey(q2);
+    const t = FAI.map[k2] || (FAI.map[k2] = { st: 'wait', q: q2 });
+    t.root = e.root || e.q;
+    e.alias = k2;
+    /* Uma opção pode já existir no mapa por uma busca anterior. Nunca deixe o toque sem retorno:
+       reutiliza resultados válidos, mantém a consulta em andamento ou reinicia estados de falha/cancelamento. */
+    if (FAI.inflight[k2]) { t.st = 'loading'; faiRefresh(); return; }
+    if (t.st === 'found' || t.st === 'confirm' || t.st === 'notfood') { faiRefresh(); return; }
+    if (t.st !== 'wait') { t.st = 'wait'; t.msg = ''; delete t.res; }
+    faiRefresh();
+    faiRun(k2, q2);
+    return;
   }
   if (a === 'add' || a === 'addUse') { faiAdd(key, ctx, a === 'addUse'); return; }
   if (a === 'cancel') { const e = FAI.map[key]; if (e) { e.st = 'cancel'; delete FAI.fav[key]; delete FAI.chk[key]; faiRefresh(); } return; } /* nada é salvo */
