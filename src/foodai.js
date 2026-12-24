@@ -161,13 +161,12 @@ document.addEventListener('click', ev => {
     const t = FAI.map[k2] || (FAI.map[k2] = { st: 'wait', q: q2 });
     t.root = e.root || e.q;
     e.alias = k2;
-    /* Uma opção pode já existir no mapa por uma busca anterior. Nunca deixe o toque sem retorno:
-       reutiliza resultados válidos, mantém a consulta em andamento ou reinicia estados de falha/cancelamento. */
+    /* A escolha do preparo é uma NOVA consulta, não uma reutilização do resultado/cache
+       da busca sem preparo. Se já houver exatamente essa consulta em andamento, apenas aguarda. */
     if (FAI.inflight[k2]) { t.st = 'loading'; faiRefresh(); return; }
-    if (t.st === 'found' || t.st === 'confirm' || t.st === 'notfood') { faiRefresh(); return; }
-    if (t.st !== 'wait') { t.st = 'wait'; t.msg = ''; delete t.res; }
+    t.st = 'wait'; t.msg = ''; delete t.res;
     faiRefresh();
-    faiRun(k2, q2);
+    faiRun(k2, q2, true);
     return;
   }
   if (a === 'add' || a === 'addUse') { faiAdd(key, ctx, a === 'addUse'); return; }
