@@ -109,7 +109,7 @@ function trRev() {
 /* ----- ações ----- */
 let trBusy = false, trBasalAsk = '';
 async function trRegister(s, ts, units) {
-  const it = s.it, r = await logAdd(s.kind, ts, units); r.insId = it.id; r.name = it.name; r.insulin = it.name; if (s.time) r.slot = s.time; r.src = 'cartao'; await logPut(r);
+  const it = s.it, r = await logAdd(s.kind, ts, units, undefined, { insId: it.id, name: it.name, insulin: it.name }); if (s.time) r.slot = s.time; r.src = 'cartao'; await logPut(r);
   if (s.kind === 'basal' && (!S.ins.basalTs || ts > S.ins.basalTs)) S.ins.basalTs = ts;
   if (S.trMore && S.trMore.keys) delete S.trMore.keys[s.key];
   setSkip(s.key, false); if (s.kind === 'basal' && !trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))) setSkip('basal', false);

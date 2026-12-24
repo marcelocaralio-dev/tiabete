@@ -42,6 +42,7 @@
   try { const bm = (await Store.all('meta')).find(x => x.id === 'bolus'); if (bm) blLoad(bm.value); blReady = true; } catch (e) { blReady = false; }
 /* @clinico:inicio */  try { const bf = (await Store.all('meta')).find(x => x.id === 'bolusflow'); if (bf) blfLoad(bf.value); } catch (e) { }/* @clinico:fim */
   try { const pm = (await Store.all('meta')).find(x => x.id === 'plan'); if (pm) plLoad(pm.value); else if (S.inslog.length || S.ins.basalTs) { S.plan.types = ['insulina']; await plSave(); } } catch (e) { }
+  try { await insStamp(); } catch (e) { console.error(e); }
   try { const th = (await Store.all('meta')).find(x => x.id === 'ther-hist'); thLoad(th ? th.value : null); } catch (e) { }
   try { const im = (await Store.all('meta')).find(x => x.id === 'ins-rem'); if (im) irLoad(im.value); const rr = irReconcile(S.ir, S.plan), pr = irPrune(S.ir, Date.now()); if (rr.changed || pr) await irSave(); irTzCheck(); } catch (e) { console.error(e); }
   try { const dm = (await Store.all('meta')).find(x => x.id === 'discoveries'); dcLoad(dm ? dm.value : null); } catch (e) { }

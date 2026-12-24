@@ -1231,3 +1231,13 @@ nav.gx-bar.small button { width: 56px; } nav.gx-bar.small i { width: 40px; heigh
 .gx-bar i svg { width: 22px; height: 22px; fill: none; stroke: var(--brand-l); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gx-bar button, [data-act="open"][data-id], #view [data-pm] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .gx-bar.grid { flex-wrap: wrap; justify-content: center; } html.gx-ptr-compact #ptr { scale: .7; }
+
+/* Card de insulina do Histórico: uma etiqueta por informação */
+.rec.ins .info { gap: 4px; }
+.rec.ins .chips { gap: 4px; max-width: 100%; }
+.rec.ins .chips .tag { font-size: 12.5px; padding: 1px 7px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.rec.ins .tag.ic-nome { color: var(--good); border-color: var(--good-bd); background: var(--good-bg2); }
+.rec.ins .tag.ic-ctx { color: color-mix(in srgb, #e6a817 70%, var(--fg)); border-color: color-mix(in srgb, #e6a817 60%, transparent); background: color-mix(in srgb, #e6a817 13%, transparent); }
+.rec.ins .tag.ic-extra { color: color-mix(in srgb, #8b7cf6 65%, var(--fg)); border-color: color-mix(in srgb, #8b7cf6 65%, transparent); background: color-mix(in srgb, #8b7cf6 16%, transparent); }
+.rec.ins .tag.ic-pend { border-style: dashed; color: var(--fg); }
+.rec.ins .gl small.ic-hora { margin-top: 4px; font-size: 13px; }

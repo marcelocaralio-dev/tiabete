@@ -319,9 +319,10 @@ const setSkip = (k, v) => {
 const INS_KIND = { basal: 'Basal', fast: 'Jejum', lunch: 'Almoço', dinner: 'Jantar', extra: 'Outra insulina' };
 const insName = r => (r.kind === 'extra' || r.insId) ? (r.name || r.insulin || (r.kind === 'extra' ? 'Outra insulina' : INS_KIND[r.kind])) : INS_KIND[r.kind];
 /* "occ" (opcional) é o id da ocorrência do aviso que originou o registro (ver alertstate-core.js). Com ele, registrar duas vezes a mesma ocorrência devolve o registro que já existe em vez de criar outro. */
-async function logAdd(kind, ts, units, occ) {
+async function logAdd(kind, ts, units, occ, info) {
   if (occ) { const ex = S.inslog.find(x => x.occ === occ); if (ex) return ex; }
-  const r = { id: uid(), kind, ts, date: isoDate(new Date(ts)), at: Date.now() }; if (units != null) r.units = units; if (occ) r.occ = occ;
+  const r = { id: uid(), kind, ts, date: isoDate(new Date(ts)), at: Date.now() }; if (units != null) r.units = units; if (occ) r.occ = occ; if (info) Object.assign(r, info);
+  r.med = icIdentify(r, S.plan, true);
   await Store.put('inslog', r); S.inslog.push(r); S.inslog.sort((a, b) => a.ts - b.ts); return r;
 }
 /* Apagar o registro desfaz o "concluído" do aviso que o originou (o aviso volta a valer enquanto estiver na janela) */
@@ -332,13 +333,15 @@ async function doseConfirm(o) {
   const lock = o.occ || ('k:' + o.kind); if (doseBusy.has(lock)) return { rec: null, dup: true }; doseBusy.add(lock);
   try {
     const ex = o.occ && S.inslog.find(x => x.occ === o.occ); if (ex) return { rec: ex, dup: true };
-    const now = o.ts || Date.now(), kind = o.kind, rec = await logAdd(kind, now, undefined, o.occ);
+    const now = o.ts || Date.now(), kind = o.kind, rec = await logAdd(kind, now, undefined, o.occ, o.insId ? { insId: o.insId, name: o.name || o.insulin } : o.insulin || o.name ? { insulin: o.insulin || o.name } : undefined);
     rec.src = o.src || 'lembrete'; rec.status = 'confirmada'; if (o.rem) rec.rem = o.rem; if (o.sched) rec.sched = o.sched; if (o.insulin) rec.insulin = o.insulin; if (o.insId) { rec.insId = o.insId; rec.name = o.name || o.insulin; } if (kind === 'extra') rec.name = o.name || o.insulin;
     await logPut(rec); if (kind === 'basal' && (!S.ins.basalTs || now > S.ins.basalTs)) S.ins.basalTs = now;
     if (kind !== 'extra') setSkip(kind, false);
     insSync(); await insSave(); return { rec, dup: false };
   } finally { doseBusy.delete(lock); }
 }
+/* Congela a identificação nos registros que ainda não a têm (antigos, da notificação ou de um backup). Só acrescenta `med`. */
+async function insStamp() { for (const r of S.inslog.filter(x => !x.med)) await logPut({ ...r, med: icIdentify(r, S.plan, false) }); }
 async function logPut(r) { await Store.put('inslog', r); S.inslog = S.inslog.map(x => x.id === r.id ? r : x).sort((a, b) => a.ts - b.ts); }
 const todayLog = k => S.inslog.filter(x => x.kind === k && x.date === isoDate(new Date()));
 async function logDayClear(k) { for (const r of todayLog(k)) await logDel(r.id); }
@@ -481,10 +484,10 @@ document.addEventListener('submit', async e => {
     const sel = old ? '' : $('#il-k').value, pi = sel.startsWith('p:') ? (S.plan.insulin || []).find(x => x.id === sel.slice(2)) : null, kind = old ? old.kind : pi ? ocDoseKind(pi.role, pi.name, '') : sel, d = $('#il-d').value, t = parseTime($('#il-t').value);
     if (!parseDate(d)) { $('#il-err').textContent = 'Informe uma data válida.'; return; }
     if (!t) { $('#il-err').textContent = 'Informe um horário válido (ex.: 21:30).'; return; }
-    const ts = mkTs(d, t); if (ts > Date.now() + 60000) { $('#il-err').textContent = 'Esse horário ainda não chegou.'; return; }
+    const ts = old && HM(old.ts) === t && old.date === d ? old.ts : mkTs(d, t); if (ts > Date.now() + 60000) { $('#il-err').textContent = 'Esse horário ainda não chegou.'; return; }
     const un = parseUnits($('#il-u').value); if (un === 'bad') { $('#il-err').textContent = 'Unidades: informe um número entre 0,5 e 300 (ou deixe em branco).'; return; }
-    if (old) { const nb = { ...old, ts, date: isoDate(new Date(ts)) }; if (kind === 'extra' && $('#il-n')) nb.name = $('#il-n').value.trim().slice(0, 80) || old.name; if (un != null) nb.units = un; else delete nb.units; await logPut(nb); if (kind === 'basal' && old.ts === S.ins.basalTs) S.ins.basalTs = ts; }
-    else { const nr = await logAdd(kind, ts, un); if (pi) { nr.insId = pi.id; nr.name = pi.name; nr.insulin = pi.name; nr.src = 'manual'; await logPut(nr); } if (kind === 'basal') { const lb = S.inslog.filter(x => x.kind === 'basal').pop(); if (!S.ins.basalTs || lb.ts > S.ins.basalTs) S.ins.basalTs = lb.ts; } }
+    if (old) { const nb = { ...old, ts, date: isoDate(new Date(ts)) }; if (kind === 'extra' && $('#il-n')) nb.name = $('#il-n').value.trim().slice(0, 80) || old.name; if (nb.name !== old.name) nb.med = icIdentify({ kind, name: nb.name, date: nb.date }, S.plan, false); const cx = $('#il-ctx'); if (cx) { if (cx.value) nb.ctx = cx.value; else delete nb.ctx; } if (un != null) nb.units = un; else delete nb.units; await logPut(nb); if (kind === 'basal' && old.ts === S.ins.basalTs) S.ins.basalTs = ts; }
+    else { const cx = kind !== 'basal' && $('#il-ctx') ? $('#il-ctx').value : ''; await logAdd(kind, ts, un, undefined, { ...(pi ? { insId: pi.id, name: pi.name, insulin: pi.name, src: 'manual' } : {}), ...(cx ? { ctx: cx } : {}) }); if (kind === 'basal') { const lb = S.inslog.filter(x => x.kind === 'basal').pop(); if (!S.ins.basalTs || lb.ts > S.ins.basalTs) S.ins.basalTs = lb.ts; } }
     insSync(); await insSave(); closeSheet(); render(); toast('Registro salvo.');
   }
 });
@@ -496,7 +499,7 @@ function insLogForm(r) {
   return `<h2>${r ? 'Editar · ' + esc(insName(r)) : 'Registrar dose passada'}</h2><p class="hint" style="margin:0 0 12px">Horário e unidades são registros seus. O app não calcula nem sugere dose.</p><form id="ins-log-form" data-id="${r ? r.id : ''}" novalidate><div class="form-grid">
     ${r && r.kind === 'extra' ? `<div class="field full"><label class="fl" for="il-n">Insulina</label><input class="in" id="il-n" maxlength="80" value="${esc(r.name || '')}"></div>` : ''}${r ? '' : `<div class="field full"><p class="eyebrow il-bt">1 · Qual insulina?</p><select class="in" id="il-k" aria-label="Qual insulina?">${ilOptions()}</select></div>`}
     <p class="eyebrow il-bt" style="grid-column:1/-1;margin:6px 0 0">${r ? 'Quando aconteceu?' : '2 · Quando aconteceu?'}</p><div class="field"><label class="fl" for="il-d">Data</label><input class="in" type="date" id="il-d" value="${d}" max="${isoDate(now)}"></div>
-    <div class="field"><label class="fl" for="il-t">Horário</label><input class="in" type="time" id="il-t" value="${t}"></div><p class="eyebrow il-bt" style="grid-column:1/-1;margin:6px 0 0">${r ? 'Quantas unidades foram aplicadas?' : '3 · Quantas unidades foram aplicadas?'}</p>${unitsField('il-u', r ? r.units : null)}</div><div class="il-rev" id="il-rev" aria-live="polite"></div>
+    <div class="field"><label class="fl" for="il-t">Horário</label><input class="in" type="time" id="il-t" value="${t}"></div><p class="eyebrow il-bt" style="grid-column:1/-1;margin:6px 0 0">${r ? 'Quantas unidades foram aplicadas?' : '3 · Quantas unidades foram aplicadas?'}</p>${unitsField('il-u', r ? r.units : null)}${r && r.kind === 'basal' ? '' : `<div class="field full"><label class="fl" for="il-ctx">Contexto (insulina rápida)</label><select class="in" id="il-ctx"><option value="">${r ? 'Como registrado · ' + IC_CTX[IC_KIND_CTX[r.kind]] : 'Conforme a insulina escolhida'}</option>${Object.entries(IC_CTX).map(([k, v]) => `<option value="${k}" ${r && r.ctx === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`}</div><div class="il-rev" id="il-rev" aria-live="polite"></div>
     <div class="err" id="il-err" role="alert" style="color:var(--red-l);min-height:18px;margin-top:6px"></div>
     <div class="stack" style="margin-top:10px"><button class="btn pri full" type="submit">Salvar</button>${r ? `<button class="btn full" type="button" data-act="ins-log-del-ask" data-id="${r.id}">Excluir registro</button>` : ''}</div></form>`;
 }

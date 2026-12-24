@@ -424,7 +424,7 @@ function histInsItems(src) {
   const q = histNorm(f.q);
   return (src || S.inslog || []).filter(x => {
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false;
-    if (q) { const hay = histNorm(['insulina', insLabel(x), x.name, x.insulin, fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' ui unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
+    if (q) { const v = icView(x), hay = histNorm(['insulina', insLabel(x), v.type, v.name, v.brand, v.ctxTxt, x.name, x.insulin, fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' ui unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
     return true;
   });
 }
@@ -449,11 +449,18 @@ function histDayHeadHTML(date, all) {
     const dhc = (cls, v, l) => `<span class="dh-c${cls ? ' ' + cls : ''}"><b class="num">${v}</b> <small>${l}</small></span>`; /* só apresentação: os números vêm dos mesmos cálculos de antes (stats, contagens do dia) */
     return `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
 }
+/* Card único de insulina: a origem do registro (cartão, aviso, notificação, histórico) não muda a aparência. */
+function insCardHTML(x) {
+  const v = icView(x), ico = `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${MIC.seringa}</svg><i class="mi-l">${v.type === 'Basal aplicada' ? 'Basal' : x.kind === 'extra' ? 'Extra' : 'Rápida'}</i>`;
+  const med = v.name ? `<span class="tag ic-nome">${esc(v.name)}</span>${v.brand ? `<span class="tag ic-marca">${esc(v.brand)}</span>` : ''}` : '<span class="tag ic-marca">Insulina não identificada</span>';
+  const ctx = (v.ctxTxt ? `<span class="tag ${v.ctx === 'extra' ? 'ic-extra' : 'ic-ctx'}">${v.ctxTxt}</span>` : '') + (v.pending ? '<span class="tag ic-pend">Dose pendente · editar</span>' : '');
+  return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num ic">${ico}</span><span class="info"><span class="badge ins-b">${v.type}</span><span class="chips">${med}</span>${ctx ? `<span class="chips">${ctx}</span>` : ''}</span><span class="gl num">${v.pending ? '—' : fn(x.units, 1)}<small>Ui</small><small class="ic-hora">${HM(x.ts)}</small></span></button>`;
+}
 function histItemHTML(i) {
   if (i.t === 'e') return epiHTML(i.e);
   if (i.t === 'm') return mealLogHTML(i.m, 'hist');
   if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r, true)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
-  const x = i.x; return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num${insIcon(x) ? ' ic' : ''}">${insIcon(x)}<b>${HM(x.ts)}</b></span><span class="info"><span class="badge ins-b">${x.kind === 'basal' ? 'Basal aplicada' : x.kind === 'extra' ? esc(x.name || 'Outra insulina') : 'Ação rápida aplicada'}</span>${x.kind === 'basal' && x.src !== 'lembrete' ? '' : `<span class="chips">${x.kind === 'basal' ? '' : `<span class="tag">${x.kind === 'extra' ? 'Dose extra' : { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind]}</span>`}${x.src === 'lembrete' ? `<span class="tag on">Aplicação confirmada${x.insulin ? ' · ' + esc(x.insulin) : ''}</span>` : ''}</span>`}</span><span class="gl num">${x.units != null ? fn(x.units, 1) + '<small>Ui</small>' : '<small>sem Ui</small>'}</span></button>`;
+  return insCardHTML(i.x);
 }
 const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };
 function histListHTML() {
