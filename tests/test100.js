@@ -31,3 +31,23 @@ t('cadastro manual, editável; nome da pessoa não é trocado', () => {
   assert.deepStrictEqual([it.brand, it.pres, it.maker, it.name], ['Marca Nova', 'Caneta X', 'Lab', 'Insulina rápida · café']);
 });
 console.log(n + ' verificações ok');
+
+/* rodada de correções: fabricante por produto, troca sem perda, nome personalizado */
+const fab = it => C.insCadOptions('maker', it).map(o => o.v);
+t('fabricante: só o do produto; marca própria sem sugestão e com digitação livre', () => {
+  assert.deepStrictEqual(fab(set(novo('basal'), 'brand', 'Lantus')), ['Sanofi']);
+  assert.deepStrictEqual(fab(set(novo('basal'), 'brand', 'Insunorm N')), []);
+  assert.deepStrictEqual(fab(set(novo('rapida'), 'ingredient', 'Lispro')), ['Eli Lilly', 'Sanofi']);
+  const it = set(novo('basal'), 'brand', 'Marca Nova'); assert.deepStrictEqual(fab(it), []); set(it, 'maker', 'Meu Lab'); assert.strictEqual(it.maker, 'Meu Lab');
+});
+t('troca de medicamento mantém o que é compatível', () => {
+  const it = set(novo('basal'), 'brand', 'Lantus', 'pres', 'Refil (carpule)');
+  set(it, 'brand', 'Basaglar'); assert.deepStrictEqual([it.pres, it.conc, it.maker], ['Refil (carpule)', 'U-100', 'Eli Lilly']);
+  const p = set(novo('basal'), 'brand', 'Marca Nova', 'ingredient', 'Glargina'); assert.strictEqual(p.brand, 'Marca Nova');
+  const q = set(novo('basal'), 'brand', 'Toujeo'); set(q, 'brand', 'Outra'); assert.deepStrictEqual([q.maker, q.conc, q.pres], ['', '', '']);
+});
+t('nome personalizado não muda nem apaga a identificação', () => {
+  const it = set(Object.assign(novo('basal'), { name: 'Minha da noite' }), 'brand', 'Lantus', 'pres', 'SoloStar');
+  set(it, 'brand', 'Basaglar'); assert.strictEqual(it.name, 'Minha da noite'); assert.deepStrictEqual([it.brand, it.ingredient, it.maker], ['Basaglar', 'Glargina', 'Eli Lilly']);
+});
+console.log(n + ' verificações ok (com as correções)');

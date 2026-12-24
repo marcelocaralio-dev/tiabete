@@ -2,7 +2,9 @@
    Campos encadeados com busca, sugestões e digitação livre; os dados e as regras ficam em insulin-catalog.js. */
 const INSC_FIELDS = [['ingredient', 'Princípio ativo'], ['brand', 'Nome comercial'], ['pres', 'Apresentação'], ['conc', 'Concentração'], ['maker', 'Fabricante']];
 function insCadOptsHTML(field, it) {
-  return insCadOptions(field, it).map(o => `<button type="button" class="btn full insc-opt" data-act="insc-pick" data-v="${esc(o.v)}" data-q="${esc(insCadNorm(o.v + ' ' + o.s))}" aria-pressed="${insCadNorm(o.v) === insCadNorm(it[field])}"><span>${esc(o.v)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('');
+  const l = insCadOptions(field, it);
+  if (!l.length) return '<p class="hint" style="margin:0">Sem sugestão para este produto. Digite acima.</p>';
+  return l.map(o => `<button type="button" class="btn full insc-opt" data-act="insc-pick" data-v="${esc(o.v)}" data-q="${esc(insCadNorm(o.v + ' ' + o.s))}" aria-pressed="${insCadNorm(o.v) === insCadNorm(it[field])}"><span>${esc(o.v)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('');
 }
 function insCadFormHTML(it) {
   const extra = it.role && !INSC_ING[it.role] ? [[it.role, it.role === 'mista' ? 'Pré-misturada' : 'Outra']] : [];

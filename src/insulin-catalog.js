@@ -46,7 +46,10 @@ function insCadOptions(field, it) {
   if (field === 'brand') return byIng.map(x => ({ v: x.b, s: [x.i, x.f, x.n].filter(Boolean).join(' · ') }));
   if (field === 'pres') return (pr && pr.p.length ? pr.p : INSC_PRES).map(v => ({ v, s: pr && pr.p.length ? '' : 'formato comum: confira na embalagem' }));
   if (field === 'conc') return (pr && pr.c.length ? pr.c : INSC_CONC).map(v => ({ v, s: '' }));
-  if (field === 'maker') return [...new Set(INSC_CAT.map(x => x.f).filter(Boolean))].sort().map(v => ({ v, s: '' }));
+  if (field === 'maker') { /* só quem faz o produto escolhido; sem produto, quem faz o princípio ativo; marca própria não tem sugestão */
+    const l = pr ? [pr.f] : it.brand ? [] : it.ingredient ? byIng.map(x => x.f) : byType.map(x => x.f);
+    return [...new Set(l.filter(Boolean))].sort().map(v => ({ v, s: '' }));
+  }
   return [];
 }
 /* nomes que o app pode trocar pelo nome comercial (os demais, como "Insulina rápida · café", são da pessoa e ficam) */
@@ -59,10 +62,26 @@ function insCadApply(it, field, value) {
   if (insCadNorm(it[field]) === insCadNorm(v)) return false;
   const clear = keys => keys.forEach(k => { it[k] = ''; });
   if (field === 'role') { it.role = v; const pr = insCadProduct(it.brand), other = INSC_ING[v === 'basal' ? 'rapida' : 'basal'] || []; if (pr ? pr.t !== v : other.some(x => insCadNorm(x) === insCadNorm(it.ingredient))) clear(['ingredient', 'brand', 'pres', 'conc', 'maker']); }
-  else if (field === 'ingredient') { it.ingredient = v; if (it.brand) { const pr = insCadProduct(it.brand); if (!pr || insCadNorm(pr.i) !== insCadNorm(v)) clear(['brand', 'pres', 'conc', 'maker']); } }
+  else if (field === 'ingredient') {
+    const had = !!it.ingredient, pr = insCadProduct(it.brand); it.ingredient = v;
+    /* marca própria digitada antes do princípio ativo fica; só sai o que é comprovadamente de outro princípio */
+    if (it.brand) { if (pr ? insCadNorm(pr.i) !== insCadNorm(v) : had) clear(['brand', 'pres', 'conc', 'maker']); }
+    else if (v && INSC_CAT.some(x => x.f === it.maker) && !INSC_CAT.some(x => x.f === it.maker && insCadNorm(x.i) === insCadNorm(v))) clear(['maker']);
+  }
   else if (field === 'brand') {
-    const pr = insCadProduct(v); it.brand = pr ? pr.b : v; clear(['pres', 'conc', 'maker']);
-    if (pr) { it.ingredient = pr.i; it.role = pr.t; it.maker = pr.f; if (pr.c.length === 1) it.conc = pr.c[0]; if (pr.p.length === 1) it.pres = pr.p[0]; }
+    const old = insCadProduct(it.brand), pr = insCadProduct(v), had = !!it.brand; it.brand = pr ? pr.b : v;
+    /* valor que veio do produto anterior (e não serve ao novo) sai; o que continua compatível fica */
+    const deOld = (k, list) => old && list.length === 1 && it[k] === list[0];
+    if (pr) {
+      it.ingredient = pr.i; it.role = pr.t;
+      if (pr.f) it.maker = pr.f; else if (had) it.maker = '';
+      if (!pr.c.includes(it.conc)) it.conc = pr.c.length === 1 ? pr.c[0] : '';
+      if (!(pr.p.length ? pr.p.includes(it.pres) : INSC_PRES.includes(it.pres))) it.pres = pr.p.length === 1 ? pr.p[0] : '';
+    } else if (old) {
+      if (it.maker === old.f) it.maker = '';
+      if (deOld('conc', old.c)) it.conc = '';
+      if (old.p.includes(it.pres) && !INSC_PRES.includes(it.pres)) it.pres = '';
+    }
   } else it[field] = v;
   if (auto) { const n = it.brand || it.ingredient || ''; if (n) it.name = n.slice(0, 80); }
   return true;
