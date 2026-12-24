@@ -31,7 +31,7 @@ function ftRow(x) {
   const sub = [`${ftNum(f.carb)} g carb em ${per}`, x.p.st === 'composto' ? 'Prato composto' : '', src].filter(Boolean).join(' · ');
   return `<button type="button" class="blf-fr" data-bf="fopen" data-food="${esc(x.id)}"><span class="blf-rn"><b>${esc(ftShow(f.name))}</b><small>${esc(sub)}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
 }
-function ftPanelHTML(q) {
+function ftPanelHTML(q, skip) {
   const query = ftQuery(q);
   if (!query) { FTU.q = null; return ''; }
   if (!FL.idx && FL.st !== 'absent' && FL.st !== 'mem') flEnsure().then(flRefreshUi);
@@ -39,13 +39,13 @@ function ftPanelHTML(q) {
   if (FTU.q !== q) { FTU.q = q; FTU.a = query.a; FTU.sel = { ...query.c }; FTU.max = 6; }
   const all = ftCands(FTU.a), sel = FTU.sel;
   if (!all.length || (all.length < 2 && !Object.keys(sel).length)) return '';
-  const hit = all.filter(x => ftMatch(x.p, FTU.a, sel)), facets = ftFacets(all.map(x => x.p), FTU.a, sel);
+  const hit = all.filter(x => ftMatch(x.p, FTU.a, sel) && !(skip && skip.includes(x.id))), facets = ftFacets(all.map(x => x.p), FTU.a, sel);
   hit.sort((x, y) => (y.mine ? 1 : 0) - (x.mine ? 1 : 0) || (x.p.st === 'composto' ? 1 : 0) - (y.p.st === 'composto' ? 1 : 0) || Object.keys(x.p.c).length - Object.keys(y.p.c).length || x.f.name.localeCompare(y.f.name, 'pt-BR'));
   const head = ftTitle({ a: FTU.a, c: sel.corte && sel.corte !== '?' ? { corte: sel.corte } : {} });
   const chips = facets.map(g => `<p class="ft-q">${esc(g.q)}</p><div class="ft-chips" role="group" aria-label="${esc(g.q)}">${g.opts.map(o => `<button type="button" class="blf-pill ft-chip${o.on ? ' on' : ''}" data-ft="${g.d}:${esc(o.v)}" aria-pressed="${o.on}">${o.on ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}</div>`).join('');
   const list = hit.length
     ? `<p class="blf-cap">${hit.length} ${hit.length === 1 ? 'registro compatível' : 'registros compatíveis'}</p><div class="blf-fl2">${hit.slice(0, FTU.max).map(x => ftRow(x)).join('')}</div>${hit.length > FTU.max ? '<button type="button" class="blf-pill ft-more" data-ft="more:1">Mostrar mais</button>' : ''}`
-    : '<p class="ft-none" role="status">Nenhum registro compatível com essas escolhas. Toque numa etiqueta marcada para desfazer.</p>';
+    : skip && all.some(x => skip.includes(x.id) && ftMatch(x.p, FTU.a, sel)) ? '' : '<p class="ft-none" role="status">Nenhum registro compatível com essas escolhas. Toque numa etiqueta marcada para desfazer.</p>';
   return `<section class="ft" aria-label="Identificar o alimento"><p class="ft-head">${esc(head)}</p>${chips}${list}</section><p class="blf-cap blf-cap2">Busca por texto</p>`;
 }
 document.addEventListener('click', ev => {
