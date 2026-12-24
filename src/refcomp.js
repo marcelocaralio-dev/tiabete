@@ -89,7 +89,7 @@ const mcGlTxt = g => g.length ? g.map(x => `<span class="tag mc-gl"><b class="nu
 function mcUseHTML(u, open) {
   const g = mcGlucose(u.ts), ins = mcInsulin(u.ts), meal = blMeal(u.meal);
   return `<details class="mc-use"${open ? ' open' : ''}><summary><span><b>${fmtDate(u.date)} · ${esc(u.time)}</b><small>${esc(u.mn || 'Refeição')}${meal ? ' · ' + esc(meal.short) : ''}</small></span><span class="mc-sv num">${mcFmt(u.net, 0)}<small>g líq.</small></span></summary>
-    <div class="mc-ub">${u.its ? `<ul class="mc-ul">${u.its.map(i => `<li><span>${esc(i.n)}</span><b class="num">${esc(blhPortion(i))}</b></li>`).join('')}</ul>` : ''}
+    <div class="mc-ub">${u.its ? `<ul class="mc-ul">${u.its.map(i => `<li><span>${esc(flLogName(i))}</span><b class="num">${esc(blhPortion(i))}</b></li>`).join('')}</ul>` : ''}
     <p class="mc-line"><span>Total ${mcFmt(u.carb, 0)} g · fibras ${mcFmt(u.fiber, 0)} g · prot. ${mcFmt(u.prot, 0)} g · gord. ${mcFmt(u.fat, 0)} g · ${mcFmt(u.kcal, 0)} kcal</span></p>
     ${/* @clinico:inicio */''}<div class="mc-sub"><b>Bolus calculado</b>${blLogCalc(u) ? `<span class="tag">${blLogCalc(u).kind === 'exact' ? 'cálculo do app (resultado matemático, não é dose aplicada): ' : 'cálculo anterior, arredondado (não é dose aplicada): '}${blLogShort(u)}</span>` : '<span class="dim">sem bolus calculado neste registro</span>'}</div>${/* @clinico:fim */''}
     <div class="mc-sub"><b>Insulina aplicada</b>${blAppTag(u)}${ins.map(i => `<span class="tag">${esc(i.n)} ${fn(i.u, 1)} Ui · ${i.t} (registro de insulina)</span>`).join('')}</div>

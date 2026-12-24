@@ -54,6 +54,18 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   await pg.fill('#blf-sq', '150'); await pg.dispatchEvent('#blf-sq', 'input'); await pg.click('[data-bf="sadd"]');
   const add = await pg.evaluate(id => { const r = FL.byId.get(id.slice(4)), it = blfItems()[0], f = it && blFood(it.f), c = it && blCalc(it); return f && { cid: f.cid === r.id, carb: Math.abs(c.carb - r.carb * 1.5) < 1e-9 }; }, alvo);
   ok(add && add.cid && add.carb, 'refeição real: registro escolhido pelas etiquetas, offline, com o cálculo sobre os valores originais');
+  /* Etapa 2.1: nome na refeição e no histórico; cópia editada x original na mesma busca */
+  const t = await pg.evaluate(() => {
+    const rec = [...FL.byId.values()].find(x => ftShow(x.name) !== x.name), id = flPromote(rec.id), f = blFood(id);
+    const nome = f.name === ftShow(rec.name), hist = flLogName({ f: id, n: rec.name }) === ftShow(rec.name);
+    f.carb = rec.carb + 9; flReconcileLib(); const nomeEd = blFood(id).name === ftShow(rec.name);
+    const mine = flMine(S.bl.foods, x => ftShow(x).toLowerCase())(rec), o = flPromote(rec.id), g = blFood(o), again = flPromote(rec.id);
+    const q = blFood(id), keys = ['kcal', 'carb', 'prot', 'fat', 'fiber'];
+    return { nome, hist, nomeEd, mine: !mine, dois: o !== id && again === o && g.cid === rec.id && keys.every(k => g[k] === rec[k]) && q.carb === rec.carb + 9,
+      tags: flTag(q, S.bl.foods) === 'Sua versão' && flTag(g, S.bl.foods) === 'Original' };
+  });
+  ok(t.nome && t.hist && t.nomeEd, 'mesmo nome na biblioteca e no histórico, também depois de editar');
+  ok(t.mine && t.dois && t.tags, 'original e versão editada convivem, identificados, com valores separados e sem duplicar');
   ok(!errs.length, 'sem erros na página ' + errs.join(' / '));
   if (process.env.SHOT) { await busca('peito de frango frito'); await pg.screenshot({ path: process.env.SHOT }); }
   await b.close(); srv.close(); process.exit(bad ? 1 : 0);

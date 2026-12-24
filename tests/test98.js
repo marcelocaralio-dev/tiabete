@@ -46,4 +46,21 @@ ok(fl.flMine([{ ...vals, cid: r0.id }], k)(r0) && fl.flMine([vals], k)(r0) && !f
 const saved = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/foodlib/tags.json')));
 ok(JSON.stringify(saved) === JSON.stringify(build()), '12 tags.json atualizado');
 ok(saved.catalog === crypto.createHash('sha256').update(raw).digest('hex') && saved.catalog.startsWith('878f71c1'), 'catálogo intacto');
+/* Etapa 2.1: nome na biblioteca, cópia pessoal, histórico, IA e indicadores */
+const rn = F.find(r => ft.ftShow(r.name) !== r.name), f0 = fl.flToFood(rn, 1), N = ['kcal', 'carb', 'prot', 'fat', 'fiber'];
+ok(f0.name === ft.ftShow(rn.name) && f0.cid === rn.id && N.every(k => f0[k] === rn[k]) && F.includes(rn) && rn.name !== f0.name, '21.1 nome salvo igual ao exibido; original, id e valores preservados');
+ok(fl.flRename([f0], () => rn) === 0 && f0.name === ft.ftShow(rn.name), '21.2 reconciliar não restaura o nome antigo');
+const ed = { ...f0, carb: f0.carb + 7, name: 'Meu nome' };
+ok(fl.flRename([ed], () => rn) === 0 && ed.name === 'Meu nome' && fl.flTag(ed, [ed]) === 'Sua versão', '21.3 cópia editada mantém nome e é identificada');
+ok(!fl.flMine([ed], k)(rn) && fl.flMine([f0], k)(rn) && fl.flMine([ed, f0], k)(rn), '21.4 cópia editada não esconde o original; equivalente não duplica');
+ok(fl.flTag(f0, [ed, f0]) === 'Original' && ed.carb !== f0.carb && f0.carb === rn.carb, '21.5 valores separados');
+const item = { f: f0.id, n: rn.name }, cru = JSON.stringify(item);
+ok(fl.flLogName(item) === ft.ftShow(rn.name) && JSON.stringify(item) === cru && fl.flLogName({ f: 'f123', n: rn.name }) === rn.name, '21.6 histórico: só a exibição muda; alimento manual intacto');
+const fai = fs.readFileSync(path.join(__dirname, '../src/foodai.js'), 'utf8'), faiItemHtml = new Function('esc', fai.slice(fai.indexOf('function faiItemHtml'), fai.indexOf('\n}', fai.indexOf('function faiItemHtml')) + 2) + 'return faiItemHtml;')(x => x);
+const us = faiItemHtml({ tipo: 'tabela', ref: 'USDA FoodData Central', item: 'Chicken, fried', code: '999' }), br = faiItemHtml({ tipo: 'tabela', ref: 'TACO', item: 'Frango frito', code: '410' });
+ok(/não é um alimento do catálogo/.test(us) && /<details>.*Chicken, fried/.test(us) && !/999/.test(us) && /Item na fonte: Frango frito/.test(br) && !/410/.test(br) && /não é um alimento/.test(faiItemHtml({})), '21.8 resultado externo identificado, origem preservada, sem código');
+const { indicators, quality } = require('../scripts/foodtags-build.js'), I = indicators(quality());
+ok(I.total === F.length && I.comPrincipal + I.semPrincipal === I.total && Object.values(I.situacao).reduce((a, b) => a + b, 0) === I.total && I.revisaoManual === I.situacao.parcial + I.situacao.ambiguo + I.situacao.nao && !I.contraditorios, '21.10 indicadores consistentes');
+[['Chicken, meatless', 'frango'], ['Sausage, meatless', 'linguica'], ['Crab, imitation', 'caranguejo']].forEach(([d, a]) => ok(e(d).a !== a, 'substituto vegetal/imitação: ' + d));
+ok(e('Pasta, dry').c.forma !== 'po' && e('Milk, dry, nonfat').c.forma === 'po' && e('Sweet potatoes, raw').a === 'batata-doce', 'seco x em pó; plural');
 console.log('test98 ok (' + n + ')', saved.total, saved.identified, JSON.stringify(saved.review));

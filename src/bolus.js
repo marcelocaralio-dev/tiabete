@@ -304,7 +304,7 @@ const blGlTxt = (g, vazio) => g.length ? g.map(x => `<span class="tag mc-gl"><b 
 function blCalcHistItem(m, open) {
   const meal = blMeal(m.meal), g = mcGlucose(m.ts), ins = mcInsulin(m.ts), pre = g.filter(x => x.off <= 0), pos = g.filter(x => x.off > 0);
   return `<details class="mc-use"${open ? ' open' : ''}><summary><span><b>${fmtDate(m.date)} · ${esc(m.time)}</b><small>${esc(m.mn || (meal ? meal.name : 'Refeição'))}${m.mn && meal ? ' · ' + esc(meal.short) : ''}</small></span><span class="mc-sv num">${blLogCalc(m) ? (blLogCalc(m).kind === 'exact' ? blFmtX(m.ex) : m.ui) : '—'}<small>${blLogCalc(m) && blLogCalc(m).kind === 'legacy' ? 'Ui calc. arred.' : 'Ui calculadas'}</small></span></summary>
-    <div class="mc-ub">${m.its ? `<div class="mc-sub"><b>Alimentos</b></div><ul class="mc-ul">${m.its.map(i => `<li><span>${esc(i.n)}</span><b class="num">${esc(blhPortion(i))}</b></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Os alimentos não foram guardados neste registro, só os totais.</p>'}
+    <div class="mc-ub">${m.its ? `<div class="mc-sub"><b>Alimentos</b></div><ul class="mc-ul">${m.its.map(i => `<li><span>${esc(flLogName(i))}</span><b class="num">${esc(blhPortion(i))}</b></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Os alimentos não foram guardados neste registro, só os totais.</p>'}
     <p class="mc-line"><span>Carb. totais ${mcFmt(m.carb, 0)} g · fibras ${mcFmt(m.fiber, 0)} g · líquidos ${mcFmt(m.net, 1)} g · prot. ${mcFmt(m.prot, 0)} g · gord. ${mcFmt(m.fat, 0)} g · ${mcFmt(m.kcal, 0)} kcal</span></p>
     <div class="mc-sub"><b>Parâmetros considerados</b><span class="tag">${m.ratio && blLogCalc(m) ? 'razão 1 Ui : ' + fn(m.ratio, 4) + ' g' : 'razão não registrada'}</span><span class="tag">${(() => { const c = blLogCalc(m); return !c ? 'sem bolus calculado neste registro' : c.kind === 'exact' ? 'Bolus calculado (resultado matemático): ' + blXtxt(c.v) + ' Ui' + (c.adj != null ? ' · ajustado pela regra (' + blRuleTxt(c.rnd) + '): ' + fn(c.adj, 3) + ' Ui' : ' · sem arredondamento aplicado') : 'Bolus calculado em registro anterior: valor já arredondado para ' + c.v + ' Ui (o resultado exato não foi guardado; não é insulina aplicada)'; })()}</span></div>
     <div class="mc-sub"><b>Aplicação (informada por você, separada do cálculo)</b>${blAppTag(m)}${m.calcTs ? '<span class="tag">calculado em ' + fmtDate(isoDate(new Date(m.calcTs))) + ' às ' + HM(m.calcTs) + '</span>' : ''}${!m.app && typeof blfRegSheet === 'function' ? `<button type="button" class="btn sm" data-bf="regrec" data-id="${m.id}">Registrar aplicação realizada</button>` : ''}</div>
@@ -619,6 +619,8 @@ const BL_TUT = [
 /* No app completo os alimentos e modelos de fábrica são dados do usuário; precisam ir no backup mesmo sem edição (a versão do APK começa vazia). */
 const blExport = () => !BL_PUBLIC || blDirty();
 const blDirty = () => { try { return JSON.stringify(S.bl) !== JSON.stringify(blDefault()); } catch (e) { return true; } };
+/* original e versão editada do mesmo registro do catálogo têm o mesmo nome: na junção de backup não podem virar um só */
+const blOutraVersao = (a, b) => !!a.cid && a.cid === b.cid && a.id !== b.id && ['basis', 'kcal', 'carb', 'prot', 'fat', 'fiber'].some(k => (a[k] ?? null) !== (b[k] ?? null));
 /* Prévia da junção: compara conteúdo relevante, não apenas nomes. A prévia é somente leitura. */
 function blMergePreview(b) {
   const norm = x => String(x || '').trim().toLocaleLowerCase('pt-BR');
@@ -626,7 +628,7 @@ function blMergePreview(b) {
   const eq = (a,c,keys) => keys.every(k => (a && a[k] == null ? null : a && a[k]) === (c && c[k] == null ? null : c && c[k]));
   const foods = { added: 0, equal: 0, conflict: [] };
   (Array.isArray(b && b.foods) ? b.foods : []).filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
-    const local = S.bl.foods.find(x => x.id === f.id && norm(x.name) === norm(f.name)) || S.bl.foods.find(x => norm(x.name) === norm(f.name));
+    const local = S.bl.foods.find(x => x.id === f.id && norm(x.name) === norm(f.name)) || S.bl.foods.find(x => norm(x.name) === norm(f.name) && !blOutraVersao(x, f));
     if (!local) foods.added++;
     else if (eq(local, f, fields)) foods.equal++;
     else foods.conflict.push({ name: f.name, local, incoming: f });
@@ -649,7 +651,7 @@ function blMerge(b, choices) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.foods)) return { foods: 0, days: 0 };
   const nm = x => String(x || '').trim().toLowerCase(), map = {}, st = { foods: 0, days: 0, upd: 0, tpl: 0, meals: 0 }; choices = choices || {};
   b.foods.filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
-    const same = S.bl.foods.find(x => x.id === f.id && nm(x.name) === nm(f.name)), byName = S.bl.foods.find(x => nm(x.name) === nm(f.name));
+    const same = S.bl.foods.find(x => x.id === f.id && nm(x.name) === nm(f.name)), byName = S.bl.foods.find(x => nm(x.name) === nm(f.name) && !blOutraVersao(x, f));
     const tgt = same || byName;
     if (tgt) { map[f.id] = tgt.id; const nv = { ...f, id: tgt.id }; if (JSON.stringify(nv) !== JSON.stringify(tgt) && choices.foods === 'backup') { Object.keys(tgt).forEach(k => delete tgt[k]); Object.assign(tgt, nv); st.upd++; } }
     else { const id = S.bl.foods.some(x => x.id === f.id) ? 'f' + uid() : f.id; S.bl.foods.push({ ...f, id }); map[f.id] = id; st.foods++; }

@@ -27,7 +27,7 @@ function ftCands(a) {
 const ftNum = v => v == null ? '—' : String(Math.round(v * 10) / 10).replace('.', ',');
 /* o título é o nome do registro em português (completo e fiel, inclusive nos pratos mistos); as etiquetas servem para filtrar */
 function ftRow(x) {
-  const f = x.f, per = f.basis === 'un' ? f.unit : '100 g', src = x.mine ? 'Sua biblioteca' : (f.src && f.src.ref) || '';
+  const f = x.f, per = f.basis === 'un' ? f.unit : '100 g', tag = x.mine ? flTag(f, S.bl.foods) : (S.bl.foods || []).some(y => y.cid === f.id && flModified(y)) ? 'Original' : '', src = [tag, x.mine ? (tag === 'Sua versão' ? '' : 'Sua biblioteca') : (f.src && f.src.ref) || ''].filter(Boolean).join(' · ');
   const sub = [`${ftNum(f.carb)} g carb em ${per}`, x.p.st === 'composto' ? 'Prato composto' : '', src].filter(Boolean).join(' · ');
   return `<button type="button" class="blf-fr" data-bf="fopen" data-food="${esc(x.id)}"><span class="blf-rn"><b>${esc(ftShow(f.name))}</b><small>${esc(sub)}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
 }

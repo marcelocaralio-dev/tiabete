@@ -56,15 +56,17 @@ function flFind(q, limit) {
 }
 /* linha discreta do card: preparo · até 2 características que o nome ainda não diz · fonte */
 const flSrcTxt = r => [typeof FN_PREPS !== 'undefined' && FN_PREPS[r.prep]].concat((r.car || []).filter(c => !flNm(r.name).includes(flNm(c))).slice(0, 2), [r.src && r.src.ref]).filter(Boolean).join(' · ');
-const flSubTxt = r => `${r.kcal != null ? Math.round(r.kcal) + ' kcal em ' : ''}100 g · ${flSrcTxt(r)}`;
+const flSubTxt = r => `${(S.bl.foods || []).some(f => f.cid === r.id && flModified(f)) ? 'Original · ' : ''}${r.kcal != null ? Math.round(r.kcal) + ' kcal em ' : ''}100 g · ${flSrcTxt(r)}`;
 const flRowHtml = r => `<button type="button" class="blf-fr" data-bf="fopen" data-food="cat:${esc(r.id)}" aria-label="Adicionar ${esc(ftShow(r.name))}"><span class="blf-rn"><b>${esc(ftShow(r.name))}</b><small>${esc(flSubTxt(r))}</small></span><span class="blf-add" aria-hidden="true">${typeof BLF_I !== 'undefined' ? BLF_I.plus : '+'}</span></button>`;
 const flLibHtml = list => `<div class="fai" role="status"><p class="fai-st">Na biblioteca nutricional</p><p class="fai-sub">Toque para trazer o alimento para a sua biblioteca.</p><div class="blf-fl2">${list.map(r => `<button type="button" class="blf-fr" data-fl-pick="${esc(r.id)}"><span class="blf-rn"><b>${esc(ftShow(r.name))}</b><small>${esc(flSubTxt(r))}</small></span></button>`).join('')}</div></div>`;
 
 /* ---- cópia para a biblioteca do usuário: id local derivado do id da fonte, então copiar de novo nunca duplica ---- */
 function flPromote(cid, byView) {
-  const ex = (S.bl.foods || []).find(x => x.cid === cid); if (ex) return ex.id;
-  const r = FL.byId && FL.byId.get(cid); if (!r || !flUsable(r)) return null;
-  const f = flToFood(r, Date.now()); if (blFood(f.id)) return f.id;
+  const r = FL.byId && FL.byId.get(cid), ex = (S.bl.foods || []).find(x => x.cid === cid && (!r || flStands(x, r))); if (ex) return ex.id;
+  if (!r || !flUsable(r)) return null;
+  const f = flToFood(r, Date.now());
+  /* id ocupado pela versão que a pessoa editou: o original ganha outro id, com o mesmo cid */
+  for (let n = 1, base = f.id; blFood(f.id); n++) { const o = blFood(f.id); if (o.cid !== cid || flStands(o, r)) return o.id; f.id = base + '-o' + (n > 1 ? n : ''); }
   f.meals = []; f.pr = {}; if (byView) f.pv = 1; /* pv: copiado só por abrir; sai sozinho se nunca for usado (flPrune) */
   S.bl.foods.push(f); blSave(); return f.id;
 }

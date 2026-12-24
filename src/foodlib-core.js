@@ -280,9 +280,9 @@ const flUsable = r => !!r && r.carb != null && (r.fiber != null || r.carb === 0)
 /* o registro do catálogo só sai da lista quando a biblioteca da pessoa já tem ELE (mesmo id) ou um alimento sem origem com o mesmo nome E os
    mesmos valores por 100 g. Nome parecido sozinho nunca esconde nada. */
 function flMine(foods, key) {
-  const ids = new Set(), sig = new Set(), s = f => [key(f.name), f.kcal, f.carb, f.prot, f.fat, f.fiber].map(v => v == null ? '' : v).join('|');
-  (foods || []).forEach(f => { if (f.cid) ids.add(f.cid); else if ((f.basis || 'g') === 'g') sig.add(s(f)); });
-  return r => ids.has(r.id) || sig.has(s(r));
+  const ids = new Map(), sig = new Set(), s = f => [key(f.name), f.kcal, f.carb, f.prot, f.fat, f.fiber].map(v => v == null ? '' : v).join('|');
+  (foods || []).forEach(f => { if (f.cid) (ids.get(f.cid) || ids.set(f.cid, []).get(f.cid)).push(f); else if ((f.basis || 'g') === 'g') sig.add(s(f)); });
+  return r => (ids.get(r.id) || []).some(f => flStands(f, r)) || sig.has(s(r));
 }
 
 /* ---------- duplicações ---------- */
@@ -376,10 +376,20 @@ function flSearch(idx, q, opt) {
 /* ---------- cópia para a biblioteca do usuário (S.bl.foods) ----------
    Mesma estrutura dos demais alimentos (por 100 g). O id local é derivado do id da fonte: copiar duas vezes nunca cria dois alimentos.
    cid/ch = alimento e conteúdo do catálogo de origem; ps = assinatura do que foi copiado (detecta edição pessoal depois). */
+/* nome mostrado ao usuário (o do catálogo não muda): a mesma regra na lista, na cópia da biblioteca e no histórico */
+const flShow = n => typeof ftShow === 'function' ? ftShow(n) : typeof require === 'function' ? require('./foodtag-core.js').ftShow(n) : n;
+const flLogName = i => /^(usda-|taco-)/.test(String(i && i.f)) ? flShow(i.n) : i.n; /* só itens vindos do catálogo; o registro gravado não muda */
+/* a cópia "faz as vezes" do registro: não foi editada, ou tem o mesmo nome e os mesmos valores por 100 g */
+function flStands(f, r) {
+  if (!f || !r || f.cid !== r.id) return false; if (f.ps && !flModified(f)) return true;
+  return (f.basis || 'g') === 'g' && ['kcal', 'carb', 'prot', 'fat', 'fiber'].every(k => (f[k] ?? null) === (r[k] ?? null)) && flKey(flShow(f.name)) === flKey(flShow(r.name));
+}
+/* rótulo que separa a versão editada pela pessoa do registro original */
+const flTag = (f, foods) => !f || !f.cid ? '' : flModified(f) ? 'Sua versão' : (foods || []).some(y => y !== f && y.cid === f.cid && flModified(y)) ? 'Original' : '';
 const flLocalId = cid => String(cid).replace(':', '-');
 const flFoodSig = f => flHash([f.name, f.basis, f.unit, f.gpu || 0, f.ref || 0, flNutSig(f)].join('#'));
 function flToFood(r, now) {
-  const f = { id: flLocalId(r.id), name: r.name, basis: 'g', unit: 'g', gpu: 0, kcal: r.kcal, carb: r.carb, prot: r.prot, fat: r.fat, fiber: r.fiber, est: false, ref: 100, grp: r.grp || 'outros', cid: r.id, cv: r.rv || 1, ch: r.h, src: { ...r.src, ts: r.src && r.src.ts ? r.src.ts : (now || 0) } };
+  const f = { id: flLocalId(r.id), name: flShow(r.name), basis: 'g', unit: 'g', gpu: 0, kcal: r.kcal, carb: r.carb, prot: r.prot, fat: r.fat, fiber: r.fiber, est: false, ref: 100, grp: r.grp || 'outros', cid: r.id, cv: r.rv || 1, ch: r.h, src: { ...r.src, ts: r.src && r.src.ts ? r.src.ts : (now || 0) } };
   if (r.sat != null) f.sat = r.sat; if (r.syn && r.syn.length) f.syn = r.syn.slice(); if (r.prep) f.src.prep = r.prep; if (r.nv >= 2 && !r.nr) f.src.dn = 1;
   f.ps = flFoodSig(f); return f;
 }
@@ -398,8 +408,11 @@ function flReconcile(foods, lookup) {
 function flRename(foods, lookup) {
   let n = 0;
   (foods || []).forEach(f => {
-    if (!f || !f.cid || flModified(f)) return; const r = lookup(f.cid); if (!r || r.nv < 2 || r.nr || f.name === r.name) return;
-    f.name = r.name; if (f.src) f.src.dn = 1; f.ps = flFoodSig(f); n++;
+    if (!f || !f.cid) return; const r = lookup(f.cid); if (!r || r.nv < 2 || r.nr) return;
+    const nome = flShow(r.name); if (f.name === nome) return;
+    /* editado: só troca o nome se a pessoa não mexeu nele, e continua marcado como editado (ps não muda) */
+    if (flModified(f)) { if (f.name === r.name) { f.name = nome; n++; } return; }
+    f.name = nome; if (f.src) f.src.dn = 1; f.ps = flFoodSig(f); n++;
   });
   return n;
 }
@@ -420,4 +433,4 @@ function flQueueAdd(q, op, id, ts) {
 }
 const flQueueClean = q => (Array.isArray(q) ? q : []).filter(x => x && (x.op === 'upsert' || x.op === 'delete') && typeof x.id === 'string' && isFinite(x.ts)).slice(-FL_QCAP);
 
-if (typeof module !== 'undefined') module.exports = { flMine, flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flRename, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };
+if (typeof module !== 'undefined') module.exports = { flShow, flLogName, flStands, flTag, flMine, flNormRec, flNormLib, flKey, FL_SCHEMA, FL_STORE, FL_SRC, FL_GRP, flNm, flCsv, flTacoVal, flTacoField, flParseTaco, flParseUsda, flUsdaKeep, flBuild, flUsable, flDedupe, flManifest, flPack, flUnpack, flCatalog, flReadCatalog, flUpsertPlan, flIndex, flSearch, flToFood, flLocalId, flFoodSig, flModified, flReconcile, flRename, flApplyUpdate, flQueueAdd, flQueueClean, flHash, flNutSig };

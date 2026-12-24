@@ -91,7 +91,7 @@ function faiCardHTML(key, q, ctx) {
     <p class="fai-st fai-ok">${FAI_ICON}Alimento encontrado pela IA!</p>
     <div class="fai-hd"><h3 class="fai-nm">${esc(res.nome)}</h3>${res.preparo ? `<span class="fai-chip">Preparo: ${esc(res.preparo)}</span>` : ''}${res.brand ? `<span class="fai-chip">Marca: ${esc(res.brand)}</span>` : ''}</div>
     <p class="fai-per">Valores por 100 g</p>${faiRows(res)}
-    <div class="fai-meta"><div class="fai-org"><span class="fai-lbl">Origem dos dados</span><b>${esc(org)}</b></div>
+    <div class="fai-meta"><div class="fai-org"><span class="fai-lbl">Origem dos dados</span><b>${esc(org)}</b>${faiItemHtml(res)}</div>
       <div class="fai-rel" data-lv="${lv}" role="img" aria-label="Confiabilidade ${relTxt}"><span class="fai-lbl">Confiabilidade</span><span class="fai-bars" aria-hidden="true"><i></i><i></i><i></i></span><b>${relTxt}</b></div></div>
     <p class="fai-note${est ? ' est' : ''}">${est ? '<b>Estimativa da IA, não é um dado oficial.</b> ' : ''}Valores informados pela IA, sem consulta ao vivo à tabela. ${est ? 'Se tiver o rótulo, use os números dele.' : 'Confira com o rótulo quando puder.'} O alimento entra na biblioteca como estimado (≈).</p>
     ${res.warn.length ? `<ul class="fai-warn">${res.warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}${res.obs ? `<p class="fai-obs">${esc(res.obs)}</p>` : ''}
@@ -109,6 +109,12 @@ function faiLibSync() {
   const box = document.getElementById('bl-fai'); if (!box) return;
   const h = faiLibHTML(); box.innerHTML = h;
   if (h) { const n = document.getElementById('bl-fnone'); if (n) n.hidden = true; }
+}
+/* todo resultado desta tela vem de fora do catálogo do GLUXO (o que existe no catálogo é mostrado antes e a IA nem é chamada).
+   Guarda o que a fonte chama o item, para rastrear; o nome técnico em inglês só aparece se a pessoa pedir. Código interno não aparece. */
+function faiItemHtml(res) {
+  const fora = '<small>Resultado externo: não é um alimento do catálogo do GLUXO.</small>', it = String(res.item || '').trim(); if (!it) return fora;
+  return fora + (res.tipo === 'tabela' && /usda/i.test(res.ref || '') ? `<details><summary>Ver o nome na fonte (em inglês)</summary><small lang="en">${esc(it)}</small></details>` : `<small>Item na fonte: ${esc(it)}</small>`);
 }
 /* origem e confiabilidade nos detalhes do alimento (aba Alimentos e folha de quantidade) */
 function faiOriginHTML(f) {

@@ -19,13 +19,31 @@ function quality() {
   const manual = all.filter(x => ['parcial', 'ambiguo'].includes(x.p.st) || (x.p.st === 'nao'));
   return { all, contra, susp, tecnicos, manual };
 }
+/* como os indicadores se compõem: a situação é uma só por registro; "tem alimento principal" é outro eixo */
+function indicators(q) {
+  const n = f => q.all.filter(f).length, sts = ['seguro', 'parcial', 'ambiguo', 'composto', 'nao'], by = f => Object.fromEntries(sts.map(s => [s, n(x => x.p.st === s && f(x))]));
+  return { total: q.all.length, comPrincipal: n(x => x.p.a), semPrincipal: n(x => !x.p.a), situacao: by(() => true), comPrincipalPorSituacao: by(x => x.p.a), semPrincipalPorSituacao: by(x => !x.p.a),
+    revisaoManual: q.manual.length, formulaRevisao: 'parcial + ambiguo + nao (composto fica de fora)', suspeitas: q.susp.length, suspeitasPorSituacao: Object.fromEntries(sts.map(s => [s, q.susp.filter(x => x.p.st === s).length])), contraditorios: q.contra.length, nomesTecnicos: q.tecnicos.length };
+}
+const MOTIVO = x => x.p.st === 'nao' ? 'alimento fora do vocabulário, ou descrição que não diz qual é' : x.p.st === 'ambiguo' ? 'a descrição admite mais de um alimento principal' : x.p.st === 'composto' ? 'prato ou mistura: não é reduzido a um alimento só'
+  : x.p.rev === 'preparo' ? 'carne ou peixe sem preparo informado' : x.p.rev === 'fonte-imprecisa' ? 'a própria fonte marca "não especificado"' : 'a fonte dá duas possibilidades';
+/* amostra por situação e por fonte, com categorias diferentes */
+function sample(q) {
+  const out = [], linha = (x, g) => `| ${x.r.id} | ${x.r.src && x.r.src.ref} | ${String(x.r.desc).replace(/\|/g, '/')} | ${x.p.a ? ft.ftLabelA(x.p.a) : 'sem alimento principal'} (${x.p.st}) | ${g} |`;
+  [['Não identificados', x => x.p.st === 'nao'], ['Parciais', x => x.p.st === 'parcial'], ['Ambíguos', x => x.p.st === 'ambiguo'], ['Compostos', x => x.p.st === 'composto'], ['Suspeitos', x => q.susp.includes(x)]].forEach(([t, f]) => {
+    out.push(`\n### ${t}\n| ID | Fonte | Nome original | Classificação atual | Por que revisar |\n|---|---|---|---|---|`);
+    ['taco', 'usda-sr', 'usda-fndds', 'usda-foundation'].forEach(ds => { const l = q.all.filter(x => x.r.ds === ds && f(x)); l.filter((_, i) => i % Math.max(1, Math.floor(l.length / 5)) === 0).slice(0, 5).forEach(x => out.push(linha(x, t === 'Suspeitos' ? 'o nome em português e o original usam palavras diferentes para o preparo' : MOTIVO(x)))); });
+  });
+  return out.join('\n');
+}
 if (require.main === module && process.argv[2] === '--relatorio') {
   const o = build(), q = quality(), ex = x => `- ${x.r.desc} → ${ft.ftShow(x.r.name)} [${x.p.a || 'sem alimento principal'} · ${x.p.st}] ${JSON.stringify(x.p.c)} (${x.r.id})`;
   const pick = (t, f) => `\n### ${t}\n` + q.all.filter(f).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 5)) === 0).slice(0, 5).map(ex).join('\n');
-  console.log(JSON.stringify({ total: o.total, identificados: o.identified, semIdentificacao: o.total - o.identified, situacao: o.status, suspeitas: q.susp.length, contraditorios: q.contra.length, nomesTecnicos: q.tecnicos.length, revisaoManual: q.manual.length }));
+  console.log(JSON.stringify(indicators(q)));
+  console.log(sample(q));
   console.log(pick('Simples', x => x.p.st === 'seguro'), pick('Carnes e aves', x => ['frango', 'carne-bovina', 'carne-suina', 'peru'].includes(x.p.a)), pick('Peixes', x => x.p.a === 'peixe'), pick('Empanados', x => x.p.c.cob === 'empanado'), pick('Enfarinhados', x => x.p.c.cob === 'enfarinhado'), pick('Assados', x => x.p.c.preparo === 'assado'), pick('Fritos', x => x.p.c.preparo === 'frito'), pick('Cozidos', x => x.p.c.preparo === 'cozido'), pick('Pratos compostos', x => x.p.st === 'composto'), pick('Ambíguos', x => x.p.st === 'ambiguo'), pick('Brasileiros (TACO)', x => x.r.ds === 'taco'), pick('Industrializados', x => ['doce', 'barra-cereal', 'batata-chips', 'pudim', 'molho-salada', 'salsicha'].includes(x.p.a)));
   console.log('\n### Registros pessoais (interpretados só pelo nome)\n' + ['Arroz branco cozido', 'Peito de frango frito', 'Arroz com feijão', 'Macarrão Bonsabor', 'Ovo mexido', 'Shake do café'].map(n => { const p = ft.ftParse({ name: n }); return `- ${n} [${p.a || 'sem alimento principal'} · ${p.st}] ${JSON.stringify(p.c)}`; }).join('\n'));
   console.log('\n### Suspeitas\n' + q.susp.map(ex).join('\n') + '\n\n### Nomes com termo técnico ou inglês\n' + q.tecnicos.map(ex).join('\n'));
 }
 else if (require.main === module) { const o = build(); fs.writeFileSync(path.join(root, 'assets/foodlib/tags.json'), JSON.stringify(o)); console.log(o.total, o.identified, o.status); }
-module.exports = { build, quality };
+module.exports = { build, quality, indicators };
