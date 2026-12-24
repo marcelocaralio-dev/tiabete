@@ -206,8 +206,10 @@ function blfRowSub(it, fd, x) {
 }
 function blfItemRow(it, i, is) {
   const fd = blFood(it.f), x = is.find(y => y.i === i), unit = fd ? (fd.basis === 'g' || it.u === 'g' ? 'g' : blUnit(fd)) : '', nm = fd ? fd.name : 'Alimento removido';
-  const name = `<b>${esc(nm)}</b><small id="blf-s-${i}">${blfRowSub(it, fd, x)}</small>`;
-  return `<div class="blf-li${x ? ' bad' : ''}" role="listitem"><div class="blf-lr">${fd ? `<button type="button" class="blf-rn blf-name" data-bf="fopen" data-food="${esc(fd.id)}" data-i="${i}" aria-label="Detalhes de ${esc(nm)}">${name}</button>
+  const versao = fd && typeof flTag === 'function' ? flTag(fd, S.bl.foods) : '';
+  const nomeVersao = versao ? `, ${versao}` : '';
+  const name = `<b>${esc(nm)}</b><small id="blf-s-${i}">${versao ? `<span class="tag">${esc(versao)}</span> · ` : ''}${blfRowSub(it, fd, x)}</small>`;
+  return `<div class="blf-li${x ? ' bad' : ''}" role="listitem"><div class="blf-lr">${fd ? `<button type="button" class="blf-rn blf-name" data-bf="fopen" data-food="${esc(fd.id)}" data-i="${i}" aria-label="Detalhes de ${esc(nm)}${esc(nomeVersao)}">${name}</button>
     <label class="blf-lq"><input class="blf-lqn num" id="blf-q-${i}" type="text" inputmode="decimal" autocomplete="off" value="${blfFmtQ(it.q)}" placeholder="0" data-bf-ri="${i}" aria-label="Quantidade de ${esc(nm)}"${x && x.k === 'qty' ? ' aria-invalid="true"' : ''}><span class="blf-lu">${esc(unit)}</span></label>` : `<div class="blf-rn">${name}</div>`}
     <button type="button" class="blf-rm" data-bf="rm" data-i="${i}" aria-label="Remover ${esc(nm)}">${BLF_I.x}</button></div>
     <p class="blf-lm" id="blf-m-${i}" role="alert"></p></div>`;
