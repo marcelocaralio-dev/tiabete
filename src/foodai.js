@@ -157,7 +157,7 @@ document.addEventListener('click', ev => {
   if (a === 'retry') { const e = FAI.map[key]; if (e) { e.st = 'wait'; faiRun(key, e.q, true); } return; }
   if (a === 'opt') {
     const e = FAI.map[key]; if (!e) return;
-    const q2 = `${e.q} ${b.dataset.opt}`.replace(/\\s+/g, ' ').trim().slice(0, 80), k2 = faiKey(q2);
+    const q2 = `${e.q} ${b.dataset.opt}`.slice(0, 80), k2 = faiKey(q2);
     const t = FAI.map[k2] || (FAI.map[k2] = { st: 'wait', q: q2 });
     t.root = e.root || e.q;
     e.alias = k2;
