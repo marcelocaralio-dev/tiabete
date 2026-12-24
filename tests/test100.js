@@ -46,6 +46,20 @@ t('troca de medicamento mantém o que é compatível', () => {
   const p = set(novo('basal'), 'brand', 'Marca Nova', 'ingredient', 'Glargina'); assert.strictEqual(p.brand, 'Marca Nova');
   const q = set(novo('basal'), 'brand', 'Toujeo'); set(q, 'brand', 'Outra'); assert.deepStrictEqual([q.maker, q.conc, q.pres], ['', '', '']);
 });
+t('mista e outra: não sugerem produtos basais ou rápidos', () => {
+  for (const role of ['mista', 'outra']) {
+    const it = novo(role);
+    for (const field of ['ingredient', 'brand', 'maker']) assert.deepStrictEqual(C.insCadOptions(field, it), []);
+  }
+});
+t('mista e outra: troca não sugere nem apaga identificação manual', () => {
+  const it = Object.assign(novo('rapida'), { ingredient: 'Insulina personalizada', brand: 'Minha mistura', maker: 'Meu laboratório' });
+  C.insCadApply(it, 'role', 'mista');
+  assert.deepStrictEqual([it.ingredient, it.brand, it.maker], ['Insulina personalizada', 'Minha mistura', 'Meu laboratório']);
+  const catalogada = set(novo('basal'), 'brand', 'Lantus');
+  C.insCadApply(catalogada, 'role', 'outra');
+  assert.deepStrictEqual([catalogada.ingredient, catalogada.brand, catalogada.pres, catalogada.conc, catalogada.maker], ['', '', '', '', '']);
+});
 t('nome personalizado não muda nem apaga a identificação', () => {
   const it = set(Object.assign(novo('basal'), { name: 'Minha da noite' }), 'brand', 'Lantus', 'pres', 'SoloStar');
   set(it, 'brand', 'Basaglar'); assert.strictEqual(it.name, 'Minha da noite'); assert.deepStrictEqual([it.brand, it.ingredient, it.maker], ['Basaglar', 'Glargina', 'Eli Lilly']);
