@@ -619,12 +619,20 @@ const BL_TUT = [
 /* No app completo os alimentos e modelos de fábrica são dados do usuário; precisam ir no backup mesmo sem edição (a versão do APK começa vazia). */
 const blExport = () => !BL_PUBLIC || blDirty();
 const blDirty = () => { try { return JSON.stringify(S.bl) !== JSON.stringify(blDefault()); } catch (e) { return true; } };
-/* original e versão editada do mesmo registro do catálogo têm o mesmo nome: na junção de backup não podem virar um só */
-const blOutraVersao = (a, b) => !!a.cid && a.cid === b.cid && a.id !== b.id && ['basis', 'kcal', 'carb', 'prot', 'fat', 'fiber'].some(k => (a[k] ?? null) !== (b[k] ?? null));
+/* Campos que definem a identidade nutricional e a apresentação de um alimento.
+   Metadados de uso pessoal (favorito, porções recentes, refeições) não fazem parte da comparação. */
+const BL_MERGE_FIELDS = ['name','basis','unit','gpu','ref','kcal','carb','prot','fat','fiber','est','sat','sug','na','grp'];
+const blFoodEquivalent = (a, b) => !!a && !!b && BL_MERGE_FIELDS.every(k => (a[k] ?? null) === (b[k] ?? null));
+/* Duas cópias do mesmo CID ou do mesmo nome não são a mesma versão quando qualquer campo nutricional/de apresentação diverge. */
+const blOutraVersao = (a, b) => {
+  if (!a || !b || a.id === b.id || blFoodEquivalent(a, b)) return false;
+  const norm = x => String(x || '').trim().toLocaleLowerCase('pt-BR');
+  return (!!a.cid && !!b.cid && a.cid === b.cid) || (!!a.name && norm(a.name) === norm(b.name));
+};
 /* Prévia da junção: compara conteúdo relevante, não apenas nomes. A prévia é somente leitura. */
 function blMergePreview(b) {
   const norm = x => String(x || '').trim().toLocaleLowerCase('pt-BR');
-  const fields = ['basis','unit','gpu','kcal','carb','prot','fat','fiber','est'];
+  const fields = BL_MERGE_FIELDS;
   const eq = (a,c,keys) => keys.every(k => (a && a[k] == null ? null : a && a[k]) === (c && c[k] == null ? null : c && c[k]));
   const foods = { added: 0, equal: 0, conflict: [] };
   (Array.isArray(b && b.foods) ? b.foods : []).filter(f => f && f.id && typeof f.name === 'string').forEach(f => {
