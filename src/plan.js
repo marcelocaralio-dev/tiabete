@@ -3,12 +3,6 @@
    são da Central de Alertas (central-alertas.js). Este arquivo só fornece os horários e executa os alarmes que a Central liga. */
 /* O app só organiza e lembra. Doses, horários e medicamentos são os que a equipe de saúde do usuário indicou. */
 const PL_TYPES = [['insulina', 'Insulina', 'Canetas ou seringas'], ['remedios', 'Medicamentos', 'Comprimidos e injetáveis que não são insulina'], ['bomba', 'Bomba de insulina', 'Infusão contínua']];
-const PL_INS = [
-  ['Basais (ação prolongada)', 'basal', ['Glargina U100 (Lantus, Basaglar)', 'Glargina U300 (Toujeo)', 'Detemir (Levemir)', 'Degludeca (Tresiba)', 'NPH (Humulin N, Novolin N)']],
-  ['Rápidas e ultrarrápidas (refeições)', 'rapida', ['Regular (Humulin R, Novolin R)', 'Lispro (Humalog)', 'Asparte (NovoRapid, Fiasp)', 'Glulisina (Apidra)']],
-  ['Pré-misturadas', 'mista', ['NPH + Regular 70/30', 'Asparte bifásica (NovoMix 30)', 'Lispro bifásica (Humalog Mix 25)']],
-  ['Combinações com GLP-1', 'outra', ['Degludeca + liraglutida (Xultophy)', 'Glargina + lixisenatida (Soliqua)']]
-];
 const PL_MEDS = [
   ['Biguanida', ['Metformina', 'Metformina de liberação prolongada (XR)']],
   ['Sulfonilureias', ['Glibenclamida', 'Glimepirida', 'Gliclazida (MR)']],
@@ -36,7 +30,7 @@ const plGate0 = g => g && typeof g === 'object' ? { on: !!g.on, min: isFinite(+g
 const plItem0 = (o, role) => { const tm = (o.times || []).filter(plTime).slice(0, 8); return plItem1(o, role, tm); };
 const plItem1 = (o, role, tm) => ({ id: uid(), name: String(o.name || '').slice(0, 80), role: o.role || role || '', times: tm, days: plDays0(o.days), off: plOff0(o, tm), dose: String(o.dose || '').slice(0, 120), notes: String(o.notes || '').slice(0, 200), alarm: o.alarm !== false, paused: !!o.paused, sug: !!o.sug, gate: plGate0(o.gate), guess: (Array.isArray(o.guess) ? o.guess : []).filter(t => tm.includes(t)), cat: String(o.cat || '').slice(0, 40),
   /* identificação e período informados pela pessoa (nunca preenchidos automaticamente) */
-  brand: String(o.brand || '').slice(0, 80), ingredient: String(o.ingredient || '').slice(0, 80), conc: String(o.conc || '').slice(0, 40), pres: String(o.pres || '').slice(0, 80), start: plDate0(o.start), end: plDate0(o.end) });
+  brand: String(o.brand || '').slice(0, 80), ingredient: String(o.ingredient || '').slice(0, 80), conc: String(o.conc || '').slice(0, 40), pres: String(o.pres || '').slice(0, 80), maker: String(o.maker || '').slice(0, 80), identAt: isFinite(+o.identAt) && +o.identAt > 0 ? +o.identAt : 0, start: plDate0(o.start), end: plDate0(o.end) });
 const plDate0 = d => /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : '';
 function plClean(v) {
   v = v && typeof v === 'object' ? v : {}; const arr = a => Array.isArray(a) ? a.filter(x => x && typeof x === 'object').slice(0, 30).map(x => ({ ...plItem0(x), id: typeof x.id === 'string' && x.id ? x.id : uid() })) : [];
@@ -154,7 +148,7 @@ function plItemHTML(sec, it) {
   const times = it.times.map((t, i) => `<div class="field"><label class="fl" for="pl-t-${it.id}-${i}">Horário ${i + 1}</label><input class="in" type="time" id="pl-t-${it.id}-${i}" data-pl="time" data-i="${i}" value="${t}"></div>`).join('');
   const nameLb = sec === 'checks' ? 'O que medir' : sec === 'meds' ? 'Medicamento' : 'Insulina';
   return `<details class="pl-it" data-id="${it.id}" data-sec="${sec}" ${open ? 'open' : ''}><summary><span class="pl-s"><b data-pl-name>${esc(it.name || 'Sem nome')}</b><small data-pl-sum>${esc(plTimesTxt(it))}</small>${plBadges(it)}</span></summary>
-    <div class="pl-b"><div class="form-grid"><div class="field full"><label class="fl" for="pl-n-${it.id}">${nameLb}</label><input class="in" id="pl-n-${it.id}" data-pl="name" value="${esc(it.name)}" maxlength="80"></div>
+    <div class="pl-b"><div class="form-grid">${sec === 'insulin' ? insCadFormHTML(it) : ''}<div class="field full"><label class="fl" for="pl-n-${it.id}">${sec === 'insulin' ? 'Nome no tratamento (aparece nos avisos)' : nameLb}</label><input class="in" id="pl-n-${it.id}" data-pl="name" value="${esc(it.name)}" maxlength="80"></div>
     <div class="field full"><label class="fl" for="pl-c-${it.id}">Quantas vezes por dia</label><select class="in" id="pl-c-${it.id}" data-pl="count"><option value="0" ${n === 0 ? 'selected' : ''}>Só quando necessário</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(c => `<option value="${c}" ${n === c ? 'selected' : ''}>${c} ${c === 1 ? 'vez' : 'vezes'} ao dia</option>`).join('')}</select></div>${times}
     ${n ? `<div class="field full"><span class="fl">Dias da semana</span><div class="row" style="gap:6px">${PL_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-pl="day" data-d="${d}" ${!it.days.length || it.days.includes(d) ? 'checked' : ''}><span>${w}</span></label>`).join('')}</div><small class="hint" style="display:block;margin-top:4px">Vale para todos os horários deste item. Desmarque os dias em que não usa.</small></div>` : ''}
     ${sec === 'insulin' ? `<div class="field full"><label class="fl">Unidades por aplicação (Ui) · gire para escolher</label>${uipHTML({ id: 'pl-du-' + it.id, value: plDoseUi(it.dose), label: 'Unidades por aplicação' })}</div>` : ''}${sec === 'checks' ? '' : `<div class="field full"><label class="fl" for="pl-d-${it.id}">Dose indicada pela equipe</label><input class="in" id="pl-d-${it.id}" data-pl="dose" value="${esc(it.dose)}" maxlength="120" placeholder="Ex.: 1 comprimido · 10 Ui (como a equipe indicou)"></div>`}
@@ -239,8 +233,10 @@ function planCards() {
   return h + (typeof trManageCards === 'function' ? trManageCards() : '') + plSettingsCard();
 }
 function plPicker(sec) {
-  const groups = sec === 'insulin' ? PL_INS.map(g => [g[0], g[2], g[1]]) : PL_MEDS.map(g => [g[0], g[1], 'oral']);
-  return `<h2>${sec === 'insulin' ? 'Adicionar insulina' : 'Adicionar medicamento'}</h2><p class="hint" style="margin:0 0 10px">Toque em um grupo para abrir a lista e escolha. Depois você define as vezes por dia e os horários.</p>
+  if (sec === 'insulin') return `<h2>Adicionar insulina</h2><p class="hint" style="margin:0 0 10px">Escolha o tipo. Em seguida você seleciona o princípio ativo, o nome comercial e a apresentação (ou digita).</p>
+    <div class="stack" style="gap:8px">${[['basal', 'Basal'], ['rapida', 'Rápida'], ['mista', 'Pré-misturada'], ['outra', 'Outra']].map(([r, l]) => `<button class="btn full" data-act="pl-pick" data-sec="insulin" data-g="-1" data-role="${r}">${l}</button>`).join('')}<button class="btn full" data-act="close">Cancelar</button></div>`;
+  const groups = PL_MEDS.map(g => [g[0], g[1], 'oral']);
+  return `<h2>Adicionar medicamento</h2><p class="hint" style="margin:0 0 10px">Toque em um grupo para abrir a lista e escolha. Depois você define as vezes por dia e os horários.</p>
     <div class="stack" style="gap:8px">${groups.map((g, gi) => `<details class="pl-it"><summary><span class="pl-s"><b>${esc(g[0])}</b><small>${g[1].length} opções</small></span></summary><div class="pl-b stack" style="gap:6px">${g[1].map((n, ni) => `<button class="btn full" style="text-align:left" data-act="pl-pick" data-sec="${sec}" data-g="${gi}" data-n="${ni}">${esc(n)}</button>`).join('')}</div></details>`).join('')}
     <button class="btn full" data-act="pl-pick" data-sec="${sec}" data-g="-1">Outro (digitar o nome)</button><button class="btn full" data-act="close">Cancelar</button></div>`;
 }
@@ -254,9 +250,9 @@ document.addEventListener('click', async e => {
   try {
     if (a === 'pl-add') { if (sec === 'checks') { plAddItem('checks', 'Glicemia', '', ''); await plSave(); render(); } else openSheet(plPicker(sec)); }
     else if (a === 'pl-pick') {
-      const g = +el.dataset.g; let name = '', role = sec === 'insulin' ? 'outra' : 'oral';
-      if (g >= 0) { name = sec === 'insulin' ? PL_INS[g][2][+el.dataset.n] : PL_MEDS[g][1][+el.dataset.n]; if (sec === 'insulin') role = PL_INS[g][1]; }
-      const cat = g >= 0 ? (sec === 'insulin' ? PL_INS[g][0] : PL_MEDS[g][0]) : ''; plAddItem(sec, name, role, cat); await plSave(); closeSheet(); render(); toast('Adicionado. Defina as vezes por dia e os horários; o lembrete fica desligado até você ligar.');
+      const g = +el.dataset.g; let name = '', role = sec === 'insulin' ? el.dataset.role || 'outra' : 'oral';
+      if (g >= 0) { name = PL_MEDS[g][1][+el.dataset.n]; }
+      const cat = g >= 0 ? PL_MEDS[g][0] : ''; plAddItem(sec, name, role, cat); await plSave(); closeSheet(); render(); toast('Adicionado. Defina as vezes por dia e os horários; o lembrete fica desligado até você ligar.');
     }
     else if (a === 'pl-del') { const it = S.plan[sec].find(x => x.id === el.dataset.id); if (!it) return; if (el.dataset.ask !== '1') { el.dataset.ask = '1'; el.textContent = 'Toque de novo para remover'; setTimeout(() => { if (el.isConnected) { el.dataset.ask = ''; el.textContent = 'Remover da lista'; } }, 4000); return; } if (sec === 'insulin' && !it.sug) S.plan.archive = (S.plan.archive || []).filter(x => x.id !== it.id).concat([{ ...it, removed: Date.now() }]).slice(-60); S.plan[sec] = S.plan[sec].filter(x => x.id !== it.id); delete S.planOpen[it.id]; plLog('Removeu: ' + (it.name || 'item')); await plSave(); render(); toast('Removido. Os registros de aplicações já feitos continuam no histórico.'); }
     else if (a === 'pl-preset') {
@@ -323,7 +319,7 @@ document.addEventListener('change', async e => {
 
 /* ----- Outras insulinas durante o dia ----- */
 function extraInsForm() {
-  const now = new Date(), names = [...new Set([...S.plan.insulin.map(x => x.name).filter(Boolean), ...PL_INS.flatMap(g => g[2])])];
+  const now = new Date(), names = [...new Set([...S.plan.insulin.map(x => x.name).filter(Boolean), ...INSC_CAT.filter(x => !x.n).map(x => x.b)])];
   return `<h2>Adicionar outra insulina</h2><p class="hint" style="margin:0 0 12px">Para registrar uma dose além das chaves do dia (como uma correção indicada pela sua equipe). O app só registra: não sugere dose.</p>
   <form id="ins-extra-form" novalidate><div class="form-grid"><div class="field full"><label class="fl" for="ie-n">Insulina</label><input class="in" id="ie-n" list="ie-list" maxlength="80" autocomplete="off" placeholder="Escolha ou digite o nome"><datalist id="ie-list">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
   <div class="field"><label class="fl" for="ie-t">Horário</label><input class="in" type="time" id="ie-t" value="${HM(now.getTime())}"></div>

@@ -1,6 +1,6 @@
 /* ================= Card de insulina do Histórico · núcleo (sem DOM, testável em Node) =================
    Só apresentação e identificação: não muda dose, tipo (kind), horário nem cálculo.
-   Cada aplicação guarda em `med` { n: nome, b: marca, r: tipo } o que se sabia QUANDO foi registrada: mudar o cadastro depois não muda o histórico.
+   Cada aplicação guarda em `med` { n: nome, b: marca, p: apresentação, r: tipo } o que se sabia QUANDO foi registrada: mudar o cadastro depois não muda o histórico.
    `med` vazio = sem identificação (nada é atribuído depois). `ctx` = contexto escolhido pela pessoa (opcional). */
 const IC_CTX = { jejum: 'Jejum', cafe: 'Pré-prandial · Café da manhã', almoco: 'Pré-prandial · Almoço', lanche: 'Pré-prandial · Lanche', jantar: 'Pré-prandial · Jantar', extra: 'Dose extra' };
 const IC_KIND_CTX = { fast: 'jejum', lunch: 'almoco', dinner: 'jantar', extra: 'extra' };
@@ -29,15 +29,18 @@ function icIdentify(r, plan, fresh) {
   }
   const n = name || (fresh && it ? it.name : '');
   if (!n) return {};
-  const s = icSplit(n, it && it.brand), o = { n: s.n }; if (s.b) o.b = s.b; if (it && it.role) o.r = it.role;
+  /* cadastro estruturado (identAt) vale só do momento em que foi informado: registro antigo não recebe marca/apresentação novas */
+  const own = it && (fresh || !it.identAt || r.ts >= it.identAt) ? it : null, st = own && own.identAt ? own : null;
+  const s = icSplit(n, st ? '' : own && own.brand), o = { n: s.n }, b = st ? st.brand : s.b;
+  if (b) o.b = b; if (own && own.pres) o.p = own.pres; if (it && it.role) o.r = it.role;
   return o;
 }
 function icView(r) {
-  const med = r.med && r.med.n ? r.med : null, s = med ? { n: med.n, b: med.b || '' } : icSplit(icName(r), '');
+  const med = r.med && r.med.n ? r.med : null, s = med ? { n: med.n, b: med.b || '', p: med.p || '' } : icSplit(icName(r), '');
   const role = (med && med.r) || icRole(r.kind, s.n);
   const basal = r.kind === 'basal' || (r.kind === 'extra' && role === 'basal');
   const type = basal ? 'Basal aplicada' : r.kind === 'extra' && (role === 'mista' || role === 'outra') ? 'Insulina aplicada' : 'Insulina rápida aplicada';
   const ctx = r.kind === 'basal' ? '' : (IC_CTX[r.ctx] ? r.ctx : IC_KIND_CTX[r.kind] || '');
-  return { type, name: s.n, brand: s.b, ctx, ctxTxt: IC_CTX[ctx] || '', pending: typeof r.units !== 'number' };
+  return { type, name: s.n, brand: s.b, pres: s.p || '', ctx, ctxTxt: IC_CTX[ctx] || '', pending: typeof r.units !== 'number' };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { IC_CTX, icSplit, icIdentify, icView };

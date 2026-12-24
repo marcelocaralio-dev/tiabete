@@ -20,7 +20,7 @@ function hxView1(p, rg) {
   return { segs, logs: p.logs.filter(r => hxCut(rg, r.ts)), events: p.events.filter(e => rg.from == null && rg.to == null ? true : e.ts != null && hxCut(rg, e.ts)),
     g: hxGlyc(segs, thRecs(), { vlow: LIM.vlow, low: LIM.low, vhigh: LIM.vhigh, high: highOf, bounds: p.bounds }) };
 }
-const hxIdent = p => { const i = p.item || {}; return [i.role ? trRoleTxt(i.role) : '', i.brand, i.ingredient, i.conc, i.pres].filter(Boolean); };
+const hxIdent = p => { const i = p.item || {}; return [i.role ? trRoleTxt(i.role) : '', i.brand, i.ingredient, i.conc, i.pres, i.maker].filter(Boolean); };
 const hxPerTxt = p => !p.start ? (p.end ? 'início não registrado → ' + hxD(p.end.ts) : 'Período não registrado') : `${hxD(p.start.ts)} → ${p.ongoing ? 'em uso' : p.end ? hxD(p.end.ts) : 'fim não registrado'}`;
 function hxScale(list) { const a = list.flatMap(p => p.segments.map(s => s.from)); return a.length ? { a: Math.min(...a), b: Date.now() } : null; }
 const hxBar = (segs, sc) => sc && segs.length ? `<span class="hx-bar" aria-hidden="true">${segs.map(s => `<i style="left:${((s.from - sc.a) / (sc.b - sc.a || 1) * 100).toFixed(2)}%;width:${Math.max(.8, (s.to - s.from) / (sc.b - sc.a || 1) * 100).toFixed(2)}%"></i>`).join('')}</span>` : '';
@@ -172,6 +172,7 @@ async function hxSaveIdent(form) {
   if ([start, end].some(d => d && (!thDateOk(d) || d > today))) return err('Use datas válidas, até hoje.');
   if (start && end && end < start) return err('O encerramento não pode ser antes do início.');
   const data = { brand: val('brand'), ingredient: val('ingredient'), role: val('role'), conc: val('conc'), pres: val('pres'), start, end, notes: val('notes') };
+  if (it && ['brand', 'ingredient', 'role', 'conc', 'pres'].some(k => (it[k] || '') !== data[k])) { data.identAt = Date.now(); if ((it.brand || '') !== data.brand) { const pr = insCadProduct(data.brand); data.maker = pr ? pr.f : ''; } }
   if (it) { const newEnd = end && !it.end, hadEnd = !!it.end; Object.assign(it, data); if (end) it.paused = true; else if (hadEnd) it.paused = false; plLog((newEnd ? 'Encerrou: ' : 'Atualizou a identificação de: ') + (name || 'item')); }
   else { const n = plItem0({ ...data, name, times: [], alarm: false, paused: true }); S.plan.insulin.push(n); plLog('Cadastrou insulina anterior: ' + name); HX.open = 'i:' + n.id; HX.tab = 'ins'; HX.sel = ''; HX.range = 'all'; }
   await plSave(); closeSheet(); render(); toast(it ? (end ? 'Salvo. A insulina está encerrada e o histórico foi mantido.' : 'Identificação salva.') : 'Insulina anterior registrada no histórico.');

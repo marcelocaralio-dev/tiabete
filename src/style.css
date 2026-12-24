@@ -1241,3 +1241,17 @@ nav.gx-bar.small button { width: 56px; } nav.gx-bar.small i { width: 40px; heigh
 .rec.ins .tag.ic-extra { color: color-mix(in srgb, #8b7cf6 65%, var(--fg)); border-color: color-mix(in srgb, #8b7cf6 65%, transparent); background: color-mix(in srgb, #8b7cf6 16%, transparent); }
 .rec.ins .tag.ic-pend { border-style: dashed; color: var(--fg); }
 .rec.ins .gl small.ic-hora { margin-top: 4px; font-size: 13px; }
+
+/* cadastro estruturado de insulina */
+.insc-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.insc-sel { border: 1px solid var(--line); border-radius: 12px; background: var(--s1); }
+.insc-sel > summary { list-style: none; cursor: pointer; padding: 8px 12px; min-height: 44px; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+.insc-sel > summary::-webkit-details-marker { display: none; }
+.insc-sel > summary .fl { margin: 0; }
+.insc-vazio { color: var(--mut); font-weight: 400; }
+.insc-pop { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+.insc-opts { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+.insc-opts .insc-opt, .insc-pop .insc-man { flex: none; flex-direction: column; align-items: flex-start; text-align: left; gap: 0; height: auto; white-space: normal; }
+.insc-opt[hidden], .insc-man[hidden] { display: none; }
+.insc-opt small { color: var(--mut); font-weight: 400; }
+.insc-opt[aria-pressed="true"] { border-color: var(--good); }

@@ -424,7 +424,7 @@ function histInsItems(src) {
   const q = histNorm(f.q);
   return (src || S.inslog || []).filter(x => {
     if (f.from && x.date < f.from) return false; if (f.to && x.date > f.to) return false;
-    if (q) { const v = icView(x), hay = histNorm(['insulina', insLabel(x), v.type, v.name, v.brand, v.ctxTxt, x.name, x.insulin, fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' ui unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
+    if (q) { const v = icView(x), hay = histNorm(['insulina', insLabel(x), v.type, v.name, v.brand, v.pres, v.ctxTxt, x.name, x.insulin, fmtDate(x.date), x.date, HM(x.ts), x.units != null ? x.units + ' ui unidades' : ''].join(' ')); if (!hay.includes(q)) return false; }
     return true;
   });
 }
@@ -452,8 +452,8 @@ function histDayHeadHTML(date, all) {
 /* Card único de insulina: a origem do registro (cartão, aviso, notificação, histórico) não muda a aparência. */
 function insCardHTML(x) {
   const v = icView(x), ico = `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${MIC.seringa}</svg><i class="mi-l">${v.type === 'Basal aplicada' ? 'Basal' : x.kind === 'extra' ? 'Extra' : 'Rápida'}</i>`;
-  const med = v.name ? `<span class="tag ic-nome">${esc(v.name)}</span>${v.brand ? `<span class="tag ic-marca">${esc(v.brand)}</span>` : ''}` : '<span class="tag ic-marca">Insulina não identificada</span>';
-  const ctx = (v.ctxTxt ? `<span class="tag ${v.ctx === 'extra' ? 'ic-extra' : 'ic-ctx'}">${v.ctxTxt}</span>` : '') + (v.pending ? '<span class="tag ic-pend">Dose pendente · editar</span>' : '');
+  const med = v.brand || v.name ? `<span class="tag ic-nome">${esc(v.brand || v.name)}</span>${v.pres ? `<span class="tag ic-marca">${esc(v.pres)}</span>` : ''}` : '<span class="tag ic-marca">Insulina não identificada</span>';
+  const ctx = (v.ctxTxt ? `<span class="tag ${v.ctx === 'extra' ? 'ic-extra' : 'ic-ctx'}">${v.ctxTxt}</span>` : '') + (v.pending ? '<span class="tag ic-pend">Dose não informada</span>' : '');
   return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num ic">${ico}</span><span class="info"><span class="badge ins-b">${v.type}</span><span class="chips">${med}</span>${ctx ? `<span class="chips">${ctx}</span>` : ''}</span><span class="gl num">${v.pending ? '—' : fn(x.units, 1)}<small>Ui</small><small class="ic-hora">${HM(x.ts)}</small></span></button>`;
 }
 function histItemHTML(i) {

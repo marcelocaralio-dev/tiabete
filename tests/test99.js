@@ -15,3 +15,18 @@ ok(C.icView({ kind: 'extra', name: 'NPH + Regular 70/30' }).type === 'Insulina a
 ok(C.icView({ kind: 'lunch' }).pending && !C.icView({ kind: 'lunch', units: 8 }).pending, 'dose pendente');
 ok(C.icSplit('Glargina U100 (Lantus, Basaglar)').n === 'Glargina U100 (Lantus, Basaglar)' && !C.icSplit('Minha (noite)').b, 'não inventa marca');
 console.log(fail ? `${fail}/${n} falharam` : `test99: ${n} ok`); process.exit(fail ? 1 : 0);
+
+/* cadastro estruturado: apresentação por aplicação e independência do histórico */
+{
+  const a = require('assert'), ic = require('../src/inscard-core.js');
+  const it = { id: 'x', name: 'Lantus', role: 'basal', brand: 'Lantus', pres: 'SoloStar', identAt: 1000, times: [] };
+  const rec = { id: 'r', kind: 'basal', ts: 2000, date: '2026-12-24', insId: 'x', name: 'Lantus', units: 28 };
+  rec.med = ic.icIdentify(rec, { insulin: [it] }, true);
+  Object.assign(it, { brand: 'Basaglar', pres: 'KwikPen', identAt: 5000 });
+  a.deepStrictEqual([ic.icView(rec).brand, ic.icView(rec).pres], ['Lantus', 'SoloStar']);
+  const antigo = ic.icIdentify({ kind: 'basal', ts: 500, date: '2026-12-01', insId: 'x', name: 'Glargina U100 (Lantus, Basaglar)' }, { insulin: [{ ...it, name: 'Glargina U100 (Lantus, Basaglar)' }] }, false);
+  a(!antigo.b && !antigo.p && antigo.n === 'Glargina U100 (Lantus, Basaglar)');
+  const sem = ic.icIdentify({ kind: 'basal', ts: 500, date: '2026-12-01', insId: 'x', name: 'Basal' }, { insulin: [{ ...it, name: 'Basal' }] }, false);
+  a(!sem.b && !sem.p);
+  console.log('ok histórico preserva marca/apresentação e não identifica registro antigo');
+}
