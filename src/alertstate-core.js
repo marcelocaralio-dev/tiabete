@@ -46,10 +46,16 @@ const ocSameIns = (o, l) => !o.insId || !l.insId || o.insId === l.insId;
 /* Registro sem identificador (antigo ou rápido): só vale se o nome não contradiz, não há outra insulina disputando o mesmo tipo no dia e,
    para refeição, se foi feito a até 4 h do horário. */
 function ocLegacyOk(o, l, occs) {
-  if (l.insId) return true;
+  const hasO = !!o.insId, hasL = !!l.insId;
+  if (hasO && hasL) return o.insId === l.insId;
+  if (hasL && !hasO) {
+    /* Ocorrência sem ID só pode herdar um registro identificado quando não há outra insulina do mesmo tipo disputando o dia. */
+    return !(occs || []).some(x => x !== o && x.day === o.day && x.kind === o.kind && x.insId && x.insId !== l.insId);
+  }
   const name = l.insulin || l.name;
   if (name && o.name && !ocNameEq(o.name, name)) return false;
-  if (!name && occs.some(x => x !== o && x.day === o.day && x.kind === o.kind && x.insId && o.insId && x.insId !== o.insId)) return false;
+  if (!name && (occs || []).some(x => x !== o && x.day === o.day && x.kind === o.kind && x.insId && (!o.insId || x.insId !== o.insId))) return false;
+  /* Histórico antigo sem ID continua compatível, mas só dentro da janela e sem conflito de identidade. */
   return !OC_MEAL_KIND[o.kind] || Math.abs(l.ts - o.at) <= OC_BEFORE_MIN * 60000;
 }
 /* Doses anotadas junto da medição (tela de registro) também contam, sem repetir a que já está no histórico de insulinas. */
@@ -69,23 +75,33 @@ const ocAppLogs = () => ocWithRecords(S.inslog, S.records.filter(r => !isEx(r)))
 /* Alertas personalizados: só se concluem quando a PESSOA escolheu a condição (regra.done = 'check' | 'ins' | 'ins:<id>').
    items = avisos calculados; o registro precisa ser posterior ao que gerou o aviso, na janela de 30 min antes a 3 h depois; cada um vale para um aviso só. */
 function ocCaDone(items, rules, records, logs, now) {
-  const out = {}, used = new Set(), byId = new Map((records || []).map(r => [r.id, r]));
+  const out = {}, used = new Set(), byId = new Map((records || []).filter(r => r && r.id != null).map(r => [r.id, r]));
   for (const x of [...(items || [])].sort((a, b) => a.at - b.at)) {
-    const rule = (rules || []).find(r => r.id === x.ruleId), done = rule && rule.done; if (!done) continue;
-    const trig = byId.get(x.recId), after = Math.max(x.at - 30 * 60000, trig ? trig.ts : 0), until = Math.min(x.at + 180 * 60000, now);
+    const rule = (rules || []).find(r => r.id === x.ruleId), done = rule && rule.done;
+    if (!done || !Number.isFinite(x.at) || !Number.isFinite(now)) continue;
+    const trig = byId.get(x.recId), after = Math.max(x.at - 30 * 60000, trig && Number.isFinite(trig.ts) ? trig.ts : 0), until = Math.min(x.at + 180 * 60000, now);
     const meal = rule.when && rule.when.t === 'meal' && rule.when.meal !== 'next' ? rule.when.meal : '';
-    const list = done === 'check' ? (records || []).filter(r => !r.noTime && typeof r.glucose === 'number' && !(x.recIds || []).includes(r.id) && (!meal || !r.meal || r.meal === meal))
-      : (logs || []).filter(l => done === 'ins' || l.insId === done.slice(4));
-    const hit = list.filter(r => r.ts > after && r.ts <= until && !used.has(r.id)).sort((a, b) => a.ts - b.ts)[0];
-    if (hit) { out[x.key] = hit; used.add(hit.id); }
+    const list = done === 'check'
+      ? (records || []).filter(r => r && !r.noTime && Number.isFinite(r.ts) && Number.isFinite(r.glucose) && !(x.recIds || []).includes(r.id) && (!meal || r.meal === meal))
+      : (logs || []).filter(l => l && Number.isFinite(l.ts) && (done === 'ins' || l.insId === done.slice(4)));
+    const kind = done === 'check' ? 'check' : 'ins';
+    const hit = list.filter(r => r.ts > after && r.ts <= until && !used.has(kind + ':' + String(r.id))).sort((a, b) => a.ts - b.ts)[0];
+    if (hit) { out[x.key] = hit; used.add(kind + ':' + String(hit.id)); }
   }
   return out;
 }
 /* Medição 2 h depois da insulina rápida: só uma medição "Depois da refeição" (da mesma refeição, quando informada) conclui. wants: [{ id, at, kind }] */
 function ocPostDone(wants, records, beforeMin, afterMin) {
   const out = {}, used = new Set(), MEAL = { fast: 'cafe', lunch: 'almoco', dinner: 'jantar' };
-  for (const w of [...wants].sort((a, b) => a.at - b.at)) {
-    const hit = (records || []).find(r => !used.has(r) && !r.noTime && r.glucose != null && r.context === 'depois' && (!r.meal || r.meal === MEAL[w.kind]) && r.ts >= w.at - beforeMin * 60000 && r.ts <= w.at + afterMin * 60000);
+  const ordered = [...(wants || [])].filter(w => w && Number.isFinite(w.at) && MEAL[w.kind]).sort((a, b) => a.at - b.at);
+  for (const w of ordered) {
+    const lo = w.at - Math.max(0, Number(beforeMin) || 0) * 60000, hi = w.at + Math.max(0, Number(afterMin) || 0) * 60000;
+    const hit = (records || []).find(r => {
+      if (!r || used.has(r) || r.noTime || !Number.isFinite(r.glucose) || !Number.isFinite(r.ts) || r.context !== 'depois' || r.ts < lo || r.ts > hi) return false;
+      if (r.meal) return r.meal === MEAL[w.kind];
+      /* Registro antigo sem refeição só serve quando não há outra insulina concorrente na mesma janela. */
+      return !ordered.some(other => other.id !== w.id && r.ts >= other.at - Math.max(0, Number(beforeMin) || 0) * 60000 && r.ts <= other.at + Math.max(0, Number(afterMin) || 0) * 60000);
+    });
     if (hit) { out[w.id] = hit; used.add(hit); }
   }
   return out;
