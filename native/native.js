@@ -312,7 +312,7 @@ if (NATIVE) {
     } catch (e) { }
   }
   /* Alarmes do "Meu tratamento": insulina, remédios, medições (diários) e troca do cateter da bomba (no dia) */
-  const plDoneToday = a => { plDoneRoll(); const day = S.planDone.day; return S.planDone.map[a.key] === 1 || (a.sec === 'Insulina' && !!plInsMatched(day)[plOccId(day, a.key)]) || (a.sec === 'Medição' && plCheckDone(a.time, a.label)); }; /* planAgain: uma mudança que chega durante a gravação não é mais descartada (antes o agendamento ficava com o estado antigo) */
+  const plDoneToday = a => { plDoneRoll(); const day = S.planDone.day; return plSkipped(a) || S.planDone.map[a.key] === 1 || (a.sec === 'Insulina' && !!plInsMatched(day)[plOccId(day, a.key)]) || (a.sec === 'Medição' && plCheckDone(a.time, a.label)); }; /* planAgain: uma mudança que chega durante a gravação não é mais descartada (antes o agendamento ficava com o estado antigo) */
   /* Faixa própria do tratamento: 500000-699999 e 900000 (cateter). A faixa 710000-789999 é dos alertas personalizados e não pode se cruzar com esta. */
   const PLAN_MIN = 500000, PLAN_MAX = 700000, PUMP_ID = 900000, inPlan = id => (id >= PLAN_MIN && id < PLAN_MAX) || id === PUMP_ID;
   const planHash = key => { let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PLAN_MIN + (h % (PLAN_MAX - PLAN_MIN)); };

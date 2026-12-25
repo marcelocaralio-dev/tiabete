@@ -14,4 +14,11 @@ ok(run(ontem, [old, { kind: 'extra', ts: hoje, insId: 'L' }]).st === 'ok', 'regi
 ok(run(ontem, [old, { kind: 'fast', ts: hoje, insId: 'R' }]).st === 'over', 'insulina rápida não altera a basal');
 ok(run(hoje, [old]).st === 'over', 'sem a dose de hoje (apagada ou movida), volta à anterior');
 ok(run(ontem, []).st === 'over', 'sem histórico, mantém o horário antigo (legado)');
+const sk = {}, c2 = vm.createContext({ S: { plan: { insulin: [{ id: 'A', times: ['14:30'] }, { id: 'B', times: ['08:00', '20:00'] }] } }, skipped: k => !!sk[k] });
+vm.runInContext(pick(/^function insSkippedAt[\s\S]*?^\}/m), c2);
+const q = (i, t) => vm.runInContext(`insSkippedAt('${i}', '${t}')`, c2);
+sk['i:A@14:30'] = sk['i:B@08:00'] = 1;
+ok(q('A', '14:30') && q('A', '14:20'), 'pulo vale para o aviso, também com horário próprio (um só horário)');
+ok(q('B', '08:00') && !q('B', '20:00'), 'pular um horário não silencia o outro');
+ok(!q('', '14:30'), 'lembrete sem vínculo não é silenciado');
 process.exit(fail ? 1 : 0);

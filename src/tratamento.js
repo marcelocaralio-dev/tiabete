@@ -108,6 +108,8 @@ function trRev() {
 }
 /* ----- ações ----- */
 let trBusy = false, trBasalAsk = '';
+/* pular ou desfazer o pulo refaz os avisos do Android na hora */
+const trNotifSync = () => { if (typeof window !== 'undefined' && window.gxResync) window.gxResync(); };
 async function trRegister(s, ts, units) {
   const it = s.it, r = await logAdd(s.kind, ts, units, undefined, { insId: it.id, name: it.name, insulin: it.name }); if (s.time) r.slot = s.time; r.src = 'cartao'; await logPut(r);
   if (s.kind === 'basal' && (!S.ins.basalTs || ts > S.ins.basalTs)) S.ins.basalTs = ts;
@@ -127,14 +129,14 @@ document.addEventListener('click', async e => {
     trBusy = true; try { trBasalAsk = ''; await trRegister(s, Date.now(), u); render(); toast('Aplicação registrada: ' + (s.it.name || 'insulina') + ' · ' + fU(u) + '.'); } finally { trBusy = false; }
   } else if (act === 'tr-skip') {
     insRoll(); const s = slot(); if (!s) return; const v = !skipped(s.key); setSkip(s.key, v);
-    if (s.kind === 'basal') setSkip('basal', trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))); await insSave(); render();
+    if (s.kind === 'basal') setSkip('basal', trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))); await insSave(); trNotifSync(); render();
   } else if (act === 'tr-skip-ask') {
     const { sl, as } = trToday(), pend = sl.filter(s => !(as[s.key] || []).length), all = pend.length && pend.every(s => skipped(s.key)), npend = pend.filter(s => !skipped(s.key)).length;
-    if (all) { pend.forEach(s => setSkip(s.key, false)); setSkip('basal', false); await insSave(); render(); toast('Pulos de hoje desfeitos.'); return; }
-    openSheet(`<h2>Pular tudo hoje?</h2><p class="hint" style="margin:0 0 12px">Isto marca como <b>puladas</b> as ${npend} aplicações de insulina ainda pendentes hoje e silencia os lembretes de 24 h da basal até amanhã. Aplicações já registradas não mudam. Você pode desfazer a qualquer momento.</p><div class="stack"><button class="btn pri full" data-act="tr-skip-all">Sim, pular tudo hoje</button><button class="btn full" data-act="close">Cancelar</button></div>`);
+    if (all) { pend.forEach(s => setSkip(s.key, false)); setSkip('basal', false); await insSave(); trNotifSync(); render(); toast('Pulos de hoje desfeitos.'); return; }
+    openSheet(`<h2>Pular tudo hoje?</h2><p class="hint" style="margin:0 0 12px">Isto marca como <b>puladas</b> as ${npend} aplicações de insulina ainda pendentes hoje e silencia os avisos dessas aplicações e o de 24 h da basal até amanhã. Aplicações já registradas não mudam. Você pode desfazer a qualquer momento.</p><div class="stack"><button class="btn pri full" data-act="tr-skip-all">Sim, pular tudo hoje</button><button class="btn full" data-act="close">Cancelar</button></div>`);
   } else if (act === 'tr-skip-all') {
     insRoll(); const { sl, as } = trToday(); sl.filter(s => !(as[s.key] || []).length).forEach(s => setSkip(s.key, true)); if (sl.some(s => s.kind === 'basal')) setSkip('basal', true);
-    await insSave(); closeSheet(); render(); toast('Insulinas de hoje puladas.');
+    await insSave(); trNotifSync(); closeSheet(); render(); toast('Insulinas de hoje puladas.');
   } else if (act === 'tr-time') {
     const s = slot(); if (!s) return; const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { toast('Escolha as unidades (UI) antes de informar o horário.'); return; }
     openSheet(`<h2>Outro horário · ${esc(s.it.name || 'insulina')}</h2><p class="hint" style="margin:0 0 10px">Hoje, ${fU(u)}. Informe a que horas a aplicação foi feita.</p><form id="tr-time-form" data-key="${s.key}" novalidate><div class="field"><label class="fl" for="tt-t">Horário</label><input class="in" type="time" id="tt-t" value="${HM(Date.now())}"></div><div class="err" id="tt-err" role="alert" style="color:var(--red-l);min-height:18px"></div><button class="btn pri full" type="submit">Salvar</button></form>`);

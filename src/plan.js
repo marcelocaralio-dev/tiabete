@@ -83,9 +83,10 @@ function plInsMatched(day) {
   day = day || isoDate(new Date()); const occs = planAlarms(day).filter(a => a.sec === 'Insulina').map(a => ({ key: plOccId(day, a.key), day, at: mkTs(day, a.time), kind: plAlarmKind(a), name: (plItemOf(a) || {}).name, insId: (plItemOf(a) || {}).id || '' }));
   return occs.length ? ocMatchLogs(occs, ocAppLogs(), 120 * 60000) : {};
 }
+const plSkipped = a => a.sec === 'Insulina' && typeof insSkippedAt === 'function' && insSkippedAt((plItemOf(a) || {}).id, a.time);
 function plPending() {
   if (!alCfg().plan) return []; plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), day = isoDate(now), mt = plInsMatched(day);
-  return planAlarms().filter(a => { const [h, mi] = a.time.split(':').map(Number), mm = h * 60 + mi, st = S.planDone.map[a.key]; if (st === 1) return false; if (typeof st === 'number' && st > Date.now()) return false; if (a.sec === 'Medição' && plCheckDone(a.time, a.label)) return false; if (a.sec === 'Insulina' && mt[plOccId(day, a.key)]) return false; return m >= mm && (a.pump || m < mm + 120); });
+  return planAlarms().filter(a => { const [h, mi] = a.time.split(':').map(Number), mm = h * 60 + mi, st = S.planDone.map[a.key]; if (st === 1 || plSkipped(a)) return false; if (typeof st === 'number' && st > Date.now()) return false; if (a.sec === 'Medição' && plCheckDone(a.time, a.label)) return false; if (a.sec === 'Insulina' && mt[plOccId(day, a.key)]) return false; return m >= mm && (a.pump || m < mm + 120); });
 }
 /* Estado de uma ocorrência do tratamento (id "pl:dia|item@HH:MM"), calculado do que está gravado */
 function plOccStatus(occ, now) {
@@ -102,6 +103,7 @@ function plOccStatus(occ, now) {
   if (S.planDone.day === p.day) { const st = S.planDone.map[key]; if (st === 1) return { st: 'concluido', why: 'confirmado' }; if (typeof st === 'number' && st > now) return { st: 'programado', why: 'adiado' }; }
   if (sec === 'checks' && p.day === isoDate(new Date(now)) && plCheckDone(p.time, it.name)) return { st: 'concluido', why: 'registro' };
   if (sec === 'insulin' && plInsMatched(p.day)[occ]) return { st: 'concluido', why: 'registro' };
+  if (sec === 'insulin' && p.day === isoDate(new Date()) && typeof insSkippedAt === 'function' && insSkippedAt(it.id, p.time)) return { st: 'ignorado', why: 'pulada' };
   const at = mkTs(p.day, p.time); if (now >= at + 120 * 60000) return { st: 'expirado', why: 'janela' };
   return now < at ? { st: 'programado', why: '' } : { st: 'pendente', why: '' };
 }

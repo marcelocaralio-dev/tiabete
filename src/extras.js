@@ -316,6 +316,14 @@ const setSkip = (k, v) => {
   if (v) { S.ins.skip[k] = 1; S.ins.skipDay = isoDate(new Date()); }
   else delete S.ins.skip[k];
 };
+/* "Pular hoje" também vale para os avisos: a aplicação pulada não toca no celular nem pede resposta na tela (desfazer o pulo volta tudo).
+   Lembrete com horário próprio só herda o pulo quando a insulina tem um único horário. */
+function insSkippedAt(insId, time) {
+  if (!insId) return false;
+  if (skipped('i:' + insId + '@' + (time || ''))) return true;
+  const it = ((S.plan && S.plan.insulin) || []).find(x => x.id === insId), ts = (it && it.times) || [];
+  return ts.length === 1 && skipped('i:' + insId + '@' + ts[0]);
+}
 const INS_KIND = { basal: 'Basal', fast: 'Jejum', lunch: 'Almoço', dinner: 'Jantar', extra: 'Outra insulina' };
 const insName = r => (r.kind === 'extra' || r.insId) ? (r.name || r.insulin || (r.kind === 'extra' ? 'Outra insulina' : INS_KIND[r.kind])) : INS_KIND[r.kind];
 /* "occ" (opcional) é o id da ocorrência do aviso que originou o registro (ver alertstate-core.js). Com ele, registrar duas vezes a mesma ocorrência devolve o registro que já existe em vez de criar outro. */
