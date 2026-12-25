@@ -92,6 +92,8 @@ if (fs.existsSync(g)) {
       if (/super\.onCreate\(savedInstanceState\);/.test(j)) j = j.replace('super.onCreate(savedInstanceState);', 'registerPlugin(' + cls + '.class);\n        super.onCreate(savedInstanceState);');
       else console.warn('Não foi possível registrar ' + cls + ': onCreate não encontrado.');
     }
+    /* Reabertura pelo "Recentes" ou recriação da tela devolve o intent antigo: o toque já tratado não pode repetir (ex.: "Já apliquei"). */
+    if (!j.includes('tbIgnoreReplay')) j = j.replace('super.onCreate(savedInstanceState);', 'if (savedInstanceState != null || (getIntent() != null && (getIntent().getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) setIntent(new android.content.Intent(android.content.Intent.ACTION_MAIN)); /* tbIgnoreReplay */\n        super.onCreate(savedInstanceState);');
     fs.writeFileSync(f, j); console.log('Plugins nativos e exportação SAF configurados em', e.name);
   }
 })(path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'java'));
@@ -953,7 +955,7 @@ public class PersistentAlarm extends BroadcastReceiver {
         } else b = new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         String nav = o.optString("nav");
-        if (!nav.isEmpty()) open.setAction(Intent.ACTION_VIEW).setData(Uri.parse(nav));
+        if (!nav.isEmpty()) open.setAction("gluxo.NAV").setData(Uri.parse(nav));
         b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(o.getString("title")).setContentText(o.getString("body"))
          .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(false)
          .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
@@ -1014,6 +1016,8 @@ public class GxBackground {
 `);
   fs.writeFileSync(path.join(dir, 'GxPersistPlugin.java'), `package ${pk};
 
+import android.content.Intent;
+import android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -1022,6 +1026,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "GxPersist")
 public class GxPersistPlugin extends Plugin {
+    /* toque no alarme persistente (corpo ou botão), com o app fechado ou aberto */
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"gluxo".equals(u.getScheme()) || !"nav".equals(u.getHost())) return;
+        JSObject d = new JSObject(); d.put("url", u.toString());
+        notifyListeners("nav", d, true);
+    }
     @PluginMethod
     public void sync(PluginCall call) {
         try { PersistentAlarm.sync(getContext(), call.getString("cat"), call.getArray("items"), call.getArray("on"), call.getArray("stop")); call.resolve(); }

@@ -142,7 +142,10 @@ function nvOpen(n) {
 function tbNotif(actionId, x) {
   if (!x) return;
   if (!S.irLive) { (window.__irQ = window.__irQ || []).push([actionId, x]); return; } /* espera o app carregar */
-  if (x.kind === 'insrem') return irNotifAction(actionId, x);
+  if (x.kind === 'insrem') {
+    const k = actionId + '|' + x.rid, now = Date.now(); if (k === nvLast.k && now - nvLast.at < 1500) return; /* mesmo toque entregue duas vezes */
+    nvLast = { k, at: now }; return irNotifAction(actionId, x);
+  }
   if (x.nv) return nvOpen(x.nv);
   if (x.route === 'alertasp') acNavigate(x.rec ? { v: 2, a: 'record', r: 'historico', p: { id: x.rec } } : { v: 2, r: 'historico', p: {} });
 }

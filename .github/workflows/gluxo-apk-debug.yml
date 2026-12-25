@@ -16,7 +16,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  testes-notificacoes:
+    name: Testes direcionados de notificações (Chromium com Android simulado)
+    if: github.ref == 'refs/heads/apk-de-testes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Instalar dependências e navegador de teste
+        run: |
+          npm ci
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Montar o bundle público
+        env:
+          GLUXO_PUBLICO: "1"
+        run: node scripts/build-web.js
+      - name: Teste 103 (glicemia, insulina, duplicidade e bolha)
+        run: node tests/test103.js
+      - name: Teste 43 (toques reais em todos os tipos da bolha)
+        run: node tests/test43.js
+
   apk-teste:
+    needs: testes-notificacoes
     name: Compilar GLUXO TESTE (APK de depuração isolado)
     if: github.ref == 'refs/heads/apk-de-testes'
     runs-on: ubuntu-latest
@@ -115,6 +142,15 @@ jobs:
 
       - name: Verificar projeto Android antes de compilar
         run: node scripts/gluxo-teste.js verificar-projeto
+
+      - name: Conferir o caminho nativo do toque nas notificações
+        run: |
+          set -e
+          J=android/app/src/main/java
+          grep -rq 'tbIgnoreReplay' $J
+          grep -rq 'notifyListeners("nav", d, true)' $J
+          grep -rq '"Registrar aplicação" : "Registrar glicemia"' $J
+          grep -q 'android:launchMode="singleTask"' android/app/src/main/AndroidManifest.xml
 
       - name: Compilar APK de teste
         run: |

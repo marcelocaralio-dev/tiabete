@@ -381,7 +381,8 @@ if (NATIVE) {
   };
   /* Ouvinte ÚNICO dos toques: o Capacitor entrega o evento guardado (app fechado) só ao primeiro ouvinte registrado. */
   try { const l0 = LN(); if (l0 && l0.addListener) l0.addListener('localNotificationActionPerformed', ev => tbNotif(ev.actionId, ev && ev.notification && ev.notification.extra)); } catch (e) { }
-  try { const A = capP('App'); if (A && A.addListener) { A.addListener('appUrlOpen', e => tbNavUrl(e && e.url)); Promise.resolve(A.getLaunchUrl && A.getLaunchUrl()).then(r => tbNavUrl(r && r.url), () => { }); } } catch (e) { }
+  /* alarme persistente: evento próprio do GxPersist (um só ouvinte, guardado até o app carregar; não passa pelos links de login/pagamento) */
+  try { const G = capP('GxPersist'); if (G && G.addListener) G.addListener('nav', e => tbNavUrl(e && e.url)); } catch (e) { }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) window.gxResync(); });
   setTimeout(notifInit, 5000);
   const gxRead = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
