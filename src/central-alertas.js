@@ -48,10 +48,10 @@ function arCaSub(r) {
   return caWhenTxt(r) + ' · ' + (!r.on ? 'Desligado' : done ? 'Já avisou' : due ? 'Pendente agora' : nx ? 'Próximo: ' + caFmtAt(nx.at) : 'Ativo');
 }
 const arNow = () => arModel({ plan: S.plan, ir: S.ir, cfg: alCfg(), pref: arPref(), ca: S.ca, now: Date.now(), dflt: icsDefault, persist: arPsRead(), caNext: arCaSub });
-const LC_WHY_SHORT = { type: 'Item suspenso no tratamento', removed: 'Insulina removida do tratamento', timegone: 'Horário mudou no tratamento' };
+const LC_WHY_SHORT = { suspended: 'Item suspenso no tratamento', confirm: 'Item aguardando confirmação', type: 'Tipo de tratamento incompatível', removed: 'Insulina removida do tratamento', timegone: 'Horário mudou no tratamento' };
 function arStatus(a) {
   if (a.src === 'ca') return a.sub;
-  const st = !a.on ? 'Desligado' : a.ring ? 'Ativo' : (LC_WHY_SHORT[a.why] || 'Ligado, sem notificação');
+  const st = a.why && LC_WHY_SHORT[a.why] ? LC_WHY_SHORT[a.why] : !a.on ? 'Desligado' : a.ring ? 'Ativo' : 'Ligado, sem notificação';
   const parts = [];
   if (a.src === 'pump') parts.push(a.due ? (a.overdue ? 'Troca prevista: ' + fmtDate(a.due) : 'Próxima troca: ' + fmtDate(a.due)) : 'Informe a última troca em Meu tratamento');
   else if (a.src !== 'post' && a.src !== 'cfg' && a.src !== 'rem' && a.daysTxt && a.daysTxt !== 'todos os dias') parts.push(a.daysTxt);
