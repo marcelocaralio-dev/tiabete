@@ -38,6 +38,8 @@ jobs:
           GLUXO_PUBLICO: "1"
         run: node scripts/build-web.js
       - name: Teste 103 (glicemia, insulina, duplicidade e bolha)
+        env:
+          NV_EXIGIR: "1"
         run: node tests/test103.js
       - name: Teste 43 (toques reais em todos os tipos da bolha)
         run: node tests/test43.js

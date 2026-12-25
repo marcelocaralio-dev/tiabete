@@ -2,7 +2,7 @@
 // (entrega de eventos como no Capacitor: guardado até o 1º ouvinte). Não substitui teste em aparelho.
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 let chromium; try { ({ chromium } = require('playwright')); }
-catch (e) { console.log('test103: playwright não está instalado'); process.exit(process.env.CI ? 1 : 0); }
+catch (e) { console.log('test103: playwright não está instalado'); process.exit(process.env.NV_EXIGIR ? 1 : 0); }
 const HTML = process.env.HTML || path.join(__dirname, '../www/index.html');
 let fail = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? 'ok     ' : 'FALHOU ') + m); if (!c) fail++; };
 /* Android simulado; o que "o aparelho" entregaria na abertura vem de localStorage.__cold = [plugin, evento, dados] */
