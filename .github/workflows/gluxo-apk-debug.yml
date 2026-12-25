@@ -148,9 +148,13 @@ jobs:
           set -e
           J=android/app/src/main/java
           grep -rq 'tbIgnoreReplay' $J
+          grep -rq 'public void load()' $J
+          grep -rq 'getActivity().getIntent()' $J
+          grep -rq 'getActivity().setIntent(new Intent(Intent.ACTION_MAIN))' $J
           grep -rq 'notifyListeners("nav", d, true)' $J
           grep -rq '"Registrar aplicação" : "Registrar glicemia"' $J
           grep -q 'android:launchMode="singleTask"' android/app/src/main/AndroidManifest.xml
+          echo "Intent inicial a frio, limpeza anti-replay e evento retido do Capacitor: verificados."
 
       - name: Compilar APK de teste
         run: |
