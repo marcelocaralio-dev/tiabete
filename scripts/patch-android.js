@@ -1026,14 +1026,30 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "GxPersist")
 public class GxPersistPlugin extends Plugin {
-    /* toque no alarme persistente (corpo ou botão), com o app fechado ou aberto */
+    /* Entrega tanto o Intent de abertura a frio quanto os novos toques com a Activity já viva.
+       O evento fica retido no Capacitor até o listener JavaScript ser registrado. */
+    private void dispatchNav(Intent intent) {
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"gluxo".equals(u.getScheme()) || !"nav".equals(u.getHost())) return;
+        /* Limpa o Intent consumido antes de notificar: voltar por Recentes não repete a ação. */
+        getActivity().setIntent(new Intent(Intent.ACTION_MAIN));
+        JSObject d = new JSObject(); d.put("url", u.toString());
+        notifyListeners("nav", d, true);
+    }
+
+    @Override
+    public void load() {
+        super.load();
+        /* No encerramento completo, Android entrega o toque pelo Intent inicial de onCreate,
+           não por handleOnNewIntent. O plugin já está ligado à Bridge neste ponto. */
+        Intent launch = getActivity() == null ? null : getActivity().getIntent();
+        dispatchNav(launch);
+    }
+
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
-        Uri u = intent == null ? null : intent.getData();
-        if (u == null || !"gluxo".equals(u.getScheme()) || !"nav".equals(u.getHost())) return;
-        JSObject d = new JSObject(); d.put("url", u.toString());
-        notifyListeners("nav", d, true);
+        dispatchNav(intent);
     }
     @PluginMethod
     public void sync(PluginCall call) {
