@@ -304,7 +304,7 @@ function lbIssues() {
   const out = [], ir = S.ir, now = Date.now(), st = window.TB_IR_ST;
   if (irNative() && st && st.perm !== 'granted') out.push({ lvl: 'bad', t: 'Notificações do celular desativadas: os lembretes não tocam com o app fechado.', a: 'ir-' + (st.perm === 'prompt' ? 'perm' : 'settings'), l: st.perm === 'prompt' ? 'Permitir' : 'Configurações' });
   else if (irNative() && st && st.perm === 'granted') { const ds = irStatus(); if (ds.lvl === 'bad' || ds.lvl === 'warn') out.push({ lvl: ds.lvl, t: 'Notificações: ' + ds.t.charAt(0).toLowerCase() + ds.t.slice(1) + '.', a: 'lb-diag', l: 'Ver' }); } /* estado real do Android (bloqueio, horário exato, fila) no resumo; o detalhe fica no diagnóstico */
-  const g = irGroups(ir, S.plan, now);
+  const g = irGroups(ir, S.plan, now); g.attention = g.attention.filter(e => e.st !== 'removed'); /* insulina que saiu do tratamento não é assunto de Alertas */
   if (g.attention.length) out.push({ lvl: 'warn', t: g.attention.length + ' lembrete' + (g.attention.length === 1 ? '' : 's') + ' de insulina sem aviso por causa de Meu tratamento.', a: 'ap-open', s: 'trat', l: 'Ver' });
   const tbd = ['insulin', 'meds', 'checks'].reduce((n, k) => n + (S.plan[k] || []).filter(x => !x.paused && (x.sug || (x.guess || []).length)).length, 0);
   if (tbd) out.push({ lvl: 'info', t: tbd + ' item' + (tbd === 1 ? '' : 'ns') + ' do tratamento a confirmar: sem lembrete até você confirmar.', a: 'go', r: 'esquemas', l: 'Abrir' });

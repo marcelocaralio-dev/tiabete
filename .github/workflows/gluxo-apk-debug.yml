@@ -43,6 +43,12 @@ jobs:
         run: node tests/test103.js
       - name: Teste 43 (toques reais em todos os tipos da bolha)
         run: node tests/test43.js
+      - name: Teste 104 (insulina suspensa ou removida fora de Alertas)
+        env:
+          NV_EXIGIR: "1"
+        run: node tests/test104.js
+      - name: Teste 73 (modelo da Central de Alertas)
+        run: node tests/test73.js
 
   apk-teste:
     needs: testes-notificacoes

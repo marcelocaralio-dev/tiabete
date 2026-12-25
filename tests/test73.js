@@ -81,9 +81,9 @@ ok(grp(m, 'basal').items.find(i => i.id === 'b1').rows[0].switchOn === false && 
   C.lcSetRow(p, i2, 'r1', 'ir', 'y1', true); ok(grp(model(p, i2), 'rapida').items.find(i => i.id === 'r1').rows.every(r => r.ring), 'ligar o segundo: os dois tocam');
   C.lcSetRow(p, i2, 'r1', 'ir', 'y2', false); rr = grp(model(p, i2), 'rapida').items.find(i => i.id === 'r1').rows; ok(!rr.find(r => r.time === '12:00').switchOn && rr.find(r => r.time === '07:00').ring, 'desligar um mantém o outro');
   ok(treat(p) === treat(Object.assign(mkPlan(), { insulin: mkPlan().insulin.map((x, k) => k === 1 ? { ...x, times: ['07:00', '12:00'] } : x) })), 'tratamento intacto'); }
-/* lembrete sem insulina no tratamento e horário que mudou: aparecem para decidir, travados */
+/* lembrete sem insulina no tratamento: fora da lista; horário que mudou: aparece travado */
 { const p = mkPlan(), i3 = mkIr(); i3.items = [C.irItem({ id: 'o1', itemId: 'sumiu', type: 'basal', time: '21:00', src: '21:00', on: false, name: 'Antiga', flag: 'removed' }, () => 'e'), C.irItem({ id: 'o2', itemId: 'b1', type: 'basal', time: '20:00', src: '20:00', on: false, flag: 'timegone', name: 'Glargina U100' }, () => 'f')];
-  const mm = model(p, i3), or = grp(mm, 'basal').items.find(i => i.id === 'orphan:basal'); ok(or && or.state === 'removed' && or.rows[0].locked && or.rows[0].why === 'removed', 'lembrete sem insulina: travado, com aviso');
+  const mm = model(p, i3); ok(!mm.groups.some(g => g.items.some(i => i.id.startsWith('orphan:') || i.rows.some(r => r.ref === 'o1'))) && i3.items.length === 2, 'lembrete sem insulina no tratamento: não aparece (e não é apagado)');
   const tg = grp(mm, 'basal').items.find(i => i.id === 'b1').rows.find(r => r.ref === 'o2'); ok(tg && tg.locked && tg.why === 'timegone', 'horário mudou no tratamento: linha pede atualização');
   ok(C.lcSetRow(p, i3, 'b1', 'ir', 'o2', true) === false, 'lembrete com pendência não liga por interruptor'); }
 

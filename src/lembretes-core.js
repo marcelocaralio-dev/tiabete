@@ -83,7 +83,7 @@ function lcModel(plan, ir, cfg, now) {
   const types = plan.types || [], rp = cfg.rp || {}, masterPlan = cfg.plan !== false;
   const G = {}; for (const g of LC_GROUPS) G[g[0]] = { k: g[0], t: g[1], d: g[2], items: [] };
   const covered = new Set((ir.items || []).map(r => lcKey(r.itemId, r.src || r.time)));
-  const placed = new Set(), quiet = t => lcQuietAt(cfg, t);
+  const quiet = t => lcQuietAt(cfg, t);
   const finish = it => {
     it.rows.sort((a, b) => a.time.localeCompare(b.time) || (a.src === 'ir' ? 1 : -1));
     it.on = it.rows.filter(r => r.switchOn).length; it.ring = it.rows.filter(r => r.ring).length;
@@ -103,12 +103,7 @@ function lcModel(plan, ir, cfg, now) {
     const role = irRoleType(p.role), g = role === 'basal' ? 'basal' : role === 'rapida' ? 'rapida' : 'outra';
     const state = p.sug ? 'confirm' : p.paused ? (p.end ? 'ended' : 'paused') : !types.includes('insulina') ? 'typeoff' : 'ok';
     const it = mk(p.id, 'insulin', p.name, p.dose, state); it.tbd = (p.guess || []).filter(lcTime);
-    /* Lembretes vinculados a uma insulina inativa não entram na Central de Alertas.
-       Marcamos o vínculo como reconhecido para que não reapareçam como lembretes órfãos. */
-    for (const r of ir.items || []) if (r.itemId === p.id) {
-      placed.add(r.id);
-      if (state === 'ok') it.rows.push(irRow(r, it, p));
-    }
+    if (state === 'ok') for (const r of ir.items || []) if (r.itemId === p.id) it.rows.push(irRow(r, it, p));
     if (state === 'ok') for (const t of lcRealTimes(p)) {
       if (covered.has(lcKey(p.id, t))) continue;
       const on = !!p.alarm && !(p.off || []).includes(t), days = lcRemDays(p, t, rp, lcExtraOf(cfg, p, t)), ring = on && masterPlan;
@@ -117,13 +112,8 @@ function lcModel(plan, ir, cfg, now) {
     if (state === 'ok' && !it.rows.length && !it.tbd.length) it.state = 'notimes';
     G[g].items.push(finish(it));
   }
-  /* lembretes de insulina que perderam a insulina do tratamento: aparecem para a pessoa decidir (nada é apagado sozinho) */
-  const orphans = (ir.items || []).filter(r => !placed.has(r.id));
-  for (const r of orphans) {
-    const g = r.type === 'basal' ? 'basal' : 'rapida'; let it = G[g].items.find(x => x.id === 'orphan:' + g);
-    if (!it) { it = mk('orphan:' + g, 'insulin', 'Lembretes sem insulina no tratamento', '', 'removed'); G[g].items.push(it); }
-    it.rows.push(irRow(r, it, null)); finish(it);
-  }
+  /* "Meu tratamento" é a única fonte: lembrete de insulina suspensa, removida ou sem vínculo NÃO entra na lista
+     (nem como "sem insulina no tratamento"). Nada é apagado: os dados ficam guardados em ins-rem. */
   /* medicamentos e medições */
   const plainItems = (sec, grp, typeKey) => {
     for (const p of plan[sec] || []) {
