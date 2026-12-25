@@ -103,7 +103,12 @@ function lcModel(plan, ir, cfg, now) {
     const role = irRoleType(p.role), g = role === 'basal' ? 'basal' : role === 'rapida' ? 'rapida' : 'outra';
     const state = p.sug ? 'confirm' : p.paused ? (p.end ? 'ended' : 'paused') : !types.includes('insulina') ? 'typeoff' : 'ok';
     const it = mk(p.id, 'insulin', p.name, p.dose, state); it.tbd = (p.guess || []).filter(lcTime);
-    for (const r of ir.items || []) if (r.itemId === p.id) { it.rows.push(irRow(r, it, p)); placed.add(r.id); }
+    /* Lembretes vinculados a uma insulina inativa não entram na Central de Alertas.
+       Marcamos o vínculo como reconhecido para que não reapareçam como lembretes órfãos. */
+    for (const r of ir.items || []) if (r.itemId === p.id) {
+      placed.add(r.id);
+      if (state === 'ok') it.rows.push(irRow(r, it, p));
+    }
     if (state === 'ok') for (const t of lcRealTimes(p)) {
       if (covered.has(lcKey(p.id, t))) continue;
       const on = !!p.alarm && !(p.off || []).includes(t), days = lcRemDays(p, t, rp, lcExtraOf(cfg, p, t)), ring = on && masterPlan;
