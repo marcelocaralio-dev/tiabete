@@ -73,6 +73,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Testes direcionados de reconhecimento e conclusão automática
+        run: node tests/test101.js
+
       - name: Teste direcionado de exclusão de conta
         id: testes
         run: node tests/publico-exclusao.js
