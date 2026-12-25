@@ -7,7 +7,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   const LN = () => capP('LocalNotifications'), TBS = () => capP('TbSettings');
   const nvQs = n => 'gluxo://nav?' + new URLSearchParams(n);
   const CH = 'insrem', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig';
-  let busy = false, again = false, force = false, setupDone = false, unkTries = 0;
+  let force = false, setupDone = false, unkTries = 0;
   const sigs = () => { try { return JSON.parse(localStorage.getItem(SIG_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const saveSigs = o => { try { localStorage.setItem(SIG_KEY, JSON.stringify(o)); } catch (e) { } };
   /* Falha ao LER a permissão (ponte do Android ainda não pronta na abertura) não é "negada": tenta de novo e, se continuar falhando, devolve 'unknown'. */
@@ -25,17 +25,16 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     setupDone = true;
   }
   async function status() {
-    const st = { perm: 'denied', sys: null, blocked: [], exact: 'na', battery: null, pending: 0, want: 0, at: Date.now() }, ln = LN(); if (!ln) return st;
+    const st = { perm: 'denied', sys: null, blocked: [], exact: 'na', battery: null, pending: null, want: null, missing: [], at: Date.now() }, ln = LN(); if (!ln) return st;
     st.perm = 'unknown'; /* só vira concedida/negada/pendente quando a leitura do Android funcionar */
     /* leitura real do Android (permissão, bloqueio do sistema e dos canais, horário exato, bateria): a mesma do diagnóstico geral */
-    try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; } } catch (e) { }
-    try { st.pending = ((await ln.getPending()).notifications || []).filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX).length; } catch (e) { }
-    try { const now = Date.now(); const c = window.gxPersistCfg ? window.gxPersistCfg() : {}, ln2 = n => !c['ir:' + n.extra.rid] && window.arPhone('ir:' + n.extra.rid); st.want = S.ir.on && alPhoneOn() ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(ln2).length + irSnoozes(S.ir, S.plan, now).filter(ln2).length : 0; } catch (e) { }
+    try { const d = typeof window.TB_DIAG_RAW === 'function' ? await window.TB_DIAG_RAW() : null; if (d) { st.perm = d.perm; st.sys = d.sysEnabled; st.blocked = d.blocked; st.exact = d.exact; st.battery = d.battery; st.want = d.expected; st.pending = d.pending; st.missing = d.missing; } } catch (e) { }
     return st;
   }
   /* Refaz o que falta, cancela o que sobrou e nunca agenda o mesmo aviso duas vezes (ids estáveis + assinatura) */
   async function syncOnce() {
     const ln = LN(); if (!ln || !S.irReady || !Store.persistent || !Store.metaOk) return; /* sem o banco real, nada é cancelado nem refeito */
+    const forced = force; force = false; /* pedido que chega durante a execução vale para a passada seguinte */
     const now = Date.now(), on = S.ir.on && alPhoneOn(), gx = window.gxApply ? await window.gxApply() : null, cfg = gx ? window.gxPersistCfg() : {}, per = n => cfg['ir:' + n.extra.rid];
     const phone = n => window.arPhone('ir:' + n.extra.rid);
     let want = on ? irNotifPlan(S.ir, S.plan, { quiet: t => plQuietAt(t) }).filter(phone) : [], snz = on ? irSnoozes(S.ir, S.plan, now).filter(phone) : [];
@@ -57,7 +56,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     if (perm !== 'unknown') unkTries = 0;
     if (perm === 'granted') {
       await setup();
-      const old = force ? {} : sigs(), next = {}, todo = [];
+      const old = forced ? {} : sigs(), next = {}, todo = [];
       for (const n of all) {
         const sig = JSON.stringify([n.title, n.body, n.snooze ? n.at : [n.weekday, n.hour, n.minute]]); next[n.nid] = sig;
         if (old[n.nid] === sig && pendIds.has(n.nid) && (!live || live.has(n.nid))) continue; /* só vale se o alarme existe de verdade no Android */
@@ -68,14 +67,11 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
       saveSigs(next);
     } else if (perm === 'unknown' && unkTries < 6) { unkTries++; setTimeout(() => { sync(); }, 5000); /* leitura falhou: mantém o que já está agendado e tenta de novo */ }
     else saveSigs({});
-    force = false;
   }
-  async function sync() {
-    if (busy) { again = true; return; } busy = true;
-    try { do { again = false; try { await syncOnce(); } catch (e) { console.error(e); } } while (again); }
-    finally { busy = false; }
-    try { window.TB_IR_ST = await status(); if (typeof irStatusRefresh === 'function') irStatusRefresh(); } catch (e) { }
-  }
+  /* a promessa termina quando o agendamento termina; a tela é relida pelo diagnóstico único (native.js) */
+  const run = window.tbSerial('ir', syncOnce);
+  /* a releitura da tela fica FORA da promessa: ela consulta o diagnóstico, que por sua vez espera os agendamentos */
+  const sync = () => { const p = run(); p.then(() => { try { if (typeof irStatusRefresh === 'function') irStatusRefresh(); } catch (e) { } }); return p; };
   async function request() {
     const ln = LN(); if (!ln) return false;
     let p = (await ln.checkPermissions()).display; if (p !== 'granted') p = (await ln.requestPermissions()).display;

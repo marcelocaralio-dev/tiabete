@@ -89,6 +89,13 @@ public class AlarmTest {
         NotificationManager.allowed = true; send(alarm());
         ok(NotificationManager.shown.size() == 1, "notificações concedidas depois: volta a avisar");
 
+        reset(); sync(5);
+        {
+            int id = items(5).getJSONObject(0).getInt("id");
+            org.json.JSONObject st = PersistentAlarm.status(ctx, new JSONArray().put(id).put(id + 999));
+            ok(st.getJSONArray("armed").length() == 1 && st.getJSONArray("armed").getInt(0) == id && st.getJSONArray("done").length() == 0, "status: informa só o alarme que existe");
+        }
+
         System.out.println(fails == 0 ? "TODOS OS TESTES DO MOTOR PASSARAM" : fails + " falha(s)");
         System.exit(fails == 0 ? 0 : 1);
     }

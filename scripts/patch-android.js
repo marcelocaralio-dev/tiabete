@@ -858,6 +858,20 @@ public class PersistentAlarm extends BroadcastReceiver {
         return nextDay(at, w.getInt("days"), after);
     }
 
+    /** Dos ids pedidos: quais têm MESMO um alarme armado (armed) e quais avisos únicos já foram concluídos (done). Só consulta. */
+    public static JSONObject status(Context c, org.json.JSONArray ids) throws Exception {
+        org.json.JSONArray armed = new org.json.JSONArray(), done = new org.json.JSONArray();
+        for (int n = 0; ids != null && n < ids.length(); n++) {
+            int id = ids.getInt(n);
+            String raw = sp(c).getString(String.valueOf(id), null);
+            if (raw == null) continue;
+            if (new JSONObject(raw).optBoolean("dead")) { done.put(id); continue; }
+            Intent i = new Intent(c, PersistentAlarm.class).setAction(FIRE).setData(Uri.parse("persist:" + id));
+            if (PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE) != null) armed.put(id);
+        }
+        return new JSONObject().put("armed", armed).put("done", done);
+    }
+
     /** Ações feitas na notificação, entregues ao app uma única vez. */
     public static org.json.JSONArray drain(Context c) throws Exception {
         org.json.JSONArray out = new org.json.JSONArray();
@@ -1055,6 +1069,11 @@ public class GxPersistPlugin extends Plugin {
     public void sync(PluginCall call) {
         try { PersistentAlarm.sync(getContext(), call.getString("cat"), call.getArray("items"), call.getArray("on"), call.getArray("stop")); call.resolve(); }
         catch (Exception e) { call.reject("persist sync: " + e.getMessage()); }
+    }
+    @PluginMethod
+    public void status(PluginCall call) {
+        try { call.resolve(JSObject.fromJSONObject(PersistentAlarm.status(getContext(), call.getArray("ids")))); }
+        catch (Exception e) { call.reject("persist status: " + e.getMessage()); }
     }
     @PluginMethod
     public void drain(PluginCall call) {

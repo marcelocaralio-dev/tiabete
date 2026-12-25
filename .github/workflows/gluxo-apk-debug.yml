@@ -51,6 +51,10 @@ jobs:
         env:
           NV_EXIGIR: "1"
         run: node tests/test105.js
+      - name: Teste 106 (diagnóstico e reagendamento de notificações)
+        env:
+          NV_EXIGIR: "1"
+        run: node tests/test106.js
       - name: Teste 73 (modelo da Central de Alertas)
         run: node tests/test73.js
 

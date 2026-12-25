@@ -175,7 +175,7 @@ function irStatus() {
       return { lvl: 'bad', t: 'Notificações desativadas', d: st.perm === 'prompt' ? 'O GLUXO ainda não tem permissão. Sem ela, os lembretes não tocam.' : 'O Android está bloqueando os avisos do GLUXO. Ative-os nas configurações para os lembretes tocarem com o app fechado.', b };
     }
     /* permissão, bloqueio do Android, horário exato, bateria e agendamento são verificados separados; "permitido" nunca vira "funcionando" */
-    return ntDiagnose({ perm: st.perm, sysEnabled: st.sys, blocked: st.blocked, exact: st.exact, battery: st.battery, expected: st.want, pending: st.pending, pref: alPhoneOn() }, 'ir');
+    return ntDiagnose({ perm: st.perm, sysEnabled: st.sys, blocked: st.blocked, exact: st.exact, battery: st.battery, expected: st.want, pending: st.pending, missing: st.missing, pref: alPhoneOn() }, 'ir');
   }
   const supported = typeof Notification !== 'undefined', perm = supported ? Notification.permission : 'unsupported';
   const lim = 'Este navegador não consegue agendar avisos para quando o app está fechado: eles só aparecem com o GLUXO aberto. Para receber com o app fechado, use o aplicativo Android.';
@@ -272,7 +272,7 @@ document.addEventListener('click', async e => {
     else if (a === 'ir-settings') { if (n) await n.openSettings(); }
     else if (a === 'ir-exact') { if (n) await n.openExact(); }
     else if (a === 'ir-battery') { if (n) await n.openBattery(); }
-    else if (a === 'ir-resync') { if (n) { n.sync(true); toast('Refazendo o agendamento…'); setTimeout(irStatusRefresh, 1500); } }
+    else if (a === 'ir-resync') { if (window.tbResyncAll) await window.tbResyncAll(); }
     else if (a === 'ir-test') {
       if (n) { const ok = await n.test(); toast(ok ? 'Teste agendado. Feche o app e aguarde 10 segundos. Ao reabrir, o resultado aparece em Alertas e lembretes → Como receber os avisos.' : 'Permita as notificações do GLUXO nas configurações do Android.'); }
       else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification('TESTE · GLUXO', { body: 'Teste do navegador: ele mostra avisos com o app aberto. Com o app fechado, só o aplicativo Android avisa.' }); } catch (x) { toast('O navegador não permitiu mostrar o aviso.'); } }

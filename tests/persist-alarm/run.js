@@ -31,7 +31,7 @@ S('android.webkit', 'JavascriptInterface', `public @interface JavascriptInterfac
 S('android.webkit', 'WebSettings', `public class WebSettings { public void setJavaScriptEnabled(boolean b){} public void setDomStorageEnabled(boolean b){} }`);
 S('android.webkit', 'WebView', `public class WebView { public static String html=""; public WebView(android.content.Context c){} public WebSettings getSettings(){return new WebSettings();}
  public void addJavascriptInterface(Object o,String n){} public void loadDataWithBaseURL(String a,String b,String c,String d,String e){html=b;} public void destroy(){} }`);
-S('android.app', 'PendingIntent', `public class PendingIntent { public static final int FLAG_UPDATE_CURRENT=1, FLAG_IMMUTABLE=2; public android.content.Intent intent; public boolean exactUsed; public String key;
+S('android.app', 'PendingIntent', `public class PendingIntent { public static final int FLAG_UPDATE_CURRENT=1, FLAG_IMMUTABLE=2, FLAG_NO_CREATE=4; public android.content.Intent intent; public boolean exactUsed; public String key;
  static PendingIntent make(int id,android.content.Intent i){PendingIntent p=new PendingIntent();p.intent=i;p.key=id+"|"+i.getAction()+"|"+i.getData();return p;}
  public static PendingIntent getBroadcast(android.content.Context c,int id,android.content.Intent i,int f){return make(id,i);} public static PendingIntent getActivity(android.content.Context c,int id,android.content.Intent i,int f){return make(id,i);} }`);
 S('android.app', 'AlarmManager', `public class AlarmManager { public static final int RTC_WAKEUP=0; public static boolean exact=true; public static final Map<String,A> set=new HashMap<>();

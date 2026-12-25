@@ -265,12 +265,12 @@ function ntDiagnose(raw, pre) {
   else {
     const n = Math.min(pe || 0, ex);
     if (n >= ex) add('sched', 'ok', 'Agendamento: ' + ex + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android');
-    else { add('sched', 'warn', 'Agendamento: só ' + n + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android'); if (r.perm === 'granted') B.push([a('resync'), 'Refazer agendamento', 0]); title = title || (n === 0 ? 'Avisos ainda não agendados' : 'Alguns avisos não estão agendados'); }
+    else { add('sched', 'warn', 'Agendamento: só ' + n + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android' + (Array.isArray(r.missing) && r.missing.length ? ' (falta: ' + r.missing.join(', ') + ')' : '')); if (r.perm === 'granted') B.push([a('resync'), 'Refazer agendamento', 0]); title = title || (n === 0 ? 'Avisos ainda não agendados' : 'Alguns avisos não estão agendados'); }
   }
   B.push([a('test'), 'Testar com o app fechado', 0]);
   const lvl = L.some(x => x.lvl === 'bad') ? 'bad' : L.some(x => x.lvl === 'warn') ? 'warn' : unk ? 'info' : ex > 0 ? 'ok' : 'info';
-  if (!unk) { if (lvl === 'ok') title = 'Permitidas e agendadas'; else if (lvl === 'info') title = 'Nenhum lembrete ligado agora'; }
-  const d = unk ? '' : lvl === 'ok' ? 'O Android permite e os avisos estão na fila. Só o teste com o app fechado confirma que eles chegam.' : lvl === 'info' ? 'Ligue um lembrete para ele ser agendado.' : '';
+  if (!unk) { if (lvl === 'ok') title = 'Permitidas e agendadas'; else if (lvl === 'info') title = ex === null ? 'Verificando as notificações…' : 'Nenhum lembrete ligado agora'; }
+  const d = unk || ex === null && lvl === 'info' ? '' : lvl === 'ok' ? 'O Android permite e os avisos estão na fila. Só o teste com o app fechado confirma que eles chegam.' : lvl === 'info' ? 'Ligue um lembrete para ele ser agendado.' : '';
   return { lvl, t: title, d, lines: L, b: B };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { IR_TYPES, IR_MEALS, IR_WIN_MIN, IR_ID_MIN, IR_ID_MAX, IR_SNOOZE, irTime, irDays, irEffDays, irMealGuess, irClean, irItem, irReconcile, irMissing, irNextAt, irKey, irKeyParse, irOccId, irOccs, irMatched, irOccStatus, irStateRid, irPrune, irDue, irNextShown, irText, irTipo, irIdMap, irNotifPlan, irSnoozes, irActive, irStatusOf, irPausedWhy, irAllTimes, irRealTimes, irDedupe, irGroups, irLogKind, irFmtNext, irPlanItem, ntDiagnose };
