@@ -92,10 +92,10 @@ function lcModel(plan, ir, cfg, now) {
   const irRow = (r, it, plItem) => {
     const st = irStatusOf(r, plan), why = st === 'paused' ? irPausedWhy(r, plan) : '', ring = irActive(ir, r, plan);
     const lockedLink = st === 'removed' || st === 'timegone', lockedItem = st === 'paused' && ['suspended', 'confirm', 'type'].includes(why);
-    const perceived = !!(r.on && !r.flag && st !== 'removed' && !(st === 'paused' && ['alarm', 'time'].includes(why)));
+    const perceived = !!(r.on && !r.flag && st !== 'removed' && st !== 'paused');
     const linked = !!(plItem && r.src && (plItem.times || []).includes(r.src));
     return { id: 'ir:' + r.id, src: 'ir', itemId: r.itemId, ref: r.id, time: r.time, days: r.days || [], daysTxt: lcDaysTxt(r.days), switchOn: perceived, ring,
-      locked: lockedLink || lockedItem, why: !ring && perceived ? (!ir.on ? 'masterIr' : lockedItem ? 'type' : '') : (lockedLink ? st : ''), next: ring ? irNextShown(ir, r, now) : null, quiet: ring && quiet(r.time), linked, meal: r.meal || '', irType: r.type };
+      locked: lockedLink || lockedItem, why: !ring && st === 'paused' && lockedItem ? why : !ring && perceived ? (!ir.on ? 'masterIr' : '') : (lockedLink ? st : ''), next: ring ? irNextShown(ir, r, now) : null, quiet: ring && quiet(r.time), linked, meal: r.meal || '', irType: r.type };
   };
   const mk = (id, sec, name, dose, state) => ({ id, sec, name: name || 'Sem nome', dose: dose || '', state, tbd: [], rows: [], on: 0, ring: 0, next: null });
   /* insulinas do tratamento */
