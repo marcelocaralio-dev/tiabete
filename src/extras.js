@@ -345,10 +345,14 @@ async function insStamp() { for (const r of S.inslog.filter(x => !x.med)) await 
 async function logPut(r) { await Store.put('inslog', r); S.inslog = S.inslog.map(x => x.id === r.id ? r : x).sort((a, b) => a.ts - b.ts); }
 const todayLog = k => S.inslog.filter(x => x.kind === k && x.date === isoDate(new Date()));
 async function logDayClear(k) { for (const r of todayLog(k)) await logDel(r.id); }
-function insSync() { S.ins.day = isoDate(new Date()); ['fast', 'lunch', 'dinner'].forEach(k => { const l = todayLog(k); S.ins[k] = l.length ? l[l.length - 1].ts : null; }); }
+/* O histórico (inslog) é a fonte da última basal. S.ins.basalTs é só o espelho dele: registro gravado por fora (notificação com o app
+   fechado, sincronização, restauração, edição) não pode deixar o card do Início mostrando a dose anterior. */
+const insIsBasal = x => x.kind === 'basal' || !!(x.insId && ((S.plan && S.plan.insulin) || []).some(i => i.id === x.insId && i.role === 'basal'));
+function insBasalSync() { for (let i = S.inslog.length - 1; i >= 0; i--) if (insIsBasal(S.inslog[i])) { S.ins.basalTs = S.inslog[i].ts; return; } }
+function insSync() { insBasalSync(); S.ins.day = isoDate(new Date()); ['fast', 'lunch', 'dinner'].forEach(k => { const l = todayLog(k); S.ins[k] = l.length ? l[l.length - 1].ts : null; }); }
 async function insBackfill() { // migração única: estado do dia e basal já registrados antes do histórico existir
   let ch = false;
-  if (S.ins.basalTs && !S.inslog.some(x => x.kind === 'basal' && x.ts === S.ins.basalTs)) { await logAdd('basal', S.ins.basalTs); ch = true; }
+  if (S.ins.basalTs && !S.inslog.some(insIsBasal)) { /* só quando ainda não há histórico: não recria dose apagada ou editada */ await logAdd('basal', S.ins.basalTs); ch = true; }
   if (S.ins.day === isoDate(new Date())) for (const k of ['fast', 'lunch', 'dinner']) if (S.ins[k] && !S.inslog.some(x => x.kind === k && x.ts === S.ins[k])) { await logAdd(k, S.ins[k]); ch = true; }
   return ch;
 }
@@ -359,6 +363,7 @@ function unitsInline(k) { const e = unitsEntry(k); return `<div class="un-row"><
 function unitsField(id, cur) { return `<div class="field"><label class="fl">Unidades (opcional) · gire para escolher</label>${uipHTML({ id, value: cur, label: 'Unidades de insulina' })}</div>`; }
 function hms(ms) { const t = Math.floor(Math.abs(ms) / 1000); return Math.floor(t / 3600) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); }
 function basalInfo() {
+  insBasalSync();
   if (!S.ins.basalTs) return null;
   const el = Date.now() - S.ins.basalTs, rem = H24 - el;
   return { el, rem, st: rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok' };
@@ -459,7 +464,7 @@ document.addEventListener('click', async e => {
     else if (act === 'ins-log-edit') { const r = S.inslog.find(x => x.id === el.dataset.id); if (r) openSheet(insLogForm(r)); }
     else if (act === 'ins-log-del-ask') { el.dataset.act = 'ins-log-del-do'; el.textContent = 'Toque de novo para excluir'; el.classList.add('pri'); setTimeout(() => { if (el.isConnected && el.dataset.act === 'ins-log-del-do') { el.dataset.act = 'ins-log-del-ask'; el.textContent = 'Excluir registro'; el.classList.remove('pri'); } }, 4000); }
     else if (act === 'ins-log-del-do') {
-      const r = S.inslog.find(x => x.id === el.dataset.id); if (r) { await logDel(r.id); if (r.kind === 'basal' && r.ts === S.ins.basalTs) S.ins.basalTs = null; insSync(); await insSave(); }
+      const r = S.inslog.find(x => x.id === el.dataset.id); if (r) { await logDel(r.id); if (insIsBasal(r) && r.ts === S.ins.basalTs) S.ins.basalTs = null; insSync(); await insSave(); }
       closeSheet(); render(); toast('Registro excluído.');
     }
   } catch (err) { console.error(err); toast('Algo deu errado: ' + (err && err.message || err)); }
