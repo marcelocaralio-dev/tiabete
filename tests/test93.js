@@ -29,8 +29,10 @@ for (const [k, name, own, t] of [['jejum', 'Glicemia em jejum', '06:50', '07:00'
   ok(m.all.filter(a => a.group === 'med' && a.time === own).length === 1 && !m.byId['rem:' + k] && C.arDailyActive(x.pref, () => '', x.plan, ir).length === 0, `${name} ${own} × diário ${t}: um alerta e um agendamento`);
   const c = x.cfgPatch.ch['plan:c1@' + own]; ok(c.r === 5 && c.b === 0 && c.p === 1, k + ': repetição e canais transferidos');
 }
+/* o lembrete de insulina só vale se a insulina dele existir em Meu tratamento (sem horário próprio aqui, para não criar outro candidato) */
+const basalPlan = id => ({ types: ['insulina'], insulin: [{ id, name: 'Glargina', role: 'basal', times: [], days: [], off: [], alarm: true, paused: false, sug: false }], meds: [], checks: [] });
 const basalIr = { items: [{ id: 'r1', itemId: 'i1', type: 'basal', time: '14:30', days: [], on: true }], on: true, state: {}, adopted: [] };
-const bz = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: basalIr, pref: { _v: 2, basal: { on: true, t: '14:31' } }, cfg: {}, native: true, dflt: () => '' });
+const bz = C.arReconcile({ plan: basalPlan('i1'), ir: basalIr, pref: { _v: 2, basal: { on: true, t: '14:31' } }, cfg: {}, native: true, dflt: () => '' });
 ok(bz.pref.basal.into === 'ir:r1' && C.arDailyActive(bz.pref, () => '', bz.plan, bz.ir).length === 0, 'basal 14:30 × diário 14:31: um alerta');
 const two = { ...plan(['12:00'], 'Glicemia antes do almoço'), checks: [item(['12:00'], 'Glicemia antes do almoço'), { ...item(['12:00'], 'Glicemia depois do almoço'), id: 'c2' }] };
 const t2 = run(two, { _v: 2, almoco: { on: true, t: '12:00' } }), m2 = model(t2.plan, t2.pref);
@@ -78,11 +80,11 @@ const gone2 = run(withChecks(), rw.pref, cfgW);
 ok(gone2.pref.jejum.on === true && !gone2.pref.jejum.into && gone2.cfgPatch.ch['rem:jejum'] && gone2.cfgPatch.ch['rem:jejum'].d === undefined, '6. dono removido: lembrete diário independente, todos os dias, sem dias herdados sobrando');
 /* insulina: dono com dias restritos; os dias originais voltam quando o dono some */
 const irD = { items: [{ id: 'r1', itemId: 'ib', type: 'basal', time: '14:30', days: [1, 3, 5], on: true }], on: true, state: {}, adopted: [] };
-const bi = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: irD, pref: { _v: 2, basal: { on: true, t: '14:31' } }, cfg: {}, native: true, dflt: () => '' });
+const bi = C.arReconcile({ plan: basalPlan('ib'), ir: irD, pref: { _v: 2, basal: { on: true, t: '14:31' } }, cfg: {}, native: true, dflt: () => '' });
 ok(bi.ir.items[0].days.length === 0 && bi.pref.basal.irDays.join() === '1,3,5', 'basal com dias restritos: cobertura completa, dias originais guardados');
-const bk = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: { ...bi.ir, items: [] }, pref: bi.pref, cfg: {}, native: true, dflt: () => '' });
+const bk = C.arReconcile({ plan: basalPlan('ib'), ir: { ...bi.ir, items: [] }, pref: bi.pref, cfg: {}, native: true, dflt: () => '' });
 ok(!bk.pref.basal.into && bk.pref.basal.on === true, 'basal: dono removido, lembrete independente');
-const bk2 = C.arReconcile({ plan: { types: ['insulina'], insulin: [], meds: [], checks: [] }, ir: bi.ir, pref: { ...bi.pref, basal: { ...bi.pref.basal, into: 'ir:r9', ref: 'ir:r9' } }, cfg: {}, native: true, dflt: () => '' });
+const bk2 = C.arReconcile({ plan: basalPlan('ib'), ir: bi.ir, pref: { ...bi.pref, basal: { ...bi.pref.basal, into: 'ir:r9', ref: 'ir:r9' } }, cfg: {}, native: true, dflt: () => '' });
 ok(bk2.pref.basal.into === 'ir:r1' && bk2.pref.basal.ref === 'ir:r1' && bk2.pref.basal.on === false, 'vínculo com dono inexistente é refeito para o dono válido do mesmo propósito, sem duplicar');
 
 /* ---------- só dias herdados (tratamento seg–sex; sáb e dom herdados) ---------- */

@@ -47,6 +47,10 @@ jobs:
         env:
           NV_EXIGIR: "1"
         run: node tests/test104.js
+      - name: Teste 105 (Meu tratamento x Meus alertas)
+        env:
+          NV_EXIGIR: "1"
+        run: node tests/test105.js
       - name: Teste 73 (modelo da Central de Alertas)
         run: node tests/test73.js
 

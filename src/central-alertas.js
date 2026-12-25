@@ -116,6 +116,12 @@ async function arRemApply() {
   await msPut('rem-active', items.length ? { items, adv: [0, 5, 10, 15].includes(+arPref().adv) ? +arPref().adv : 0 } : null);
   if (typeof window.tbRemResync === 'function') window.tbRemResync();
 }
+/* Mantém o "rem-active" (o que o Android agenda) igual ao que vale agora: suspender ou reativar uma insulina não muda preferência nenhuma, mas muda esta lista. */
+async function arRemSync(cur) {
+  if (!IS_NATIVE || arPref()._v !== AR_VERSION) return;
+  const items = arDailyActive(arPref(), icsDefault, S.plan, S.ir), key = l => JSON.stringify((l || []).map(x => [x.k, x.t]));
+  if (key(cur && cur.items) !== key(items)) await arRemApply();
+}
 async function arToggle(id, on) {
   const a = arNow().byId[id]; if (!a) return;
   if (a.src === 'pl' || a.src === 'ir') {
@@ -305,7 +311,7 @@ async function arLive(force) {
     const rc = arReconcile({ plan: S.plan, ir: S.ir, pref: arPref(), rem, cfg: { ...alCfg(), ch: ch0 }, native: IS_NATIVE, dflt: icsDefault });
     if (Object.keys(legacy).length) { rc.cfgPatch.ch = rc.cfgPatch.ch || ch0; rc.dirty.cfg = true; }
     const marked = metas.some(x => x.id === 'alerts-mig2');
-    if (!rc.dirty.plan && !rc.dirty.ir && !rc.dirty.pref && !rc.dirty.cfg) { if (!marked && Store.persistent) await Store.put('meta', { id: 'alerts-mig2', v: AR_VERSION, at: Date.now(), n: 0 }); return { ok: true, changes: [] }; }
+    if (!rc.dirty.plan && !rc.dirty.ir && !rc.dirty.pref && !rc.dirty.cfg) { await arRemSync(find('rem-active')); if (!marked && Store.persistent) await Store.put('meta', { id: 'alerts-mig2', v: AR_VERSION, at: Date.now(), n: 0 }); return { ok: true, changes: [] }; }
     if (!metas.some(x => x.id === 'alerts-mig2-orig')) await Store.put('meta', { id: 'alerts-mig2-orig', v: AR_VERSION, at: Date.now(), data: { plan: JSON.parse(JSON.stringify(S.plan)), 'ins-rem': JSON.parse(JSON.stringify(S.ir)), 'ics-pref': find('ics-pref') === undefined ? null : find('ics-pref'), 'rem-active': rem || find('rem-active') || null, alerts: find('alerts') === undefined ? null : find('alerts') } });
     if (rc.dirty.plan) {
       for (const sec of ['insulin', 'meds', 'checks']) for (const it of S.plan[sec] || []) { const n = (rc.plan[sec] || []).find(x => x.id === it.id); if (n) { it.alarm = n.alarm; it.off = n.off; } }

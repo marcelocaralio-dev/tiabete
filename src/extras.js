@@ -364,7 +364,7 @@ function basalInfo() {
   return { el, rem, st: rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok' };
 }
 function basalBanner() {
-  if (!alCfg().bBasal) return '';
+  if (!alCfg().bBasal || !arBasalActive(S.plan)) return ''; /* sem basal em uso em Meu tratamento não há aviso de 24 h */
   const b = basalInfo(); if (!b || b.st === 'ok' || skipped('basal')) return '';
   if (typeof basalAlertCovered === 'function' && basalAlertCovered()) return ''; /* já há o aviso programado desta aplicação (lembrete de insulina ou alarme do tratamento): um aviso só */
   return `<div class="banner warn"><span><b>Basal.</b> ${b.st === 'over' ? 'Já passaram 24 h desde a última dose de basal.' : `Faltam ${Math.max(1, Math.ceil(b.rem / 60000))} min para completar 24 h da última basal.`}</span>${S.route === 'painel' ? '' : '<button class="btn sm" data-act="go" data-r="painel">Ver</button>'}</div>`;

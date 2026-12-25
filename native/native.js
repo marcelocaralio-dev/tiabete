@@ -165,7 +165,7 @@ if (NATIVE) {
   async function remTimesLoad() {
     try {
       const m = (await Store.all('meta')).find(x => x.id === 'rem-active'), out = [];
-      if (m && m.value && alPhoneOn()) for (const it of m.value.items || []) { let [h, mi] = String(it.t).split(':').map(Number); mi -= (m.value.adv || 0); while (mi < 0) { mi += 60; h = (h + 23) % 24; } if (!window.arPhone('rem:' + it.k) || inQuiet(h, mi) || arDailyOwner(it.k, it.t, S.plan, S.ir)) continue; out.push({ k: it.k, t: it.t }); }
+      if (m && m.value && alPhoneOn()) for (const it of m.value.items || []) { let [h, mi] = String(it.t).split(':').map(Number); mi -= (m.value.adv || 0); while (mi < 0) { mi += 60; h = (h + 23) % 24; } if (!window.arPhone('rem:' + it.k) || inQuiet(h, mi) || !arDailyAllowed(it.k, S.plan) || arDailyOwner(it.k, it.t, S.plan, S.ir)) continue; out.push({ k: it.k, t: it.t }); }
       remDaily = out;
     } catch (e) { }
   }
@@ -176,6 +176,7 @@ if (NATIVE) {
     const gx = await window.gxApply(), gxList = [];
     if (!alPhoneOn()) { if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], granted); return { n: 0, quiet: 0, dup: 0, off: true }; } /* canal “Notificações no celular” desligado: nada fica agendado no Android (as escolhas continuam salvas) */
     for (const it of items) {
+      if (!arDailyAllowed(it.k, S.plan)) continue; /* lista antiga não vale mais que Meu tratamento */
       if (arDailyOwner(it.k, it.t, S.plan, S.ir)) { dup++; continue; } /* o mesmo acontecimento já tem alerta no tratamento: um só */
       let [h, m] = it.t.split(':').map(Number); m -= adv; while (m < 0) { m += 60; h = (h + 23) % 24; }
       if (inQuiet(h, m)) { quiet++; continue; }
