@@ -81,7 +81,7 @@ function acSources() {
      conq   "Nova conquista"                 -> Conquistas        bkp / drv / mem -> Cópia de segurança        ex "Dados de exemplo" -> formulário de nova glicemia
      toast  confirmações                     -> a tela onde a ação aconteceu (gravada na criação)
    NENHUM tipo aponta para a tela de configuração de alertas (lembretes). */
-const AC_DEST_V = 2;
+const AC_DEST_V = 3;
 const AC_REM_CTX = [{ a: 240, b: 480, ctx: 'jejum', meal: 'cafe' }, { a: 600, b: 720, ctx: 'antes', meal: 'almoco' }, { a: 960, b: 1140, ctx: 'antes', meal: 'jantar' }]; /* mesmas janelas de REM_WIN (extras.js) */
 const AC_REM_TXT = [[/jejum/i, 'jejum', 'cafe'], [/almo[cç]o/i, 'antes', 'almoco'], [/jantar/i, 'antes', 'jantar']];
 const AC_TOAST_SKIP = { exame: 1, exameh: 1, comparar: 1, alertashist: 1 }; /* telas que dependem de um item selecionado: não servem de destino de volta */
@@ -91,6 +91,11 @@ function acRemCtx(x) { /* qual medição a faixa pedia: botão da faixa -> texto
   if (x.ts) { const d = new Date(x.ts), m = d.getHours() * 60 + d.getMinutes(), w = AC_REM_CTX.find(k => m >= k.a && m < k.b); if (w) return { ctx: w.ctx, meal: w.meal }; }
   return {};
 }
+/* "Hora do tratamento": insulina vai ao cartão dela; remédio e bomba seguem para o Início */
+function acPlanDest(x) {
+  const key = String(x.occ || '').split('|').slice(1).join('|'), a = key && typeof plCollect === 'function' ? plCollect(true).find(y => y.key === key) : null;
+  return a && a.sec === 'Insulina' ? { a: 'card', p: { key } } : { r: 'painel', s: '.tr-wrap' };
+}
 const AC_DEST = {
   mem: () => ({ r: 'backup' }),
   hipo: () => ({ a: 'hypo' }),
@@ -98,11 +103,11 @@ const AC_DEST = {
   conq: () => ({ r: 'conquistas' }),
   drv: () => ({ r: 'backup' }),
   bkp: () => ({ r: 'backup' }),
-  basal: () => ({ r: 'painel', s: '#ins-basal' }),
+  basal: () => ({ a: 'card', p: { basal: 1 } }),
   rem: x => ({ a: 'new', p: acRemCtx(x) }),
-  plano: x => (x.nav || /^medir/i.test(x.title || '')) ? { a: 'new' } : { r: 'painel', s: '#ins-basal, .tr-wrap' },
-  insrem: x => { const o = typeof ocParse === 'function' ? ocParse(x.occ) : null; return o ? { r: 'painel', a: 'irsheet', p: { occ: x.occ, day: o.day, id: o.id, time: o.time } } : { r: 'painel' }; }, /* o aviso abre a confirmação sobre o Início; nunca uma tela de configuração */
-  ca: x => x.rec ? { a: 'record', r: 'historico', p: { id: x.rec } } : { r: 'historico' },
+  plano: x => (x.nav || /^medir/i.test(x.title || '')) ? { a: 'new' } : acPlanDest(x),
+  insrem: x => { const o = typeof ocParse === 'function' ? ocParse(x.occ) : null; return { a: 'card', p: o ? { id: o.id, time: o.time } : {} }; },
+  ca: x => { const n = x.occ && typeof nvCa === 'function' ? nvCa(String(x.occ).slice(3).split('|')[0]) : null; return n ? (n.d === 'm' ? { a: 'new' } : { a: 'card', p: { it: n.it, time: n.t } }) : x.rec ? { a: 'record', r: 'historico', p: { id: x.rec } } : { r: 'historico' }; },
   ex: () => ({ a: 'new' })
 };
 /* x = alerta vivo (acSources) ou item já gravado; devolve o destino ou null quando o tipo não tem destino */
@@ -182,7 +187,7 @@ const acUnread = () => acList().filter(x => !x.read && x.active && x.html).lengt
 /* aviso ativo e protegido (hipoglicemia, crítico, insulina, basal…) não sai da lista por "Remover": ele some quando é resolvido */
 const acCanDismiss = x => !(x.active && gxSafe(x));
 /* "Acessar" só existe quando o aviso tem uma tela de destino válida */
-const acHasDest = x => { const d = x && x.dest; if (!d || typeof d !== 'object') return false; return d.a === 'new' || d.a === 'hypo' || (typeof d.r === 'string' && typeof VIEWS === 'object' && typeof VIEWS[d.r] === 'function'); };
+const acHasDest = x => { const d = x && x.dest; if (!d || typeof d !== 'object') return false; return d.a === 'new' || d.a === 'hypo' || d.a === 'card' || (typeof d.r === 'string' && typeof VIEWS === 'object' && typeof VIEWS[d.r] === 'function'); };
 function acSetState(id, patch) { const it = S.ac.items.find(x => x.id === id); if (!it) return; Object.assign(it, patch); acSave(true); acRefresh(); }
 /* ----- elementos da bolha ----- */
 /* gota OFICIAL do GLUXO (o mesmo arquivo PNG da marca, embutido no build; não é redesenhada) */
@@ -303,7 +308,13 @@ function acNavigate(d) {
   try {
     if (d.a === 'new') { openSheet(recordForm(null, p.ctx ? { context: p.ctx, meal: p.meal || undefined } : undefined)); return true; } /* mesma tela do botão "Nova medição" */
     if (d.a === 'hypo') { hypoOpen(); return true; }
-    if (d.a === 'irsheet') { if (!hasRoute) return false; go(d.r); const r = p.id && p.day ? irById(p.id) : null; if (r) openSheet(irSheet(r, p.day)); return true; }
+    if (d.a === 'card' || d.a === 'irsheet') { /* irsheet: avisos gravados por versões anteriores */
+      let n = { it: p.it, t: p.time };
+      if (p.basal) n = nvBasal();
+      else if (p.key) { const a = plCollect(true).find(x => x.key === p.key); if (a) n = { it: a.itemId, t: a.time }; }
+      else if (p.id) { const r = irById(p.id); if (r) n = { it: r.itemId, t: r.time }; }
+      nvCard(n.it, n.t); return true;
+    }
     if (d.a === 'record') { if (!hasRoute) return false; go(d.r); if (p.id && S.records.some(x => x.id === p.id)) openRecord(p.id); return true; }
     if (!hasRoute) return false;
     if (S.route !== d.r) go(d.r); else { render(); window.scrollTo(0, 0); }

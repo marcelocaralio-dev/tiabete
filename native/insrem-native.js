@@ -5,6 +5,7 @@
    mudar o fuso horário ou depois de uma reinicialização. A confirmação da aplicação só acontece por escolha explícita da pessoa. */
 if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   const LN = () => capP('LocalNotifications'), TBS = () => capP('TbSettings');
+  const nvQs = n => 'gluxo://nav?' + new URLSearchParams(n);
   const CH = 'insrem', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig';
   let busy = false, again = false, force = false, setupDone = false, unkTries = 0;
   const sigs = () => { try { return JSON.parse(localStorage.getItem(SIG_KEY) || '{}') || {}; } catch (e) { return {}; } };
@@ -20,7 +21,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   async function setup() {
     if (setupDone) return; const ln = LN(); if (!ln) return;
     try { await ln.createChannel({ id: CH, name: 'Lembretes de insulina', description: 'Avisos de aplicação de insulina basal e rápida', importance: 4, visibility: 1, vibration: true }); } catch (e) { }
-    try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Já apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Abrir tratamento' }] }] }); } catch (e) { }
+    try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Já apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Registrar aplicação' }] }] }); } catch (e) { }
     setupDone = true;
   }
   async function status() {
@@ -44,7 +45,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
       const eng = n => !!per(n) || done(n);
       const gone = want.filter(done).map(n => ({ id: n.nid })); if (gone.length) { try { await ln.removeDeliveredNotifications({ notifications: gone }); } catch (e) { } }
       await gx.sync({ cat: 'ir', items: want.filter(eng).map(n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; const r = irById(n.extra.rid), name = irName(r);
-        return { rec: { occ: irOccId(irKey('{day}', r.id, r.time)), kind: irLogKind(r), name, insulin: name, insId: r.itemId || '', rem: r.id, sched: r.time, src: 'lembrete' }, id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n) || 0, doneUntil: done(n) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: done(n) ? 0 : snzOf.get(n.extra.rid) || 0 }; }) });
+        return { nav: nvQs({ d: 'i', it: r.itemId || '', t: r.time }), rec: { occ: irOccId(irKey('{day}', r.id, r.time)), kind: irLogKind(r), name, insulin: name, insId: r.itemId || '', rem: r.id, sched: r.time, src: 'lembrete' }, id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n) || 0, doneUntil: done(n) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: done(n) ? 0 : snzOf.get(n.extra.rid) || 0 }; }) });
       want = want.filter(n => !eng(n)); snz = snz.filter(n => !eng(n));
     }
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));
@@ -95,13 +96,6 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     /* teste único e identificado (TESTE · GLUXO), com id e canal próprios: não toca em nenhum lembrete real e sai da bandeja sozinho */
     test: async () => typeof window.TB_NOTIF_TEST === 'function' && (await window.TB_NOTIF_TEST()) === 'ok'
   };
-  /* toque na notificação ou num dos botões: fica na fila até o app terminar de carregar */
-  try {
-    const l = LN(); if (l && l.addListener) l.addListener('localNotificationActionPerformed', ev => {
-      const x = ev && ev.notification && ev.notification.extra; if (!x || x.kind !== 'insrem') return;
-      if (S.irLive && typeof irNotifAction === 'function') irNotifAction(ev.actionId, x); else (window.__irQ = window.__irQ || []).push([ev.actionId, x]);
-    });
-  } catch (e) { }
   { const AP = capP('App'); if (AP && AP.addListener) AP.addListener('resume', () => { try { irResume(); } catch (e) { } }); }
   setTimeout(() => sync(), 6500);   /* depois de reiniciar o celular ou abrir o app: confere e refaz o que faltar */
 })();

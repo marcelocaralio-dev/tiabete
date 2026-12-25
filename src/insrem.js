@@ -66,7 +66,7 @@ setInterval(() => {
     if (!irNative() && typeof Notification !== 'undefined' && Notification.permission === 'granted') for (const d of due) {
       if (now - d.at > 3 * 60000) continue; const k = d.key + '|' + d.at; if (S._irSeen[k]) continue; S._irSeen[k] = 1;
       const tx = irText(d.r, irName(d.r), d.snoozed);
-      try { const n = new Notification(tx.title, { body: tx.body, tag: 'tb-ir-' + d.r.id }); n.onclick = () => { try { window.focus(); } catch (e) { } irGoCard(d.r); openSheet(irSheet(d.r, d.day)); n.close(); }; } catch (e) { }
+      try { const n = new Notification(tx.title, { body: tx.body, tag: 'tb-ir-' + d.r.id }); n.onclick = () => { try { window.focus(); } catch (e) { } irGoCard(d.r); n.close(); }; } catch (e) { }
     }
     if (S.route === 'painel' && !document.getElementById('sheet-bg')) { const k = due.map(x => x.key).join(','); if (k !== (S._irk || '')) render(); }
   } catch (e) { }
@@ -104,22 +104,62 @@ async function irIgnoreDo(rid, day) {
   const r = irById(rid); if (!r) return; day = day || irDueDay(r);
   S.ir.state[irKey(day, rid, r.time)] = 'ignored'; await irSave(); irNativeClear(r); closeSheet(); render(); toast('Lembrete ignorado. Nada foi registrado.');
 }
-/* Destino da notificação: o cartão da própria insulina/horário no Início (onde ela é registrada). Sem esse cartão (insulina suspensa, fora do tipo de tratamento, dia sem dose), mantém o destino anterior: Meu tratamento. */
-function irGoCard(r) {
-  const find = () => document.querySelector('.tc[data-key="' + trSlotKey(r.itemId, r.time) + '"]');
-  go('painel'); let c = find();
-  if (!c) { setTimeout(() => { const c2 = find(); if (c2) c2.scrollIntoView({ block: 'center', behavior: 'smooth' }); else if (S.route === 'painel') go('esquemas'); }, 250); return; }
-  c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+/* ===== Destino das notificações (nativas e bolha). Só navega: nada é registrado aqui. ===== */
+/* cartão da própria insulina/horário em Meu tratamento, no Início */
+function nvCard(itemId, time) {
+  const find = () => itemId ? document.querySelector('.tc[data-key="' + trSlotKey(itemId, time) + '"]') : null;
+  const show = c => c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  closeSheet(); pmClose(true); go('painel');
+  /* no painel moderno os cartões ficam na janela "Meu tratamento" do Início: abre já no cartão */
+  if (!find()) { S.pm = 'trat'; pmDraw(); }
+  const c = find(); if (c) { show(c); return; }
+  setTimeout(() => { if (S.route !== 'painel') return; const c2 = find(); if (c2) show(c2); else { const w = document.querySelector('.tc-list'); if (w) show(w); toast('O cartão desta aplicação não está disponível hoje.'); } }, 250);
 }
-/* ação tocada na própria notificação do Android (chamada por native/insrem-native.js) */
+const irGoCard = r => nvCard(r.itemId, r.time);
+/* horário da basal cadastrada (lembrete diário de basal e aviso de 24 h não dizem qual é) */
+function nvBasal(time) {
+  const l = (S.plan.insulin || []).flatMap(it => (it.times || []).filter(t => ocDoseKind(it.role, it.name, t) === 'basal').map(t => ({ it: it.id, t })));
+  return l.find(x => x.t === time) || l[0] || {};
+}
+/* destino de um alarme do Meu tratamento: medição ou insulina (outros itens não têm destino aqui) */
+const nvPlan = a => a.sec === 'Medição' ? { d: 'm' } : a.sec === 'Insulina' ? { d: 'i', it: a.itemId || '', t: a.time } : null;
+/* alerta personalizado: o destino vem da condição de conclusão escolhida na regra */
+function nvCa(ruleId) {
+  const d = String((((S.ca && S.ca.rules) || []).find(r => r.id === ruleId) || {}).done || '');
+  if (d === 'check') return { d: 'm' };
+  if (!d.startsWith('ins:')) return null;
+  const it = (S.plan.insulin || []).find(x => x.id === d.slice(4)); return { d: 'i', it: d.slice(4), t: ((it && it.times) || [])[0] || '' };
+}
+let nvLast = { k: '', at: 0 };
+function nvOpen(n) {
+  if (!n || (n.d !== 'm' && n.d !== 'i')) return false;
+  const k = JSON.stringify(n), now = Date.now(); if (k === nvLast.k && now - nvLast.at < 1500) return true; /* mesmo toque entregue duas vezes */
+  nvLast = { k, at: now };
+  if (n.d === 'i') nvCard(n.it, n.t); else pmClose(true), openSheet(recordForm(null, n.ctx ? { context: n.ctx, meal: n.meal || undefined } : undefined));
+  return true;
+}
+/* toque no corpo ou num botão de qualquer notificação do Android (ouvinte único em native/native.js) */
+function tbNotif(actionId, x) {
+  if (!x) return;
+  if (!S.irLive) { (window.__irQ = window.__irQ || []).push([actionId, x]); return; } /* espera o app carregar */
+  if (x.kind === 'insrem') return irNotifAction(actionId, x);
+  if (x.nv) return nvOpen(x.nv);
+  if (x.route === 'alertasp') acNavigate(x.rec ? { v: 2, a: 'record', r: 'historico', p: { id: x.rec } } : { v: 2, r: 'historico', p: {} });
+}
+/* notificação do alarme persistente: abre o app com gluxo://nav?d=…  */
+function tbNavUrl(url) {
+  if (!String(url || '').startsWith('gluxo://nav?')) return;
+  tbNotif('tap', { nv: Object.fromEntries(new URLSearchParams(String(url).split('?')[1])) });
+}
+/* ação tocada no lembrete de insulina */
 async function irNotifAction(actionId, x) {
   const r = irById(x && x.rid);
-  if (!r) { go('esquemas'); toast('Este lembrete não existe mais.'); return; }
+  if (!r) { go('painel'); toast('Este lembrete não existe mais.'); return; }
   if (actionId === 'confirm') { irGoCard(r); await irConfirm(r.id, irDueDay(r)); return; }
-  irGoCard(r); if (actionId === 'open') return;
-  openSheet(irSheet(r, irDueDay(r)));
+  irGoCard(r);
+  if (actionId === 'snooze') openSheet(irSheet(r, irDueDay(r))); /* corpo e "Registrar aplicação": só o cartão */
 }
-window.irFlushQueue = () => { const q = window.__irQ || []; window.__irQ = []; q.forEach(([a, x]) => { try { irNotifAction(a, x); } catch (e) { console.error(e); } }); };
+window.irFlushQueue = () => { const q = window.__irQ || []; window.__irQ = []; q.forEach(([a, x]) => { try { tbNotif(a, x); } catch (e) { console.error(e); } }); };
 
 /* ----- Indicador de situação das notificações ----- */
 function irStatus() {

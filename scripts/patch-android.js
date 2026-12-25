@@ -827,7 +827,7 @@ public class PersistentAlarm extends BroadcastReceiver {
                 save(c, id, w.put("cat", cat).put("sig", sig).put("base", base).put("at", at));
                 arm(c, id, at);
             } else {
-                save(c, id, o.put("rec", w.opt("rec")));
+                save(c, id, o.put("rec", w.opt("rec")).put("nav", w.optString("nav")));
                 long snooze = w.optLong("snooze");
                 if (snooze > now && o.getLong("base") <= now && o.getLong("at") < snooze) {
                     nm(c).cancel("persist", id);
@@ -952,11 +952,14 @@ public class PersistentAlarm extends BroadcastReceiver {
             b = new Notification.Builder(c, CH);
         } else b = new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        String nav = o.optString("nav");
+        if (!nav.isEmpty()) open.setAction(Intent.ACTION_VIEW).setData(Uri.parse(nav));
         b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(o.getString("title")).setContentText(o.getString("body"))
          .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(false)
-         .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE))
+         .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
          .addAction(new Notification.Action.Builder(null, "Marcar como concluída", pi(c, DONE, id)).build())
          ;
+        if (!nav.isEmpty()) b.addAction(new Notification.Action.Builder(null, nav.contains("d=i") ? "Registrar aplicação" : "Registrar glicemia", PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
         if (o.getInt("min") > 0) b.addAction(new Notification.Action.Builder(null, "Desativar alarme", pi(c, OFF, id)).build());
         nm(c).cancel("persist", id); /* recria para tocar de novo */
         nm(c).notify("persist", id, b.build());

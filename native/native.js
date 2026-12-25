@@ -115,7 +115,11 @@ if (NATIVE) {
     try { const t = capP('TbSettings'), st = t && await t.status(); if (st && typeof st.exact === 'boolean') return st.exact; } catch (e) { }
     try { const x = await LN().checkExactNotificationSetting(); return x.exact_alarm === 'granted'; } catch (e) { return true; }
   }
-  async function lnSchedule(list) { const ex = await exactAllowed(); return LN().schedule({ notifications: ex ? list : list.map(n => ({ ...n, isExactNotification: false })) }); }
+  const NV_AT = { m: ['TB_MED', 'medir', 'Registrar glicemia'], i: ['TB_APL', 'aplicar', 'Registrar aplicação'] };
+  const nvQs = n => n ? 'gluxo://nav?' + new URLSearchParams(n) : '';
+  const nvAdd = (o, n) => n ? { ...o, actionTypeId: NV_AT[n.d][0], extra: { ...(o.extra || {}), nv: n } } : o;
+  async function nvTypes() { try { await LN().registerActionTypes({ types: Object.values(NV_AT).map(([id, a, title]) => ({ id, actions: [{ id: a, title }] })) }); } catch (e) { } }
+  async function lnSchedule(list) { if (list.some(n => n.extra && n.extra.nv)) await nvTypes(); const ex = await exactAllowed(); return LN().schedule({ notifications: ex ? list : list.map(n => ({ ...n, isExactNotification: false })) }); }
   window.tbLnSchedule = lnSchedule;
   /* A lista "pendentes" do plugin vem do que ele gravou, não do AlarmManager: depois de "forçar parada" (ou se o reagendamento falhar) ela ainda lista alarmes que não existem mais, e o app achava que estava tudo agendado.
      Aqui pergunta ao Android quais alarmes existem DE VERDADE. Sem o método nativo (APK antigo), devolve null e vale a lista do plugin. */
@@ -127,7 +131,7 @@ if (NATIVE) {
   /* Registro do que DEVERIA estar agendado em cada categoria ({id, at}: at = 0 para repetições; avisos únicos já passados não contam). Alimenta o diagnóstico. */
   const EXPECT = window.TB_EXPECT = window.TB_EXPECT || {};
   const SIGK = 'tb-sig-';
-  const sigOf = n => JSON.stringify([n.title, n.body, n.channelId, n.schedule && (n.schedule.on || (n.schedule.at ? +new Date(n.schedule.at) : 0))]);
+  const sigOf = n => JSON.stringify([n.title, n.body, n.channelId, n.schedule && (n.schedule.on || (n.schedule.at ? +new Date(n.schedule.at) : 0)), n.actionTypeId || '', (n.extra && n.extra.nv) || 0]);
   const clearSigs = () => { try { Object.keys(localStorage).filter(k => k.startsWith(SIGK)).forEach(k => localStorage.removeItem(k)); } catch (e) { } };
   /* Sincroniza UMA categoria com o Android sem cancelamentos indiscriminados: só mexe nos ids da faixa da categoria (inRange);
      cancela o que sobrou de lá (lembrete excluído, categoria desligada), agenda só o que mudou ou sumiu e nunca duplica (ids estáveis).
@@ -180,8 +184,10 @@ if (NATIVE) {
       /* já cumprido hoje pelo histórico: o motor nativo assume e pula só a ocorrência de hoje (o agendamento repetitivo do Capacitor não pula) */
       const done = it.k === 'basal' ? ocAppLogs().some(l => l.kind === 'basal' && l.date === isoDate(new Date())) : plCheckDone(it.t, it.k);
       if (done) { try { await ln.removeDeliveredNotifications({ notifications: [{ id: REM_ID[it.k] }] }); } catch (e) { } }
-      if (every || (gx && done)) { gxList.push({ id: REM_ID[it.k], ref: 'rem:' + it.k, title: 'GLUXO', body: it.title + '. Registre no app depois.', hour: h, minute: m, days: 127, min: every || 0, doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0 }); continue; }
-      list.push({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
+      const RC = { jejum: { ctx: 'jejum', meal: 'cafe' }, almoco: { ctx: 'antes', meal: 'almoco' }, jantar: { ctx: 'antes', meal: 'jantar' } };
+      const nv = it.k === 'basal' ? { d: 'i', ...nvBasal(it.t) } : { d: 'm', ...(RC[it.k] || {}) };
+      if (every || (gx && done)) { gxList.push({ nav: nvQs(nv), id: REM_ID[it.k], ref: 'rem:' + it.k, title: 'GLUXO', body: it.title + '. Registre no app depois.', hour: h, minute: m, days: 127, min: every || 0, doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0 }); continue; }
+      list.push(nvAdd({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }, nv));
     }
     await reconcile('rem', REM_IN, list, granted);
     if (gx) await gx.sync({ cat: 'rem', items: gxList });
@@ -209,7 +215,7 @@ if (NATIVE) {
       const at = last.ts + c.hypoMin * 60000; if (at <= Date.now() + 5000) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const granted = await hasPerm();
       if (granted) { try { await ln.createChannel({ id: 'hipo', name: 'Reavaliação de hipoglicemia', description: 'Aviso para medir de novo depois de uma glicemia baixa', importance: 5, vibration: true }); } catch (x) { } }
-      await reconcile('hypo', HYPO_IN, [{ id: HYPO_ID, title: 'GLUXO · medir de novo', body: 'Passaram ' + c.hypoMin + ' minutos da glicemia baixa. Meça novamente e siga o protocolo do seu médico. Emergência: 192 (SAMU).', channelId: 'hipo', schedule: { at: new Date(at), allowWhileIdle: true } }], granted);
+      await reconcile('hypo', HYPO_IN, [{ actionTypeId: 'TB_MED', extra: { nv: { d: 'm' } }, id: HYPO_ID, title: 'GLUXO · medir de novo', body: 'Passaram ' + c.hypoMin + ' minutos da glicemia baixa. Meça novamente e siga o protocolo do seu médico. Emergência: 192 (SAMU).', channelId: 'hipo', schedule: { at: new Date(at), allowWhileIdle: true } }], granted);
     } catch (e) { console.error(e); }
   }
 /* @clinico:fim */
@@ -242,7 +248,7 @@ if (NATIVE) {
       for (const id of Object.keys(want)) want[id].done = !!hit[id];
       await rmDelivered(Object.keys(hit).map(Number));
       const gx = await window.gxApply(), cfg = gx ? window.gxPersistCfg() : {}, per = k => cfg['post:' + k], gxList = [], stop = [];
-      for (const [id, w] of Object.entries(want)) { if (w.done) stop.push(+id); else if (per(w.kind)) { const d = new Date(w.at); if (!inQuiet(d.getHours(), d.getMinutes())) gxList.push({ id: +id, ref: 'post:' + w.kind, title: 'GLUXO · hora de medir', body: 'Meça a glicemia pós-prandial e registre no app.', once: w.at, min: per(w.kind) }); } }
+      for (const [id, w] of Object.entries(want)) { if (w.done) stop.push(+id); else if (per(w.kind)) { const d = new Date(w.at); if (!inQuiet(d.getHours(), d.getMinutes())) gxList.push({ nav: nvQs({ d: 'm' }), id: +id, ref: 'post:' + w.kind, title: 'GLUXO · hora de medir', body: 'Meça a glicemia pós-prandial e registre no app.', once: w.at, min: per(w.kind) }); } }
       if (gx) await gx.sync({ cat: 'post', items: gxList, on: alPhoneOn() ? ['fast', 'lunch', 'dinner'].filter(k => c[KEY[k]] && per(k) && window.arPhone('post:' + k)).map(k => 'post:' + k) : [], stop });
       const drop = [];
       for (const [id, v] of Object.entries(map)) {
@@ -258,7 +264,7 @@ if (NATIVE) {
       }
       if (add.length && (await hasPerm())) {
         try { await ln.createChannel({ id: 'pos', name: 'Medir 2 horas depois', description: 'Lembrete para medir a glicemia 2 horas após a insulina rápida pré-prandial', importance: 4, vibration: true }); } catch (e) { }
-        await lnSchedule(add.map(a => ({ id: a.id, title: 'GLUXO · hora de medir', body: 'Faz 2 horas desde a insulina ' + ({ fast: 'do jejum', lunch: 'do almoço', dinner: 'do jantar' }[a.kind]) + '. Meça a glicemia pós-prandial e registre no app.', channelId: 'pos', schedule: { at: new Date(a.at), allowWhileIdle: true } })));
+        await lnSchedule(add.map(a => ({ actionTypeId: 'TB_MED', extra: { nv: { d: 'm' } }, id: a.id, title: 'GLUXO · hora de medir', body: 'Faz 2 horas desde a insulina ' + ({ fast: 'do jejum', lunch: 'do almoço', dinner: 'do jantar' }[a.kind]) + '. Meça a glicemia pós-prandial e registre no app.', channelId: 'pos', schedule: { at: new Date(a.at), allowWhileIdle: true } })));
         for (const a of add) { map[a.id] = { at: a.at }; try { const x = TBX(); if (x) await x.schedule({ id: String(a.id), at: String(a.at + POST_WIN * 60000) }); } catch (e) { } }
       }
       if (JSON.stringify(map) !== sig0) await Store.put('meta', { id: 'post-sched', value: map }); /* só grava quando mudou (antes gravava a cada minuto) */
@@ -312,12 +318,12 @@ if (NATIVE) {
           if (every || (gx && done)) {
             const st = S.planDone.map[a.key], b = plBase(a);
             const it = a.sec === 'Insulina' ? plItemOf(a) : null;
-            gxList.push({ rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every || 0, days: arDayMask(days), doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0, snooze: !done && typeof st === 'number' && st > 1 ? st : 0 });
+            gxList.push({ nav: nvQs(nvPlan(a)), rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every || 0, days: arDayMask(days), doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0, snooze: !done && typeof st === 'number' && st > 1 ? st : 0 });
             continue;
           }
           const reg = id => { (pk[a.key] = pk[a.key] || []).push(id); return id; };
-          if (!days) list.push({ id: reg(mkId(a.key)), ...base, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
-          else for (const d of days) list.push({ id: reg(mkId(a.key + '#' + d)), ...base, schedule: { on: { weekday: d + 1, hour: h, minute: m }, allowWhileIdle: true } }); /* weekday do Capacitor: 1 = domingo */
+          if (!days) list.push(nvAdd({ id: reg(mkId(a.key)), ...base, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }, nvPlan(a)));
+          else for (const d of days) list.push(nvAdd({ id: reg(mkId(a.key + '#' + d)), ...base, schedule: { on: { weekday: d + 1, hour: h, minute: m }, allowWhileIdle: true } }, nvPlan(a))); /* weekday do Capacitor: 1 = domingo */
         }
         if (on('bomba') && p.pump.alarm && p.pump.lastChange) {
           const due = isoDate(new Date(addDays(mkTs(p.pump.lastChange, '12:00'), p.pump.siteDays))), at = mkTs(due, p.pump.siteTime || '08:00');
@@ -335,7 +341,7 @@ if (NATIVE) {
       }
       { /* adiamentos pendentes do tratamento (um aviso único por alarme adiado) */
         const sn = [], usedSn = new Set(), snId = key => { let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; let n = PLS_MIN + (h % (PLS_MAX - PLS_MIN)); while (usedSn.has(n)) n = n + 1 >= PLS_MAX ? PLS_MIN : n + 1; usedSn.add(n); return n; };
-        if (alCfg().plan && alPhoneOn()) { plDoneRoll(); const nowS = Date.now(); for (const a of planAlarms(S.planDone.day)) { const st = S.planDone.map[a.key]; if (a.pump || plDoneToday(a) || gxCfg()['plan:' + a.key] || !window.arPhone('plan:' + a.key) || typeof st !== 'number' || st <= nowS + 3000) continue; const id = snId(a.key); (pk[a.key] = pk[a.key] || []).push(id); const b = plBase(a); sn.push({ id, ...b, body: b.body + ' (adiado)', schedule: { at: new Date(st), allowWhileIdle: true } }); } }
+        if (alCfg().plan && alPhoneOn()) { plDoneRoll(); const nowS = Date.now(); for (const a of planAlarms(S.planDone.day)) { const st = S.planDone.map[a.key]; if (a.pump || plDoneToday(a) || gxCfg()['plan:' + a.key] || !window.arPhone('plan:' + a.key) || typeof st !== 'number' || st <= nowS + 3000) continue; const id = snId(a.key); (pk[a.key] = pk[a.key] || []).push(id); const b = plBase(a); sn.push(nvAdd({ id, ...b, body: b.body + ' (adiado)', schedule: { at: new Date(st), allowWhileIdle: true } }, nvPlan(a))); } }
         const grantedSn = sn.length ? await hasPerm() : true;
         await reconcile('plsn', inPlanSn, sn, grantedSn);
       }
@@ -367,13 +373,15 @@ if (NATIVE) {
       const now = Date.now(), fut = alPhoneOn() ? (list || []).filter(x => x.at > now + 3000 && window.arPhone('ca:' + x.ruleId)) : [], granted = fut.length ? await hasPerm() : true;
       if (fut.length && granted) { try { await ln.createChannel({ id: 'alertasp', name: 'Alertas personalizados', description: 'Avisos que você configurou no GLUXO', importance: 4, vibration: true }); } catch (x) { } }
       const gx = await window.gxApply(), cfg = gx ? window.gxPersistCfg() : {}, per = x => cfg['ca:' + x.ruleId];
-      if (gx) await gx.sync({ cat: 'ca', items: fut.filter(per).map(x => ({ id: x.id, ref: 'ca:' + x.ruleId, title: x.title, body: x.body, once: x.at, min: per(x) })), on: alPhoneOn() ? (S.ca.rules || []).filter(r => r.on && cfg['ca:' + r.id] && window.arPhone('ca:' + r.id)).map(r => 'ca:' + r.id) : [], stop: S.caDoneIds || [] });
+      if (gx) await gx.sync({ cat: 'ca', items: fut.filter(per).map(x => ({ nav: nvQs(nvCa(x.ruleId)), id: x.id, ref: 'ca:' + x.ruleId, title: x.title, body: x.body, once: x.at, min: per(x) })), on: alPhoneOn() ? (S.ca.rules || []).filter(r => r.on && cfg['ca:' + r.id] && window.arPhone('ca:' + r.id)).map(r => 'ca:' + r.id) : [], stop: S.caDoneIds || [] });
       const off = S.caDoneIds || [];
       await rmDelivered(off);
-      await reconcile('ca', CA_IN, fut.filter(x => !per(x)).map(x => ({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } })), granted);
+      await reconcile('ca', CA_IN, fut.filter(x => !per(x)).map(x => nvAdd({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } }, nvCa(x.ruleId))), granted);
     } catch (e) { console.error(e); } finally { caBusy = false; if (caNext) { const n = caNext; caNext = null; setTimeout(() => window.caNativeSync(n.list), 50); } }
   };
-  try { const l0 = LN(); if (l0 && l0.addListener) l0.addListener('localNotificationActionPerformed', ev => { const x = ev && ev.notification && ev.notification.extra; if (x && x.route === 'alertasp' && typeof go === 'function') { if (typeof acNavigate === 'function') acNavigate(x.rec ? { v: 2, a: 'record', r: 'historico', p: { id: x.rec } } : { v: 2, r: 'historico', p: {} }); else go('historico'); } }); } catch (e) { }
+  /* Ouvinte ÚNICO dos toques: o Capacitor entrega o evento guardado (app fechado) só ao primeiro ouvinte registrado. */
+  try { const l0 = LN(); if (l0 && l0.addListener) l0.addListener('localNotificationActionPerformed', ev => tbNotif(ev.actionId, ev && ev.notification && ev.notification.extra)); } catch (e) { }
+  try { const A = capP('App'); if (A && A.addListener) { A.addListener('appUrlOpen', e => tbNavUrl(e && e.url)); Promise.resolve(A.getLaunchUrl && A.getLaunchUrl()).then(r => tbNavUrl(r && r.url), () => { }); } } catch (e) { }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) window.gxResync(); });
   setTimeout(notifInit, 5000);
   const gxRead = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };

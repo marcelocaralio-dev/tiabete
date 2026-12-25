@@ -189,7 +189,7 @@ let pmFocus = '';
 function pmOpenNow() { return !!(typeof S !== 'undefined' && S.pm); }
 function pmDraw() {
   const key = S.pm; if (!key) return;
-  if (S.route !== 'painel' || pnlMode === 'classic' || !S.records.length) { pmClose(true); return; }
+  if (S.route !== 'painel' || pnlMode === 'classic' || (!S.records.length && key !== 'trat')) { pmClose(true); return; }
   let bg = document.getElementById('pm-bg');
   if (!bg) {
     bg = document.createElement('div'); bg.className = 'sheet-bg pm-bg'; bg.id = 'pm-bg';
