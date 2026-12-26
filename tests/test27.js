@@ -5,7 +5,7 @@ const NOW = new Date(2026, 10, 20, 23, 30, 0).getTime(), DAYMS = 86400000, iso =
 let id = 0; const rec = (daysAgo, hm, g, o = {}) => { const d = iso(NOW - daysAgo * DAYMS), ts = L.mkTs(d, hm); return { id: 'r' + (++id), date: d, time: hm, ts, glucose: g, context: 'antes', source: 'manual', ...o }; };
 /* ---- preferências ---- */
 let p = C.inCleanPrefs(null);
-ok(C.inVisible(C.inCleanPrefs(null)).join() === 'hba,per,evo,trat,med,cmp,min,max,n,hipo,hiper' && C.inCleanPrefs(null).order.length === C.IN_CARDS.length, 'prefs: padrão (11 cards na ordem definida; o resto no menu Personalizar)');
+ok(C.inVisible(C.inCleanPrefs(null)).join() === 'hba,per,evo,trat,evotrat,med,cmp,min,max,n,hipo,hiper' && C.inCleanPrefs(null).order.length === C.IN_CARDS.length, 'prefs: padrão (12 cards na ordem definida; o resto no menu Personalizar)');
 p = C.inCleanPrefs({ v: 2, order: ['hba', 'xx', 'hba', 'hoje'], hidden: ['hoje', 'lixo'] });
 ok(p.order[0] === 'hba' && p.order[1] === 'hoje' && p.order.length === C.IN_CARDS.length && new Set(p.order).size === p.order.length, 'prefs: chaves inválidas somem, duplicadas colapsam, as que faltam voltam ao fim');
 ok(p.hidden.join() === 'hoje', 'prefs: ocultos higienizados');
@@ -137,7 +137,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     /* personalização: mover, ocultar, indicador, persistir, restaurar */
     const keys = () => pg.evaluate(() => inVisible(inPrefs()).join(','));
     const before = await keys(); await pg.click('[data-act="in-cust"]'); await sleep(250);
-    ok(await q('.in-grip') === 20 && await q('.in-hide') === 19 && await q('.pn-ed[data-ed="per"] .in-grip') === 1 && await q('.pn-ed[data-ed="eventos"] .in-hide') === 1 && await q('.pn-ed[data-ed="ind-media"] .in-grip') === 1 && await q('.in-hero .in-grip, .mt-blk .in-grip, .in-hero .in-hide, .mt-blk .in-hide') === 0, 'ui: modo de edição no Início: alça e ocultar em todos os cards (período, indicadores e acontecimentos inclusive), nenhum nos dois estruturais');
+    ok(await q('.in-grip') === 21 && await q('.in-hide') === 20 && await q('.pn-ed[data-ed="per"] .in-grip') === 1 && await q('.pn-ed[data-ed="eventos"] .in-hide') === 1 && await q('.pn-ed[data-ed="ind-media"] .in-grip') === 1 && await q('.in-hero .in-grip, .mt-blk .in-grip, .in-hero .in-hide, .mt-blk .in-hide') === 0, 'ui: modo de edição no Início: alça e ocultar em todos os cards (período, indicadores e acontecimentos inclusive), nenhum nos dois estruturais');
     await pg.focus('.in-grip[data-grip="dist"]'); await pg.keyboard.press('ArrowUp'); await pg.click('.in-hide[data-k="min"]'); await sleep(250);
     await pg.click('[data-act="in-done"]'); await sleep(250);
     const after = await keys(); ok(after !== before && !after.split(',').includes('min') && after.split(',').indexOf('dist') < before.split(',').indexOf('dist'), 'ui: reordenar e ocultar valem na hora');
@@ -162,7 +162,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     /* indicadores do painel: cada um é um card; todos podem ser ocultados, movidos e readicionados */
     await pg.click('[data-act="in-cust"]'); await sleep(250);
     for (const k of ['ind-media', 'ind-tend', 'ind-var', 'ind-faixa']) await pg.click(`.in-hide[data-k="${k}"]`);
-    await sleep(250); ok(await q('.pn-ed .in-ind') === 0 && await q('.in-grip') === 15, 'ui: todos os indicadores podem ser ocultados (inclusive o último)');
+    await sleep(250); ok(await q('.pn-ed .in-ind') === 0 && await q('.in-grip') === 16, 'ui: todos os indicadores podem ser ocultados (inclusive o último)');
     await pg.click('[data-act="in-done"]'); await sleep(250); ok(await q('.in-ind') === 0 && await q('.in-pc') === 1 && await q('.in-hero') === 1, 'ui: sem indicadores, o resto do Início segue normal');
     await pg.click('[data-act="in-cust"]'); await pg.click('[data-act="in-indt"]'); await sleep(350);
     ok(await q('.in-av-add[data-k="ind-hipo"]') === 1 && await q('.in-av-add[data-k="ind-media"]') === 1, 'ui: indicadores ocultos aparecem em Cards disponíveis');

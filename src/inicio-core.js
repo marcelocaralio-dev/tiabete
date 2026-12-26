@@ -40,6 +40,7 @@ const IN_CARDS = [
   { k: 'hba', t: 'Hemoglobina glicada (estimativa)', d: 'HbA1c estimada a partir dos últimos 90 dias.' },
   { k: 'evo', t: 'Evolução da glicemia', d: 'Gráfico resumido das medições do período.' },
   { k: 'trat', t: 'Meu tratamento', d: 'Resumo de insulina e medicamentos.' },
+  { k: 'evotrat', t: 'Tratamento e Evolução', d: 'Glicemia, aplicações e alterações do tratamento na mesma linha do tempo.' },
   { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude das medições.' },
   { k: 'med', t: 'Média no período', d: 'Média do período e diferença para o anterior.' },
   { k: 'cmp', t: 'Comparação', d: 'Período atual comparado ao anterior.' },
@@ -54,7 +55,7 @@ const IN_CARDS = [
    Resumo glicêmico fica sempre no topo; Central de Métricas, sempre no final. */
 const IN_FIXED = [{ k: 'resumo', t: 'Resumo glicêmico', pos: 'top' }, { k: 'metricas', t: 'Central de Métricas', pos: 'bottom' }];
 /* Tela padrão, IGUAL para todos os planos, nesta ordem (entre o Resumo glicêmico e a Central de Métricas). Os demais ficam no menu Personalizar. */
-const IN_VIS_DEF = ['hba', 'per', 'evo', 'trat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper'];
+const IN_VIS_DEF = ['hba', 'per', 'evo', 'trat', 'evotrat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper'];
 const IN_HIDDEN_DEF = IN_CARDS.map(c => c.k).filter(k => !IN_VIS_DEF.includes(k));
 /* Premium (apresentam métricas da Central de Métricas): visíveis no catálogo para todos, utilizáveis só com Premium. Os cards da tela padrão são gratuitos. */
 const IN_PREMIUM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-faixa'];
@@ -85,7 +86,7 @@ function inMigrateV1(v) {
   const top = ['per'].concat(indOrder, ['atalhos', 'eventos']);
   const old = [];
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (IN_V1.includes(k) && !seen.has(k)) { seen.add(k); old.push(k); } });
-  IN_V1.forEach(k => { if (!seen.has(k)) old.push(k); });
+  IN_V1.forEach(k => { if (!seen.has(k) && k !== 'evotrat') old.push(k); });   /* o card novo é posicionado por inCleanPrefs */
   const hid = (Array.isArray(v.hidden) ? v.hidden : []).filter(k => IN_V1.includes(k));
   return { v: IN_VER, order: top.concat(old), hidden: [...new Set(hid.concat(ik.filter(k => !pri.includes(k)).map(inIndId)))] };
 }
@@ -95,7 +96,7 @@ function inCleanPrefs(v) {
   if (v.v !== IN_VER) v = inMigrateV1(v);
   const keys = IN_CARDS.map(c => c.k), seen = new Set(), order = [];
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
-  keys.forEach(k => { if (!seen.has(k)) order.push(k); });
+  keys.forEach(k => { if (!seen.has(k)) { const i = k === 'evotrat' ? order.indexOf('trat') : -1; if (i >= 0) order.splice(i + 1, 0, k); else order.push(k); } }); /* card novo entra logo abaixo de Meu tratamento */
   let hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
   if (IN_PERDEP.some(k => !hidden.includes(k))) hidden = hidden.filter(k => k !== 'per');   /* com card do período na tela, o seletor não some */
   const out = { v: IN_VER, order: inPeriodFirst(order), hidden }, sz = {};

@@ -1,0 +1,48 @@
+/* Tratamento e Evolução: azul = medições, verde = aplicações, laranja = alterações do tratamento, violeta = medicamentos */
+:root { --ev-g: #5aa9ff; --ev-b: #1fa971; --ev-r: #6fe3a5; --ev-e: #ffa53d; --ev-m: #c9a0ff; }
+:root[data-theme="light"] { --ev-g: #1668c7; --ev-b: #0f6b46; --ev-r: #22a86b; --ev-e: #b86400; --ev-m: #7a45c4; }
+.pn-evotrat { grid-column: 1 / -1; }
+.ev-cs { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; width: 100%; }
+.ev-cs b { overflow-wrap: anywhere; }
+.ev-mini { display: block; width: 100%; height: auto; }
+.pn-evotrat[data-sz="c"] .ev-mini { display: none; }
+.ev-line { fill: none; stroke: var(--ev-g); stroke-width: 2; stroke-linejoin: round; }
+.ev-pt { fill: var(--ev-g); }
+.ev-bar { fill: var(--ev-r); }
+.ev-bar.basal { fill: var(--ev-b); }
+.ev-bar.none { fill: none; stroke: var(--ev-r); stroke-width: 1.5; }
+.ev-med { fill: var(--ev-m); }
+.ev-mk { fill: var(--ev-e); }
+.ev-stem { stroke: var(--ev-e); stroke-width: 1; opacity: .45; }
+.ev-lab { fill: var(--ev-e); font-size: 11px; font-weight: 700; }
+.ev-val, .ev-ax { fill: currentColor; font-size: 10.5px; }
+.ev-ax { opacity: .7; }
+.ev-grid { stroke: var(--line); stroke-width: 1; opacity: .7; }
+.ev-ref { stroke: currentColor; stroke-width: 1; stroke-dasharray: 3 4; opacity: .35; }
+.ev-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.ev-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.ev-card { margin-top: 12px; padding-left: 10px; padding-right: 10px; }
+.ev-plot { display: flex; gap: 4px; }
+.ev-y { flex: none; width: 28px; }
+.ev-yb { position: relative; margin-top: 22px; }
+.ev-yb span { position: absolute; right: 0; transform: translateY(-50%); font-size: 10.5px; opacity: .7; }
+.ev-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.ev-in { position: relative; }
+.ev-svg { display: block; cursor: pointer; }
+.ev-lt { height: 22px; display: flex; align-items: flex-end; gap: 8px; position: sticky; left: 0; width: max-content; max-width: 260px; white-space: nowrap; font-size: 12px; }
+.ev-lt span { opacity: .65; }
+.ev-cur { position: absolute; top: 0; bottom: 18px; width: 2px; margin-left: -1px; background: currentColor; opacity: .5; pointer-events: none; }
+.ev-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; }
+.ev-leg i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
+.ev-leg i.g { background: var(--ev-g); border-radius: 50%; } .ev-leg i.b { background: var(--ev-b); } .ev-leg i.r { background: var(--ev-r); }
+.ev-leg i.m { background: var(--ev-m); transform: rotate(45deg); } .ev-leg i.e { background: var(--ev-e); }
+.ev-tip { margin-top: 10px; }
+.ev-det, .ev-stats, .ev-meds { margin-top: 12px; }
+.ev-pn { gap: 6px; }
+.ev-r { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.ev-r span { opacity: .7; flex: none; max-width: 45%; }
+.ev-r b { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.ev-det > .row:first-child { margin-bottom: 8px; align-items: center; }
+.ev-stats summary { cursor: pointer; font-weight: 700; }
+.ev-mr { padding: 8px 0; border-top: 1px solid var(--line); gap: 8px; align-items: center; }
+.ev-mr small { display: block; }

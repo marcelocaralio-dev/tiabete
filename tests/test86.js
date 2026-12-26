@@ -1,7 +1,7 @@
 // test86: tela inicial padronizada: mesma tela para gratuito e Premium, catálogo em Cards e Indicadores, cadeado nos itens Premium e sem lacunas.
 const C = require('../src/inicio-core.js'), H = require('../src/homebase-core.js'), fs = require('fs'), path = require('path'), os = require('os'), ROOT = path.join(__dirname, '..');
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('FALHOU:', m); } };
-const DEF = 'hba,per,evo,trat,med,cmp,min,max,n,hipo,hiper', PREM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-faixa'];
+const DEF = 'hba,per,evo,trat,evotrat,med,cmp,min,max,n,hipo,hiper', PREM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-faixa'];
 /* ---- lógica pura ---- */
 ok(C.inVisible(C.IN_DEF()).join() === DEF, 'padrão: ordem pedida');
 ok(C.IN_PREMIUM.slice().sort().join() === PREM.slice().sort().join(), 'Premium: só os 4 cards e os 3 indicadores listados');
@@ -49,7 +49,7 @@ ok(C.inVisible(C.inHide(C.IN_DEF(), 'per')).includes('per') && !C.inCanHide(C.IN
     if (premium) {
       for (const k of PREM) { await pg.click(`.in-av-add[data-k="${k}"]`); await sleep(120); }
       await pg.click('[data-act="in-done"]'); await sleep(500);
-      ok(await pg.evaluate(() => inVisible(inPrefs()).length) === 18 && await pg.evaluate(GAPS) === 0, name + ': com todos os Premium, sem lacunas');
+      ok(await pg.evaluate(() => inVisible(inPrefs()).length) === 19 && await pg.evaluate(GAPS) === 0, name + ': com todos os Premium, sem lacunas');
       await pg.evaluate(() => { LK.dev = false; gxhPT.t = 0; render(); }); await sleep(400);
       ok(await pg.evaluate(() => inVisible(inPrefs()).join()) === DEF && await q('.in-day, .in-ev, .pn-grid > .in-ind') === 0 && await pg.evaluate(GAPS) === 0, name + ': licença perdida: Premium sai da tela, sem lacunas');
       await pg.evaluate(() => { inPrefsSave(inHide(inPrefs(), 'min')); LK.dev = true; gxhPT.t = 0; render(); }); await sleep(400);

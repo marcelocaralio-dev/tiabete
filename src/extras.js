@@ -1106,7 +1106,11 @@ async function applyBackupState(st, replace, errs) {
     const saved = await Store.get('meta', 'metrics-cfg'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(mtCfgExport())) throw new Error('readback');
   });
   await run('plan', 'Plano de tratamento', validObj, async v => {
-    if (!replace && plHas()) return;
+    if (!replace && plHas()) { /* o plano do aparelho fica; as tomadas registradas do backup são somadas */
+      const have = new Set((S.plan.intakes || []).map(x => x.id)), add = plClean(v).intakes.filter(x => !have.has(x.id));
+      if (add.length) { S.plan.intakes = (S.plan.intakes || []).concat(add); await plSave(); }
+      return;
+    }
     plLoad(v); await plSave(); const saved = await Store.get('meta', 'plan');
     if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.plan)) throw new Error('readback');
   });
