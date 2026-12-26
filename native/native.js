@@ -632,7 +632,7 @@ if (NATIVE) {
   };
   function paintChips() {
     if (typeof arChip !== 'function' || !document.querySelector('[data-ar-row]')) return;
-    const by = new Map(arNow().map(a => [String(a.id), a]));
+    const by = new Map(arNow().all.map(a => [String(a.id), a]));
     document.querySelectorAll('[data-ar-row]').forEach(row => { const a = by.get(row.getAttribute('data-ar-row')), el = row.querySelector('.ap-chip'); if (!a || !el) return; const c = arChip(a); el.textContent = c.t; el.className = 'ap-chip ' + c.c; });
   }
   /* ---- Teste isolado: id 999 e canal próprios, aviso único (não repete), identificado como TESTE e removido da bandeja depois ---- */

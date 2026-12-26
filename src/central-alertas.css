@@ -126,3 +126,12 @@
 .ar-h .ap-chip{flex:none;white-space:nowrap}
 .ar-h .ap-chip.warn{color:#d99a1b;border-color:currentColor}
 .ar-h .ap-chip.bad{color:var(--red-l);border-color:currentColor}
+/* a moldura acompanha o estado real: verde só quando não há bloqueio, falha ou suspensão */
+.ar-c.on:has(.ar-h .ap-chip.bad){border-color:var(--red-l)}
+.ar-c.on:has(.ar-h .ap-chip.warn){border-color:#d99a1b}
+.ar-g:has(.ar-h .ap-chip.bad,.ar-h .ap-chip.warn) .ar-gh .ap-chip.ok{background:none;color:var(--mut);border-color:var(--line)}
+/* áreas de toque: a escala do app reduz as medidas em cerca de 0,775 */
+.ar-gh{min-height:56px}
+.ar-g .btn.full,#ap-diag .btn.full{min-height:56px}
+.ar-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ar-days .bl-chk{display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;margin:0;border:1px solid var(--line);border-radius:12px}

@@ -51,12 +51,12 @@ const arNow = () => arModel({ plan: S.plan, ir: S.ir, cfg: alCfg(), pref: arPref
 const LC_WHY_SHORT = { suspended: 'Item suspenso no tratamento', confirm: 'Item aguardando confirmação', type: 'Tipo de tratamento incompatível', removed: 'Insulina removida do tratamento', timegone: 'Horário mudou no tratamento' };
 function arStatus(a) {
   if (a.src === 'ca') return a.sub;
-  const st = a.why && LC_WHY_SHORT[a.why] ? LC_WHY_SHORT[a.why] : !a.on ? 'Desligado' : a.ring ? 'Ativo' : 'Ligado, sem notificação';
+  const st = a.why && LC_WHY_SHORT[a.why] ? LC_WHY_SHORT[a.why] : !a.on ? 'Desligado' : a.ring ? (IS_NATIVE ? '' : 'Ativo') : 'Ligado, sem notificação'; /* no APK o estado real é o selo da linha: "Ativo" o contradizia */
   const parts = [];
   if (a.src === 'pump') parts.push(a.due ? (a.overdue ? 'Troca prevista: ' + fmtDate(a.due) : 'Próxima troca: ' + fmtDate(a.due)) : 'Informe a última troca em Meu tratamento');
   else if (a.src !== 'post' && a.src !== 'cfg' && a.src !== 'rem' && a.daysTxt && a.daysTxt !== 'todos os dias') parts.push(a.daysTxt);
   if (a.src === 'pump' && !a.due) return parts[0];
-  parts.push(st); if (a.quiet) parts.push('mudo à noite');
+  if (st) parts.push(st); if (a.quiet) parts.push('mudo à noite');
   return parts.join(' · ');
 }
 /* Selo da linha: fora do APK só Ligado/Desligado; no Android, o estado confirmado pelo aparelho. */
@@ -87,7 +87,7 @@ function arBodyHTML(a) {
   if (a.src === 'rem' || a.src === 'pump') h += `<label class="ar-line"><span>Horário</span><input class="in ar-tm" type="time" data-ar="time" data-id="${esc(a.id)}" value="${esc(a.time)}"></label>`;
   if (a.src === 'pl') {
     const it = lcItemOf(S.plan, a.itemId), base = lcEffDays(it && it.days), inh = arInheritable(it, a.ref), eff = lcEffDays(lcRemDays(it, a.ref, alCfg().rp, lcExtraOf(alCfg(), it, a.ref)));
-    h += `<div class="ar-sec">Dias</div><div class="row" style="gap:6px;flex-wrap:wrap">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) || inh.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
+    h += `<div class="ar-sec">Dias</div><div class="row ar-days">${LC_WD.map((w, d) => `<label class="bl-chk"><input type="checkbox" data-ar="day" data-id="${esc(a.id)}" data-d="${d}" ${eff.includes(d) ? 'checked' : ''} ${base.includes(d) || inh.includes(d) ? '' : 'disabled'}><span>${w}</span></label>`).join('')}</div>`;
   }
   if (a.src === 'cfg' && a.ref === 'backup') h += `<label class="ar-line"><span>Lembrar a cada</span><select class="in al-sel" data-k="backupDays">${apOpts([3, 7, 14, 30], alCfg().backupDays, x => x + ' dias')}</select></label>`;
   if (a.src === 'ir') h += a.orphan || a.why === 'removed' ? '' : `<button type="button" class="btn full" data-act="ir-edit" data-id="${esc(a.ref)}">Mudar horário e dias</button>`;

@@ -62,6 +62,9 @@ const MOCK = `(() => { const load = k => new Map(JSON.parse(localStorage.getItem
 
   const chips = async () => { await pg.evaluate(() => { apGoSec('diag'); render(); }); await pg.waitForTimeout(800); await pg.evaluate(() => document.querySelectorAll('[data-ar="grp"][aria-expanded="false"]').forEach(b => document.querySelector('[data-ar="grp"][data-id="' + b.dataset.id + '"]').click())); await pg.waitForTimeout(2500); return pg.evaluate(() => [...document.querySelectorAll('[data-ar-row].on .ap-chip')].map(e => e.textContent)); };
   let c = await chips(); ok(c.includes('Agendado'), 'selo confirmado pelo Android: ' + c.join(', '));
+  await pg.evaluate(() => document.querySelectorAll('[data-ar-row] .ap-chip').forEach(e => { e.textContent = 'antigo'; })); await resync(); await pg.waitForTimeout(2000);
+  const after = await pg.evaluate(() => ({ old: [...document.querySelectorAll('[data-ar-row] .ap-chip')].filter(e => e.textContent === 'antigo').length, diag: (document.getElementById('nt-diag') || {}).textContent || '' }));
+  ok(!after.old && !/Não foi possível verificar\./.test(after.diag), 'selos relidos com as linhas abertas, sem quebrar o diagnóstico (' + after.old + ' sem atualizar)');
   await pg.evaluate(() => { __M.fail = true; __pend.clear(); }); await resync(); c = await chips();
   ok(c.includes('Falha') && !c.includes('Agendado'), 'agendamento recusado não aparece como ligado/agendado: ' + c.join(', '));
   ok(!errs.length, 'sem erros de página ' + errs.join(' | '));
