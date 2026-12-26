@@ -45,16 +45,39 @@ const pnDayLab = (iso, isToday) => isToday ? 'Hoje' : iso === isoDate(new Date(a
 
 /* ---------- Tratamento (resumo) ---------- */
 /* relógio igual ao do card de Insulinas: horas e minutos grandes, segundos menores */
-function pnClock(b) {
-  const t = hms(b.rem), over = b.st === 'over';
-  return `<span class="pn-clk${over ? ' over' : ''}" data-st="${b.st}"><span class="pn-hm">${over ? '+' : ''}${t.slice(0, -3)}</span><small class="pn-s">${t.slice(-3)}</small></span>`;
+function pnClock(b, attrs) {
+  const t = hms(Math.abs(b.rem)), over = b.st === 'over';
+  return `<span class="pn-clk${over ? ' over' : ''}" data-st="${b.st}"${attrs || ''}><span class="pn-hm">${over ? '+' : ''}${t.slice(0, -3)}</span><small class="pn-s">${t.slice(-3)}</small></span>`;
+}
+/* Doses de insulina (basal e rápidas) pelos horários cadastrados em Meu tratamento.
+   Destaque: a atrasada há até 2 h; senão a próxima; senão a atrasada mais recente; com o dia concluído, a primeira de amanhã. */
+const PN_LATE_MS = 2 * 3600e3;
+function pnDoses(now = Date.now()) {
+  const dayIso = n => isoDate(new Date(addDays(now, n))), today = dayIso(0);
+  const occ = n => {
+    const day = dayIso(n), sl = trSlots(S.plan, day, mkTs), as = trAssign(sl, day, S.inslog, mkTs);
+    return sl.filter(x => x.time).map(x => ({ key: day + '|' + x.key, time: x.time, at: mkTs(day, x.time), name: x.it.name || 'Insulina', done: !!(as[x.key] || []).length, skip: insSkippedAt(x.it.id, x.time, day) }));
+  };
+  const hoje = occ(0), open = x => !x.done && !x.skip;
+  /* antes da meia-noite: só o que venceu há pouco continua pendente */
+  const pend = occ(-1).filter(x => open(x) && now - x.at <= PN_LATE_MS).concat(hoje.filter(open)).sort((a, b) => a.at - b.at);
+  const late = pend.filter(x => x.at <= now), next = pend.filter(x => x.at > now), recent = late.filter(x => now - x.at <= PN_LATE_MS);
+  let focus = recent[recent.length - 1] || next[0] || late[late.length - 1] || null;
+  for (let n = 1; !focus && n <= 7; n++) focus = occ(n).find(open) || null;
+  if (!focus) return null;
+  const rem = focus.at - now, st = rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok';
+  const group = pend.filter(x => x.at === focus.at), names = (group.length ? group : [focus]).map(x => x.name).join(' + ');
+  const day = isoDate(new Date(focus.at)), when = (day === today ? '' : day === dayIso(1) ? 'amanhã ' : day === dayIso(-1) ? 'ontem ' : PL_WD[new Date(focus.at).getDay()] + ' ') + focus.time;
+  return { focus, rem, st, names, when, late: late.filter(x => x.at !== focus.at), after: next.filter(x => x.at > focus.at), total: hoje.length, done: hoje.filter(x => x.done).length };
 }
 setInterval(() => {
   if (typeof inDrag !== 'undefined' && inDrag.on) return;
   const el = document.querySelector('.pn-clk'); if (!el || typeof insLoaded === 'undefined' || !insLoaded) return;
-  const b = basalInfo(); if (!b) { render(); return; }
-  if (b.st !== el.dataset.st) { render(); return; }
-  const t = hms(b.rem), hm = el.querySelector('.pn-hm'), sec = el.querySelector('.pn-s');
+  let b;
+  if (el.dataset.key) { b = pnDoses(); if (!b || b.focus.key !== el.dataset.key) { render(); return; } }
+  else b = basalInfo();
+  if (!b || b.st !== el.dataset.st) { render(); return; }
+  const t = hms(Math.abs(b.rem)), hm = el.querySelector('.pn-hm'), sec = el.querySelector('.pn-s');
   if (hm) hm.textContent = (b.st === 'over' ? '+' : '') + t.slice(0, -3); if (sec) sec.textContent = t.slice(-3);
 }, 500);
 function basalDayLab(ts) {
@@ -66,11 +89,21 @@ function pnTrat() {
   if (!p.types.length) return { big, unit, sub: 'Escolha como você trata o diabetes.', lines: [] };
   if (on('insulina')) {
     try { insRoll(); } catch (e) { }
-    const b = !(p.insulin || []).length || arBasalActive(p) ? basalInfo() : null /* basal suspensa ou removida não gera atraso */, activeIns = (p.insulin || []).filter(x => !x.paused && !x.sug && (x.name || (x.times || []).length)), sk = skipped('basal');
-    if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
-    else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima basal'; lines.push(`Última basal: ${basalDayLab(S.ins.basalTs)} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
-    else { big = '—'; unit = 'basal sem contagem'; }
-    lines.push(`Insulinas: ${activeIns.length}`);
+    const d = pnDoses();
+    if (d) {
+      st = d.st === 'over' ? 'critical' : d.st === 'soon' || d.late.length ? 'attention' : 'normal';
+      big = pnClock(d, ` data-key="${esc(d.focus.key)}"`); unit = `${esc(d.names)} · ${d.st === 'over' ? 'das ' + d.when + ' · atrasada' : 'às ' + d.when}`;
+      const list = l => l.slice(0, 3).map(x => `${x.name} ${x.time}`).join(', ') + (l.length > 3 ? ` +${l.length - 3}` : '');
+      if (d.late.length) lines.push('Atrasadas: ' + list(d.late));
+      if (d.after.length) lines.push('Depois: ' + list(d.after));
+      if (d.total) lines.push(`Hoje: ${d.done} de ${d.total} registrada${d.done === 1 ? '' : 's'}`);
+    } else { /* sem horário confirmado: continua valendo a contagem de 24 h da basal */
+      const b = !(p.insulin || []).length || arBasalActive(p) ? basalInfo() : null /* basal suspensa ou removida não gera atraso */, activeIns = (p.insulin || []).filter(x => !x.paused && !x.sug && (x.name || (x.times || []).length)), sk = skipped('basal');
+      if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
+      else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima basal'; lines.push(`Última basal: ${basalDayLab(S.ins.basalTs)} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
+      else { big = '—'; unit = 'basal sem contagem'; }
+      lines.push(`Insulinas: ${activeIns.length}`);
+    }
   }
   if (on('remedios')) { const n = p.meds.filter(x => x.name || x.times.length).length; lines.push(`Medicamentos: ${n || 'nenhum'}`); if (big === '—' && !on('insulina')) { big = String(n); unit = n === 1 ? 'medicamento' : 'medicamentos'; } }
   if (on('bomba')) lines.push('Bomba de insulina');
