@@ -21,7 +21,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   async function setup() {
     if (setupDone) return; const ln = LN(); if (!ln) return;
     try { await ln.createChannel({ id: CH, name: 'Lembretes de insulina', description: 'Avisos de aplicação de insulina basal e rápida', importance: 4, visibility: 1, vibration: true }); } catch (e) { }
-    try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Já apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Registrar aplicação' }] }] }); } catch (e) { }
+    try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Registrar' }] }] }); } catch (e) { }
     setupDone = true;
   }
   async function status() {

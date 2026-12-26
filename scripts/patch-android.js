@@ -970,13 +970,15 @@ public class PersistentAlarm extends BroadcastReceiver {
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         String nav = o.optString("nav");
         if (!nav.isEmpty()) open.setAction("gluxo.NAV").setData(Uri.parse(nav));
+        /* insulina: rótulos curtos, porque o Android corta o texto quando há três botões; os demais avisos mantêm os textos */
+        boolean ins = nav.contains("d=i");
         b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(o.getString("title")).setContentText(o.getString("body"))
          .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(false)
          .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
-         .addAction(new Notification.Action.Builder(null, "Marcar como concluída", pi(c, DONE, id)).build())
+         .addAction(new Notification.Action.Builder(null, !ins ? "Marcar como concluída" : o.optJSONObject("rec") != null ? "Apliquei" : "Concluir", pi(c, DONE, id)).build())
          ;
-        if (!nav.isEmpty()) b.addAction(new Notification.Action.Builder(null, nav.contains("d=i") ? "Registrar aplicação" : "Registrar glicemia", PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
-        if (o.getInt("min") > 0) b.addAction(new Notification.Action.Builder(null, "Desativar alarme", pi(c, OFF, id)).build());
+        if (!nav.isEmpty()) b.addAction(new Notification.Action.Builder(null, ins ? "Registrar" : "Registrar glicemia", PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+        if (o.getInt("min") > 0) b.addAction(new Notification.Action.Builder(null, ins ? "Desativar" : "Desativar alarme", pi(c, OFF, id)).build());
         nm(c).cancel("persist", id); /* recria para tocar de novo */
         nm(c).notify("persist", id, b.build());
     }

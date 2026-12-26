@@ -77,6 +77,17 @@ public class AlarmTest {
         boot(Intent.ACTION_TIMEZONE_CHANGED);
         ok(at() == kept, "mudança de fuso depois de concluir não antecipa o próximo");
 
+        /* insulina: três botões curtos, cada um com a sua ação; medição (acima) segue com os textos de sempre */
+        for (String label : new String[] { "Apliquei", "Registrar", "Desativar" }) {
+            reset(); JSONArray l = items(5);
+            l.getJSONObject(0).put("nav", "gluxo://nav?d=i").put("rec", new org.json.JSONObject().put("occ", "x|{day}"));
+            PersistentAlarm.sync(ctx, "plan", l, null, null); send(alarm());
+            PendingIntent p = button(label);
+            ok(p != null && NotificationManager.shown.values().iterator().next().actions.size() == 3, "insulina: botão " + label);
+            if (label.equals("Registrar")) ok("gluxo.NAV".equals(p.intent.getAction()), "insulina: Registrar abre o app");
+            else { send(p); ok(PersistentAlarm.drain(ctx).getJSONObject(0).getString("type").equals(label.equals("Apliquei") ? "done" : "off"), "insulina: ação de " + label); }
+        }
+
         reset(); PersistentAlarm.sync(ctx, "plan", new JSONArray(), null, null);
         sync(5); PersistentAlarm.sync(ctx, "plan", new JSONArray(), null, null);
         ok(AlarmManager.set.isEmpty(), "desligar a opção no app cancela o agendamento");
