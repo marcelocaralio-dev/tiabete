@@ -6,7 +6,7 @@
 if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   const LN = () => capP('LocalNotifications'), TBS = () => capP('TbSettings');
   const nvQs = n => 'gluxo://nav?' + new URLSearchParams(n);
-  const CH = 'insrem', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig';
+  const CH = 'insrem_som', AT = 'TB_INSREM', SIG_KEY = 'tb-ir-sig';
   let force = false, setupDone = false, unkTries = 0;
   const sigs = () => { try { return JSON.parse(localStorage.getItem(SIG_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const saveSigs = o => { try { localStorage.setItem(SIG_KEY, JSON.stringify(o)); } catch (e) { } };
@@ -20,7 +20,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
   }
   async function setup() {
     if (setupDone) return; const ln = LN(); if (!ln) return;
-    try { await ln.createChannel({ id: CH, name: 'Lembretes de insulina', description: 'Avisos de aplicação de insulina basal e rápida', importance: 4, visibility: 1, vibration: true }); } catch (e) { }
+    try { await ln.createChannel({ id: CH, sound: 'gluxo_notification.wav', name: 'Lembretes de insulina', description: 'Avisos de aplicação de insulina basal e rápida', importance: 4, visibility: 1, vibration: true }); } catch (e) { }
     try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Registrar' }] }] }); } catch (e) { }
     setupDone = true;
   }
@@ -60,7 +60,7 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
       await setup();
       const old = forced ? {} : sigs(), next = {}, todo = [];
       for (const n of all) {
-        const sig = JSON.stringify([n.title, n.body, n.snooze ? n.at : [n.weekday, n.hour, n.minute]]); next[n.nid] = sig;
+        const sig = JSON.stringify([CH, n.title, n.body, n.snooze ? n.at : [n.weekday, n.hour, n.minute]]); next[n.nid] = sig;
         if (old[n.nid] === sig && pendIds.has(n.nid) && (!live || live.has(n.nid))) continue; /* só vale se o alarme existe de verdade no Android */
         const schedule = n.snooze ? { at: new Date(n.at), allowWhileIdle: true } : { on: n.weekday ? { weekday: n.weekday, hour: n.hour, minute: n.minute } : { hour: n.hour, minute: n.minute }, allowWhileIdle: true };
         todo.push({ id: n.nid, title: n.title, body: n.body, largeBody: n.largeBody, channelId: CH, actionTypeId: AT, extra: n.extra, schedule });

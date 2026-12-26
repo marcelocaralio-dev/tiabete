@@ -196,7 +196,7 @@ if (NATIVE) {
   }
   async function remSchedule(items, adv) {
     const ln = LN(), granted = await hasPerm();
-    if (granted) { try { await ln.createChannel({ id: 'lembretes', name: 'Lembretes', description: 'Horários de medir a glicemia e da insulina', importance: 4, vibration: true }); } catch (x) { } }
+    if (granted) { try { await ln.createChannel({ id: 'lembretes_som', sound: 'gluxo_notification.wav', name: 'Lembretes', description: 'Horários de medir a glicemia e da insulina', importance: 4, vibration: true }); } catch (x) { } }
     const list = []; let quiet = 0, dup = 0;
     const gx = await window.gxApply(), gxList = [];
     if (!alPhoneOn()) { if (gx) await gx.sync({ cat: 'rem', items: [] }); await reconcile('rem', REM_IN, [], granted); return { n: 0, quiet: 0, dup: 0, off: true }; } /* canal “Notificações no celular” desligado: nada fica agendado no Android (as escolhas continuam salvas) */
@@ -213,7 +213,7 @@ if (NATIVE) {
       const RC = { jejum: { ctx: 'jejum', meal: 'cafe' }, almoco: { ctx: 'antes', meal: 'almoco' }, jantar: { ctx: 'antes', meal: 'jantar' } };
       const nv = it.k === 'basal' ? { d: 'i', ...nvBasal(it.t) } : { d: 'm', ...(RC[it.k] || {}) };
       if (every || (gx && done)) { gxList.push({ nav: nvQs(nv), id: REM_ID[it.k], ref: 'rem:' + it.k, title: 'GLUXO', body: it.title + '. Registre no app depois.', hour: h, minute: m, days: 127, min: every || 0, doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0 }); continue; }
-      list.push(nvAdd({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }, nv));
+      list.push(nvAdd({ id: REM_ID[it.k], title: 'GLUXO', body: it.title + '. Registre no app depois.', channelId: 'lembretes_som', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }, nv));
     }
     await reconcile('rem', REM_IN, list, granted);
     if (gx) await gx.sync({ cat: 'rem', items: gxList });
@@ -240,8 +240,8 @@ if (NATIVE) {
       if (!c.hypo || !low) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const at = last.ts + c.hypoMin * 60000; if (at <= Date.now() + 5000) { await reconcile('hypo', HYPO_IN, [], true); return; }
       const granted = await hasPerm();
-      if (granted) { try { await ln.createChannel({ id: 'hipo', name: 'Reavaliação de hipoglicemia', description: 'Aviso para medir de novo depois de uma glicemia baixa', importance: 5, vibration: true }); } catch (x) { } }
-      await reconcile('hypo', HYPO_IN, [{ actionTypeId: 'TB_MED', extra: { nv: { d: 'm' } }, id: HYPO_ID, title: 'GLUXO · medir de novo', body: 'Passaram ' + c.hypoMin + ' minutos da glicemia baixa. Meça novamente e siga o protocolo do seu médico. Emergência: 192 (SAMU).', channelId: 'hipo', schedule: { at: new Date(at), allowWhileIdle: true } }], granted);
+      if (granted) { try { await ln.createChannel({ id: 'hipo_som', sound: 'gluxo_notification.wav', name: 'Reavaliação de hipoglicemia', description: 'Aviso para medir de novo depois de uma glicemia baixa', importance: 5, vibration: true }); } catch (x) { } }
+      await reconcile('hypo', HYPO_IN, [{ actionTypeId: 'TB_MED', extra: { nv: { d: 'm' } }, id: HYPO_ID, title: 'GLUXO · medir de novo', body: 'Passaram ' + c.hypoMin + ' minutos da glicemia baixa. Meça novamente e siga o protocolo do seu médico. Emergência: 192 (SAMU).', channelId: 'hipo_som', schedule: { at: new Date(at), allowWhileIdle: true } }], granted);
     } catch (e) { syncFail('hypo', e); }
   }
 /* @clinico:fim */
@@ -294,8 +294,8 @@ if (NATIVE) {
         add.push({ id: +id, at: w.at, kind: w.kind });
       }
       if (add.length && (await hasPerm())) {
-        try { await ln.createChannel({ id: 'pos', name: 'Medir 2 horas depois', description: 'Lembrete para medir a glicemia 2 horas após a insulina rápida pré-prandial', importance: 4, vibration: true }); } catch (e) { }
-        await lnSchedule(add.map(a => ({ actionTypeId: 'TB_MED', extra: { nv: { d: 'm' } }, id: a.id, title: 'GLUXO · hora de medir', body: 'Faz 2 horas desde a insulina ' + ({ fast: 'do jejum', lunch: 'do almoço', dinner: 'do jantar' }[a.kind]) + '. Meça a glicemia pós-prandial e registre no app.', channelId: 'pos', schedule: { at: new Date(a.at), allowWhileIdle: true } })));
+        try { await ln.createChannel({ id: 'pos_som', sound: 'gluxo_notification.wav', name: 'Medir 2 horas depois', description: 'Lembrete para medir a glicemia 2 horas após a insulina rápida pré-prandial', importance: 4, vibration: true }); } catch (e) { }
+        await lnSchedule(add.map(a => ({ actionTypeId: 'TB_MED', extra: { nv: { d: 'm' } }, id: a.id, title: 'GLUXO · hora de medir', body: 'Faz 2 horas desde a insulina ' + ({ fast: 'do jejum', lunch: 'do almoço', dinner: 'do jantar' }[a.kind]) + '. Meça a glicemia pós-prandial e registre no app.', channelId: 'pos_som', schedule: { at: new Date(a.at), allowWhileIdle: true } })));
         for (const a of add) { map[a.id] = { at: a.at }; try { const x = TBX(); if (x) await x.schedule({ id: String(a.id), at: String(a.at + POST_WIN * 60000) }); } catch (e) { } }
       }
       if (JSON.stringify(map) !== sig0) await Store.put('meta', { id: 'post-sched', value: map }); /* só grava quando mudou (antes gravava a cada minuto) */
@@ -316,7 +316,7 @@ if (NATIVE) {
   /* Faixa própria do tratamento: 500000-699999 e 900000 (cateter). A faixa 710000-789999 é dos alertas personalizados e não pode se cruzar com esta. */
   const PLAN_MIN = 500000, PLAN_MAX = 700000, PUMP_ID = 900000, inPlan = id => (id >= PLAN_MIN && id < PLAN_MAX) || id === PUMP_ID;
   const planHash = key => { let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PLAN_MIN + (h % (PLAN_MAX - PLAN_MIN)); };
-  const plBase = a => ({ title: a.sec === 'Medição' ? 'GLUXO · hora de medir' : 'GLUXO · hora do tratamento', body: (a.label || a.sec) + ' · ' + a.time + (a.dose && a.sec !== 'Medição' ? ' · ' + a.dose : ''), channelId: 'tratamento' });
+  const plBase = a => ({ title: a.sec === 'Medição' ? 'GLUXO · hora de medir' : 'GLUXO · hora do tratamento', body: (a.label || a.sec) + ' · ' + a.time + (a.dose && a.sec !== 'Medição' ? ' · ' + a.dose : ''), channelId: 'tratamento_som' });
   /* Adiar no app (10 min) também agenda um aviso ÚNICO no Android (faixa 800000-849999), para o adiamento valer com o app fechado */
   const PLS_MIN = 800000, PLS_MAX = 850000, inPlanSn = id => id >= PLS_MIN && id < PLS_MAX;
   window.TB_PLAN_IDS = {}; /* chave do alarme -> ids do Android (recorrentes e adiamento), para tirar da bandeja o que já foi confirmado */
@@ -358,11 +358,11 @@ if (NATIVE) {
           const due = isoDate(new Date(addDays(mkTs(p.pump.lastChange, '12:00'), p.pump.siteDays))), at = mkTs(due, p.pump.siteTime || '08:00');
           const quiet = alCfg().plQuiet && inQuiet(new Date(at).getHours(), new Date(at).getMinutes());
           if (!window.arPhone('pump')) { } else if (!quiet && gxCfg().pump) gxPump.push({ id: PUMP_ID, ref: 'pump', title: 'GLUXO · bomba de insulina', body: 'Hora de trocar o cateter.', once: at, min: gxCfg().pump });
-          else if (at > Date.now() && !quiet) list.push({ id: PUMP_ID, title: 'GLUXO · bomba de insulina', body: 'Hora de trocar o cateter.', channelId: 'tratamento', schedule: { at: new Date(at), allowWhileIdle: true } });
+          else if (at > Date.now() && !quiet) list.push({ id: PUMP_ID, title: 'GLUXO · bomba de insulina', body: 'Hora de trocar o cateter.', channelId: 'tratamento_som', schedule: { at: new Date(at), allowWhileIdle: true } });
         }
       }
       const granted = list.length ? await hasPerm() : true;
-      if (list.length && granted) { try { await ln.createChannel({ id: 'tratamento', name: 'Meu tratamento', description: 'Horários de insulina, remédios, medições e troca do cateter', importance: 4, vibration: true }); } catch (x) { } }
+      if (list.length && granted) { try { await ln.createChannel({ id: 'tratamento_som', sound: 'gluxo_notification.wav', name: 'Meu tratamento', description: 'Horários de insulina, remédios, medições e troca do cateter', importance: 4, vibration: true }); } catch (x) { } }
       await reconcile('plan', inPlan, list, granted);
       if (gx) {
         await gx.sync({ cat: 'plan', items: gxList });
@@ -400,12 +400,12 @@ if (NATIVE) {
     const ln = LN(); if (!ln || !cfgOk()) return;
     try {
       const now = Date.now(), fut = alPhoneOn() ? (list || []).filter(x => x.at > now + 3000 && window.arPhone('ca:' + x.ruleId)) : [], granted = fut.length ? await hasPerm() : true;
-      if (fut.length && granted) { try { await ln.createChannel({ id: 'alertasp', name: 'Alertas personalizados', description: 'Avisos que você configurou no GLUXO', importance: 4, vibration: true }); } catch (x) { } }
+      if (fut.length && granted) { try { await ln.createChannel({ id: 'alertasp_som', sound: 'gluxo_notification.wav', name: 'Alertas personalizados', description: 'Avisos que você configurou no GLUXO', importance: 4, vibration: true }); } catch (x) { } }
       const gx = await window.gxApply(), cfg = gx ? window.gxPersistCfg() : {}, per = x => cfg['ca:' + x.ruleId];
       if (gx) await gx.sync({ cat: 'ca', items: fut.filter(per).map(x => ({ nav: nvQs(nvCa(x.ruleId)), id: x.id, ref: 'ca:' + x.ruleId, title: x.title, body: x.body, once: x.at, min: per(x) })), on: alPhoneOn() ? (S.ca.rules || []).filter(r => r.on && cfg['ca:' + r.id] && window.arPhone('ca:' + r.id)).map(r => 'ca:' + r.id) : [], stop: S.caDoneIds || [] });
       const off = S.caDoneIds || [];
       await rmDelivered(off);
-      await reconcile('ca', CA_IN, fut.filter(x => !per(x)).map(x => nvAdd({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } }, nvCa(x.ruleId))), granted);
+      await reconcile('ca', CA_IN, fut.filter(x => !per(x)).map(x => nvAdd({ id: x.id, title: x.title, body: x.body, largeBody: x.body, channelId: 'alertasp_som', extra: { route: 'alertasp', rule: x.ruleId, rec: x.recId || '' }, schedule: { at: new Date(x.at), allowWhileIdle: true } }, nvCa(x.ruleId))), granted);
     } catch (e) { syncFail('ca', e); }
   });
   /* Ouvinte ÚNICO dos toques: o Capacitor entrega o evento guardado (app fechado) só ao primeiro ouvinte registrado. */
@@ -536,7 +536,7 @@ if (NATIVE) {
   /* “Entendi” num alerta personalizado: tira da bandeja do Android o mesmo aviso (uma ocorrência, uma confirmação, em qualquer canal) */
   window.caNativeAck = async id => { const ln = LN(); if (!ln || !id) return; try { await ln.cancel({ notifications: [{ id }] }); await ln.removeDeliveredNotifications({ notifications: [{ id }] }); } catch (e) { } };
   /* ---- Diagnóstico: leitura real do Android (permissão, bloqueio, horário exato, bateria) e do que está de fato na fila ---- */
-  const CH_IDS = ['lembretes', 'hipo', 'pos', 'tratamento', 'alertasp', 'backup', 'insrem', 'teste'];
+  const CH_IDS = ['lembretes_som', 'hipo_som', 'pos_som', 'tratamento_som', 'alertasp_som', 'backup', 'insrem_som', 'teste_som', 'persist_som'];
   const CAT = { rem: 'Lembretes diários', plan: 'Meu tratamento', plsn: 'Adiamentos do tratamento', pump: 'Troca do cateter', post: 'Medir 2 horas depois', hypo: 'Reavaliação', ca: 'Alertas personalizados', ir: 'Lembretes de insulina' };
   const catName = k => CAT[k.replace('gx:', '')] || k;
   /* Passada completa, na ordem (os lembretes diários vêm antes do tratamento, que depende deles). force = refaz mesmo o que parece igual; nada é apagado das configurações. */
@@ -589,10 +589,10 @@ if (NATIVE) {
   async function notifTest() {
     const ln = LN(); if (!ln) return 'na';
     if (!(await ensurePerm())) return 'noperm';
-    try { await ln.createChannel({ id: 'teste', name: 'Teste de notificações', description: 'Aviso de teste do GLUXO', importance: 4, vibration: true }); } catch (x) { }
+    try { await ln.createChannel({ id: 'teste_som', sound: 'gluxo_notification.wav', name: 'Teste de notificações', description: 'Aviso de teste do GLUXO', importance: 4, vibration: true }); } catch (x) { }
     try { await ln.cancel({ notifications: [{ id: TEST_ID }] }); await ln.removeDeliveredNotifications({ notifications: [{ id: TEST_ID }] }); } catch (x) { }
     const at = Date.now() + 10000;
-    await lnSchedule([{ id: TEST_ID, title: 'TESTE · GLUXO', body: 'Este é só um teste de notificação. Não é um lembrete e nada foi registrado.', channelId: 'teste', schedule: { at: new Date(at), allowWhileIdle: true } }]);
+    await lnSchedule([{ id: TEST_ID, title: 'TESTE · GLUXO', body: 'Este é só um teste de notificação. Não é um lembrete e nada foi registrado.', channelId: 'teste_som', schedule: { at: new Date(at), allowWhileIdle: true } }]);
     try { const x = TBX(); if (x) await x.schedule({ id: String(TEST_ID), at: String(at + TEST_KEEP) }); } catch (x) { } /* o Android tira o aviso da bandeja sozinho, mesmo com o app fechado */
     try { localStorage.setItem('tb-test', JSON.stringify({ at })); localStorage.removeItem('tb-bg'); } catch (x) { }
     return 'ok';

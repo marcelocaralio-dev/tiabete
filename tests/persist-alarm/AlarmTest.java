@@ -88,6 +88,25 @@ public class AlarmTest {
             else { send(p); ok(PersistentAlarm.drain(ctx).getJSONObject(0).getString("type").equals(label.equals("Apliquei") ? "done" : "off"), "insulina: ação de " + label); }
         }
 
+        /* som: canais novos com o Playful Blip, herdando as escolhas do canal antigo */
+        {
+            java.util.Map<String, android.app.NotificationChannel> ch = NotificationManager.channels;
+            ch.clear(); GluxoSound.ensure(ctx);
+            ok(ch.size() == 8 && ch.values().stream().allMatch(x -> x.getSound().toString().endsWith("/raw/gluxo_notification")), "som: instalação nova cria os 8 canais com o Playful Blip");
+            ok(ch.get("insrem_som").shouldVibrate() && !ch.get("persist_som").shouldVibrate(), "som: vibração de instalação nova igual à de antes");
+            ch.clear();
+            android.app.NotificationChannel mudo = new android.app.NotificationChannel("insrem", "x", 0); mudo.setSound(null, null); ch.put("insrem", mudo);
+            android.app.NotificationChannel meu = new android.app.NotificationChannel("pos", "x", 2); meu.setSound(android.net.Uri.parse("content://meu"), null); ch.put("pos", meu);
+            ch.put("persist", new android.app.NotificationChannel("persist", "x", 4));
+            GluxoSound.ensure(ctx);
+            ok(ch.get("insrem_som").getImportance() == 0 && ch.get("insrem_som").getSound() == null, "som: canal bloqueado/silenciado continua assim");
+            ok(ch.get("pos_som").getImportance() == 2 && ch.get("pos_som").getSound().toString().equals("content://meu"), "som: toque e importância escolhidos são mantidos");
+            ok(ch.get("persist_som").getSound().toString().endsWith("gluxo_notification"), "som: canal no toque padrão passa a usar o Playful Blip");
+            ok(ch.containsKey("insrem") && ch.get("insrem").getName().endsWith("(antigo)"), "som: canal antigo é mantido e identificado");
+            ch.get("persist_som").setSound(null, null); GluxoSound.ensure(ctx);
+            ok(ch.get("persist_som").getSound() == null, "som: rodar de novo não desfaz a escolha");
+        }
+
         reset(); PersistentAlarm.sync(ctx, "plan", new JSONArray(), null, null);
         sync(5); PersistentAlarm.sync(ctx, "plan", new JSONArray(), null, null);
         ok(AlarmManager.set.isEmpty(), "desligar a opção no app cancela o agendamento");

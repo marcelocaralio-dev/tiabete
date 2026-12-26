@@ -4,7 +4,8 @@ const root = path.join(__dirname, '..', '..'), out = fs.mkdtempSync(path.join(os
 const patch = fs.readFileSync(path.join(root, 'scripts/patch-android.js'), 'utf8');
 const put = (name, body) => { const f = path.join(out, 'src', name + '.java'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); };
 /* o código testado é exatamente o que o patch-android grava no projeto Android */
-put('app/test/PersistentAlarm', patch.match(/const src = `([\s\S]*?)`;\n/)[1].replace('__PKG__', 'app.test'));
+put('app/test/PersistentAlarm', patch.match(/function writePersist[\s\S]*?const src = `([\s\S]*?)`;\n/)[1].replace('__PKG__', 'app.test'));
+put('app/test/GluxoSound', patch.match(/function writeSound[\s\S]*?const src = `([\s\S]*?)`;\n/)[1].replace('__PKG__', 'app.test'));
 put('app/test/GxBackground', new Function('pk', 'return `' + patch.match(/'GxBackground\.java'\), `([\s\S]*?)`\);/)[1] + '`')('app.test'));
 const S = (p, n, body, imp) => put(p.replace(/\./g, '/') + '/' + n, `package ${p};\n${imp || ''}\n${body}`);
 S('android.content', 'Context', `public class Context { public static final String ALARM_SERVICE="a", NOTIFICATION_SERVICE="n"; public static final int MODE_PRIVATE=0;
@@ -38,10 +39,17 @@ S('android.app', 'AlarmManager', `public class AlarmManager { public static fina
  public static class A{public long at; public PendingIntent op; A(long t,PendingIntent p){at=t;op=p;}}
  public boolean canScheduleExactAlarms(){return exact;} public void setExactAndAllowWhileIdle(int t,long at,PendingIntent p){p.exactUsed=true;set.put(p.key,new A(at,p));}
  public void setAndAllowWhileIdle(int t,long at,PendingIntent p){set.put(p.key,new A(at,p));} public void cancel(PendingIntent p){set.remove(p.key);} }`, 'import java.util.*;');
-S('android.app', 'NotificationChannel', `public class NotificationChannel { public NotificationChannel(String i,String n,int p){} }`);
+S('android.app', 'NotificationChannel', `public class NotificationChannel { public String id,name,desc; int imp,light,lock; boolean vib,lights,badge=true; long[] pat; android.net.Uri sound=android.provider.Settings.System.DEFAULT_NOTIFICATION_URI; android.media.AudioAttributes attrs;
+ public NotificationChannel(String i,String n,int p){id=i;name=n;imp=p;} public void setName(String x){name=x;} public String getName(){return name;} public void setDescription(String x){desc=x;} public int getImportance(){return imp;}
+ public void setSound(android.net.Uri u,android.media.AudioAttributes a){sound=u;attrs=a;} public android.net.Uri getSound(){return sound;} public android.media.AudioAttributes getAudioAttributes(){return attrs;}
+ public void enableVibration(boolean b){vib=b;} public boolean shouldVibrate(){return vib;} public void setVibrationPattern(long[] p){pat=p;vib=p!=null;} public long[] getVibrationPattern(){return pat;}
+ public void enableLights(boolean b){lights=b;} public boolean shouldShowLights(){return lights;} public void setLightColor(int x){light=x;} public int getLightColor(){return light;}
+ public void setShowBadge(boolean b){badge=b;} public boolean canShowBadge(){return badge;} public void setLockscreenVisibility(int x){lock=x;} public int getLockscreenVisibility(){return lock;} }`);
+S('android.media', 'AudioAttributes', `public class AudioAttributes { public static final int USAGE_NOTIFICATION=5, CONTENT_TYPE_SONIFICATION=4; public static class Builder{public Builder setUsage(int x){return this;} public Builder setContentType(int x){return this;} public AudioAttributes build(){return new AudioAttributes();}} }`);
+S('android.provider', 'Settings', `public class Settings { public static class System{public static final android.net.Uri DEFAULT_NOTIFICATION_URI=android.net.Uri.parse("content://settings/system/notification_sound");} }`);
 S('android.app', 'NotificationManager', `public class NotificationManager { public static final int IMPORTANCE_HIGH=4; public static boolean allowed=true; public static int posts; public static final Map<String,Notification> shown=new HashMap<>();
- public void createNotificationChannel(NotificationChannel c){} public void notify(String t,int id,Notification n){if(allowed){posts++;shown.put(t+id,n);}} public void cancel(String t,int id){shown.remove(t+id);} }`, 'import java.util.*;');
-S('android.app', 'Notification', `public class Notification { public static final String CATEGORY_ALARM="alarm"; public static final int PRIORITY_HIGH=1, DEFAULT_ALL=-1; public List<Action> actions=new ArrayList<>();
+ public static final Map<String,NotificationChannel> channels=new HashMap<>(); public void createNotificationChannel(NotificationChannel c){channels.put(c.id,c);} public NotificationChannel getNotificationChannel(String i){return channels.get(i);} public void notify(String t,int id,Notification n){if(allowed){posts++;shown.put(t+id,n);}} public void cancel(String t,int id){shown.remove(t+id);} }`, 'import java.util.*;');
+S('android.app', 'Notification', `public class Notification { public static final int VISIBILITY_PUBLIC=1; public static final String CATEGORY_ALARM="alarm"; public static final int PRIORITY_HIGH=1, DEFAULT_ALL=-1; public List<Action> actions=new ArrayList<>();
  public static class Action{public String title; public PendingIntent intent; public static class Builder{final Action a=new Action(); public Builder(Object i,CharSequence t,PendingIntent p){a.title=t.toString();a.intent=p;} public Action build(){return a;}}}
  public static class Builder{final Notification n=new Notification(); public Builder(android.content.Context c){} public Builder(android.content.Context c,String ch){}
  public Builder setPriority(int x){return this;} public Builder setDefaults(int x){return this;} public Builder setSmallIcon(int x){return this;} public Builder setContentTitle(String s){return this;} public Builder setContentText(String s){return this;}

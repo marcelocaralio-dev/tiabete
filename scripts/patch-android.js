@@ -93,6 +93,7 @@ if (fs.existsSync(g)) {
       else console.warn('Não foi possível registrar ' + cls + ': onCreate não encontrado.');
     }
     /* Reabertura pelo "Recentes" ou recriação da tela devolve o intent antigo: o toque já tratado não pode repetir (ex.: "Já apliquei"). */
+    if (!j.includes('GluxoSound.ensure')) j = j.replace('super.onCreate(savedInstanceState);', 'super.onCreate(savedInstanceState);\n        GluxoSound.ensure(this);');
     if (!j.includes('tbIgnoreReplay')) j = j.replace('super.onCreate(savedInstanceState);', 'if (savedInstanceState != null || (getIntent() != null && (getIntent().getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) setIntent(new android.content.Intent(android.content.Intent.ACTION_MAIN)); /* tbIgnoreReplay */\n        super.onCreate(savedInstanceState);');
     fs.writeFileSync(f, j); console.log('Plugins nativos e exportação SAF configurados em', e.name);
   }
@@ -786,6 +787,71 @@ public class BackupExportPlugin extends Plugin {
 }
 
 /* Alarme persistente: motor (receiver) + ponte para o app. */
+/* Som das notificações (Playful Blip). O Android não deixa trocar o som de um canal já criado, por isso cada canal de insulina/medição ganha um id novo (sufixo _som),
+   herdando as escolhas feitas no canal antigo. O canal antigo não é apagado: alarmes já agendados continuam tocando por ele até o app reagendar. */
+function writeSound(dir, pk) {
+  const raw = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res', 'raw');
+  fs.mkdirSync(raw, { recursive: true });
+  fs.copyFileSync(path.join(__dirname, '..', 'src', 'sounds', 'gluxo_notification.wav'), path.join(raw, 'gluxo_notification.wav'));
+  const src = `package __PKG__;
+
+import android.app.*;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+public final class GluxoSound {
+    /* id antigo, nome, descrição, importância e vibração de uma instalação nova (os mesmos de antes) */
+    private static final String[][] CHANNELS = {
+        { "insrem", "Lembretes de insulina", "Avisos de aplicação de insulina basal e rápida", "4", "1" },
+        { "persist", "Alarmes persistentes", "", "4", "0" },
+        { "tratamento", "Meu tratamento", "Horários de insulina, remédios, medições e troca do cateter", "4", "1" },
+        { "lembretes", "Lembretes", "Horários de medir a glicemia e da insulina", "4", "1" },
+        { "pos", "Medir 2 horas depois", "Lembrete para medir a glicemia 2 horas após a insulina rápida pré-prandial", "4", "1" },
+        { "hipo", "Reavaliação de hipoglicemia", "Aviso para medir de novo depois de uma glicemia baixa", "5", "1" },
+        { "alertasp", "Alertas personalizados", "Avisos que você configurou no GLUXO", "4", "1" },
+        { "teste", "Teste de notificações", "Aviso de teste do GLUXO", "4", "1" }
+    };
+
+    public static synchronized void ensure(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        Uri blip = Uri.parse("android.resource://" + c.getPackageName() + "/raw/gluxo_notification");
+        AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        for (String[] d : CHANNELS) {
+            String id = d[0] + "_som";
+            if (nm.getNotificationChannel(id) != null) continue; /* depois de criado, quem manda é a pessoa */
+            NotificationChannel old = nm.getNotificationChannel(d[0]);
+            NotificationChannel n = new NotificationChannel(id, d[1], old != null ? old.getImportance() : Integer.parseInt(d[3]));
+            if (!d[2].isEmpty()) n.setDescription(d[2]);
+            if (old == null) {
+                n.setSound(blip, attrs);
+                n.enableVibration("1".equals(d[4]));
+                if ("insrem".equals(d[0])) n.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            } else {
+                Uri s = old.getSound();
+                if (s == null) n.setSound(null, null); /* a pessoa silenciou */
+                else if (s.equals(Settings.System.DEFAULT_NOTIFICATION_URI)) n.setSound(blip, attrs);
+                else n.setSound(s, old.getAudioAttributes()); /* a pessoa escolheu outro toque */
+                n.setVibrationPattern(old.getVibrationPattern());
+                n.enableVibration(old.shouldVibrate());
+                n.enableLights(old.shouldShowLights());
+                n.setLightColor(old.getLightColor());
+                n.setShowBadge(old.canShowBadge());
+                n.setLockscreenVisibility(old.getLockscreenVisibility());
+            }
+            nm.createNotificationChannel(n);
+            if (old != null) { old.setName(d[1] + " (antigo)"); nm.createNotificationChannel(old); }
+        }
+    }
+}
+`;
+  fs.writeFileSync(path.join(dir, 'GluxoSound.java'), src.replace('__PKG__', pk));
+}
+
 function writePersist(dir, pk) {
   const src = `package __PKG__;
 
@@ -799,7 +865,7 @@ import java.util.*;
 /* Alarme persistente: repete o aviso até "Concluída" ou "Desativar", sem abrir o app.
    at = próximo disparo · base = horário original da ocorrência · days = bits dom..sáb (0 = aviso único) */
 public class PersistentAlarm extends BroadcastReceiver {
-    private static final String FIRE = "gluxo.FIRE", DONE = "gluxo.DONE", OFF = "gluxo.OFF", CH = "persist";
+    private static final String FIRE = "gluxo.FIRE", DONE = "gluxo.DONE", OFF = "gluxo.OFF", CH = "persist_som";
 
     private static SharedPreferences sp(Context c) { return c.getSharedPreferences("gluxo_persist", Context.MODE_PRIVATE); }
     private static SharedPreferences events(Context c) { return c.getSharedPreferences("gluxo_persist_ev", Context.MODE_PRIVATE); }
@@ -889,6 +955,7 @@ public class PersistentAlarm extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
+        GluxoSound.ensure(c); /* também após reiniciar ou atualizar, sem abrir o app */
         if (i.getData() == null) { restore(c, Intent.ACTION_TIMEZONE_CHANGED.equals(a) || "android.intent.action.TIME_SET".equals(a)); return; }
         int id = i.getData() == null ? -1 : Integer.parseInt(i.getData().getSchemeSpecificPart());
         try {
@@ -964,7 +1031,7 @@ public class PersistentAlarm extends BroadcastReceiver {
     private static void show(Context c, int id, JSONObject o) throws Exception {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
-            nm(c).createNotificationChannel(new NotificationChannel(CH, "Alarmes persistentes", NotificationManager.IMPORTANCE_HIGH));
+            GluxoSound.ensure(c);
             b = new Notification.Builder(c, CH);
         } else b = new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
@@ -985,6 +1052,7 @@ public class PersistentAlarm extends BroadcastReceiver {
 }
 `;
   fs.writeFileSync(path.join(dir, 'PersistentAlarm.java'), src.replace('__PKG__', pk));
+  writeSound(dir, pk);
   const assets = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'assets');
   fs.mkdirSync(assets, { recursive: true }); fs.copyFileSync(path.join(__dirname, '..', 'src', 'gx-bg.js'), path.join(assets, 'gx-bg.js'));
   fs.writeFileSync(path.join(dir, 'GxBackground.java'), `package ${pk};
