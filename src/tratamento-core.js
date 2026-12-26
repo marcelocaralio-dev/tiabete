@@ -12,6 +12,15 @@ const trLive = it => !!it && !it.paused && !it.sug;
 const trTimes = it => [...new Set((it.times || []).filter(t => trHm(t) && !(it.guess || []).includes(t)))];
 const trSlotKey = (id, time) => 'i:' + id + '@' + (time || '');
 const trKind = (it, time) => (typeof ocDoseKind === 'function' ? ocDoseKind(it.role, it.name, time) : 'extra');
+/* Logo depois da meia-noite: a aplicação de ontem (até 3 h atrás) ainda sem registro. Nesse caso o app pergunta de que dia é a dose. */
+function trPrevDue(s, ts, logs, mk) {
+  if (!s || !s.time) return null;
+  const x = new Date(ts); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - 1);
+  const two = n => String(n).padStart(2, '0'), day = x.getFullYear() + '-' + two(x.getMonth() + 1) + '-' + two(x.getDate()), at = mk(day, s.time);
+  if (!(ts >= at && ts - at <= 180 * 60000)) return null;
+  const done = (logs || []).some(l => l && l.insId === s.it.id && (Math.abs(l.ts - at) <= 120 * 60000 || ((l.refDay || l.date) === day && (l.slot === s.time || l.sched === s.time))));
+  return done ? null : { day, at };
+}
 const trHm = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
 const trDowOf = (day, mk) => new Date(mk(day, '12:00')).getDay();
 /* Cartões do dia: um por horário de cada insulina ativa; insulina sem horário vira um cartão "quando necessário"; só com horário a confirmar, um cartão "Horário a confirmar" (pending). */
@@ -33,7 +42,7 @@ function trSlots(plan, day, mk) {
 function trAssign(slots, day, logs, mk) {
   const res = {}; slots.forEach(s => { res[s.key] = []; });
   /* registro vindo de um aviso vale para o dia do AVISO (confirmado depois da meia-noite não marca o dia seguinte) */
-  const dayOf = l => (/^(?:pl|ir):(\d{4}-\d\d-\d\d)\|/.exec(l.occ || '') || [])[1] || l.date;
+  const dayOf = l => l.refDay || (/^(?:pl|ir):(\d{4}-\d\d-\d\d)\|/.exec(l.occ || '') || [])[1] || l.date;
   const today = (logs || []).filter(l => l && dayOf(l) === day && typeof l.ts === 'number').sort((a, b) => a.ts - b.ts);
   const withId = today.filter(l => l.insId), legacy = today.filter(l => !l.insId);
   const ids = [...new Set(slots.map(s => s.it.id))];
@@ -109,4 +118,4 @@ function trCompare(rows) {
       few: n < 20, short: d < 14 };
   });
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { TR_ROLES, trRoleTxt, trPaused, trLive, trTimes, trSlotKey, trKind, trSlots, trAssign, trLastUnits, trResume, trExportText, trCompare };
+if (typeof module !== 'undefined' && module.exports) module.exports = { trPrevDue, TR_ROLES, trRoleTxt, trPaused, trLive, trTimes, trSlotKey, trKind, trSlots, trAssign, trLastUnits, trResume, trExportText, trCompare };

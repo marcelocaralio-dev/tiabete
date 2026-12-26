@@ -110,11 +110,20 @@ function trRev() {
 let trBusy = false, trBasalAsk = '';
 /* pular ou desfazer o pulo refaz os avisos do Android na hora */
 const trNotifSync = () => { if (typeof window !== 'undefined' && window.gxResync) window.gxResync(); };
-async function trRegister(s, ts, units) {
-  const it = s.it, r = await logAdd(s.kind, ts, units, undefined, { insId: it.id, name: it.name, insulin: it.name }); if (s.time) r.slot = s.time; r.src = 'cartao'; await logPut(r);
+let trAsk = null;
+/* true = abriu a pergunta "de ontem ou de hoje?" e o registro espera a resposta */
+function trAskDay(s, ts, units) {
+  if (trToday().as[s.key].length) return false;
+  const p = trPrevDue(s, ts, S.inslog, mkTs); if (!p) return false;
+  trAsk = { key: s.key, ts, units, prev: p.day, today: isoDate(new Date(ts)) };
+  openSheet(`<h2>Essa dose é de ontem ou de hoje?</h2><p class="hint" style="margin:0 0 12px">A dose das <b>${esc(s.time)}</b> de ontem ainda não tem registro. ${esc(s.it.name || 'Insulina')} · ${fU(units)}, aplicada às ${HM(ts)}.</p><div class="stack"><button class="btn pri full" data-act="tr-day" data-v="prev">De ontem (${esc(s.time)})</button><button class="btn full" data-act="tr-day" data-v="today">De hoje (prevista para ${esc(s.time)})</button><button class="btn full" data-act="close">Cancelar</button></div>`);
+  return true;
+}
+async function trRegister(s, ts, units, refDay) {
+  const it = s.it, r = await logAdd(s.kind, ts, units, undefined, { insId: it.id, name: it.name, insulin: it.name }); if (s.time) r.slot = s.time; r.src = 'cartao'; if (refDay) r.refDay = refDay; await logPut(r);
   if (s.kind === 'basal' && (!S.ins.basalTs || ts > S.ins.basalTs)) S.ins.basalTs = ts;
   if (S.trMore && S.trMore.keys) delete S.trMore.keys[s.key];
-  setSkip(s.key, false); if (s.kind === 'basal' && !trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))) setSkip('basal', false);
+  if (!refDay || refDay === isoDate(new Date())) { setSkip(s.key, false); if (s.kind === 'basal' && !trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))) setSkip('basal', false); }
   memSet(trItemKey(it), units); insSync(); await insSave();
 }
 document.addEventListener('click', async e => {
@@ -126,7 +135,12 @@ document.addEventListener('click', async e => {
 /* @clinico:inicio */    { const gt = trGate(s); if (gt && !gt.open && !trToday().as[s.key].length) { toast('Bloqueada pela condição definida em Meu tratamento: glicemia de hoje a partir de ' + gt.min + ' mg/dL.'); return; } }/* @clinico:fim */
     const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { toast('Escolha as unidades (UI) antes de confirmar.'); return; }
     if (s.kind === 'basal' && S.ins.basalTs && Date.now() - S.ins.basalTs < H24 - 3600e3 && trBasalAsk !== s.key) { { const t0 = el.textContent; trBasalAsk = s.key; el.textContent = 'Confirmar nova dose'; toast('A última basal tem menos de 23 h. Toque de novo para confirmar.'); setTimeout(() => { trBasalAsk = ''; if (el.isConnected) el.textContent = t0; }, 6000); } return; }
+    if (trAskDay(s, Date.now(), u)) { trBasalAsk = ''; return; }
     trBusy = true; try { trBasalAsk = ''; await trRegister(s, Date.now(), u); render(); toast('Aplicação registrada: ' + (s.it.name || 'insulina') + ' · ' + fU(u) + '.'); } finally { trBusy = false; }
+  } else if (act === 'tr-day') {
+    const q = trAsk; if (trBusy || !q) return; insRoll(); const s = trToday().sl.find(x => x.key === q.key); if (!s) { trAsk = null; closeSheet(); return; }
+    const prev = el.dataset.v === 'prev';
+    trBusy = true; try { trAsk = null; await trRegister(s, q.ts, q.units, prev ? q.prev : q.today); closeSheet(); render(); toast('Registrada como a dose de ' + (prev ? 'ontem' : 'hoje') + ' (' + s.time + ').'); } finally { trBusy = false; }
   } else if (act === 'tr-skip') {
     insRoll(); const s = slot(); if (!s) return; const v = !skipped(s.key); setSkip(s.key, v);
     if (s.kind === 'basal') setSkip('basal', trToday().sl.some(x => x.kind === 'basal' && skipped(x.key))); await insSave(); trNotifSync(); render();
@@ -151,6 +165,7 @@ document.addEventListener('submit', async e => {
   const t = parseTime($('#tt-t').value); if (!t) { $('#tt-err').textContent = 'Informe um horário válido (ex.: 21:30).'; return; }
   const ts = mkTs(isoDate(new Date()), t); if (ts > Date.now() + 60000) { $('#tt-err').textContent = 'Esse horário ainda não chegou hoje.'; return; }
   const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { $('#tt-err').textContent = 'Informe as unidades (UI).'; return; }
+  if (trAskDay(s, ts, u)) return;
   await trRegister(s, ts, u); closeSheet(); render(); toast('Horário salvo: ' + t + '.');
 });
 setInterval(() => {

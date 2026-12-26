@@ -122,10 +122,12 @@ function ocMatchLogs(occs, logs, afterMs) {
   const pairs = [];
   for (const o of occs) {
     if (out[o.key]) continue;
-    if (OC_MEAL_KIND[o.kind]) { const c = logs.filter(l => l.kind === o.kind && l.date === o.day && !used.has(l.id) && !l.occ && ocSameIns(o, l) && ocLegacyOk(o, l, occs)); if (c.length) { out[o.key] = c[c.length - 1]; used.add(c[c.length - 1].id); } continue; }
+    if (OC_MEAL_KIND[o.kind]) { const c = logs.filter(l => l.kind === o.kind && (l.refDay || l.date) === o.day && !used.has(l.id) && !l.occ && ocSameIns(o, l) && ocLegacyOk(o, l, occs)); if (c.length) { out[o.key] = c[c.length - 1]; used.add(c[c.length - 1].id); } continue; }
     for (const l of logs) {
       if (l.kind !== o.kind || l.occ || used.has(l.id) || !ocSameIns(o, l) || !ocLegacyOk(o, l, occs) || !ocNameEq(o.kind === 'extra' ? o.name : '', o.kind === 'extra' ? l.name : '')) continue;
-      if (l.ts < o.at - OC_BEFORE_MIN * 60000 || l.ts > o.at + after) continue;
+      if (l.refDay && l.refDay !== o.day) continue;   /* a pessoa disse de que dia é esta dose */
+      const said = l.refDay === o.day && l.slot && new Date(o.at).toTimeString().slice(0, 5) === l.slot;
+      if (!said && (l.ts < o.at - OC_BEFORE_MIN * 60000 || l.ts > o.at + after)) continue;
       pairs.push({ o, l, d: Math.abs(l.ts - o.at) });
     }
   }

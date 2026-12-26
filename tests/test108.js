@@ -24,4 +24,17 @@ ok(as(`pl:${ONTEM}|A@23:50`) === 0, 'dose de ontem concluída após a meia-noite
 ok(as(`pl:${HOJE}|A@23:50`) === 1 && as(undefined) === 1, 'registro do próprio dia continua marcando');
 const early = [{ id: 'y', kind: 'basal', insId: 'A', date: ONTEM, ts: mk(ONTEM, '23:55'), occ: `pl:${HOJE}|A@00:10` }];
 ok(T.trAssign([{ key: 'k', it, time: '00:10', kind: 'basal' }], HOJE, early, mk).k.length === 1, 'dose de 00:10 confirmada antes da meia-noite conta no dia dela');
+/* pergunta "ontem ou hoje?" e a escolha valendo para o cartão e para os avisos */
+const at0003 = mk(HOJE, '00:03'), sl = slots[0];
+ok((T.trPrevDue(sl, at0003, [], mk) || {}).day === ONTEM, 'às 00:03, dose de 23:55/23:50 de ontem sem registro: pergunta');
+ok(!T.trPrevDue(sl, at0003, [{ insId: 'A', date: ONTEM, ts: mk(ONTEM, '23:52') }], mk), 'já registrada ontem: não pergunta');
+ok(!T.trPrevDue(sl, mk(HOJE, '23:55'), [], mk) && !T.trPrevDue(sl, mk(HOJE, '04:00'), [], mk) && !T.trPrevDue({ it, time: '14:00' }, mk(HOJE, '15:00'), [], mk), 'fora da janela que atravessa a meia-noite: não pergunta');
+const A = require('../src/alertstate-core.js');
+for (const [dia, outro, nome] of [[ONTEM, HOJE, 'ontem'], [HOJE, ONTEM, 'hoje']]) {
+  const log = { id: 'z' + dia, kind: 'basal', insId: 'A', date: HOJE, ts: at0003, slot: '23:50', refDay: dia };
+  const occ = d => ({ key: 'pl:' + d + '|i:A@23:50', day: d, at: mk(d, '23:50'), kind: 'basal', insId: 'A' });
+  const m = A.ocMatchLogs([occ(ONTEM), occ(HOJE)], [log], 120 * 60000);
+  ok(!!m[occ(dia).key] && !m[occ(outro).key], 'escolha "' + nome + '": encerra só o aviso desse dia');
+  ok(T.trAssign(slots, HOJE, [log], mk)['i:A@23:50'].length === (dia === HOJE ? 1 : 0), 'escolha "' + nome + '": cartão de hoje coerente');
+}
 process.exit(fail ? 1 : 0);
