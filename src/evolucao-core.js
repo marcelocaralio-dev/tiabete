@@ -69,6 +69,24 @@ function evLanes(xs, minGap, max) {
     last[i] = x; return i;
   });
 }
+/* curva suave que passa exatamente pelas medições e nunca ultrapassa os valores registrados (cúbica monótona) */
+function evSmooth(xy) {
+  const n = xy.length, f = v => Math.round(v * 10) / 10; if (!n) return '';
+  const d = []; for (let i = 0; i < n - 1; i++) d.push((xy[i + 1][1] - xy[i][1]) / Math.max(.001, xy[i + 1][0] - xy[i][0]));
+  const m = xy.map((p, i) => !i ? d[0] || 0 : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+  for (let i = 0; i < n - 1; i++) { if (!d[i]) { m[i] = m[i + 1] = 0; continue; } const h = Math.hypot(m[i] / d[i], m[i + 1] / d[i]); if (h > 3) { m[i] *= 3 / h; m[i + 1] *= 3 / h; } }
+  let out = 'M' + f(xy[0][0]) + ' ' + f(xy[0][1]);
+  for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
+  return out;
+}
+/* consolidados por intervalo [edges[i], edges[i+1]) */
+function evBuckets(pts, doses, intakes, edges) {
+  return edges.slice(0, -1).map((a, i) => {
+    const b = edges[i + 1], inB = x => x.ts >= a && x.ts < b, v = pts.filter(inB).map(p => p.glucose), d = doses.filter(inB);
+    return { a, b, n: v.length, mean: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, min: v.length ? Math.min(...v) : null, max: v.length ? Math.max(...v) : null,
+      doses: d.length, units: d.reduce((s, x) => s + (x.units || 0), 0) || null, intakes: intakes.filter(inB).length };
+  });
+}
 /* números descritivos de um intervalo [a, b] */
 function evSummary(pts, doses, intakes, a, b, low, high) {
   const p = pts.filter(r => r.ts >= a && r.ts <= b), v = p.map(r => r.glucose), n = v.length;
@@ -76,4 +94,4 @@ function evSummary(pts, doses, intakes, a, b, low, high) {
   return { n, mean, median: evMed(v), sd, cv: sd != null && mean > 0 ? sd / mean * 100 : null, inRange: n ? p.filter(r => r.glucose >= low && r.glucose <= high(r)).length / n * 100 : null,
     doses: doses.filter(d => d.ts >= a && d.ts <= b).length, intakes: intakes.filter(d => d.ts >= a && d.ts <= b).length };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_GAP_MS, EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSegments, evLanes, evSummary };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_GAP_MS, EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSegments, evLanes, evSummary, evSmooth, evBuckets };

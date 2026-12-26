@@ -12,4 +12,11 @@ const ev = [{ ts: t(1), cat: 'dose', itemId: 'g', groups: ['insulin'], name: 'Gl
 ok(C.evEvents(ev, plan, 'all').length === 2 && C.evEvents(ev, plan, 'basal').length === 1 && C.evEvents(ev, plan, 'rapida').length === 0 && C.evEvents(ev, plan, 'm:glibenclamida').length === 1, 'eventos por tratamento');
 const l = C.evLanes([0, 5, 10, 40], 22, 5); ok(l.join() === '0,1,2,0', 'marcadores próximos em linhas diferentes');
 const s = C.evSummary([{ ts: t(1), glucose: 100 }, { ts: t(2), glucose: 200 }], d, [], t(0), t(23), 70, () => 180); ok(s.mean === 150 && s.median === 150 && s.inRange === 50 && s.doses === 4, 'indicadores');
+/* curva: passa pelas medições e não ultrapassa os extremos; consolidados separados das medições */
+{ const E = require('../src/evolucao-core.js'), A = require('assert');
+  const d = E.evSmooth([[0, 100], [10, 40], [20, 40], [30, 90]]), ys = d.replace(/^M/, '').split('C').flatMap(s => s.split(' ').map(Number).filter((v, i) => i % 2));
+  A(d.startsWith('M0 100') && d.endsWith('30 90') && Math.min(...ys) >= 40 && Math.max(...ys) <= 100);
+  const b = E.evBuckets([{ ts: 1, glucose: 100 }, { ts: 2, glucose: 200 }], [{ ts: 1, units: 4 }, { ts: 12, units: null }], [], [0, 10, 20]);
+  A(b[0].mean === 150 && b[0].units === 4 && b[1].n === 0 && b[1].mean === null && b[1].doses === 1 && b[1].units === null);
+  console.log('curva e consolidados: OK'); }
 console.log(fail ? fail + ' falha(s)' : 'evolução: OK'); process.exit(fail ? 1 : 0);
