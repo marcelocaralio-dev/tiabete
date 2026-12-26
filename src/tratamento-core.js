@@ -32,7 +32,9 @@ function trSlots(plan, day, mk) {
    2) registro antigo (sem insId): só entra se existe UM cartão daquela categoria no dia (nada de adivinhar entre duas insulinas). */
 function trAssign(slots, day, logs, mk) {
   const res = {}; slots.forEach(s => { res[s.key] = []; });
-  const today = (logs || []).filter(l => l && l.date === day && typeof l.ts === 'number').sort((a, b) => a.ts - b.ts);
+  /* registro vindo de um aviso vale para o dia do AVISO (confirmado depois da meia-noite não marca o dia seguinte) */
+  const dayOf = l => (/^(?:pl|ir):(\d{4}-\d\d-\d\d)\|/.exec(l.occ || '') || [])[1] || l.date;
+  const today = (logs || []).filter(l => l && dayOf(l) === day && typeof l.ts === 'number').sort((a, b) => a.ts - b.ts);
   const withId = today.filter(l => l.insId), legacy = today.filter(l => !l.insId);
   const ids = [...new Set(slots.map(s => s.it.id))];
   for (const id of ids) {

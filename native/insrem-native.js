@@ -41,10 +41,12 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     if (gx) {
       const day = isoDate(new Date()), mt = irMatched(S.ir, S.plan, now, ocAppLogs()), snzOf = new Map(snz.map(n => [n.extra.rid, n.at]));
       const done = n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; return st === 'done' || st === 'ignored' || !!mt[irOccId(key)] || insSkippedAt((irById(n.extra.rid) || {}).itemId, n.extra.time); };
+      /* ocorrência de ontem resolvida no app: o alarme com repetição da véspera para */
+      const before = n => { const y = isoDate(new Date(now - 864e5)), key = irKey(y, n.extra.rid, n.extra.time), st = S.ir.state[key]; return st === 'done' || st === 'ignored' || !!mt[irOccId(key)] ? mkTs(y, n.extra.time) : 0; };
       const eng = n => !!per(n) || done(n);
       const gone = want.filter(done).map(n => ({ id: n.nid })); if (gone.length) { try { await ln.removeDeliveredNotifications({ notifications: gone }); } catch (e) { } }
       await gx.sync({ cat: 'ir', items: want.filter(eng).map(n => { const key = irKey(day, n.extra.rid, n.extra.time), st = S.ir.state[key]; const r = irById(n.extra.rid), name = irName(r);
-        return { nav: nvQs({ d: 'i', it: r.itemId || '', t: r.time }), rec: { occ: irOccId(irKey('{day}', r.id, r.time)), kind: irLogKind(r), name, insulin: name, insId: r.itemId || '', rem: r.id, sched: r.time, src: 'lembrete' }, id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n) || 0, doneUntil: done(n) ? new Date().setHours(23, 59, 59, 999) : 0, snooze: done(n) ? 0 : snzOf.get(n.extra.rid) || 0 }; }) });
+        return { nav: nvQs({ d: 'i', it: r.itemId || '', t: r.time }), rec: { occ: irOccId(irKey('{day}', r.id, r.time)), kind: irLogKind(r), name, insulin: name, insId: r.itemId || '', rem: r.id, sched: r.time, src: 'lembrete' }, id: n.nid, ref: 'ir:' + n.extra.rid, title: n.title, body: n.body, hour: n.hour, minute: n.minute, days: n.weekday ? 1 << (n.weekday - 1) : 127, min: per(n) || 0, doneUntil: done(n) ? new Date().setHours(23, 59, 59, 999) : before(n), snooze: done(n) ? 0 : snzOf.get(n.extra.rid) || 0 }; }) });
       want = want.filter(n => !eng(n)); snz = snz.filter(n => !eng(n));
     }
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));

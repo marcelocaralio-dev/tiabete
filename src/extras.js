@@ -299,9 +299,16 @@ const H24 = 24 * 3600e3, HM = ts => { const d = new Date(ts); return pad(d.getHo
 S.ins = { basalTs: null, day: '', fast: null, lunch: null, dinner: null, dinnerMin: 140 };
 let insLoaded = false; // só grava o estado das insulinas depois de lido do banco (evita sobrescrever com valores vazios)
 const insSave = async () => { if (!insLoaded) return; try { await Store.put('meta', { id: 'insulin', ...S.ins }); } catch (e) { } };
+/* pulos de um dia anterior saem do mapa de hoje; ficam guardados só para a ocorrência daquele dia (janela que atravessa a meia-noite) */
+function insSkipArchive(today) {
+  if (!S.ins.skipDay || S.ins.skipDay === today) return;
+  S.ins.skipPrev = { day: S.ins.skipDay, keys: S.ins.skip || {} };
+  S.ins.skip = {}; S.ins.skipDay = today;
+}
 function insRoll() {
   const d = isoDate(new Date());
   if (S.ins.day === d) return false;
+  insSkipArchive(d);
   S.ins.day = d;
   S.ins.fast = S.ins.lunch = S.ins.dinner = null;
   S.ins.skip = {};
@@ -312,17 +319,21 @@ function insRoll() {
 // estados antigos/importados podem carregar o mapa skip mesmo após a virada do dia.
 const skipped = k => !!(S.ins.skip && S.ins.skip[k] && S.ins.skipDay === isoDate(new Date()));
 const setSkip = (k, v) => {
+  const today = isoDate(new Date());
+  insSkipArchive(today); if (v) S.ins.skipDay = today;
   S.ins.skip = S.ins.skip || {};
   if (v) { S.ins.skip[k] = 1; S.ins.skipDay = isoDate(new Date()); }
   else delete S.ins.skip[k];
 };
 /* "Pular hoje" também vale para os avisos: a aplicação pulada não toca no celular nem pede resposta na tela (desfazer o pulo volta tudo).
    Lembrete com horário próprio só herda o pulo quando a insulina tem um único horário. */
-function insSkippedAt(insId, time) {
+function insSkippedAt(insId, time, day) {
   if (!insId) return false;
-  if (skipped('i:' + insId + '@' + (time || ''))) return true;
+  const p = S.ins && S.ins.skipPrev;
+  const has = !day || day === isoDate(new Date()) ? skipped : k => !!((p && p.day === day && p.keys[k]) || (S.ins.skipDay === day && S.ins.skip && S.ins.skip[k]));
+  if (has('i:' + insId + '@' + (time || ''))) return true;
   const it = ((S.plan && S.plan.insulin) || []).find(x => x.id === insId), ts = (it && it.times) || [];
-  return ts.length === 1 && skipped('i:' + insId + '@' + ts[0]);
+  return ts.length === 1 && has('i:' + insId + '@' + ts[0]);
 }
 const INS_KIND = { basal: 'Basal', fast: 'Jejum', lunch: 'Almoço', dinner: 'Jantar', extra: 'Outra insulina' };
 const insName = r => (r.kind === 'extra' || r.insId) ? (r.name || r.insulin || (r.kind === 'extra' ? 'Outra insulina' : INS_KIND[r.kind])) : INS_KIND[r.kind];
@@ -357,7 +368,7 @@ async function logDayClear(k) { for (const r of todayLog(k)) await logDel(r.id);
    fechado, sincronização, restauração, edição) não pode deixar o card do Início mostrando a dose anterior. */
 const insIsBasal = x => x.kind === 'basal' || !!(x.insId && ((S.plan && S.plan.insulin) || []).some(i => i.id === x.insId && i.role === 'basal'));
 function insBasalSync() { for (let i = S.inslog.length - 1; i >= 0; i--) if (insIsBasal(S.inslog[i])) { S.ins.basalTs = S.inslog[i].ts; return; } }
-function insSync() { insBasalSync(); S.ins.day = isoDate(new Date()); ['fast', 'lunch', 'dinner'].forEach(k => { const l = todayLog(k); S.ins[k] = l.length ? l[l.length - 1].ts : null; }); }
+function insSync() { insBasalSync(); insRoll(); ['fast', 'lunch', 'dinner'].forEach(k => { const l = todayLog(k); S.ins[k] = l.length ? l[l.length - 1].ts : null; }); }
 async function insBackfill() { // migração única: estado do dia e basal já registrados antes do histórico existir
   let ch = false;
   if (S.ins.basalTs && !S.inslog.some(insIsBasal)) { /* só quando ainda não há histórico: não recria dose apagada ou editada */ await logAdd('basal', S.ins.basalTs); ch = true; }
@@ -1133,6 +1144,8 @@ async function applyBackupState(st, replace, errs) {
     if (S.ac.mode === 'bubble') alChFreeze();
     await Store.put('meta', { id: 'alerts', value: S.alerts });
     const saved = await Store.get('meta', 'alerts'); if (!saved || JSON.stringify(saved.value) !== JSON.stringify(S.alerts)) throw new Error('readback');
+    /* o espelho do toque acompanha o valor restaurado: senão a próxima abertura desfazia a restauração (ligada virava desligada) */
+    try { localStorage.setItem('tb-chpref', JSON.stringify({ v: S.alerts.chPhone !== false, t: Date.now() })); } catch (e) { }
   });
   await run('reportTemplates', 'Modelos de relatórios', Array.isArray, async v => {
     S.rpSaved = replace ? rpCleanSaved(v) : rpCleanSaved((S.rpSaved || []).concat(v.filter(x => x && !S.rpSaved.some(y => y.id === x.id))));
@@ -1214,7 +1227,7 @@ async function applyBackupState(st, replace, errs) {
    Nada disto altera "last-backup" nem conta como cópia externa. Nada é escrito em log, enviado ou compartilhado. */
 const RS_STORES = ['records', 'hba1c', 'schemes', 'exams', 'events', 'inslog'];
 const RS_META = ['a1c-target', 'profile', 'metrics-cfg', 'plan', 'ther-hist', 'ins-rem', 'alert-center', 'custom-alerts', 'alerts', 'report-templates', 'swipe-nav', 'bolus', 'insulin', 'rewards', 'saved-meals', 'ics-pref', 'alerts-mig', 'alerts-mig-orig', 'foodsync', 'foodlib-queue', 'hypo-episodes'];
-const RS_LS = ['tb-gx', 'tb-acb', 'tb-he'];
+const RS_LS = ['tb-gx', 'tb-acb', 'tb-he', 'tb-chpref'];
 const RS_OP = 'restore-op', RS_DB = 'gluxo-restore-snap', RS_KEEP_MS = 7 * 864e5;
 const RS = { busy: false, op: null, notice: null, blocked: null };
 const rsFail = (code, msg) => { const e = new Error(msg || code); e.rs = code; return e; };

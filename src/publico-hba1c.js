@@ -21,7 +21,7 @@ function pubHbaPn(card, e) {
   const igual = !!L && e.ok && a1cEval(L.value, S.a1cT).k === a1cEval(e.value, S.a1cT).k;
   const col = (cls, t, valor, pre, sub, badge) => `<span class="pub-hc ${cls}"><span class="pub-ht">${t}</span><span class="pub-hv num">${valor == null ? '—' : pre + fn(valor, 1) + '<small>%</small>'}</span><span class="pub-hs">${sub}</span>${badge && valor != null ? a1cBadge(valor) : ''}</span>`;
   const lab = col('lab', 'Laboratório', L ? L.value : null, '', L ? 'Exame de ' + fmtDate(L.date) : PUB_SEM_LAB, !igual);
-  const est = col('est', 'Estimada', e.ok ? e.value : null, '≈ ', e.ok ? 'Pela glicemia dos últimos 90 dias. Não é exame.' : `Indisponível: ${e.st.n} medições em ${e.days} dias`, !igual);
+  const est = col('est', 'Estimada', e.ok ? e.value : null, '≈ ', e.ok ? 'Pela glicemia dos últimos 90 dias. Não é exame.' : `Indisponível: ${e.st.n} ${e.st.n === 1 ? 'medição' : 'medições'} em ${e.days} ${e.days === 1 ? 'dia' : 'dias'}`, !igual);
   const aria = (L ? `HbA1c laboratorial ${fn(L.value, 1)} por cento, exame de ${fmtDate(L.date)}. ` : 'Sem HbA1c laboratorial. ') + `HbA1c estimada ${pubEstTxt(e)}`;
   return card('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)', `<span class="pub-hg">${lab}${est}</span>${igual ? a1cBadge(L.value) : ''}`, aria, v == null ? null : vsFromBand(a1cEval(v, S.a1cT).k));
 }

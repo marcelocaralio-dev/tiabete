@@ -21,6 +21,7 @@
 .tc-hint { font-size: 13.5px; margin-top: 6px; }
 .tc-main { width: 100%; min-height: 52px; margin-top: 12px; font-size: 16.5px; font-weight: 700; border-radius: 14px; }
 .tc-main[disabled] { opacity: .45; }
+:root[data-theme="light"] .btn.pri.tc-main[disabled] { opacity: 1; } /* com 45% o texto sumia no fundo claro; o fundo pálido já mostra que está desativado */
 .tc-sec { display: flex; gap: 8px; margin-top: 8px; }
 .tc-sec .btn { flex: 1 1 0; min-height: 44px; font-size: 14px; background: transparent; }
 .tc-lock { margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--s2); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

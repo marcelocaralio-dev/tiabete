@@ -20,7 +20,7 @@ const irCovers = id => !!(S.ir && S.ir.adopted.includes(id));
 const irCoversTime = (itemId, t) => !!(S.ir && S.ir.items.some(r => r.itemId === itemId && (r.src || r.time) === t));
 const irCoverSig = () => S.ir.items.map(r => r.itemId + '@' + (r.src || r.time)).sort().join();
 /* avisos pendentes agora, já descontando o que o histórico de insulinas mostra como aplicado */
-const irDueNow = () => irDue(S.ir, S.plan, Date.now(), ocAppLogs()).filter(d => !(typeof insSkippedAt === 'function' && d.day === isoDate(new Date()) && insSkippedAt(d.r.itemId, d.r.time)));
+const irDueNow = () => irDue(S.ir, S.plan, Date.now(), ocAppLogs()).filter(d => !(typeof insSkippedAt === 'function' && insSkippedAt(d.r.itemId, d.r.time, d.day)));
 const irName = r => irNameOf(S.plan, r);
 const irById = id => S.ir.items.find(x => x.id === id);
 const irRepOf = d => { const k = irDays(d).join(); return !k ? 'all' : k === '1,2,3,4,5' ? 'util' : k === '0,6' ? 'fds' : 'custom'; };

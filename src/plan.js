@@ -84,6 +84,12 @@ function plInsMatched(day) {
   return occs.length ? ocMatchLogs(occs, ocAppLogs(), 120 * 60000) : {};
 }
 const plSkipped = a => a.sec === 'Insulina' && typeof insSkippedAt === 'function' && insSkippedAt((plItemOf(a) || {}).id, a.time);
+/* dose de ontem já registrada: devolve o horário dela, para o alarme com repetição da véspera parar */
+function plDoneBefore(a) {
+  if (a.sec !== 'Insulina') return 0;
+  const y = isoDate(new Date(Date.now() - 864e5));
+  return plInsMatched(y)[plOccId(y, a.key)] ? mkTs(y, a.time) : 0;
+}
 function plPending() {
   if (!alCfg().plan) return []; plDoneRoll(); const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), day = isoDate(now), mt = plInsMatched(day);
   return planAlarms().filter(a => { const [h, mi] = a.time.split(':').map(Number), mm = h * 60 + mi, st = S.planDone.map[a.key]; if (st === 1 || plSkipped(a)) return false; if (typeof st === 'number' && st > Date.now()) return false; if (a.sec === 'Medição' && plCheckDone(a.time, a.label)) return false; if (a.sec === 'Insulina' && mt[plOccId(day, a.key)]) return false; return m >= mm && (a.pump || m < mm + 120); });

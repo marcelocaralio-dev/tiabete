@@ -96,6 +96,18 @@ public class AlarmTest {
             ok(st.getJSONArray("armed").length() == 1 && st.getJSONArray("armed").getInt(0) == id && st.getJSONArray("done").length() == 0, "status: informa só o alarme que existe");
         }
 
+        /* véspera tocando e dose registrada no app: doneUntil = horário de ontem encerra a repetição */
+        {
+            reset(); java.util.Calendar k = java.util.Calendar.getInstance(); k.add(java.util.Calendar.MINUTE, 90);
+            JSONArray l = items(5); l.getJSONObject(0).put("hour", k.get(java.util.Calendar.HOUR_OF_DAY)).put("minute", k.get(java.util.Calendar.MINUTE));
+            PersistentAlarm.sync(ctx, "plan", new JSONArray(l.toString()), null, null);
+            SharedPreferences p = ctx.getSharedPreferences("gluxo_persist", 0); JSONObject o = new JSONObject(p.getString(String.valueOf(ID), null));
+            long today = o.getLong("base"), yest = today - 86400000L; p.edit().putString(String.valueOf(ID), o.put("base", yest).put("at", System.currentTimeMillis()).toString()).commit();
+            send(alarm()); ok(NotificationManager.shown.size() == 1, "alarme da véspera segue tocando enquanto pendente");
+            l.getJSONObject(0).put("doneUntil", yest); PersistentAlarm.sync(ctx, "plan", new JSONArray(l.toString()), null, null);
+            ok(NotificationManager.shown.isEmpty() && at() > System.currentTimeMillis() + 600000, "registrada no app: para de tocar e fica só o próximo horário");
+        }
+
         System.out.println(fails == 0 ? "TODOS OS TESTES DO MOTOR PASSARAM" : fails + " falha(s)");
         System.exit(fails == 0 ? 0 : 1);
     }

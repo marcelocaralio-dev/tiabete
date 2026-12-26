@@ -45,6 +45,16 @@ jobs:
         run: node tests/test43.js
       - name: Teste 107 (card do Início usa a última basal do histórico)
         run: node tests/test107.js
+      - name: Teste 108 (virada do dia)
+        run: node tests/test108.js
+      - name: Teste do motor nativo do alarme (Java sobre Android simulado)
+        run: |
+          git clone --depth 1 --branch 20250517 https://github.com/stleary/JSON-java "$RUNNER_TEMP/json-java"
+          node tests/persist-alarm/run.js "$RUNNER_TEMP/json-java"
+      - name: Teste 109 (configurações após reabrir e restaurar)
+        env:
+          NV_EXIGIR: "1"
+        run: node tests/test109.js
       - name: Teste 104 (insulina suspensa ou removida fora de Alertas)
         env:
           NV_EXIGIR: "1"

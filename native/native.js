@@ -347,7 +347,7 @@ if (NATIVE) {
           if (every || (gx && done)) {
             const st = S.planDone.map[a.key], b = plBase(a);
             const it = a.sec === 'Insulina' ? plItemOf(a) : null;
-            gxList.push({ nav: nvQs(nvPlan(a)), rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every || 0, days: arDayMask(days), doneUntil: done ? new Date().setHours(23, 59, 59, 999) : 0, snooze: !done && typeof st === 'number' && st > 1 ? st : 0 });
+            gxList.push({ nav: nvQs(nvPlan(a)), rec: a.sec === 'Insulina' ? { occ: plOccId('{day}', a.key), kind: plAlarmKind(a), name: it && it.name, insulin: it && it.name, insId: it ? it.id : '', sched: a.time, src: 'tratamento' } : null, id: mkId(a.key), ref: 'plan:' + a.key, key: a.key, title: b.title, body: b.body, hour: h, minute: m, min: every || 0, days: arDayMask(days), doneUntil: done ? new Date().setHours(23, 59, 59, 999) : plDoneBefore(a), snooze: !done && typeof st === 'number' && st > 1 ? st : 0 });
             continue;
           }
           const reg = id => { (pk[a.key] = pk[a.key] || []).push(id); return id; };
@@ -461,7 +461,9 @@ if (NATIVE) {
   { let t = 0; const later = st => { if (st === 'records' || st === 'inslog') { clearTimeout(t); t = setTimeout(() => window.gxResync(), 500); } };
     for (const fn of ['putMany', 'delMany']) { const orig = Store[fn]; Store[fn] = function (st) { const r = orig.apply(this, arguments); Promise.resolve(r).then(() => later(st), () => { }); return r; }; } }
   window.gxAvail = () => !!capP('GxPersist'); /* o alarme persistente (repetir a notificação) é uma opção de cada alerta na Central de Alertas */
-  setInterval(() => { tzCheck(); postClean(); postSync(); }, 60000);
+  /* virada do dia com o app aberto: refaz os avisos com o estado do novo dia */
+  let dayNow = isoDate(new Date());
+  setInterval(() => { tzCheck(); postClean(); postSync(); const d = isoDate(new Date()); if (d !== dayNow) { dayNow = d; window.gxResync(); } }, 60000);
   /* Permissão de notificações revogada/devolvida no Android: avisa uma vez por sessão (as configurações continuam salvas) e, quando voltar, refaz os agendamentos sem duplicar (ids fixos). */
   let permPrev = null, permWarned = false;
   async function permWatch() {
