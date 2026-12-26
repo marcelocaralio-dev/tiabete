@@ -32,7 +32,7 @@ const trMoreOn = k => !!(S.trMore && S.trMore.day === isoDate(new Date()) && S.t
 function trCard(s, recs, first) {
   const it = s.it, k = s.key, rec = trMoreOn(k) ? undefined : recs[recs.length - 1], sk = skipped(k) && !rec, gt = trGate(s), locked = !rec && !!gt && !gt.open;
   const idAttr = first[s.kind] === s.key && (s.kind === 'basal' || s.kind === 'dinner') ? (s.kind === 'basal' ? 'ins-basal' : 'ins-r-dinner') : 'tc-' + it.id + (s.time ? '-' + s.time.replace(':', '') : '');
-  const role = trRoleTxt(it.role), when = s.time ? `Horário do tratamento ${s.time}` : s.pending ? 'Horário a confirmar' : 'Quando necessário';
+  const role = trRoleTxt(it.role), when = s.time ? `às ${s.time}` : s.pending ? 'Horário a confirmar' : 'Quando necessário';
   const head = (state, cls) => `<div class="tc-a"><div><b class="tc-n">${esc(it.name || 'Insulina sem nome')}</b><div class="tc-t">${esc(role)} · ${esc(when)}</div></div><span class="tc-st ${cls}">${state}</span></div>`;
   if (rec) { /* registrada: cartão compacto */
     const u = rec.units != null ? `<b class="num">${fU(rec.units)}</b>` : '<span class="tc-warn">Confirmada pelo lembrete · quantidade não informada</span>';
@@ -46,7 +46,7 @@ function trCard(s, recs, first) {
   if (kind === 'basal' && last && last.insId === it.id) { /* contagem de 24 h da basal: mesma regra de sempre */
     const el = Date.now() - last.ts, rem = H24 - el, st = rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok';
     info = `<div class="tc-cd-l">${st === 'over' ? 'PASSARAM 24 H · ATRASO' : 'FALTAM PARA 24 H DA ÚLTIMA BASAL'}</div><div class="tc-cd num${st === 'over' ? ' over' : ''}" data-tc-cd="${last.ts}">${(st === 'over' ? '+' : '') + hms(rem)}</div><div class="ib-bar tc-bar"><span data-tc-bar="${last.ts}" style="width:${Math.min(100, el / H24 * 100).toFixed(1)}%"></span></div>` + info + `<div class="tc-i">${last.ts + H24 <= Date.now() ? 'Prevista para' : 'Próxima'}: <b class="num">${trDayWord(last.ts + H24)} ${HM(last.ts + H24)}</b></div>`;
-  } else if (s.time) info = `<div class="tc-cd num tc-prox">${trProx(s.time)}</div>` + info;
+  } else if (s.time) info = `<div class="tc-cd num tc-prox${trProx(s.time).startsWith('Passou') ? ' over' : ''}">${trProx(s.time)}</div>` + info;
   let lock = '';
   if (locked) lock = `<div class="tc-lock">🔒 Registro bloqueado pela condição que você definiu em Meu tratamento: glicemia de hoje a partir de ${gt.min} mg/dL. ${gt.g ? `Última de hoje: <b class="num">${f0(gt.g.glucose)}</b> mg/dL às ${gt.g.time}.` : 'Sem glicemia registrada hoje.'} <button class="btn sm" data-act="go" data-r="esquemas">Ver condição</button></div>`;
   const mem = trMemU(it, trToday().sl), ok = trUnitsOk(mem), hasMem = mem !== '' && last && last.units != null;
@@ -58,7 +58,7 @@ function trCard(s, recs, first) {
 function trInsCards(sm) {
   insRoll(); const { sl, as } = trToday(), p = S.plan;
   const pend = sl.filter(s => !(as[s.key] || []).length && !skipped(s.key)), allSk = sl.length && sl.every(s => (as[s.key] || []).length || skipped(s.key)) && sl.some(s => skipped(s.key));
-  const head = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 class="sec" style="margin:0">Meu tratamento</h2>${sl.length ? `<button class="btn sm" data-act="tr-skip-ask" aria-label="Pular tudo hoje: afeta todas as aplicações de insulina pendentes">${allSk ? 'Desfazer pulos de hoje' : 'Pular tudo hoje'}</button>` : ''}</div>`;
+  const head = `<div class="row tc-hd"><h2 class="sec" style="margin:0">Meu tratamento</h2>${sl.length ? `<button class="btn sm" data-act="tr-skip-ask" aria-label="Pular tudo hoje: afeta todas as aplicações de insulina pendentes">${allSk ? 'Desfazer pulos de hoje' : 'Pular tudo hoje'}</button>` : ''}</div>`;
   const first = {}; sl.forEach(s => { if (!first[s.kind]) first[s.kind] = s.key; });
   const pending = (p.insulin || []).filter(x => !x.paused && (x.sug || (x.guess || []).length)).length;
   let body = '';
@@ -73,8 +73,8 @@ const trFmtTs = t => fmtDate(isoDate(new Date(t))) + ' ' + HM(t);
 function trSummaryCard() {
   const r = trResume(S.plan, Date.now(), mkTs); if (!r.ins && !r.meds && !(S.plan.checks || []).length) return '';
   const cell = (n, l) => `<div class="tc-sc"><b class="num">${n}</b><span>${l}</span></div>`;
-  const nx = r.next.length ? r.next.map(x => `<span class="tag">${x.day} ${x.t} · ${esc(x.name)}</span>`).join('') : '<span class="dim">Nenhum horário confirmado pela frente.</span>';
-  return `<div class="card tc-sum"><div class="eyebrow">Resumo do tratamento</div><div class="tc-sg">${cell(r.ins, r.ins === 1 ? 'insulina' : 'insulinas')}${cell(r.meds, r.meds === 1 ? 'outro medicamento' : 'outros medicamentos')}${cell(r.active, r.active === 1 ? 'ativo' : 'ativos')}${cell(r.paused, r.paused === 1 ? 'suspenso' : 'suspensos')}</div>${r.tbd ? `<p class="hint" style="margin:8px 0 0"><b>${r.tbd}</b> item(ns) a confirmar: ainda não geram cartões nem lembretes.</p>` : ''}<p class="eyebrow" style="margin:12px 0 6px">Próximos horários</p><div class="row" style="flex-wrap:wrap;gap:6px">${nx}</div><p class="hint" style="margin:10px 0 0">${r.upd ? 'Última atualização: ' + trFmtTs(r.upd) : 'Tratamento ainda não atualizado neste aparelho.'}</p></div>`;
+  const nx = r.next.length ? r.next.map(x => `<div class="tc-nx"><b class="num">${x.day} ${x.t}</b><span>${esc(x.name)}</span></div>`).join('') : '<span class="dim">Nenhum horário confirmado pela frente.</span>';
+  return `<div class="card tc-sum"><div class="eyebrow">Resumo do tratamento</div><div class="tc-sg">${cell(r.ins, r.ins === 1 ? 'insulina' : 'insulinas')}${cell(r.meds, r.meds === 1 ? 'medicamento' : 'medicamentos')}${cell(r.active, r.active === 1 ? 'ativo' : 'ativos')}${cell(r.paused, r.paused === 1 ? 'suspenso' : 'suspensos')}</div>${r.tbd ? `<p class="hint" style="margin:8px 0 0"><b>${r.tbd}</b> item(ns) a confirmar: ainda não geram cartões nem lembretes.</p>` : ''}<p class="eyebrow" style="margin:12px 0 6px">Próximos horários</p><div class="tc-nxl">${nx}</div><p class="hint" style="margin:10px 0 0">${r.upd ? 'Última atualização: ' + trFmtTs(r.upd) : 'Tratamento ainda não atualizado neste aparelho.'}</p></div>`;
 }
 function trManageCards() {
   const log = (S.plan.log || []).slice().reverse();

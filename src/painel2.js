@@ -68,11 +68,11 @@ function pnTrat() {
     try { insRoll(); } catch (e) { }
     const b = !(p.insulin || []).length || arBasalActive(p) ? basalInfo() : null /* basal suspensa ou removida não gera atraso */, activeIns = (p.insulin || []).filter(x => !x.paused && !x.sug && (x.name || (x.times || []).length)), sk = skipped('basal');
     if (sk) { big = 'Pulada'; unit = 'basal hoje'; }
-    else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima'; lines.push(`Última basal: ${basalDayLab(S.ins.basalTs)} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
+    else if (b) { st = b.st === 'ok' ? 'normal' : b.st === 'soon' ? 'attention' : 'critical'; big = pnClock(b); unit = b.st === 'over' ? 'passaram 24 h · atraso' : 'faltam para a próxima basal'; lines.push(`Última basal: ${basalDayLab(S.ins.basalTs)} ${HM(S.ins.basalTs)}`); if (b.st !== 'ok') lines.push(b.st === 'over' ? '▲▲ Hora da basal' : '▲ Chegando a hora da basal'); }
     else { big = '—'; unit = 'basal sem contagem'; }
-    lines.push(`Insulinas cadastradas: ${activeIns.length}`);
+    lines.push(`Insulinas: ${activeIns.length}`);
   }
-  if (on('remedios')) { const n = p.meds.filter(x => x.name || x.times.length).length; lines.push(`Medicamentos: ${n || 'nenhum'} cadastrado${n === 1 ? '' : 's'}`); if (big === '—' && !on('insulina')) { big = String(n); unit = n === 1 ? 'medicamento' : 'medicamentos'; } }
+  if (on('remedios')) { const n = p.meds.filter(x => x.name || x.times.length).length; lines.push(`Medicamentos: ${n || 'nenhum'}`); if (big === '—' && !on('insulina')) { big = String(n); unit = n === 1 ? 'medicamento' : 'medicamentos'; } }
   if (on('bomba')) lines.push('Bomba de insulina');
   return { big, unit, sub: lines.join(' · '), st, lines };
 }
@@ -100,7 +100,7 @@ function viewPainelCards() {
     `<span class="pn-spark">${rc.length > 1 ? sparkline(rc) : ''}</span><span class="pn-sub">${rc.length ? `${rc.length} medi${rc.length > 1 ? 'ções' : 'ção'} · ${S.period} dias` : 'Sem medições em ' + S.period + ' dias'}</span>`,
     'Evolução da glicemia', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);
   const tr = pnTrat();
-  C.trat = pnCard('trat', '', 'syringe', 'Meu tratamento', `<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub">${esc(tr.sub)}</span>`, 'Meu tratamento', tr.st);
+  C.trat = pnCard('trat', '', 'syringe', 'Meu tratamento', `<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub pn-trl">${tr.lines.length ? tr.lines.map(l => `<span>${esc(l)}</span>`).join('') : esc(tr.sub)}</span>`, 'Meu tratamento', tr.st);
   C.var = inVarCard(M);
   C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${inDiffText(sc, d.sp, cmp, S.period)}</span>`, 'Média no período', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);
   C.cmp = pnCard('cmp', '', 'cmp', 'Comparação', `<span class="pn-big num">${inCmpOk(sc, d.sp) ? fsign(cmp.pct, 0) : '—'}<small>%</small></span>${inCmpOk(sc, d.sp) ? inCmpBars(d.sc.mean, d.sp.mean) : ''}<span class="pn-sub">${inCmpOk(sc, d.sp) ? 'em relação ao período anterior' : 'precisa de 5 medições em cada período'}</span>`, 'Comparação com o período anterior');
