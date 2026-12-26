@@ -14,7 +14,7 @@ if (!x.includes('app.tiabete.glicose"')) {
 if (!x.includes('.ExpireReceiver')) x = x.replace('</application>', '    <receiver android:name=".ExpireReceiver" android:exported="false" />\n    </application>');
 /* Mudança de fuso horário ou de hora: o plugin de notificações só refaz os alarmes no reinício. Este receptor reaproveita a restauração dele (recalcula o próximo disparo no fuso novo). */
 if (!x.includes('.PersistentAlarm')) x = x.replace('</application>', '    <receiver android:name=".PersistentAlarm" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.BOOT_COMPLETED" />\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
-  if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
+  if (!x.includes('.TbTimeReceiver')) x = x.replace('</application>', '    <receiver android:name=".TbTimeReceiver" android:exported="false">\n        <intent-filter>\n            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />\n            <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n            <action android:name="android.intent.action.TIME_SET" />\n        </intent-filter>\n    </receiver>\n    </application>');
 if (/android:allowBackup="true"/.test(x)) x = x.replace('android:allowBackup="true"', 'android:allowBackup="false"');
 fs.writeFileSync(f, x);
 console.log('AndroidManifest.xml ajustado.');
@@ -114,7 +114,7 @@ public class TbTimeReceiver extends BroadcastReceiver {
         try {
             new LocalNotificationRestoreReceiver().onReceive(context, intent);
         } catch (Exception e) {
-            /* sem efeito: o app refaz os agendamentos na próxima abertura */
+            android.util.Log.e("GLUXO", "restaurar notificações", e); /* o app arma de novo na próxima abertura */
         }
     }
 }
@@ -124,13 +124,22 @@ public class TbTimeReceiver extends BroadcastReceiver {
    Aqui o reagendamento passa a usar a mesma forma do primeiro agendamento (acorda e atravessa o Doze). Troca de texto simples e idempotente no código do plugin, antes da compilação. */
 function patchLocalNotifications() {
   const f = path.join(__dirname, '..', 'node_modules', '@capacitor', 'local-notifications', 'android', 'src', 'main', 'kotlin', 'com', 'capacitorjs', 'plugins', 'localnotifications', 'TimedNotificationPublisher.kt');
-  if (!fs.existsSync(f)) { console.warn('TimedNotificationPublisher.kt não encontrado; reagendamento das repetições mantido como no plugin.'); return; }
+  const fail = m => { throw new Error('Patch obrigatório das notificações não aplicado: ' + m + ' Confira a versão do @capacitor/local-notifications.'); };
+  if (!fs.existsSync(f)) fail('TimedNotificationPublisher.kt não encontrado.');
   let k = fs.readFileSync(f, 'utf8'), n = 0;
-  const swap = (a, b) => { if (k.includes(a)) { k = k.split(a).join(b); n++; } };
-  swap('alarmManager.setExact(AlarmManager.RTC, trigger, pendingIntent)', 'alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)');
-  swap('alarmManager.set(AlarmManager.RTC, trigger, pendingIntent)', 'alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)');
+  const count = t => k.split(t).length - 1;
+  const PAIRS = [
+    ['alarmManager.setExact(AlarmManager.RTC, trigger, pendingIntent)', 'alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)'],
+    ['alarmManager.set(AlarmManager.RTC, trigger, pendingIntent)', 'alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)']
+  ];
+  for (const [a, b] of PAIRS) {
+    if (count(a) === 1 && count(b) === 0) { k = k.replace(a, b); n++; }
+    else if (!(count(a) === 0 && count(b) === 1)) fail('código inesperado em "' + a + '".');
+  }
   fs.writeFileSync(f, k);
-  console.log(n ? 'Plugin de notificações: reagendamento das repetições ajustado (' + n + ' troca(s)).' : 'Plugin de notificações: reagendamento já estava ajustado.');
+  k = fs.readFileSync(f, 'utf8');
+  if (PAIRS.some(([a, b]) => count(a) !== 0 || count(b) !== 1)) fail('o arquivo gravado não contém a alteração.');
+  console.log(n ? 'Plugin de notificações: reagendamento das repetições ajustado (' + n + ' troca(s)).' : 'Plugin de notificações: ajuste já presente e conferido.');
 }
 patchLocalNotifications();
 /* Plugin nativo mínimo: agenda e cancela a "expiração" de uma notificação (remove da bandeja após N ms). */
@@ -931,7 +940,10 @@ public class PersistentAlarm extends BroadcastReceiver {
             int id = ids.getInt(n);
             String raw = sp(c).getString(String.valueOf(id), null);
             if (raw == null) continue;
-            if (new JSONObject(raw).optBoolean("dead")) { done.put(id); continue; }
+            JSONObject o = new JSONObject(raw);
+            if (o.optBoolean("dead")) { done.put(id); continue; }
+            /* o disparo sempre grava o próximo horário: horário vencido há mais de 15 min = o alarme não tocou */
+            if (o.optLong("at") < System.currentTimeMillis() - 15 * 60000L) continue;
             Intent i = new Intent(c, PersistentAlarm.class).setAction(FIRE).setData(Uri.parse("persist:" + id));
             if (PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE) != null) armed.put(id);
         }

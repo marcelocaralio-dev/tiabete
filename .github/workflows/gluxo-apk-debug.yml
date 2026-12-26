@@ -67,6 +67,10 @@ jobs:
         env:
           NV_EXIGIR: "1"
         run: node tests/test106.js
+      - name: Teste 110 (rearme, falhas de agendamento e selo real do alerta)
+        env:
+          NV_EXIGIR: "1"
+        run: node tests/test110.js
       - name: Teste 73 (modelo da Central de Alertas)
         run: node tests/test73.js
 

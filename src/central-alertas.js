@@ -59,9 +59,18 @@ function arStatus(a) {
   parts.push(st); if (a.quiet) parts.push('mudo à noite');
   return parts.join(' · ');
 }
+/* Selo da linha: fora do APK só Ligado/Desligado; no Android, o estado confirmado pelo aparelho. */
+function arChip(a) {
+  if (!a.on) return { t: 'Desligado', c: '' };
+  if (a.why && LC_WHY_SHORT[a.why]) return { t: 'Suspenso', c: 'warn' };
+  if (!IS_NATIVE || !window.arDevState) return { t: 'Ligado', c: 'ok' };
+  if (a.src === 'cfg' || !a.phone || !alPhoneOn()) return { t: 'Só no app', c: '' };
+  if (!a.ring) return { t: 'Sem aviso', c: 'warn' };
+  return window.arDevState(a);
+}
 function arRowHTML(a) {
   const open = S.arOpen === a.id;
-  return `<div class="ar-c${a.on ? ' on' : ''}${open ? ' open' : ''}" data-ar-row="${esc(a.id)}"><button type="button" class="ar-h" data-ar="exp" data-id="${esc(a.id)}" aria-expanded="${open}"><span class="ar-n">${esc(a.title)}</span>${a.time ? `<span class="num ar-t">${esc(a.time)}</span>` : ''}<span class="ap-chip ${a.on ? 'ok' : ''}">${a.on ? 'Ligado' : 'Desligado'}</span><span class="ar-x" aria-hidden="true">▾</span></button>${open ? `<div class="ar-b">${arBodyHTML(a)}</div>` : ''}</div>`;
+  return `<div class="ar-c${a.on ? ' on' : ''}${open ? ' open' : ''}" data-ar-row="${esc(a.id)}"><button type="button" class="ar-h" data-ar="exp" data-id="${esc(a.id)}" aria-expanded="${open}"><span class="ar-n">${esc(a.title)}</span>${a.time ? `<span class="num ar-t">${esc(a.time)}</span>` : ''}<span class="ap-chip ${arChip(a).c}">${arChip(a).t}</span><span class="ar-x" aria-hidden="true">▾</span></button>${open ? `<div class="ar-b">${arBodyHTML(a)}</div>` : ''}</div>`;
 }
 const arSwitch = (label, attrs, on, note) => `<label class="ar-line"><span>${label}${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" ${attrs} ${on ? 'checked' : ''}></label>`;
 function arBodyHTML(a) {

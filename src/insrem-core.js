@@ -267,6 +267,11 @@ function ntDiagnose(raw, pre) {
     if (n >= ex) add('sched', 'ok', 'Agendamento: ' + ex + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android');
     else { add('sched', 'warn', 'Agendamento: só ' + n + ' de ' + ex + ' aviso' + (ex === 1 ? '' : 's') + ' na fila do Android' + (Array.isArray(r.missing) && r.missing.length ? ' (falta: ' + r.missing.join(', ') + ')' : '')); if (r.perm === 'granted') B.push([a('resync'), 'Refazer agendamento', 0]); title = title || (n === 0 ? 'Avisos ainda não agendados' : 'Alguns avisos não estão agendados'); }
   }
+  if (r.exact === 'unknown') add('exact', 'note', 'Horário exato: não foi possível verificar');
+  if (r.perm === 'granted' && Array.isArray(r.failed) && r.failed.length) {
+    add('fail', 'warn', 'Falha ao atualizar o agendamento: ' + r.failed.join(', ')); title = title || 'Falha no agendamento';
+    if (!B.some(x => x[0] === a('resync'))) B.push([a('resync'), 'Refazer agendamento', 0]);
+  }
   B.push([a('test'), 'Testar com o app fechado', 0]);
   const lvl = L.some(x => x.lvl === 'bad') ? 'bad' : L.some(x => x.lvl === 'warn') ? 'warn' : unk ? 'info' : ex > 0 ? 'ok' : 'info';
   if (!unk) { if (lvl === 'ok') title = 'Permitidas e agendadas'; else if (lvl === 'info') title = ex === null ? 'Verificando as notificações…' : 'Nenhum lembrete ligado agora'; }

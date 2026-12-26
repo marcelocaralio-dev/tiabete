@@ -19,10 +19,11 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
     return 'unknown';
   }
   async function setup() {
-    if (setupDone) return; const ln = LN(); if (!ln) return;
-    try { await ln.createChannel({ id: CH, sound: 'gluxo_notification.wav', name: 'Lembretes de insulina', description: 'Avisos de aplicação de insulina basal e rápida', importance: 4, visibility: 1, vibration: true }); } catch (e) { }
-    try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Registrar' }] }] }); } catch (e) { }
-    setupDone = true;
+    if (setupDone) return true; const ln = LN(); if (!ln) return false;
+    let ok = await window.tbChannel('ir', { id: CH, sound: 'gluxo_notification.wav', name: 'Lembretes de insulina', description: 'Avisos de aplicação de insulina basal e rápida', importance: 4, visibility: 1, vibration: true });
+    try { await ln.registerActionTypes({ types: [{ id: AT, actions: [{ id: 'confirm', title: 'Apliquei' }, { id: 'snooze', title: 'Adiar' }, { id: 'open', title: 'Registrar' }] }] }); } catch (e) { ok = false; window.tbSyncFail('ir', e); }
+    setupDone = ok; /* falhou: tenta de novo na próxima passada (criar canal e registrar botões não duplica) */
+    return ok;
   }
   async function status() {
     const st = { perm: 'denied', sys: null, blocked: [], exact: 'na', battery: null, pending: null, want: null, missing: [], at: Date.now() }, ln = LN(); if (!ln) return st;
@@ -50,25 +51,29 @@ if (typeof NATIVE !== 'undefined' && NATIVE) (function () {
       want = want.filter(n => !eng(n)); snz = snz.filter(n => !eng(n));
     }
     const all = want.map(n => ({ ...n, snooze: false })).concat(snz.map(n => ({ ...n, snooze: true }))), wantIds = new Set(all.map(n => n.nid));
-    let pend = []; try { pend = (await ln.getPending()).notifications || []; } catch (e) { }
+    const pend = (await ln.getPending()).notifications || []; /* leitura que falha interrompe a passada e fica registrada */
     if (window.TB_EXPECT) window.TB_EXPECT.ir = all.map(n => ({ id: n.nid, at: n.snooze ? n.at : 0 }));
     const pendIds = new Set(pend.map(n => n.id)), live = window.tbLiveAlarms ? await window.tbLiveAlarms(all.map(n => n.nid)) : null, stale = pend.filter(n => n.id >= IR_ID_MIN && n.id < IR_ID_MAX && !wantIds.has(n.id)).map(n => ({ id: n.id }));
-    if (stale.length) { try { await ln.cancel({ notifications: stale }); } catch (e) { } }
+    let cancelErr = null;
+    if (stale.length) { try { await ln.cancel({ notifications: stale }); } catch (e) { cancelErr = e; } }
     const perm = all.length ? await permission() : 'none';
     if (perm !== 'unknown') unkTries = 0;
     if (perm === 'granted') {
       await setup();
+      const ex = await window.tbExactState(), again = await window.tbRearmSet('ir', all.map(n => ({ id: n.nid, schedule: n.snooze ? { at: n.at } : { on: { weekday: n.weekday, hour: n.hour, minute: n.minute } } })));
       const old = forced ? {} : sigs(), next = {}, todo = [];
       for (const n of all) {
-        const sig = JSON.stringify([CH, n.title, n.body, n.snooze ? n.at : [n.weekday, n.hour, n.minute]]); next[n.nid] = sig;
-        if (old[n.nid] === sig && pendIds.has(n.nid) && (!live || live.has(n.nid))) continue; /* só vale se o alarme existe de verdade no Android */
+        const sig = window.tbSigEx(JSON.stringify([CH, n.title, n.body, n.snooze ? n.at : [n.weekday, n.hour, n.minute]]), ex, old[n.nid]); next[n.nid] = sig;
+        if (!again.has(n.nid) && old[n.nid] === sig && pendIds.has(n.nid) && (!live || live.has(n.nid))) continue; /* só vale se o alarme existe de verdade no Android */
         const schedule = n.snooze ? { at: new Date(n.at), allowWhileIdle: true } : { on: n.weekday ? { weekday: n.weekday, hour: n.hour, minute: n.minute } : { hour: n.hour, minute: n.minute }, allowWhileIdle: true };
         todo.push({ id: n.nid, title: n.title, body: n.body, largeBody: n.largeBody, channelId: CH, actionTypeId: AT, extra: n.extra, schedule });
       }
       if (todo.length) await (window.tbLnSchedule || (l => ln.schedule({ notifications: l })))(todo);
+      if (all.length) window.tbRearmed('ir');
       saveSigs(next);
     } else if (perm === 'unknown' && unkTries < 6) { unkTries++; setTimeout(() => { sync(); }, 5000); /* leitura falhou: mantém o que já está agendado e tenta de novo */ }
     else saveSigs({});
+    if (cancelErr) window.tbSyncFail('ir', cancelErr);
   }
   /* a promessa termina quando o agendamento termina; a tela é relida pelo diagnóstico único (native.js) */
   const run = window.tbSerial('ir', syncOnce);
