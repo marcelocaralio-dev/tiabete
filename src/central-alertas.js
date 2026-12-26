@@ -201,7 +201,7 @@ function apReceive() {
     + apChRow(bub, 'Bolha de alertas', 'Gota flutuante com os avisos pendentes.', 'data-ch-bubble="1"')
     + apChRow(inapp, 'Avisos no aplicativo', 'Faixas dentro das telas.', 'data-k="chInapp"', 'al-on')
     + none
-    + (IS_NATIVE ? apSub('diag', 'Testar e resolver problemas', '', `<div id="ir-status">${irStatusBox()}</div><div id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>`, !!permBad) : '')
+    + (IS_NATIVE ? apSub('diag', 'Testar e resolver problemas', '', `<div id="nt-diag"><p class="hint" style="margin:0">Verificando…</p></div>`, !!permBad) : '')
     + '<button type="button" class="btn full" data-act="go" data-r="alertashist">Histórico de alertas</button>';
 }
 /* ----- silêncio noturno ----- */

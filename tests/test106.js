@@ -21,7 +21,7 @@ const MOCK = `(() => { const load = k => new Map(JSON.parse(localStorage.getItem
   const boot = async () => { if (pg) await pg.close(); pg = await bctx.newPage(); pg.on('pageerror', e => errs.push(e.message)); await pg.goto(URL_); await pg.waitForFunction(() => typeof S !== 'undefined' && S.irLive, null, { timeout: 30000 }); await pg.waitForTimeout(8000); };
   const open = async () => { await pg.evaluate(() => apGoSec('diag')); await pg.waitForTimeout(3000); };
   const read = () => pg.evaluate(() => { const t = id => (document.getElementById(id) || {}).textContent || ''; const sched = x => { const m = /Agendamento: (?:só )?(\d+) de (\d+)/.exec(x); return m ? m[1] + '/' + m[2] : /nenhum lembrete ligado/.test(x) ? '0/0' : '?'; };
-    return { a: sched(t('ir-status')), b: sched(t('nt-diag')), ta: t('ir-status'), tb: t('nt-diag'), pend: __pend.size, gx: __gx.size, ids: [...__pend.keys(), ...__gx.keys()] }; });
+    return { a: sched(t('nt-diag')), b: sched(t('nt-diag')), quadros: document.querySelectorAll('#ir-status, #nt-diag').length, tb: t('nt-diag'), pend: __pend.size, gx: __gx.size, ids: [...__pend.keys(), ...__gx.keys()] }; });
   const data = () => pg.evaluate(() => JSON.stringify([S.plan.insulin, S.ir.items, S.alerts.ch || null, S.icsPref]));
   const tap = async (sel) => { await pg.evaluate(s => document.querySelector(s).click(), sel || '[data-act="nt-resync"], [data-act="ir-resync"]'); };
   const done = () => pg.waitForFunction(() => window.TB_RESYNC_MSG, null, { timeout: 30000 }).then(() => pg.waitForTimeout(800));
@@ -36,7 +36,7 @@ const MOCK = `(() => { const load = k => new Map(JSON.parse(localStorage.getItem
     S.ir.items[2].on = false; S.alerts = { ...alCfg(), plan: true }; await irSave(); await alSave(); await plSave();
   });
   await pg.waitForTimeout(3000); await open();
-  let x = await read(); ok(x.a === x.b && /^(\d+)\/\1$/.test(x.a) && x.a !== '0/0', `1. os dois quadros dão a mesma conta (${x.a} e ${x.b})`);
+  let x = await read(); ok(x.quadros === 1 && /^(\d+)\/\1$/.test(x.a) && x.a !== '0/0', `1. um só quadro de diagnóstico, com a conta certa (${x.quadros} quadro, ${x.a})`);
 
   /* o caso da tela: dose de hoje confirmada (o aviso de hoje passa para o alarme próprio) */
   await pg.evaluate(async () => { const d = isoDate(new Date()); for (const r of S.ir.items) S.ir.state[irKey(d, r.id, r.time)] = 'done'; await irSave(); irSync(10); });
