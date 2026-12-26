@@ -12,13 +12,11 @@ function trMemU(it, sl) {
 const trUnitsOk = v => { const u = parseUnits(v); return typeof u === 'number' && u > 0; };
 const trLastRec = it => [...S.inslog].reverse().find(x => x.insId === it.id) || null;
 const trDayWord = ts => new Date(ts).toDateString() === new Date().toDateString() ? 'hoje' : new Date(ts).toDateString() === new Date(Date.now() - DAY).toDateString() ? 'ontem' : fmtDate(isoDate(new Date(ts))).slice(0, 5);
-function trProx(time) {
-  if (!time) return '';
-  const m = Math.round((mkTs(isoDate(new Date()), time) - Date.now()) / 60000);
-  if (m > 90) return `Faltam ${Math.floor(m / 60)} h ${pad(m % 60)} min`;
-  if (m > 1) return `Faltam ${m} min`;
-  if (m >= -1) return 'É agora';
-  return m > -90 ? `Passou há ${-m} min` : `Passou há ${Math.floor(-m / 60)} h ${pad(-m % 60)} min`;
+/* mesma contagem do card do Início: até o horário cadastrado em Meu tratamento */
+const trCdLab = (rem, when) => { const h = /^\d/.test(when); /* "amanhã 07:00" não leva "às" antes */ return rem <= 0 ? `ATRASADA · ERA ${h ? 'ÀS ' : ''}${when}` : `FALTAM PARA ${h ? 'AS ' : ''}${when}`; };
+function trCd(at, when) {
+  const rem = at - Date.now(), over = rem <= 0 ? ' over' : '';
+  return `<div class="tc-cd-l" data-tc-lab="${at}" data-when="${esc(when)}">${esc(trCdLab(rem, when))}</div><div class="tc-cd num${over}" data-tc-at="${at}">${(over ? '+' : '') + hms(Math.abs(rem))}</div>`;
 }
 /* Condição de registro definida pela pessoa para esta insulina (nenhuma regra fixa do app). Usa a glicemia de hoje da refeição correspondente; sem refeição definida, a mais recente. */
 /* @clinico:inicio */function trGate(s) {
@@ -43,10 +41,11 @@ function trCard(s, recs, first) {
   const last = trLastRec(it), kind = s.kind;
   const lastTxt = last ? `Última aplicação: <b class="num">${trDayWord(last.ts)} ${HM(last.ts)}</b>${last.units != null ? ' · ' + fU(last.units) : ''}` : 'Ainda sem aplicação registrada';
   let info = `<div class="tc-i">${lastTxt}</div>`;
-  if (kind === 'basal' && last && last.insId === it.id) { /* contagem de 24 h da basal: mesma regra de sempre */
+  if (s.time) info = trCd(mkTs(isoDate(new Date()), s.time), s.time) + info;
+  else if (kind === 'basal' && last && last.insId === it.id) { /* basal sem horário cadastrado: contagem de 24 h */
     const el = Date.now() - last.ts, rem = H24 - el, st = rem <= 0 ? 'over' : rem <= 3600e3 ? 'soon' : 'ok';
     info = `<div class="tc-cd-l">${st === 'over' ? 'PASSARAM 24 H · ATRASO' : 'FALTAM PARA 24 H DA ÚLTIMA BASAL'}</div><div class="tc-cd num${st === 'over' ? ' over' : ''}" data-tc-cd="${last.ts}">${(st === 'over' ? '+' : '') + hms(rem)}</div><div class="ib-bar tc-bar"><span data-tc-bar="${last.ts}" style="width:${Math.min(100, el / H24 * 100).toFixed(1)}%"></span></div>` + info + `<div class="tc-i">${last.ts + H24 <= Date.now() ? 'Prevista para' : 'Próxima'}: <b class="num">${trDayWord(last.ts + H24)} ${HM(last.ts + H24)}</b></div>`;
-  } else if (s.time) info = `<div class="tc-cd num tc-prox${trProx(s.time).startsWith('Passou') ? ' over' : ''}">${trProx(s.time)}</div>` + info;
+  }
   let lock = '';
   if (locked) lock = `<div class="tc-lock">🔒 Registro bloqueado pela condição que você definiu em Meu tratamento: glicemia de hoje a partir de ${gt.min} mg/dL. ${gt.g ? `Última de hoje: <b class="num">${f0(gt.g.glucose)}</b> mg/dL às ${gt.g.time}.` : 'Sem glicemia registrada hoje.'} <button class="btn sm" data-act="go" data-r="esquemas">Ver condição</button></div>`;
   const mem = trMemU(it, trToday().sl), ok = trUnitsOk(mem), hasMem = mem !== '' && last && last.units != null;
@@ -66,7 +65,10 @@ function trInsCards(sm) {
   else body = sl.map(s => trCard(s, as[s.key] || [], first)).join('');
   const note = pending ? `<div class="banner" style="margin-top:12px"><span>${pending} insulina${pending > 1 ? 's' : ''} do tratamento ainda a confirmar: ${pending > 1 ? 'não aparecem' : 'não aparece'} aqui nem geram lembrete.</span><button class="btn sm" data-act="go" data-r="esquemas">Revisar</button></div>` : '';
   const foot = `<div class="card" style="margin-top:12px"><p class="hint" style="margin:0 0 10px">As unidades ficam memorizadas da última aplicação; mude quando precisar. O cartão fica verde ao registrar e volta ao normal no dia seguinte.</p><button class="btn full" data-act="go" data-r="insulinas">Ver histórico de insulinas</button><p class="hint" style="margin:10px 0 0">O app só registra e lembra, segundo o que você cadastrou. Não calcula nem sugere dose. Confirme sempre com seu médico.</p></div>`;
-  return head + sm + `<div class="tc-list">${body}</div>` + note + foot + (typeof extraInsCard === 'function' ? extraInsCard() : '');
+  /* o card do Início pode estar numa dose de outro dia (pendente de ontem ou primeira de amanhã): mostra a mesma contagem aqui */
+  const f = typeof pnDoses === 'function' ? pnDoses() : null;
+  const other = f && isoDate(new Date(f.focus.at)) !== isoDate(new Date()) ? `<div class="card tc" style="margin-bottom:12px"><b class="tc-n">${esc(f.names)}</b><div class="tc-b">${trCd(f.focus.at, f.when)}</div></div>` : '';
+  return head + sm + other + `<div class="tc-list">${body}</div>` + note + foot + (typeof extraInsCard === 'function' ? extraInsCard() : '');
 }
 /* ----- resumo e gerenciamento (aparecem em Meu tratamento) ----- */
 const trFmtTs = t => fmtDate(isoDate(new Date(t))) + ' ' + HM(t);
@@ -170,5 +172,7 @@ document.addEventListener('submit', async e => {
 });
 setInterval(() => {
   document.querySelectorAll('[data-tc-cd]').forEach(el => { const ts = +el.dataset.tcCd, rem = H24 - (Date.now() - ts); el.textContent = (rem <= 0 ? '+' : '') + hms(rem); });
+  document.querySelectorAll('[data-tc-at]').forEach(el => { const rem = +el.dataset.tcAt - Date.now(); el.textContent = (rem <= 0 ? '+' : '') + hms(Math.abs(rem)); el.classList.toggle('over', rem <= 0); });
+  document.querySelectorAll('[data-tc-lab]').forEach(el => { el.textContent = trCdLab(+el.dataset.tcLab - Date.now(), el.dataset.when); });
   document.querySelectorAll('[data-tc-bar]').forEach(el => { el.style.width = Math.min(100, (Date.now() - +el.dataset.tcBar) / H24 * 100).toFixed(1) + '%'; });
 }, 1000);

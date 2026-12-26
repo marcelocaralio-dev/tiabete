@@ -11,7 +11,6 @@
 .tc-i { color: var(--mut); font-size: 14.5px; margin-top: 6px; }
 .tc-cd { font: 500 34px/1.1 var(--f-display); letter-spacing: -.03em; }
 .tc-cd.over { color: var(--red-l); }
-.tc-prox { font-size: 22px; }
 .tc-cd-l { font: 600 13px var(--f-mono); letter-spacing: .08em; color: var(--mut); }
 .tc-bar { height: 5px; margin-top: 8px; opacity: .8; }
 .tc-u { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); text-align: center; }
@@ -52,7 +51,6 @@
 .pm-b .tc-hd { justify-content: flex-end; }
 .pm-b .tc-hd > h2 { display: none; }
 .pm-b .tc-hd:not(:has(button)) { display: none; }
-.tc-prox.over { color: var(--red-l); }
 .tc-nxl { display: flex; flex-direction: column; }
 .tc-nx { display: flex; gap: 12px; padding: 7px 0; font-size: 14px; }
 .tc-nx + .tc-nx { border-top: 1px solid var(--line); }

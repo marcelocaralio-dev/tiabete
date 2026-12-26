@@ -92,7 +92,7 @@ function pnTrat() {
     const d = pnDoses();
     if (d) {
       st = d.st === 'over' ? 'critical' : d.st === 'soon' || d.late.length ? 'attention' : 'normal';
-      big = pnClock(d, ` data-key="${esc(d.focus.key)}"`); unit = `${esc(d.names)} · ${d.st === 'over' ? 'das ' + d.when + ' · atrasada' : 'às ' + d.when}`;
+      big = pnClock(d, ` data-key="${esc(d.focus.key)}"`); unit = `${esc(d.names)} · ${d.st === 'over' ? (/^\d/.test(d.when) ? 'das ' : '') + d.when + ' · atrasada' : (/^\d/.test(d.when) ? 'às ' : '') + d.when}`;
       const list = l => l.slice(0, 3).map(x => `${x.name} ${x.time}`).join(', ') + (l.length > 3 ? ` +${l.length - 3}` : '');
       if (d.late.length) lines.push('Atrasadas: ' + list(d.late));
       if (d.after.length) lines.push('Depois: ' + list(d.after));
