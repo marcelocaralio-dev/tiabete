@@ -121,17 +121,13 @@ if (window.TB_PUBLIC && window.TB_SECURE && window.TB_HTTP) {
   /* Apaga TODOS os dados do perfil deste aparelho (bancos locais, ajustes, configurações do cofre, IA) e reinicia o app. Só roda depois de o logout ter dado certo.
      Mantém no cofre apenas o que impede renovar o teste (ids do aparelho/instalação e relógio protegido) e o ID de cliente Google. *//* @publico:// A limpeza de todas as object stores inclui Store.meta e remove a chave privada prov-key.
  */
-  async function cancelAllAlarms() {
-    const P = (window.Capacitor && window.Capacitor.Plugins) || {};
-    try { const ln = P.LocalNotifications, l = ln ? ((await ln.getPending()).notifications || []) : []; if (l.length) await ln.cancel({ notifications: l.map(n => ({ id: n.id })) }); } catch (e) { console.error(e); }
-    try { if (P.LocalNotifications) await P.LocalNotifications.removeAllDeliveredNotifications(); } catch (e) { }
-    if (P.GxPersist) { for (const cat of ['plan', 'pump', 'rem', 'ir', 'post', 'ca']) { try { await P.GxPersist.sync({ cat, items: [], on: [], stop: [] }); } catch (e) { console.error(e); } } try { await P.GxPersist.drain(); } catch (e) { } }
-  }
   async function wipeProfile() {
     try { if (typeof psReady !== 'undefined') psReady = false; } catch (e) { }          /* nenhuma cópia de ajustes grava de volta ao reiniciar */
     try { if (window.TB_AI && TB_AI.disconnect) await TB_AI.disconnect(); } catch (e) { }
-    try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { }
-    await cancelAllAlarms(); /* sem isto, um aviso do perfil apagado podia continuar tocando até o app reabrir */
+    try { if (typeof rsDiscard === 'function') await rsDiscard(); } catch (e) { }/* @publico:
+    const P = (window.Capacitor && window.Capacitor.Plugins) || {};
+    try { const ln = P.LocalNotifications, l = ln ? ((await ln.getPending()).notifications || []) : []; if (l.length) await ln.cancel({ notifications: l.map(n => ({ id: n.id })) }); if (ln) await ln.removeAllDeliveredNotifications(); } catch (e) { console.error(e); }
+    if (P.GxPersist) { for (const cat of ['plan', 'pump', 'rem', 'ir', 'post', 'ca']) { try { await P.GxPersist.sync({ cat, items: [], on: [], stop: [] }); } catch (e) { console.error(e); } } try { await P.GxPersist.drain(); } catch (e) { } } */
     try { const db = await Store._db(), names = [...db.objectStoreNames]; await Store.atomic(names, o => { names.forEach(n => o[n].clear()); }); } catch (e) { console.error(e); throw e; }
     Store.frozen = true;                                                                  /* gravações comuns recusadas até reiniciar */
     for (const k of ['g-profile', 'login-skip', 'ai', 'ai-wiz']) { try { await SEC.delCfg(k); } catch (e) { } }
