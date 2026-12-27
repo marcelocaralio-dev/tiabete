@@ -1,12 +1,10 @@
 /* ================= Tratamento e Evolução · núcleo (sem DOM, testável em Node) =================
    Só organiza o que foi registrado: medições, aplicações de insulina, tomadas de medicamentos e alterações do tratamento.
    Nada é estimado, interpolado ou atribuído como causa; prescrição (cadastro) nunca vira aplicação. */
-const EV_GAP_MS = 10 * 3600e3;  /* além disto a ligação é tracejada: não há medições no intervalo */
 const EV_NEAR_MS = 3 * 3600e3;  /* "próximo no tempo" nos detalhes */
 const EV_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Pré-misturada', outra: 'Outra' };
 const EV_CATS = { start: 'Início', dose: 'Dose prescrita', schedule: 'Horários', freq: 'Frequência', type: 'Tipo de insulina', swap: 'Troca', pause: 'Suspensão', resume: 'Retomada', end: 'Encerramento', scheme: 'Esquema', other: 'Outra alteração' };
 const evNorm = s => String(s || '').trim().toLowerCase();
-const evMed = list => { if (!list.length) return null; const v = list.slice().sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
 
 /* aplicações do histórico (inslog) → itens com nome, categoria e quantidade como foram gravados */
 function evDoses(log, plan) {
@@ -54,36 +52,28 @@ function evEvents(events, plan, sel) {
 }
 /* medições reais com horário conhecido (sem horário não dá para posicionar) */
 const evPoints = recs => (recs || []).filter(r => r && !r.noTime && isFinite(r.ts) && isFinite(r.glucose)).slice().sort((a, b) => a.ts - b.ts);
-/* trechos ligados por linha: separa onde há lacuna grande */
-function evSegments(pts, gap) {
-  const out = []; let cur = [];
-  for (const p of pts) { if (cur.length && p.ts - cur[cur.length - 1].ts > (gap || EV_GAP_MS)) { out.push(cur); cur = []; } cur.push(p); }
-  if (cur.length) out.push(cur); return out;
-}
 /* escala vertical única (card e tela): sempre contém a faixa-alvo e todas as medições */
 function evRange(values, low, high) {
   return { lo: Math.max(0, Math.floor(Math.min(50, low - 20, ...values.map(v => v - 10)) / 10) * 10), hi: Math.ceil(Math.max(250, high + 20, ...values.map(v => v + 30)) / 10) * 10 };
 }
 const evY = (v, lo, hi, top, bottom) => top + (1 - (v - lo) / (hi - lo)) * (bottom - top);
-/* rótulos em até n linhas sem sobrepor; -1 = sem espaço (a barra continua desenhada) */
-function evFit(xs, minGap, n) {
-  const last = new Array(n).fill(-1e9);
-  return xs.map(x => { const i = last.findIndex(l => x - l >= minGap); if (i >= 0) last[i] = x; return i; });
+/* rótulos de aplicações próximas viram um único grupo; as barras nunca mudam de lugar.
+   xs em ordem crescente; width(n) = largura do rótulo com n itens */
+function evClusters(xs, width, W, gap) {
+  const place = idx => { const w = width(idx.length), mean = idx.reduce((s, i) => s + xs[i], 0) / idx.length; return { idx, w, cx: Math.max(w / 2, Math.min(W - w / 2, mean)) }; };
+  const out = [];
+  xs.forEach((x, i) => {
+    let g = place([i]), p;
+    while ((p = out[out.length - 1]) && g.cx - g.w / 2 < p.cx + p.w / 2 + gap) { out.pop(); g = place(p.idx.concat(g.idx)); }
+    out.push(g);
+  });
+  return out;
 }
 /* marcadores muito próximos viram um só, com a contagem */
 function evGroup(list, X, gap) {
   const out = [];
   for (const e of list) { const x = X(e.ts), g = out[out.length - 1]; if (g && x - g.x < gap) g.items.push(e); else out.push({ x, items: [e] }); }
   return out;
-}
-/* linhas para marcadores próximos não se sobreporem, mantendo o x real; xs crescente */
-function evLanes(xs, minGap, max) {
-  const last = [];
-  return xs.map(x => {
-    let i = last.findIndex(l => x - l >= minGap);
-    if (i < 0) { if (last.length < (max || 6)) i = last.length; else i = last.indexOf(Math.min(...last)); }
-    last[i] = x; return i;
-  });
 }
 /* curva suave que passa exatamente pelas medições e nunca ultrapassa os valores registrados (cúbica monótona) */
 function evSmooth(xy) {
@@ -95,19 +85,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-/* consolidados por intervalo [edges[i], edges[i+1]) */
-function evBuckets(pts, doses, intakes, edges) {
-  return edges.slice(0, -1).map((a, i) => {
-    const b = edges[i + 1], inB = x => x.ts >= a && x.ts < b, v = pts.filter(inB).map(p => p.glucose), d = doses.filter(inB);
-    return { a, b, n: v.length, mean: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, min: v.length ? Math.min(...v) : null, max: v.length ? Math.max(...v) : null,
-      doses: d.length, units: d.reduce((s, x) => s + (x.units || 0), 0) || null, intakes: intakes.filter(inB).length };
-  });
-}
-/* números descritivos de um intervalo [a, b] */
-function evSummary(pts, doses, intakes, a, b, low, high) {
-  const p = pts.filter(r => r.ts >= a && r.ts <= b), v = p.map(r => r.glucose), n = v.length;
-  const mean = n ? v.reduce((s, x) => s + x, 0) / n : null, sd = n > 1 ? Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)) : null;
-  return { n, mean, median: evMed(v), sd, cv: sd != null && mean > 0 ? sd / mean * 100 : null, inRange: n ? p.filter(r => r.glucose >= low && r.glucose <= high(r)).length / n * 100 : null,
-    doses: doses.filter(d => d.ts >= a && d.ts <= b).length, intakes: intakes.filter(d => d.ts >= a && d.ts <= b).length };
-}
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_GAP_MS, EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSegments, evLanes, evSummary, evSmooth, evBuckets, evRange, evY, evFit, evGroup };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup };
