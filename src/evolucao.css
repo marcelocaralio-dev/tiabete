@@ -6,11 +6,12 @@
 .ev-cs b { overflow-wrap: anywhere; }
 .ev-mini { display: block; width: 100%; height: auto; }
 .pn-evotrat[data-sz="c"] :is(.ev-mini, .ev-leg) { display: none; }
-.ev-line { fill: none; stroke: var(--ev-g); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-.ev-area { fill: url(#ev-fill); } .ev-mini .ev-area { fill: url(#ev-mfill); }
-.ev-s0 { stop-color: var(--red); stop-opacity: .22; } .ev-s1 { stop-color: var(--red); stop-opacity: 0; }
-.ev-pt { fill: var(--s1); stroke: var(--ev-g); stroke-width: 2.4; }
-.ev-pt.low, .ev-pt.high { fill: var(--brand); stroke: var(--brand-l); }
+.ev-line { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+:root { --ev-ok: var(--good-fill); --ev-hi: var(--brand); --ev-lo: color-mix(in srgb, var(--red) 58%, var(--mut)); }
+.ev-z-ok { stop-color: var(--ev-ok); } .ev-z-high { stop-color: var(--ev-hi); } .ev-z-low { stop-color: var(--ev-lo); }
+.ev-over { fill: var(--ev-hi); opacity: .16; }
+.ev-pt { fill: var(--ev-ok); stroke: #fff; stroke-width: 2.2; }
+.ev-pt.z-high { fill: var(--ev-hi); } .ev-pt.z-low { fill: var(--ev-lo); }
 .ev-band { fill: var(--good-fill); opacity: .13; }
 .ev-lim { stroke: var(--good-fill); stroke-width: 1; opacity: .45; }
 .ev-grid { stroke: var(--line); stroke-width: 1; } .ev-grid.d { stroke: var(--mut2); opacity: .55; }
@@ -23,14 +24,19 @@
 .ev-bar.none { fill: none; stroke: var(--ev-b); stroke-width: 1.5; } .ev-bar.none.basal { stroke: var(--ev-basal); } .ev-bar.none.mista, .ev-bar.none.outra { stroke: var(--c-lunch); }
 .ev-lead { stroke: var(--ev-b); stroke-width: 1; opacity: .55; } .ev-lead.basal { stroke: var(--ev-basal); } .ev-lead.mista, .ev-lead.outra { stroke: var(--c-lunch); }
 .ev-box { fill: var(--s2); stroke: var(--line); stroke-width: 1; }
-.ev-dose .hit { fill: transparent; }
+.ev-dose .card { fill: var(--s2); stroke: color-mix(in srgb, var(--mut) 40%, var(--line)); stroke-width: 1; }
+.ev-dose .tip { fill: var(--s2); stroke: color-mix(in srgb, var(--mut) 60%, var(--line)); stroke-width: 1; }
+.ev-dose .sep { stroke: var(--line); stroke-width: 1; }
+.ev-dose .pin { stroke: var(--ev-b); stroke-width: 1.5; } .ev-dose .dot { fill: var(--ev-b); }
+.ev-dose .pin.basal { stroke: var(--ev-basal); } .ev-dose .dot.basal { fill: var(--ev-basal); }
+.ev-dose :is(.pin, .dot):is(.mista, .outra) { stroke: var(--c-lunch); fill: var(--c-lunch); }
 .ev-dose .tag, .ev-q { fill: var(--ev-b); } .ev-dose.basal .tag, .ev-q.basal { fill: var(--ev-basal); } .ev-dose.mista .tag, .ev-dose.outra .tag, .ev-q.mista, .ev-q.outra { fill: var(--c-lunch); }
-.ev-dose .u { fill: var(--fg); font-size: 11px; font-weight: 800; } .ev-dose .m { font-size: 9.5px; font-weight: 500; fill: var(--mut); }
+.ev-dose .u { fill: var(--fg); font-size: 12.5px; font-weight: 800; } .ev-dose .m { font-size: 10px; font-weight: 500; fill: var(--mut); }
+.ev-dose .t { font-size: 10px; font-weight: 600; fill: var(--mut); }
 .ev-q { font-size: 10.5px; font-weight: 800; }
-.ev-bub rect { fill: var(--s2); stroke: var(--line); stroke-width: 1; }
-.ev-bub text { fill: var(--fg); font-size: 12px; font-weight: 800; }
-.ev-bub.high rect, .ev-bub.low rect { fill: var(--brand); stroke: var(--brand); }
-.ev-bub.high text, .ev-bub.low text { fill: #fff; }
+.ev-bub :is(rect, path) { fill: var(--ev-ok); }
+.ev-bub.z-high :is(rect, path) { fill: var(--ev-hi); } .ev-bub.z-low :is(rect, path) { fill: var(--ev-lo); }
+.ev-bub text { fill: #fff; font-size: 12.5px; font-weight: 800; }
 .ev-val { fill: var(--fg); font-size: 10.5px; font-weight: 800; }
 .ev-med { fill: var(--ev-m); }
 .ev-mk { fill: var(--ev-e); } .ev-n { fill: var(--ev-e); font-size: 9.5px; font-weight: 800; }
@@ -42,7 +48,12 @@
 .ev-nav .in { flex: 1; min-width: 0; }
 .ev-nav .btn { flex: none; min-width: 44px; min-height: 44px; }
 .ev-card { margin-top: 10px; padding: 12px 8px 10px; }
-.ev-range { font-family: var(--f-mono); font-size: 12.5px; color: var(--mut); text-align: right; padding-right: 4px; min-height: 19px; }
+.ev-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: -12px -8px 10px; padding: 11px 12px; background: var(--s2); border-bottom: 1px solid var(--line); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ev-hd b { font-size: 16px; }
+.ev-hd svg { width: 18px; height: 18px; fill: none; stroke: var(--mut); stroke-width: 1.8; stroke-linecap: round; }
+.ev-hd svg.ev-hi { stroke: var(--brand-t); stroke-width: 3; }
+.ev-per { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.ev-range { font-family: var(--f-mono); font-size: 12px; color: var(--mut); }
 .ev-plot { display: flex; gap: 4px; }
 .ev-y { position: relative; flex: none; width: 30px; font-family: var(--f-mono); font-size: 10.5px; color: var(--mut); }
 .ev-y b { position: absolute; left: 0; top: 0; font-weight: 600; }
@@ -53,7 +64,12 @@
 .ev-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; padding: 0 4px; font-size: 12px; color: var(--mut); }
 .ev-leg i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
 .ev-leg i.g { background: var(--ev-g); border-radius: 50%; }
-.ev-leg i.f { background: color-mix(in srgb, var(--good-fill) 30%, transparent); width: 16px; }
+.ev-leg i.f { background: color-mix(in srgb, var(--good-fill) 45%, transparent); width: 18px; border-radius: 4px; }
+.ev-leg.box { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; gap: 8px 14px; }
+.ev-leg > span { display: inline-flex; align-items: center; }
+.ev-leg .ev-lg-g { flex-basis: 100%; gap: 7px; } .ev-lg-g small { display: block; font-size: 11px; }
+.ev-lg-c { width: 30px; height: 14px; flex: none; fill: none; stroke-width: 3; stroke-linecap: round; }
+.ev-lg-c .ev-z-ok { stroke: var(--ev-ok); } .ev-lg-c .ev-z-high { stroke: var(--ev-hi); } .ev-lg-c .ev-z-low { stroke: var(--ev-lo); }
 .ev-leg i.r { background: var(--ev-b); width: 6px; height: 12px; vertical-align: -2px; border-radius: 3px; }
 .ev-leg i.r.basal { background: var(--ev-basal); } .ev-leg i.r.mista, .ev-leg i.r.outra { background: var(--c-lunch); }
 .ev-leg i.ln { width: 0; height: 13px; border-left: 2px dashed var(--mut); border-radius: 0; vertical-align: -2px; }
@@ -61,8 +77,24 @@
 .ev-leg i.m { background: var(--ev-m); transform: rotate(45deg); } .ev-leg i.e { background: var(--ev-e); }
 .ev-card > .hint { margin: 8px 4px 0; }
 .ev-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.ev-kpi { padding: 12px; }
-.ev-kpi:last-child { grid-column: 1 / -1; }
+.ev-kpi { display: flex; gap: 8px; align-items: center; padding: 11px 10px; margin: 0; min-width: 0; }
+.ev-kpi > div { min-width: 0; }
+.ev-kpi svg { width: 24px; height: 24px; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ev-kpi.m { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); } .ev-kpi.m svg { stroke: var(--brand-t); }
+.ev-kpi.a { border-color: color-mix(in srgb, var(--good-fill) 55%, var(--line)); } .ev-kpi.a svg { stroke: var(--good-fill); }
+.ev-kpi em { font-style: normal; font-family: var(--f-body, inherit); font-size: 12.5px; font-weight: 600; }
+.ev-kpi.d, .ev-kpi.f { align-items: flex-start; }
+.ev-kpi.f > div { flex: 1; }
+.ev-zbar { display: flex; gap: 2px; height: 6px; margin: 2px 0 5px; border-radius: 3px; overflow: hidden; }
+.ev-zbar .ok { background: var(--ev-ok); } .ev-zbar .high { background: var(--ev-hi); } .ev-zbar .low { background: var(--ev-lo); }
+.ev-help { margin-top: 10px; padding: 0 12px; }
+.ev-help summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; cursor: pointer; }
+.ev-help summary::after { content: '⌄'; color: var(--mut); } .ev-help[open] summary::after { content: '⌃'; }
+.ev-help-b { border-top: 1px solid var(--line); padding: 8px 0 10px; font-size: 13px; color: var(--mut); }
+.ev-help p { margin: 6px 0; }
+.ev-help i { display: inline-block; margin-right: 8px; vertical-align: -2px; }
+.ev-help i.ln { height: 14px; border-left: 2px dashed var(--good-fill); }
+.ev-help i.bar { width: 6px; height: 13px; border-radius: 3px; background: var(--mut); }
 .ev-kpi span, .ev-kpi small { display: block; color: var(--mut); font-size: 12.5px; }
 .ev-kpi b { display: block; font-family: var(--f-display); font-size: 19px; line-height: 1.6; }
 .ev-tab { margin-top: 10px; padding-left: 12px; padding-right: 12px; }
@@ -77,8 +109,8 @@
 .ev-item em { font-style: normal; } .ev-item i { font-style: normal; color: var(--fg); font-weight: 700; } .ev-item i.high, .ev-item i.low { color: var(--brand-t); }
 .ev-item small { font-weight: 700; color: var(--c-lunch); white-space: nowrap; }
 .ev-item small.rapida { color: var(--good); } .ev-item small.basal { color: var(--ev-basal); }
+@media (min-width: 900px) { .ev-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 640px) {
-  .ev-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ev-kpi:last-child { grid-column: auto; }
   .ev-head, .ev-item { display: grid; grid-template-columns: 60px 60px minmax(0, 1fr) 110px 150px; grid-template-areas: "d h n q g"; gap: 10px; }
   .ev-head { color: var(--mut); font-size: 12px; font-weight: 600; padding-bottom: 6px; } .ev-head span:nth-child(4) { text-align: right; }
   .ev-item em { display: none; }
@@ -95,7 +127,7 @@
 .ev-guide.basal { stroke: var(--ev-basal); } .ev-guide.mista, .ev-guide.outra { stroke: var(--c-lunch); }
 .ev-cap { fill: var(--ev-b); } .ev-cap.basal { fill: var(--ev-basal); } .ev-cap.mista, .ev-cap.outra { fill: var(--c-lunch); }
 .ev-ref { stroke: var(--mut2); stroke-width: 1; stroke-dasharray: 2 5; opacity: .5; pointer-events: none; }
-.ev-svg .ev-bar.sel { stroke: var(--fg); stroke-width: 1.2; } .ev-dose.sel .hit { fill: var(--line); }
+.ev-svg .ev-bar.sel { stroke: var(--fg); stroke-width: 1.2; } .ev-dose.sel .card { stroke: var(--fg); stroke-width: 1.5; }
 .ev-gaptx { fill: var(--mut); font-size: 9.5px; font-style: italic; }
 .ev-how { margin-top: 4px; font-size: 11.5px; }
 .ev-prev { font-size: 11.5px; } .ev-prev b { color: var(--brand-t); white-space: nowrap; }
