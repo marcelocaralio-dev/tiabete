@@ -1,10 +1,11 @@
 /* Tratamento e Evolução: só tokens do GLUXO. Curva no vermelho da marca, faixa e insulina rápida no verde, basal no âmbar. */
 :root { --ev-g: var(--red-l); --ev-b: var(--good-fill); --ev-basal: var(--meal-y); --ev-e: var(--mut); --ev-m: var(--c-lunch); }
-.pn-evotrat { grid-column: 1 / -1; }
+/* sempre em largura total, também em telas largas (layout.css estreita os cards .wide); o tamanho compacto continua valendo */
+.pn-grid > .pn-c.pn-evotrat:not([data-sz="c"]) { grid-column: 1 / -1; }
 .ev-cs { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; width: 100%; }
 .ev-cs b { overflow-wrap: anywhere; }
 .ev-mini { display: block; width: 100%; height: auto; }
-.pn-evotrat[data-sz="c"] .ev-mini { display: none; }
+.pn-evotrat[data-sz="c"] :is(.ev-mini, .ev-leg) { display: none; }
 .ev-line { fill: none; stroke: var(--ev-g); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ev-area { fill: url(#ev-fill); } .ev-mini .ev-area { fill: url(#ev-mfill); }
 .ev-s0 { stop-color: var(--red); stop-opacity: .22; } .ev-s1 { stop-color: var(--red); stop-opacity: 0; }
@@ -12,7 +13,7 @@
 .ev-pt.low, .ev-pt.high { fill: var(--brand); stroke: var(--brand-l); }
 .ev-band { fill: var(--good-fill); opacity: .13; }
 .ev-lim { stroke: var(--good-fill); stroke-width: 1; opacity: .45; }
-.ev-grid { stroke: var(--line); stroke-width: 1; } .ev-grid.d { stroke: var(--mut2); }
+.ev-grid { stroke: var(--line); stroke-width: 1; } .ev-grid.d { stroke: var(--mut2); opacity: .55; }
 .ev-base { stroke: var(--line); stroke-width: 1.2; }
 .ev-ax { fill: var(--mut); font-family: var(--f-mono); font-size: 11px; }
 .ev-ax.d { fill: var(--fg); font-weight: 700; }
