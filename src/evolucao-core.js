@@ -62,7 +62,7 @@ function evSegments(pts, gap) {
 }
 /* escala vertical única (card e tela): sempre contém a faixa-alvo e todas as medições */
 function evRange(values, low, high) {
-  return { lo: Math.max(0, Math.floor((Math.min(low, ...values) - 20) / 10) * 10), hi: Math.ceil((Math.max(high, ...values) + 20) / 10) * 10 };
+  return { lo: Math.max(0, Math.floor(Math.min(50, low - 20, ...values.map(v => v - 10)) / 10) * 10), hi: Math.ceil(Math.max(250, high + 20, ...values.map(v => v + 30)) / 10) * 10 };
 }
 const evY = (v, lo, hi, top, bottom) => top + (1 - (v - lo) / (hi - lo)) * (bottom - top);
 /* rótulos em até n linhas sem sobrepor; -1 = sem espaço (a barra continua desenhada) */
