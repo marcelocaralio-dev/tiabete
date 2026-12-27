@@ -7,7 +7,7 @@ ok(C.evDoses([], plan).length === 0 && C.evIntakes(plan).length === 0, 'cadastro
 const d = C.evDoses([7, 12, 19, 22].map((h, i) => ({ id: 'a' + i, ts: t(h), insId: i < 3 ? 'l' : 'g', kind: i < 3 ? 'lunch' : 'basal', units: i ? 5 : undefined })), plan);
 ok(d.length === 4 && d[0].units === null && d[0].role === 'rapida' && d[3].role === 'basal', 'quatro aplicações separadas');
 ok(d.filter(x => C.evDoseIn(x, 'basal')).length === 1 && d.filter(x => C.evDoseIn(x, 'i:lispro')).length === 3 && !d.some(x => C.evDoseIn(x, 'm:glibenclamida')), 'seleção não mistura');
-ok(C.evPoints([{ ts: t(9), glucose: 120 }, { ts: t(7), glucose: 100 }, { ts: t(21), glucose: 95, noTime: true }]).map(p => p.glucose).join() === '100,120', 'ordem cronológica e sem horário');
+ok(C.evPoints([{ id: 1, ts: t(9), glucose: 120 }, { id: 2, ts: t(7), glucose: 100 }, { id: 3, ts: t(21), glucose: 95, noTime: true }]).map(p => p.glucose).join() === '100,120', 'ordem cronológica e sem horário');
 const ev = [{ ts: t(1), cat: 'dose', itemId: 'g', groups: ['insulin'], name: 'Glargina' }, { ts: t(2), cat: 'pause', itemId: 'm', groups: ['med'], name: 'Glibenclamida' }, { ts: null, cat: 'start', groups: [] }];
 ok(C.evEvents(ev, plan, 'all').length === 2 && C.evEvents(ev, plan, 'basal').length === 1 && C.evEvents(ev, plan, 'rapida').length === 0 && C.evEvents(ev, plan, 'm:glibenclamida').length === 1, 'eventos por tratamento');
 { const d = C.evSmooth([[0, 100], [10, 40], [20, 40], [30, 90]]), ys = d.replace(/^M/, '').split('C').flatMap(s => s.split(' ').map(Number).filter((v, i) => i % 2));
@@ -53,6 +53,23 @@ ok(C.evDoseH(1, 44) < C.evDoseH(3, 44), 'doses pequenas distintas');
 ok(C.evHit([{ t: 'med', id: 'm', x: 50, y0: 200, y1: 200 }, { t: 'dose', id: 'a', x: 50, y0: 10, y1: 210 }], 50, 200).map(h => h.id).join() === 'm', 'marcador tocado vence a linha');
 /* cores por faixa: cenário A */
 ok([54, 70, 133, 178, 180, 181, 182, 260].map(g => C.evZone(g, 70, 180)).join() === 'low,ok,ok,ok,ok,high,high,high', 'faixas da curva');
+/* registros inválidos não viram ponto, aplicação, tomada nem alteração */
+{ const bad = [null, undefined, '', 'x', NaN, 0, -1, '1700000000000'];
+  ok(bad.every(v => !C.evPoints([{ id: 1, ts: v, glucose: 100 }]).length && !C.evDoses([{ id: '1', kind: 'lunch', ts: v }], plan).length && !C.evIntakes({ meds: [], intakes: [{ id: '1', name: 'x', ts: v }] }).length && !C.evEvents([{ ts: v }], plan, 'all').length), 'horário inválido');
+  ok([null, undefined, '', '100', NaN, 0, 9, 1001].every(v => !C.evPoints([{ id: 1, ts: t(1), glucose: v }]).length), 'glicemia inválida');
+  ok([null, '', '4', 0, -2, NaN].every(v => C.evDoses([{ id: '1', ts: t(1), kind: 'lunch', units: v }], plan)[0].units === null), 'quantidade inválida não vira número');
+  ok(!C.evDoses([{ ts: t(1), kind: 'lunch' }, { id: '1', ts: t(1), kind: 'zzz' }], plan).length && !C.evIntakes({ meds: [], intakes: [{ id: '1', ts: t(1) }] }).length, 'registro incompleto'); }
+/* filtros: só o que tem registro */
+{ const o = (p, d, i) => C.evOptions(p, d, i).map(x => x[0]).join();
+  ok(o(plan, [], []) === 'all', 'cadastro sem registro não vira filtro');
+  ok(o(plan, C.evDoses([{ id: '1', ts: t(1), kind: 'basal', name: 'Glargina' }], plan), []) === 'all,basal,i:glargina', 'só basal'); }
+/* prescrição: item arquivado não é cadastro atual */
+ok(C.evDoses([{ id: '1', ts: t(1), kind: 'basal', insId: 'z' }], { insulin: [], archive: [{ id: 'z', name: 'Antiga', dose: '9' }] })[0].prescrita === '', 'arquivado sem prescrição atual');
+/* trechos da curva por limite e últimos dias com registros */
+ok(C.evRuns([180, 180, 130, 180]).map(r => r.i0 + '-' + r.i1 + ':' + r.high).join() === '0-1:180,2-2:130,3-3:180', 'trechos por contexto');
+ok(C.evZone(133, 70, 130) === 'high' && C.evZone(133, 70, 180) === 'ok' && C.evZone(54, 70, 130) === 'low' && C.evZone(70, 70, 130) === 'ok', 'jejum');
+{ const d = (day, h) => new Date(2026, 11, day, h).getTime();
+  ok(C.evLastDays([d(1, 8), d(10, 23), d(26, 0), d(26, 23), d(2, 5)], 3).map(x => new Date(x).getDate()).join() === '2,10,26', 'últimos três dias com registros'); }
 /* rótulos: uma linha só, sem sobrepor, dentro do gráfico; distantes ficam centrados */
 for (const xs of [[130, 130, 134, 150, 160, 190, 420], [5, 6, 7], [1190, 1199]]) {
   const l = C.evRowLefts(xs, 48, 1200, 4);
