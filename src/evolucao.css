@@ -6,7 +6,7 @@
 .ev-cs b { overflow-wrap: anywhere; }
 .ev-mini { display: block; width: 100%; height: auto; }
 .pn-evotrat[data-sz="c"] :is(.ev-mini, .ev-leg) { display: none; }
-.ev-line { fill: none; stroke: var(--ev-g); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ev-line { fill: none; stroke: var(--ev-g); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .ev-area { fill: url(#ev-fill); } .ev-mini .ev-area { fill: url(#ev-mfill); }
 .ev-s0 { stop-color: var(--red); stop-opacity: .22; } .ev-s1 { stop-color: var(--red); stop-opacity: 0; }
 .ev-pt { fill: var(--s1); stroke: var(--ev-g); stroke-width: 2.4; }
@@ -89,3 +89,11 @@
 .ev-det > .row:first-child { margin-bottom: 8px; align-items: center; }
 .ev-mr { padding: 8px 0; border-top: 1px solid var(--line); gap: 8px; align-items: center; }
 .ev-mr small { display: block; }
+.ev-guide { stroke: var(--ev-b); stroke-width: 1.5; opacity: .5; pointer-events: none; }
+.ev-guide.basal { stroke: var(--ev-basal); stroke-width: 3.5; } .ev-guide.mista, .ev-guide.outra { stroke: var(--c-lunch); }
+.ev-cap { stroke: var(--s1); stroke-width: 1.6; fill: none; }
+.ev-gaptx { fill: var(--mut); font-size: 9.5px; font-style: italic; }
+.ev-how { margin-top: 4px; font-size: 11.5px; }
+.ev-prev { font-size: 11.5px; } .ev-prev b { color: var(--brand-t); white-space: nowrap; }
+.ev-note { margin: 8px 4px 0; }
+.ev-opt { margin-top: 8px; min-height: 44px; }

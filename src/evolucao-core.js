@@ -9,11 +9,11 @@ const evNorm = s => String(s || '').trim().toLowerCase();
 /* aplicações do histórico (inslog) → itens com nome, categoria e quantidade como foram gravados */
 function evDoses(log, plan) {
   const items = [].concat((plan && plan.insulin) || [], (plan && plan.archive) || []), byId = new Map(items.map(i => [i.id, i]));
-  const kindRole = k => k === 'basal' ? 'basal' : k === 'extra' ? 'outra' : 'rapida';
   return (log || []).filter(r => r && isFinite(r.ts)).map(r => {
     const it = r.insId ? byId.get(r.insId) : null, med = r.med || {};
-    const name = String((it && it.name) || r.name || r.insulin || med.name || med.brand || (r.kind === 'basal' ? 'Insulina basal (sem nome)' : r.kind === 'extra' ? 'Outra insulina' : 'Insulina (sem nome)'));
-    const role = (it && EV_ROLES[it.role] && it.role) || kindRole(r.kind);
+    /* vale o que foi gravado com a aplicação (nome digitado e retrato r.med); o cadastro atual só preenche o que faltar */
+    const name = String(r.name || r.insulin || med.n || med.name || med.brand || (it && it.name) || (r.kind === 'basal' ? 'Insulina basal (sem nome)' : r.kind === 'extra' ? 'Outra insulina' : 'Insulina (sem nome)'));
+    const role = r.kind === 'basal' ? 'basal' : EV_ROLES[med.r] ? med.r : r.kind === 'extra' ? (it && EV_ROLES[it.role] ? it.role : 'outra') : it && it.role === 'mista' ? 'mista' : 'rapida';
     const units = typeof r.units === 'number' && isFinite(r.units) && r.units > 0 ? r.units : null;
     return { id: r.id, ts: r.ts, name, role, units, insId: r.insId || '', key: 'i:' + evNorm(name), prescrita: it ? String(it.dose || '') : '' };
   }).sort((a, b) => a.ts - b.ts);
@@ -69,6 +69,32 @@ function evClusters(xs, width, W, gap) {
   });
   return out;
 }
+/* escala de dose FIXA: a mesma quantidade tem sempre a mesma altura; acima de EV_DOSE_REF a barra para no topo (com marca) */
+const EV_DOSE_REF = 30, EV_LONG_GAP = 12 * 3600e3;
+const evDoseH = (units, max) => Math.max(3, Math.min(units, EV_DOSE_REF) / EV_DOSE_REF * max);
+/* intervalos longos sem medição: só para avisar; a curva continua ligando os registros reais */
+const evGaps = pts => pts.slice(1).map((p, i) => ({ a: pts[i].ts, b: p.ts, h: Math.round((p.ts - pts[i].ts) / 3600e3) })).filter(g => g.b - g.a > EV_LONG_GAP);
+/* nome em até `lines` linhas de `n` letras; só abrevia se não couber (o nome inteiro fica nos detalhes) */
+function evWrap(name, n, lines) {
+  const out = ['']; 
+  for (let w of String(name).split(/\s+/).filter(Boolean)) {
+    while (w) {
+      const cur = out[out.length - 1], room = n - cur.length - (cur ? 1 : 0);
+      if (w.length <= room) { out[out.length - 1] = cur ? cur + ' ' + w : w; w = ''; }
+      else if (cur) out.push('');
+      else { out[out.length - 1] = w.slice(0, n); w = w.slice(n); if (w) out.push(''); }
+    }
+  }
+  if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].slice(0, n - 1) + '…'; }
+  return out;
+}
+/* o que foi tocado. cands: { t, id, x, y0, y1 } (ponto: y0 = y1; linha-guia: trecho vertical).
+   Um ponto tocado vence a linha que passa por ele; havendo empate real devolve vários, para a pessoa escolher. */
+function evHit(cands, x, y) {
+  const list = cands.map(c => ({ ...c, d: Math.hypot(c.x - x, y < c.y0 ? c.y0 - y : y > c.y1 ? y - c.y1 : 0) })).sort((a, b) => a.d - b.d);
+  const pick = (set, max) => set.length && set[0].d <= max ? set.filter(c => c.d <= set[0].d + 5) : null;
+  return pick(list.filter(c => c.t === 'g'), 12) || pick(list.filter(c => c.t !== 'g'), 14) || pick(list, 22) || [];
+}
 /* marcadores muito próximos viram um só, com a contagem */
 function evGroup(list, X, gap) {
   const out = [];
@@ -85,4 +111,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit };

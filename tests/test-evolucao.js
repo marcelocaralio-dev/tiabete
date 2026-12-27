@@ -20,4 +20,19 @@ ok(C.evEvents(ev, plan, 'all').length === 2 && C.evEvents(ev, plan, 'basal').len
   ok(g.flatMap(k => k.idx).join() === '0,1,2,3,4,5,6', 'todas as aplicações em algum rótulo');
   ok(g.every((k, i) => k.cx - 38 >= 0 && k.cx + 38 <= 600 && (!i || k.cx - 38 >= g[i - 1].cx + 38 + 4)), 'rótulos sem sobrepor e dentro do gráfico');
   ok(C.evGroup([{ ts: 0 }, { ts: 5 }, { ts: 40 }], t => t, 14).map(x => x.items.length).join() === '2,1', 'marcadores agrupados'); }
+/* escala fixa de dose: não depende das outras doses; acima do limite para no topo */
+ok(C.evDoseH(6, 30) === 6 && C.evDoseH(30, 30) === 30 && C.evDoseH(80, 30) === 30 && C.evDoseH(1, 30) === 3, 'escala fixa de dose');
+/* classificação histórica: mudar o cadastro não muda aplicações antigas */
+{ const agora = { insulin: [{ id: 'x', name: 'Nome novo', role: 'basal' }] };
+  const d = C.evDoses([{ id: '1', ts: t(8), kind: 'lunch', insId: 'x', name: 'Lispro', units: 4, med: { n: 'Lispro', r: 'rapida' } },
+    { id: '2', ts: t(9), kind: 'dinner', insId: 'x', name: 'Lispro' }, { id: '3', ts: t(10), kind: 'extra', insId: 'x' }], agora);
+  ok(d[0].role === 'rapida' && d[0].name === 'Lispro' && d[1].role === 'rapida' && d[1].units === null, 'snapshot e tipo gravados valem');
+  ok(d[2].role === 'basal' && d[2].name === 'Nome novo', 'sem histórico, usa o cadastro atual'); }
+ok(C.evGaps([{ ts: t(0) }, { ts: t(10) }, { ts: t(10) + 20 * 3600e3 }]).map(g => g.h).join() === '20', 'intervalo longo');
+{ const w = C.evWrap('Insulina Asparte FlexPen Ultrarrápida', 17, 2); ok(w.length === 2 && w[0] === 'Insulina Asparte' && w[1].startsWith('FlexPen') && w.every(l => l.length <= 17) && C.evWrap('Lispro', 17, 2).join() === 'Lispro', 'nome em linhas'); }
+/* toque: ponto vence a linha-guia, linha-guia não rouba ponto distante, simultâneas pedem escolha */
+{ const c = [{ t: 'g', id: 'p', x: 100, y0: 80, y1: 80 }, { t: 'dose', id: 'a', x: 104, y0: 10, y1: 300 }, { t: 'dose', id: 'b', x: 200, y0: 10, y1: 300 }, { t: 'dose', id: 'c', x: 200, y0: 10, y1: 300 }, { t: 'dose', id: 'e', x: 212, y0: 10, y1: 300 }];
+  const ids = (x, y) => C.evHit(c, x, y).map(h => h.id).join();
+  ok(ids(102, 82) === 'p', 'ponto tocado'); ok(ids(105, 180) === 'a', 'linha tocada longe do ponto');
+  ok(ids(200, 150) === 'b,c', 'simultâneas'); ok(ids(212, 150) === 'e', 'próxima individualizada'); ok(ids(400, 100) === '', 'toque no vazio'); }
 console.log(fail ? fail + ' falha(s)' : 'evolução: OK'); process.exit(fail ? 1 : 0);
