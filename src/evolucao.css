@@ -25,14 +25,11 @@
 .ev-lead { stroke: var(--ev-b); stroke-width: 1; opacity: .55; } .ev-lead.basal { stroke: var(--ev-basal); } .ev-lead.mista, .ev-lead.outra { stroke: var(--c-lunch); }
 .ev-box { fill: var(--s2); stroke: var(--line); stroke-width: 1; }
 .ev-dose .card { fill: var(--s2); stroke: color-mix(in srgb, var(--mut) 40%, var(--line)); stroke-width: 1; }
-.ev-dose .tip { fill: var(--s2); stroke: color-mix(in srgb, var(--mut) 60%, var(--line)); stroke-width: 1; }
-.ev-dose .sep { stroke: var(--line); stroke-width: 1; }
-.ev-dose .pin { stroke: var(--ev-b); stroke-width: 1.5; } .ev-dose .dot { fill: var(--ev-b); }
-.ev-dose .pin.basal { stroke: var(--ev-basal); } .ev-dose .dot.basal { fill: var(--ev-basal); }
-.ev-dose :is(.pin, .dot):is(.mista, .outra) { stroke: var(--c-lunch); fill: var(--c-lunch); }
+.ev-dose .pin { fill: none; stroke: var(--ev-b); stroke-width: 1.5; }
+.ev-dose .pin.basal { stroke: var(--ev-basal); } .ev-dose .pin:is(.mista, .outra) { stroke: var(--c-lunch); }
 .ev-dose .tag, .ev-q { fill: var(--ev-b); } .ev-dose.basal .tag, .ev-q.basal { fill: var(--ev-basal); } .ev-dose.mista .tag, .ev-dose.outra .tag, .ev-q.mista, .ev-q.outra { fill: var(--c-lunch); }
-.ev-dose .u { fill: var(--fg); font-size: 12.5px; font-weight: 800; } .ev-dose .m { font-size: 10px; font-weight: 500; fill: var(--mut); }
-.ev-dose .t { font-size: 10px; font-weight: 600; fill: var(--mut); }
+.ev-dose .u { fill: var(--fg); font-size: 16px; font-weight: 800; } .ev-dose .un { font-size: 10px; font-weight: 700; }
+.ev-dose .t { font-size: 11px; font-weight: 600; fill: var(--mut); }
 .ev-q { font-size: 10.5px; font-weight: 800; }
 .ev-bub :is(rect, path) { fill: var(--ev-ok); }
 .ev-bub.z-high :is(rect, path) { fill: var(--ev-hi); } .ev-bub.z-low :is(rect, path) { fill: var(--ev-lo); }

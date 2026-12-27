@@ -53,13 +53,9 @@ ok(C.evDoseH(1, 44) < C.evDoseH(3, 44), 'doses pequenas distintas');
 ok(C.evHit([{ t: 'med', id: 'm', x: 50, y0: 200, y1: 200 }, { t: 'dose', id: 'a', x: 50, y0: 10, y1: 210 }], 50, 200).map(h => h.id).join() === 'm', 'marcador tocado vence a linha');
 /* cores por faixa: cenário A */
 ok([54, 70, 133, 178, 180, 181, 182, 260].map(g => C.evZone(g, 70, 180)).join() === 'low,ok,ok,ok,ok,high,high,high', 'faixas da curva');
-/* cartões: sem sobreposição, dentro do gráfico e sem cobrir a ligação de outro (muitos, iguais, distantes) */
-{ const run = xs => C.evCardLayout(xs.map((x, i) => ({ x, w: 80 + (i % 3) * 18, h: i % 4 ? 33 : 44 })), 1200, 5);
-  for (const xs of [[130, 130, 134, 150, 160, 190, 200, 200, 420], [200, 500, 900], [1190, 1192, 1196], Array.from({ length: 20 }, (_, i) => 140 + i * 9)]) {
-    const r = run(xs);
-    ok(r.every(c => c.left >= 0 && c.left + c.w <= 1200), 'dentro do gráfico ' + xs[0]);
-    ok(r.every((a, i) => r.every((b, j) => i >= j || a.left + a.w <= b.left || b.left + b.w <= a.left || a.y + a.h <= b.y || b.y + b.h <= a.y)), 'sem sobreposição ' + xs[0]);
-    ok(r.every((a, i) => r.every((b, j) => i === j || b.x <= a.left || b.x >= a.left + a.w || a.y >= b.top)), 'ligação livre ' + xs[0]); }
-  ok(Math.max(...run([430, 434, 440, 446, 452, 458, 470]).map(c => c.y + c.h)) <= 200, 'grupo de 7 sem pilha alta');
-  ok(run([200, 500, 900]).every(c => c.y === 0 && c.side === 'c'), 'distantes ficam centrados e embaixo'); }
+/* rótulos: uma linha só, sem sobrepor, dentro do gráfico; distantes ficam centrados */
+for (const xs of [[130, 130, 134, 150, 160, 190, 420], [5, 6, 7], [1190, 1199]]) {
+  const l = C.evRowLefts(xs, 48, 1200, 4);
+  ok(l.length === xs.length && l.every((v, i) => v >= 0 && v + 48 <= 1200 && (!i || v >= l[i - 1] + 52 - 1e-6)), 'linha de rótulos ' + xs[0]); }
+ok(C.evRowLefts([200, 500, 900], 48, 1200, 4).join() === '176,476,876', 'distantes centrados');
 console.log(fail ? fail + ' falha(s)' : 'evolução: OK'); process.exit(fail ? 1 : 0);

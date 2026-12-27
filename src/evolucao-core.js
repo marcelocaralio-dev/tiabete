@@ -86,39 +86,12 @@ const EV_LEG = [['rapida', 'Insulina rápida'], ['basal', 'Insulina basal'], ['m
 const evLegRoles = acts => EV_LEG.filter(([r]) => acts.some(d => d.t === 'dose' && d.role === r));
 /* cor da curva por faixa: abaixo, dentro (limites inclusive) ou acima da referência */
 const evZone = (g, low, high) => g < low ? 'low' : g > high ? 'high' : 'ok';
-/* cartões das aplicações. items em ordem de x: {x, w, h}; y = distância do cartão até o piso (cresce para cima).
-   Cada cartão fica centrado na sua linha ou ao lado dela. Nunca cobre outro cartão nem a ligação de outro:
-   não invade a linha de quem ainda vai ser colocado, e sobe quando precisa passar por cima de uma já colocada. */
-function evCardLayout(items, W, gap) {
-  const n = items.length, ltr = items.map((_, i) => i), ends = [];
-  for (let i = 0, j = n - 1; i <= j; i++, j--) { ends.push(i); if (i < j) ends.push(j); }
-  /* três ordens de colocação; fica a que ocupa menos altura */
-  const score = r => [r.bad, Math.max(0, ...r.out.map(c => c.y + c.h)), r.out.reduce((t, c) => t + c.y + (c.side === 'c' ? 0 : 1), 0)];
-  return [ltr, ltr.slice().reverse(), ends].map(o => evPlace(items, o, W, gap))
-    .sort((p, q) => { const a = score(p), b = score(q); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; })[0].out;
-}
-function evPlace(items, order, W, gap) {
-  const done = [], out = []; let bad = 0;
-  order.forEach((idx, k) => {
-    const { x, w, h } = items[idx], rest = order.slice(k + 1).map(i => items[i]);
-    const opts = [['c', Math.max(0, Math.min(W - w, x - w / 2))], ['l', x - w - 5], ['r', x + 5]].filter(([s, left]) => left >= 0 && left + w <= W
-      && !rest.some(m => m.x > left - 3 && m.x < left + w + 3) && (s !== 'c' || (x >= left + 6 && x <= left + w - 6)));
-    if (!opts.length) bad++;
-    let best = null;
-    for (const [side, left] of (opts.length ? opts : [['c', Math.max(0, Math.min(W - w, x - w / 2))]])) {
-      const near = done.filter(p => left < p.left + p.w + gap && p.left < left + w + gap), poles = done.filter(p => p.x > left - 3 && p.x < left + w + 3);
-      /* a própria ligação também não pode passar por dentro de um cartão já colocado */
-      const over = done.filter(p => x > p.left - 3 && x < p.left + p.w + 3), free = v => over.every(p => p.y >= v + (side === 'c' ? 0 : h / 2) + gap);
-      const ys = [0].concat(near.map(p => p.y + p.h + gap), poles.map(p => p.top + gap)).sort((a, b) => a - b)
-        .filter(v => near.every(p => v >= p.y + p.h + gap || v + h + gap <= p.y) && poles.every(p => v >= p.top + gap));
-      let y = ys.find(free), blocked = y == null; if (blocked) y = ys[0];
-      if (!best || (blocked ? 1 : 0) < best.blocked || ((blocked ? 1 : 0) === best.blocked && y < best.y)) best = { side, left, y, blocked: blocked ? 1 : 0 };
-    }
-    bad += best.blocked;
-    const c = { x, w, h, side: best.side, left: best.left, y: best.y, top: best.y + (best.side === 'c' ? 0 : h / 2) };
-    done.push(c); out[idx] = c;
-  });
-  return { out, bad };
+/* rótulos quadrados numa única linha: só os muito próximos se afastam para os lados (a ligação continua no horário real).
+   xs em ordem crescente; devolve a borda esquerda de cada um. */
+function evRowLefts(xs, size, W, gap) {
+  const out = [];
+  evClusters(xs, n => n * size + (n - 1) * gap, W, gap).forEach(g => g.idx.forEach((i, k) => { out[i] = g.cx - g.w / 2 + k * (size + gap); }));
+  return out;
 }
 /* nome em até `lines` linhas de `n` letras; só abrevia se não couber (o nome inteiro fica nos detalhes) */
 function evWrap(name, n, lines) {
@@ -157,4 +130,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evCardLayout };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts };
