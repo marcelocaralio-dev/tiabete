@@ -187,7 +187,7 @@ function evCard() {
   let m = evBand(sc, 0, W);
   list.forEach((d, i) => {
     for (let h = 0; h < 24; h += step) { const x = at[i] + h * pxh; m += `<line class="ev-grid${h ? '' : ' d'}" x1="${n1(x)}" x2="${n1(x)}" y1="14" y2="${bottom}"/><text class="ev-ax${h ? '' : ' d'}" x="${n1(x)}" y="${axisY}" text-anchor="middle">${h ? pad(h) + 'h' : fmtDM(d)}</text>`; }
-    if (i && next(list[i - 1]) !== d) m += `<text class="ev-gaptx ev-skip" x="${n1(at[i] - EV_MSKIP / 2)}" y="${axisY}" text-anchor="middle">⋯</text>`;
+    if (i && next(list[i - 1]) !== d) m += `<line class="ev-base" x1="${n1(at[i] - EV_MSKIP / 2)}" x2="${n1(at[i] - EV_MSKIP / 2)}" y1="14" y2="${bottom}" stroke-dasharray="2 5"/><text class="ev-gaptx ev-skip" x="${n1(at[i] - EV_MSKIP / 2)}" y="10" text-anchor="middle">⋯</text>`;
   });
   /* a curva nunca atravessa dias sem registro */
   const runs = list.reduce((l, d) => { const r = l[l.length - 1]; if (r && r[1] === d) r[1] = next(d); else l.push([d, next(d)]); return l; }, []).map(([a, b]) => pts.filter(p => p.ts >= a && p.ts < b));
