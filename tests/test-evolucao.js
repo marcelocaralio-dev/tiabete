@@ -66,7 +66,9 @@ ok([54, 70, 133, 178, 180, 181, 182, 260].map(g => C.evZone(g, 70, 180)).join() 
 /* prescrição: item arquivado não é cadastro atual */
 ok(C.evDoses([{ id: '1', ts: t(1), kind: 'basal', insId: 'z' }], { insulin: [], archive: [{ id: 'z', name: 'Antiga', dose: '9' }] })[0].prescrita === '', 'arquivado sem prescrição atual');
 /* trechos da curva por limite e últimos dias com registros */
-ok(C.evRuns([180, 180, 130, 180]).map(r => r.i0 + '-' + r.i1 + ':' + r.high).join() === '0-1:180,2-2:130,3-3:180', 'trechos por contexto');
+ok(C.evCurveStops(70, 180).join(';') === '192,high;180,ok;70,ok;58,low', 'degradê só por valor');
+/* cenários: [valor, limite do contexto, cor do marcador] */
+ok([[54, 180, 'low'], [54, 130, 'low'], [70, 180, 'ok'], [120, 130, 'ok'], [130, 130, 'ok'], [150, 130, 'high'], [150, 180, 'ok'], [180, 180, 'ok'], [192, 180, 'high'], [260, 180, 'high']].every(([g, h, z]) => C.evZone(g, 70, h) === z), 'marcadores por contexto');
 ok(C.evZone(133, 70, 130) === 'high' && C.evZone(133, 70, 180) === 'ok' && C.evZone(54, 70, 130) === 'low' && C.evZone(70, 70, 130) === 'ok', 'jejum');
 { const d = (day, h) => new Date(2026, 11, day, h).getTime();
   ok(C.evLastDays([d(1, 8), d(10, 23), d(26, 0), d(26, 23), d(2, 5)], 3).map(x => new Date(x).getDate()).join() === '2,10,26', 'últimos três dias com registros'); }

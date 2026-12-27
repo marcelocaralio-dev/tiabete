@@ -62,8 +62,10 @@ function evEvents(events, plan, sel) {
 }
 /* medições reais com horário conhecido (sem horário não dá para posicionar) */
 const evPoints = recs => (recs || []).filter(r => r && !r.noTime && evId(r.id) && evValidTs(r.ts) && evNum(r.glucose) && r.glucose >= EV_GLU[0] && r.glucose <= EV_GLU[1]).slice().sort((a, b) => a.ts - b.ts);
-/* trechos seguidos de medições com o mesmo limite superior (jejum tem limite próprio) */
-const evRuns = highs => highs.reduce((l, h, i) => { const r = l[l.length - 1]; if (r && r.high === h) r.i1 = i; else l.push({ i0: i, i1: i, high: h }); return l; }, []);
+/* cor da curva: depende só do VALOR em cada altura (nunca do contexto da medição). Verde de low a high; fora disso,
+   degradê até o vermelho em EV_FADE mg/dL. Devolve os pontos do degradê, do maior valor para o menor. */
+const EV_FADE = 12;
+const evCurveStops = (low, high) => [[high + EV_FADE, 'high'], [high, 'ok'], [low, 'ok'], [low - EV_FADE, 'low']];
 /* os últimos n dias do calendário que têm algum registro (meia-noite local), em ordem */
 const evLastDays = (times, n) => [...new Set(times.filter(evValidTs).map(t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }))].sort((a, b) => a - b).slice(-n);
 /* escala vertical única (card e tela): sempre contém a faixa-alvo e todas as medições */
@@ -140,4 +142,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts, evRuns, evLastDays };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts, evLastDays, evCurveStops, EV_FADE };

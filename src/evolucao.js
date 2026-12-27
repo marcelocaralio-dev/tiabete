@@ -61,24 +61,17 @@ function evBubbles(pts, X, sc, W, limit = EV_GB + 8) {
     return `<g class="ev-bub z-${evZ(p)}"><path d="M${n1(x - 4)} ${n1(top < y ? top + 18 : top + 1)}l4 ${top < y ? 4 : -4}l4 ${top < y ? -4 : 4}Z"/><rect x="${n1(cx - 17)}" y="${n1(top)}" width="34" height="19" rx="6"/><text x="${n1(cx)}" y="${n1(top + 14)}" text-anchor="middle">${fn(p.glucose, 0)}</text></g>`;
   }).join('');
 }
-/* curva única pelas medições em ordem. A cor muda na altura dos limites (degradê de cortes secos); como o limite superior
-   depende do contexto, cada trecho é recortado até a metade do caminho para a medição vizinha e usa o limite da sua medição. */
+/* curva única pelas medições em ordem. Degradê vertical preso à escala: cada altura tem a cor do seu valor (faixa 70–180),
+   com transição suave nos limites. O contexto de jejum só muda os marcadores (evZ), nunca a curva. */
 function evCurve(pts, X, sc, id) {
   if (pts.length < 2) return '';
-  const p = pts.map(q => [X(q.ts), sc.y(q.glucose)]), d = evSmooth(p), H = 220, last = p.length - 1;
-  const o = v => Math.max(0, Math.min(1, v / H)).toFixed(4), lo = o(sc.y(LIM.low - .5));
-  const stop = (c, v) => `<stop offset="${v}" class="ev-z-${c}"/>`;
-  const highs = pts.map(q => highOf(q)), mid = i => (p[i][0] + p[i + 1][0]) / 2;
-  const grads = [...new Set(highs)].map(h => { const hi = o(sc.y(h + .5)); return `<linearGradient id="${id}-g${h}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${H}">${stop('high', 0)}${stop('high', hi)}${stop('ok', hi)}${stop('ok', lo)}${stop('low', lo)}${stop('low', 1)}</linearGradient>`; }).join('');
-  let clips = '', over = '', line = '';
-  evRuns(highs).forEach((r, k) => {
-    const x0 = r.i0 ? mid(r.i0 - 1) : p[0][0] - 20, x1 = r.i1 < last ? mid(r.i1) : p[last][0] + 20, top = sc.y(r.high), w = n1(x1 - x0);
-    clips += `<clipPath id="${id}-r${k}"><rect x="${n1(x0)}" y="-10" width="${w}" height="${H + 20}"/></clipPath><clipPath id="${id}-o${k}"><rect x="${n1(x0)}" y="-10" width="${w}" height="${n1(top + 10)}"/></clipPath>`;
-    over += `<path class="ev-over" clip-path="url(#${id}-o${k})" d="${d}L${n1(p[last][0])} ${n1(top)}L${n1(p[0][0])} ${n1(top)}Z"/>`;
-    line += `<path class="ev-line" stroke="url(#${id}-g${r.high})" clip-path="url(#${id}-r${k})" d="${d}"/>`;
-  });
-  return `<defs>${grads}${clips}</defs>${over}${line}`;
+  const p = pts.map(q => [X(q.ts), sc.y(q.glucose)]), d = evSmooth(p), H = 220, last = p.length - 1, top = sc.y(LIM.high);
+  const stops = evCurveStops(LIM.low, LIM.high).map(([v, z]) => `<stop offset="${Math.max(0, Math.min(1, sc.y(v) / H)).toFixed(4)}" class="ev-z-${z}"/>`).join('');
+  return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${H}">${stops}</linearGradient><clipPath id="${id}-c"><rect x="0" y="0" width="100000" height="${n1(top)}"/></clipPath></defs>
+    <path class="ev-over" clip-path="url(#${id}-c)" d="${d}L${n1(p[last][0])} ${n1(top)}L${n1(p[0][0])} ${n1(top)}Z"/><path class="ev-line" stroke="url(#${id})" d="${d}"/>`;
 }
+/* limite de jejum: referência própria, sempre visível; não interfere na cor da curva */
+const evFast = (sc, W) => `<line class="ev-fast" x1="0" x2="${W}" y1="${n1(sc.y(FAST.high))}" y2="${n1(sc.y(FAST.high))}"/>`;
 /* linha-guia de cada aplicação, no horário real, da base ao topo (atrás da curva; mesma espessura para todas).
    No mesmo minuto os traços se alternam, para as duas cores continuarem visíveis sem deslocar nada. */
 const evGuides = (acts, X, top, base) => {
@@ -139,21 +132,20 @@ function evGraph(D, vw) {
   const yax = evTicks(sc).map(t => `<span style="top:${n1(sc.y(t))}px">${t}</span>`).join('');
   return { ...win, html: `<div class="ev-plot"><div class="ev-y" aria-hidden="true" style="height:${H}px"><b>mg/dL</b>${yax}${hasUI ? `<em style="top:${base - EV_BAR - 24}px">UI</em><span style="top:${base - EV_BAR}px">${EV_DOSE_REF}</span><span style="top:${base - EV_BAR / 2}px">${EV_DOSE_REF / 2}</span>` : ''}</div>
     <div class="ev-scroll" data-noswipe tabindex="0" aria-label="Linha do tempo por hora. Deslize para os lados."><svg class="ev-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${pts.length} medições, ${acts.length} registros de aplicação ou medicamento, ${events.length} alterações do tratamento">
-      ${evBand(sc, 0, W)}${grid}${evGuides(acts, X, EV_GT - 16, base)}${evCurve(curve, X, sc, 'ev-zf')}${evGapMarks(curve, X, W, EV_GT - 6)}<line class="ev-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${hasUI ? `<line class="ev-ref" x1="0" x2="${W}" y1="${base - EV_BAR}" y2="${base - EV_BAR}"/>` : ''}${bars}${evMarks(events, X, W, mky)}
+      ${evBand(sc, 0, W)}${grid}${evGuides(acts, X, EV_GT - 16, base)}${evFast(sc, W)}${evCurve(curve, X, sc, 'ev-zf')}${evGapMarks(curve, X, W, EV_GT - 6)}<line class="ev-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${hasUI ? `<line class="ev-ref" x1="0" x2="${W}" y1="${base - EV_BAR}" y2="${base - EV_BAR}"/>` : ''}${bars}${evMarks(events, X, W, mky)}
       <line class="ev-cur" y1="${EV_GT - 16}" y2="${base}" hidden/>${pts.map(p => `<circle class="ev-pt z-${evZ(p)}" cx="${n1(X(p.ts))}" cy="${n1(sc.y(p.glucose))}" r="5"/>`).join('')}${evBubbles(pts, X, sc, W)}${axis}</svg></div></div>` };
 }
 /* legenda por categoria visual (nomes completos ficam na lista e nos detalhes) */
-function evLegend(acts, events, pts, short) {
+function evLegend(acts, events, short) {
   const have = evLegRoles(acts), roles = EV_LEG.filter(([r]) => r === 'rapida' || r === 'basal' || have.some(h => h[0] === r));
-  const fast = pts.some(p => p.context === 'jejum') ? ` · em jejum, alto acima de ${FAST.high}` : '';
-  const zones = `<span class="ev-lg-g"><svg class="ev-lg-c" viewBox="0 0 26 12" aria-hidden="true"><path class="ev-z-low" d="M1 9Q4 11 8 8"/><path class="ev-z-ok" d="M8 8Q13 3 17 5"/><path class="ev-z-high" d="M17 5Q21 7 25 2"/></svg><span>Glicemia<small>verde: ${LIM.low}–${LIM.high} · vermelho forte: &gt;${LIM.high} · vermelho fraco: &lt;${LIM.low}${fast}</small></span></span>`;
+  const zones = `<span class="ev-lg-g"><svg class="ev-lg-c" viewBox="0 0 26 12" aria-hidden="true"><path class="ev-z-low" d="M1 9Q4 11 8 8"/><path class="ev-z-ok" d="M8 8Q13 3 17 5"/><path class="ev-z-high" d="M17 5Q21 7 25 2"/></svg><span>Glicemia<small>linha verde de ${LIM.low} a ${LIM.high} · vai a vermelho forte acima e fraco abaixo · pontos em jejum: vermelho acima de ${FAST.high}</small></span></span>`;
   const dose = acts.some(d => d.t === 'dose') ? '<span><i class="ln"></i>Linha vertical: horário</span><span><i class="r bar"></i>Barra: quantidade</span>' : '';
-  return `<div class="ev-leg${short ? '' : ' box'}">${zones}${short ? '' : `<span><i class="f"></i>Faixa de referência (${LIM.low}–${LIM.high})</span>`}${roles.map(([r, l]) => `<span><i class="r ${r}"></i>${l}</span>`).join('')}${dose}${acts.some(d => d.t === 'med') ? '<span><i class="m"></i>Medicamento utilizado</span>' : ''}${events.length ? '<span><i class="e"></i>Alteração do tratamento</span>' : ''}</div>`;
+  return `<div class="ev-leg${short ? '' : ' box'}">${zones}<span><i class="f"></i>Faixa de referência: ${LIM.low}–${LIM.high} mg/dL</span><span><i class="fast"></i>Limite de jejum: ${FAST.high} mg/dL</span>${roles.map(([r, l]) => `<span><i class="r ${r}"></i>${l}</span>`).join('')}${dose}${acts.some(d => d.t === 'med') ? '<span><i class="m"></i>Medicamento utilizado</span>' : ''}${events.length ? '<span><i class="e"></i>Alteração do tratamento</span>' : ''}</div>`;
 }
 function evHelp(D) {
   return `<details class="card ev-help"${EV.help === false ? '' : ' open'}><summary>Como interpretar</summary><div class="ev-help-b">
     <p><i class="ln"></i>Linha vertical: horário da aplicação.</p><p><i class="bar"></i>Barra inferior: quantidade aplicada (topo = ${EV_DOSE_REF} UI; ▲ passa disso). ○ = dose não informada.</p>
-    <p>◆ Medicamento utilizado. Círculo com símbolo: alteração do tratamento (não é aplicação).</p><p>Em jejum, o limite superior é ${FAST.high} mg/dL; nas demais medições, ${LIM.high}.</p>
+    <p>◆ Medicamento utilizado. Círculo com símbolo: alteração do tratamento (não é aplicação).</p><p>A cor da linha segue a faixa ${LIM.low}–${LIM.high}. A linha tracejada ciano é o limite de jejum (${FAST.high} mg/dL): medição em jejum acima dele tem o ponto vermelho.</p>
     <p>Em intervalo longo, a linha só liga os registros: não houve medição ali.</p><p>↔ Deslize para ver as horas. Toque numa medição ou aplicação para ver os detalhes.${D.noTime ? ` ${D.noTime} medição(ões) sem horário não aparecem.` : ''}</p></div></details>`;
 }
 /* por que não há o que mostrar */
@@ -191,7 +183,7 @@ function evCard() {
   });
   /* a curva nunca atravessa dias sem registro */
   const runs = list.reduce((l, d) => { const r = l[l.length - 1]; if (r && r[1] === d) r[1] = next(d); else l.push([d, next(d)]); return l; }, []).map(([a, b]) => pts.filter(p => p.ts >= a && p.ts < b));
-  m += evGuides(acts, X, 14, base) + runs.map((r, i) => evCurve(r, X, sc, 'ev-zm' + i) + evGapMarks(r, X, W, 10)).join('');
+  m += evGuides(acts, X, 14, base) + evFast(sc, W) + runs.map((r, i) => evCurve(r, X, sc, 'ev-zm' + i) + evGapMarks(r, X, W, 10)).join('');
   if (hasDose || strip) m += `<line class="ev-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>`;
   if (hasUI) m += `<line class="ev-ref" x1="0" x2="${W}" y1="${base - 30}" y2="${base - 30}"/>`;
   m += evBars(acts, X, W, { base, max: 30, wb: 12, wr: 8 }) + evMarks(events, X, W, base + 12);
@@ -206,7 +198,7 @@ function evCard() {
     <span class="pn-sub ev-cs"><b>${esc(D.name)}</b><span class="num">${upTo}</span></span>
     <div class="ev-mwrap" style="height:${H}px"><div class="ev-y" aria-hidden="true">${yax}</div>
       <div class="ev-mscroll" data-noswipe data-last="${last ? n1(X(last)) : ''}"><svg class="ev-mini" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${m}</svg></div></div>
-    ${evLegend(acts, events, pts, true)}${none ? `<span class="pn-sub">${none}</span>` : ''}
+    ${evLegend(acts, events, true)}${none ? `<span class="pn-sub">${none}</span>` : ''}
     <span class="pn-sub ev-prev">${which} · deslize ↔ · <b>Ver histórico completo ›</b></span></div>`;
 }
 
@@ -250,7 +242,7 @@ function viewEvolucao() {
   let h = banners() + `<div class="ev-top"><p>Glicemia e aplicações por horário</p><select class="in" id="ev-sel" data-ev="sel" aria-label="Tratamento">${D.opts.map(([k, l]) => `<option value="${esc(k)}"${k === D.sel ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
     <div class="ev-nav"><button type="button" class="btn sm" data-act="ev-move" data-k="-1" aria-label="Horas anteriores">‹</button><input class="in" type="date" data-ev="day" aria-label="Ir para o dia" value="${esc(EV.end ? isoDate(new Date(EV.goto)) : '')}" max="${isoDate(new Date())}"><button type="button" class="btn sm" data-act="ev-move" data-k="1" aria-label="Horas seguintes">›</button><button type="button" class="btn sm" data-act="ev-now">Recente</button></div>`;
   h += `<div class="card ev-card"><div class="ev-hd"><svg viewBox="0 0 24 24" class="ev-hi" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg><b>Glicemia × Tratamento</b><span class="ev-per"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span class="ev-range num" aria-live="off"></span></span></div>
-    ${G.html}${evLegend(EV.g.acts, EV.g.events, EV.g.pts)}
+    ${G.html}${evLegend(EV.g.acts, EV.g.events)}
     ${evNotes(D, EV.g.pts, EV.g.acts, EV.g.events)}</div>`;
   h += `<div id="ev-det" aria-live="polite">${evDetail(D)}</div>` + evKpis(D) + evHelp(D) + evTable(D) + evMedsHTML();
   h += `<button type="button" class="btn full" data-act="go" data-r="linhatempo" style="margin-top:12px">Ver linha do tempo terapêutica</button>`;
