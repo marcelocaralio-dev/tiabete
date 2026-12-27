@@ -2,11 +2,11 @@
    UM ÚNICO gráfico: curva sólida das medições, faixa de referência, barras das aplicações (sempre no horário real) e marcadores de alteração.
    Exclusivamente histórico: não classifica, não recomenda, não interpreta. */
 /* acompanhamento por hora: uma única linha de tempo contínua; nada é agrupado nem comparado entre períodos */
-const EV = { sel: null, end: '', goto: 0, picked: null, scroll: null, sig: '', g: null, all: false };
-const EV_DAY = 864e5, EV_HR = 36e5, EV_PX_H = 28, EV_SPAN = 21;
+const EV = { sel: null, end: '', goto: 0, picked: null, scroll: null, sig: '', g: null, n: 0 };
+const EV_DAY = 864e5, EV_HR = 36e5, EV_PX_H = 28, EV_SPAN = 21, EV_PAD = 28;
 /* geometria (px): a área da glicemia é fixa; a das aplicações cresce só o necessário para os rótulos */
-const EV_GT = 28, EV_GB = 200, EV_BAR = 44, EV_BW = 96, EV_WRAP = 17;
-const evRowH = d => 14 + 10 * evWrap(d.name, EV_WRAP, 3).length;
+const EV_GT = 28, EV_GB = 200, EV_BAR = 44, EV_BW = 96, EV_WRAP = 15;
+const evRowH = d => 14 + 10 * evWrap(d.name, EV_WRAP, 4).length;
 const evSel = () => { if (EV.sel == null) { try { EV.sel = localStorage.getItem('tb-ev-sel') || 'all'; } catch (e) { EV.sel = 'all'; } } return EV.sel; };
 const evDay0 = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const evH0 = ts => { const d = new Date(ts); d.setMinutes(0, 0, 0); return d.getTime(); };
@@ -29,9 +29,6 @@ function evWindow(D, vw) {
   const start = evDay0(addDays(b, -EV_SPAN)), a = Math.min(Math.max(start, evH0(first) - 2 * EV_HR), b - Math.ceil(vw / EV_PX_H) * EV_HR);
   return { a, b, older: first < a, newer: b < top };
 }
-/* medições do trecho mais uma vizinha de cada lado, para a curva não ser cortada nas bordas */
-const evSpanPts = (pts, a, b) => { let i = pts.findIndex(p => p.ts >= a); if (i < 0) i = pts.length; let j = i; while (j < pts.length && pts[j].ts < b) j++; return pts.slice(Math.max(0, i - 1), j + 1); };
-
 /* ---------- desenho ---------- */
 function evYScale(pts, top = EV_GT, bottom = EV_GB) {
   const { lo, hi } = evRange(pts.map(p => p.glucose), LIM.low, LIM.high);
@@ -60,18 +57,22 @@ function evCurve(pts, X, sc, bottom) {
   const p = pts.map(q => [X(q.ts), sc.y(q.glucose)]), d = evSmooth(p);
   return `<path class="ev-area" d="${d}L${n1(p[p.length - 1][0])} ${bottom}L${n1(p[0][0])} ${bottom}Z"/><path class="ev-line" d="${d}"/>`;
 }
-/* linha-guia de cada aplicação, no horário real, da base ao topo (fica atrás da curva; a basal é mais larga) */
-const evGuides = (acts, X, top, base) => acts.filter(d => d.t === 'dose').sort((p, q) => (q.role === 'basal') - (p.role === 'basal'))
-  .map(d => `<line class="ev-guide ${d.role}" x1="${n1(X(d.ts))}" x2="${n1(X(d.ts))}" y1="${top}" y2="${base}"/>`).join('');
+/* linha-guia de cada aplicação, no horário real, da base ao topo (atrás da curva; mesma espessura para todas).
+   No mesmo minuto os traços se alternam, para as duas cores continuarem visíveis sem deslocar nada. */
+const evGuides = (acts, X, top, base) => {
+  const seen = {};
+  return acts.filter(d => d.t === 'dose').map(d => { const k = Math.round(X(d.ts)), n = seen[k] = (seen[k] || 0) + 1; return `<line class="ev-guide ${d.role}" x1="${n1(X(d.ts))}" x2="${n1(X(d.ts))}" y1="${top}" y2="${base}"${n > 1 ? ` stroke-dashoffset="${(n - 1) * 4}"` : ''}/>`; }).join('');
+};
 /* altura dos rótulos do maior grupo */
 const evLabelH = (doses, X, W) => Math.max(24, ...evClusters(doses.map(d => X(d.ts)), () => EV_BW, W, 4).map(g => 4 + g.idx.reduce((t, i) => t + evRowH(doses[i]), 0)));
 /* uma barra por aplicação, no horário registrado; só os rótulos se agrupam quando próximos */
 function evBars(acts, X, W, o) {
   const meds = acts.filter(d => d.t === 'med'), doses = acts.filter(d => d.t !== 'med');
-  const items = doses.map(d => { const h = d.units ? evDoseH(d.units, o.max) : 8; return { d, x: X(d.ts), y: o.base - h, h }; });
+  const items = doses.map(d => { const h = d.units ? evDoseH(d.units, o.max) : 6; return { d, x: X(d.ts), y: o.base - h, h }; });
   const groups = evClusters(items.map(i => i.x), n => o.full ? EV_BW : n * 17 + 4, W, 4), bottom = o.base - o.max - 7;
-  /* a basal é mais larga e fica atrás: duas aplicações no mesmo minuto continuam visíveis */
-  const bars = items.slice().sort((p, q) => (q.d.role === 'basal') - (p.d.role === 'basal')).map(({ d, x, y, h }) => { const w = d.role === 'basal' ? o.wb : o.wr; return `<rect class="ev-bar ${d.role}${d.units ? '' : ' none'}" x="${n1(x - w / 2)}" y="${n1(y)}" width="${w}" height="${n1(h)}" rx="2"/>${d.units > EV_DOSE_REF ? `<path class="ev-cap" d="M${n1(x - w / 2 - 1)} ${n1(y + 7)}l${w + 2} -3"/>` : ''}`; }).join('');
+  /* a basal é mais larga e fica atrás: duas aplicações no mesmo minuto continuam visíveis. Sem dose: só um anel, sem altura fictícia */
+  const bars = items.slice().sort((p, q) => (q.d.role === 'basal') - (p.d.role === 'basal')).map(({ d, x, y, h }) => { const w = d.role === 'basal' ? o.wb : o.wr;
+    return !d.units ? `<circle class="ev-bar none ${d.role}" data-bar="${esc(d.id)}" cx="${n1(x)}" cy="${o.base - 3.5}" r="3"/>` : `<rect class="ev-bar ${d.role}" data-bar="${esc(d.id)}" x="${n1(x - w / 2)}" y="${n1(y)}" width="${w}" height="${n1(h)}" rx="2"/>${d.units > EV_DOSE_REF ? `<path class="ev-cap ${d.role}" d="M${n1(x - 4)} ${n1(y - 1)}l4 -5l4 5Z"/>` : ''}`; }).join('');
   let leads = '', boxes = '';
   for (const g of groups) {
     const left = g.cx - g.w / 2, bh = o.full ? 4 + g.idx.reduce((t, i) => t + evRowH(items[i].d), 0) : 15, top = bottom - bh;
@@ -82,7 +83,7 @@ function evBars(acts, X, W, o) {
       leads += `<line class="ev-lead ${d.role}" x1="${n1(Math.max(left + 5, Math.min(left + g.w - 5, x)))}" y1="${n1(bottom)}" x2="${n1(x)}" y2="${n1(y)}"/>`;
       if (o.full) {
         const rh = evRowH(d);
-        boxes += `<g class="ev-dose ${d.role}" data-dose="${esc(d.id)}"><rect class="hit" x="${n1(left)}" y="${n1(ry)}" width="${g.w}" height="${rh}"/><rect class="tag" x="${n1(left + 3)}" y="${n1(ry + 3)}" width="3" height="${rh - 6}" rx="1.5"/><text class="u" x="${n1(left + 10)}" y="${n1(ry + 11)}">${d.units ? evUI(d.units) : 'sem dose'}<tspan class="m" dx="4">${HM(d.ts)}</tspan></text>${evWrap(d.name, EV_WRAP, 3).map((l, j) => `<text class="m" x="${n1(left + 10)}" y="${n1(ry + 21 + j * 10)}">${esc(l)}</text>`).join('')}</g>`;
+        boxes += `<g class="ev-dose ${d.role}" data-dose="${esc(d.id)}"><rect class="hit" x="${n1(left)}" y="${n1(ry)}" width="${g.w}" height="${rh}"/><rect class="tag" x="${n1(left + 3)}" y="${n1(ry + 3)}" width="3" height="${rh - 6}" rx="1.5"/><text class="u" x="${n1(left + 10)}" y="${n1(ry + 11)}">${d.units ? evUI(d.units) : 'sem dose'}<tspan class="m" dx="4">${HM(d.ts)}</tspan></text>${evWrap(d.name, EV_WRAP, 4).map((l, j) => `<text class="m" x="${n1(left + 10)}" y="${n1(ry + 21 + j * 10)}">${esc(l)}</text>`).join('')}</g>`;
         ry += rh;
       } else boxes += `<text class="ev-q ${d.role}" x="${n1(left + 2 + k * 17 + 8.5)}" y="${n1(top + 11)}" text-anchor="middle">${d.units ? fn(d.units, 1) : '?'}</text>`;
     });
@@ -106,16 +107,16 @@ const evBand = (sc, x, w) => `<rect class="ev-band" x="${x}" width="${w}" y="${n
 const evDefs = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ev-s0"/><stop offset="1" class="ev-s1"/></linearGradient></defs>`;
 
 function evGraph(D, vw) {
-  const win = evWindow(D, vw), { a, b } = win, W = Math.round((b - a) / EV_HR * EV_PX_H), X = ts => (ts - a) / EV_HR * EV_PX_H;
+  const win = evWindow(D, vw), { a, b } = win, W = Math.round((b - a) / EV_HR * EV_PX_H) + 2 * EV_PAD, X = ts => EV_PAD + (ts - a) / EV_HR * EV_PX_H;
   const inW = x => x.ts >= a && x.ts < b, curve = evSpanPts(D.pts, a, b), pts = D.pts.filter(inW), acts = evActs(D).filter(inW), events = D.events.filter(inW);
   const sc = evYScale(curve);
   /* altura sob medida: o maior grupo de rótulos define a área das aplicações */
   const doses = acts.filter(d => d.t !== 'med'), hasUI = doses.some(d => d.units);
-  const base = EV_GB + 20 + evLabelH(doses, X, W) + 11 + EV_BAR, H = base + 50, mky = base + 13, axy = base + 31;
+  const base = EV_GB + 20 + evLabelH(doses, X, W) + 11 + EV_BAR, H = base + 56, mky = base + 13, axy = base + 31;
   let grid = '', axis = '';
   for (let t = evH0(a); t <= b; t += EV_HR) {
     const x = X(t); if (x < 0 || x > W) continue;
-    const h = new Date(t).getHours(), anchor = x < 14 ? 'start' : x > W - 14 ? 'end' : 'middle';
+    const h = new Date(t).getHours(), anchor = 'middle';
     grid += `<line class="ev-grid${h ? '' : ' d'}" x1="${n1(x)}" x2="${n1(x)}" y1="${EV_GT - 16}" y2="${base}"/>`;
     axis += `<text class="ev-ax" x="${n1(x)}" y="${axy}" text-anchor="${anchor}">${pad(h)}h</text>${h ? '' : `<text class="ev-ax d" x="${n1(x)}" y="${axy + 14}" text-anchor="${anchor}">${fmtDM(t)}</text>`}`;
   }
@@ -124,40 +125,46 @@ function evGraph(D, vw) {
   const yax = evTicks(sc).map(t => `<span style="top:${n1(sc.y(t))}px">${t}</span>`).join('');
   return { ...win, html: `<div class="ev-plot"><div class="ev-y" aria-hidden="true" style="height:${H}px"><b>mg/dL</b>${yax}${hasUI ? `<em style="top:${base - EV_BAR - 24}px">UI</em><span style="top:${base - EV_BAR}px">${EV_DOSE_REF}</span><span style="top:${base - EV_BAR / 2}px">${EV_DOSE_REF / 2}</span>` : ''}</div>
     <div class="ev-scroll" data-noswipe tabindex="0" aria-label="Linha do tempo por hora. Deslize para os lados."><svg class="ev-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${pts.length} medições, ${acts.length} registros de aplicação ou tomada, ${events.length} alterações do tratamento">
-      ${evDefs('ev-fill')}${evBand(sc, 0, W)}${grid}${evGuides(acts, X, EV_GT - 16, base)}${evCurve(curve, X, sc, EV_GB)}${evGapMarks(curve, X, W, EV_GT - 6)}<line class="ev-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${bars}${evMarks(events, X, W, mky)}
+      ${evDefs('ev-fill')}${evBand(sc, 0, W)}${grid}${evGuides(acts, X, EV_GT - 16, base)}${evCurve(curve, X, sc, EV_GB)}${evGapMarks(curve, X, W, EV_GT - 6)}<line class="ev-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${hasUI ? `<line class="ev-ref" x1="0" x2="${W}" y1="${base - EV_BAR}" y2="${base - EV_BAR}"/>` : ''}${bars}${evMarks(events, X, W, mky)}
       <line class="ev-cur" y1="${EV_GT - 16}" y2="${base}" hidden/>${pts.map(p => `<circle class="ev-pt${evTone(p)}" cx="${n1(X(p.ts))}" cy="${n1(sc.y(p.glucose))}" r="4.5"/>`).join('')}${evBubbles(pts, X, sc, W)}${axis}</svg></div></div>` };
 }
-/* legenda com o nome completo de cada insulina presente no trecho */
+/* legenda por categoria visual (nomes completos ficam nos cartões, na lista e nos detalhes) */
 function evLegend(acts, events, gaps, short) {
-  const doses = acts.filter(d => d.t === 'dose'), seen = new Map(); doses.forEach(d => seen.set(d.name + '|' + d.role, d));
-  return `<div class="ev-leg"><span><i class="g"></i>Glicemia</span><span><i class="f"></i>Faixa ${LIM.low}–${LIM.high}</span>${[...seen.values()].map(d => `<span><i class="r ${d.role}"></i>${esc(d.name)} (${d.role === 'basal' ? 'basal' : d.role === 'rapida' ? 'rápida' : d.role === 'mista' ? 'pré-misturada' : 'outra'})</span>`).join('')}${acts.some(d => d.t === 'med') ? '<span><i class="m"></i>Medicamento</span>' : ''}${events.length ? '<span><i class="e"></i>Alteração</span>' : ''}</div>${doses.length && short ? `<div class="ev-leg ev-how"><span>Linha: horário · Barra: dose (topo = ${EV_DOSE_REF} UI ou mais)</span></div>` : ''}${doses.length && !short ? `<div class="ev-leg ev-how"><span>Linha vertical: horário da aplicação. Barra: quantidade (escala fixa; no topo = ${EV_DOSE_REF} UI ou mais).${doses.some(d => !d.units) ? ' Barra vazada: dose não informada.' : ''}</span></div>` : ''}${gaps ? '<div class="ev-leg ev-how"><span>Onde há intervalo longo, a linha apenas liga os registros: não houve medição ali.</span></div>' : ''}`;
+  const doses = acts.filter(d => d.t === 'dose'), how = [];
+  if (doses.length) how.push('<span><i class="ln"></i>Linha vertical: horário da aplicação</span>', `<span><i class="r"></i>Barra inferior: quantidade aplicada (topo = ${EV_DOSE_REF} UI; ▲ passa disso)</span>`);
+  if (!short && doses.some(d => !d.units)) how.push('<span>○ dose não informada</span>');
+  if (!short && gaps) how.push('<span>Em intervalo longo, a linha só liga os registros: não houve medição ali.</span>');
+  return `<div class="ev-leg"><span><i class="g"></i>Glicemia</span><span><i class="f"></i>Faixa de referência ${LIM.low}–${LIM.high}</span>${evLegRoles(acts).map(([r, l]) => `<span><i class="r ${r}"></i>${l}</span>`).join('')}${acts.some(d => d.t === 'med') ? '<span><i class="m"></i>Medicamento</span>' : ''}${events.length ? '<span><i class="e"></i>Alteração do tratamento</span>' : ''}</div>${how.length ? `<div class="ev-leg ev-how">${how.join('')}</div>` : ''}`;
 }
 /* por que não há o que mostrar */
 function evNotes(D, pts, acts, events) {
-  const out = [], med = D.sel[0] === 'm', doses = acts.filter(d => d.t === 'dose');
+  const out = [], med = D.sel[0] === 'm', doses = acts.filter(d => d.t === 'dose'), takes = acts.filter(d => d.t === 'med');
   if (!pts.length && !acts.length && !events.length) out.push('Nenhum registro neste período.');
   if (!pts.length) out.push(!D.pts.length && D.noTime ? 'Nenhuma medição com horário válido (há medições sem horário).' : 'Nenhuma medição com horário neste período.');
-  if (!med && !doses.length) out.push('Nenhuma aplicação de insulina neste período.');
+  if (!med && !doses.length) out.push('Nenhuma aplicação de insulina registrada neste período.');
   else if (!med && doses.every(d => !d.units)) out.push('Nenhuma dose informada neste período.');
-  if (med && !acts.length) out.push('Nenhuma tomada deste medicamento neste período.');
+  if ((med || (D.sel === 'all' && (S.plan.meds || []).some(m => m.name && !m.sug))) && !takes.length) out.push('Nenhuma tomada de medicamento registrada neste período.');
+  if (!events.length) out.push('Nenhuma alteração do tratamento neste período.');
   return out.map(t => `<p class="hint ev-note">${t}</p>`).join('');
 }
 /* ---------- card do Início: as últimas 24 horas registradas, mesma lógica ---------- */
-function evCard() {
+function evCard(width) {
   const D = evData(), all = evActs(D), ts = D.pts.concat(all, D.events).map(x => x.ts);
   const last = ts.length ? Math.max(...ts) : Date.now(), b = evH0(last) + EV_HR, a = b - 24 * EV_HR;
   const inW = x => x.ts >= a && x.ts < b, pts = D.pts.filter(inW), acts = all.filter(inW), events = D.events.filter(inW);
   /* largura real do card: o texto do desenho não encolhe em tela estreita nem fica gigante em tela larga */
-  const view = document.getElementById('view'), W = Math.max(240, Math.min(900, ((view && view.clientWidth) || 360) - 62)), L = 26, X = t => L + (t - a) / (b - a) * (W - L - 6);
-  /* no card, a curva só vem de fora das 24 h se a medição anterior for próxima: não sugere acompanhamento onde não houve */
-  const curve = D.pts.filter(p => p.ts >= a - 12 * EV_HR && p.ts < b), sc = evYScale(curve, 16, 96), meds = acts.length || events.length;
-  const hasUI = acts.some(d => d.t === 'dose' && d.units), base = 164, axisY = meds ? 190 : 116, H = axisY + 4, bottom = meds ? base + 3 : 102;
+  const view = document.getElementById('view'), W = Math.max(240, Math.min(1600, width || ((view && view.clientWidth) || 360) - 62)), L = 26, X = t => L + 7 + (t - a) / (b - a) * (W - L - 16);
+  /* mesma regra da tela: só entra medição de fora das 24 h se estiver perto da borda */
+  const curve = evSpanPts(D.pts, a, b), sc = evYScale(curve, 16, 96);
+  const hasDose = acts.some(d => d.t === 'dose'), hasUI = acts.some(d => d.t === 'dose' && d.units), strip = !hasDose && (acts.length || events.length);
+  /* a área de UI só existe com aplicação; tomadas e alterações sozinhas usam uma faixa baixa, sem escala */
+  const base = hasDose ? 164 : 122, axisY = hasDose ? 190 : strip ? 148 : 116, H = axisY + 6, bottom = hasDose || strip ? base + 3 : 102;
   let m = evBand(sc, L, W - L);
   const close = sc.y(LIM.low) - sc.y(LIM.high) < 12;
   m += `<text class="ev-ax" x="0" y="${n1(sc.y(LIM.high) + (close ? 0 : 4))}">${LIM.high}</text><text class="ev-ax" x="0" y="${n1(sc.y(LIM.low) + (close ? 9 : 4))}">${LIM.low}</text>`;
   const step = W < 300 ? 6 : W > 560 ? 2 : 4;
-  for (let t = a; t <= b; t += EV_HR) { const h = new Date(t).getHours(), x = X(t); if (h % step || x > W - 14 || x < L + 8) continue; m += `<line class="ev-grid${h ? '' : ' d'}" x1="${n1(x)}" x2="${n1(x)}" y1="6" y2="${bottom}"/><text class="ev-ax${h ? '' : ' d'}" x="${n1(x)}" y="${axisY}" text-anchor="middle">${h ? pad(h) + 'h' : fmtDM(t)}</text>`; }
-  if (meds) m += evGuides(acts, X, 6, base);
+  for (let t = a; t <= b; t += EV_HR) { const h = new Date(t).getHours(), x = X(t); if (h % step) continue; m += `<line class="ev-grid${h ? '' : ' d'}" x1="${n1(x)}" x2="${n1(x)}" y1="6" y2="${bottom}"/><text class="ev-ax${h ? '' : ' d'}" x="${n1(x)}" y="${axisY}" text-anchor="${x < L + 16 ? 'start' : x > W - 18 ? 'end' : 'middle'}">${h ? pad(h) + 'h' : fmtDM(t)}</text>`; }
+  if (hasDose) m += evGuides(acts, X, 6, base);
   m += evGapMarks(curve, X, W, 12);
   m += `<svg x="${L}" y="0" width="${W - L}" height="104" viewBox="${L} 0 ${W - L} 104">${evCurve(curve, X, sc, 96).replace(/ev-fill/g, 'ev-mfill')}</svg>`;
   if (!pts.length) m += `<text class="ev-ax" x="${n1((W + L) / 2)}" y="34" text-anchor="middle">Nenhuma medição nas últimas 24 h</text>`;
@@ -170,11 +177,13 @@ function evCard() {
     if (pts.some(q => q !== p && Math.abs(X(q.ts) - x) < 13 && sc.y(q.glucose) > y - 12 && sc.y(q.glucose) < y + 3)) return;
     used.push({ p, x, y }); m += `<text class="ev-val" x="${n1(x)}" y="${n1(y)}" text-anchor="middle">${fn(p.glucose, 0)}</text>`;
   });
-  if (meds) m += `<line class="ev-base" x1="${L}" x2="${W}" y1="${base}" y2="${base}"/>${hasUI ? `<text class="ev-ax" x="0" y="${base - 22}">${EV_DOSE_REF}</text><text class="ev-ax" x="0" y="${base - 1}">UI</text>` : ''}` + evBars(acts, X, W, { base, max: 30, wb: 8, wr: 4, full: false }) + evMarks(events, X, W, base + 9);
+  if (hasDose || strip) m += `<line class="ev-base" x1="${L}" x2="${W}" y1="${base}" y2="${base}"/>`;
+  if (hasUI) m += `<line class="ev-ref" x1="${L}" x2="${W}" y1="${base - 30}" y2="${base - 30}"/><text class="ev-ax" x="0" y="${base - 26}">${EV_DOSE_REF}</text><text class="ev-ax" x="0" y="${base - 1}">UI</text>`;
+  m += evBars(acts, X, W, { base, max: 30, wb: 8, wr: 4, full: false }) + evMarks(events, X, W, base + 9);
   const per = `24 h até ${fmtDM(last)} ${HM(last)}`;
   return `<button type="button" class="pn-c pn-evotrat wide" data-act="go" data-r="evolucao" aria-label="Tratamento e Evolução: ${esc(D.name)}, ${per}. Toque para abrir.">${pnHead('trend', 'Tratamento e Evolução')}
     <span class="pn-sub ev-cs"><b>${esc(D.name)}</b><span class="num">${ts.length ? per : 'sem registros'}</span></span>
-    <svg class="ev-mini" viewBox="0 0 ${W} ${H}" aria-hidden="true">${evDefs('ev-mfill')}${m}</svg>${evLegend(acts, events, evGaps(curve).length, true)}${D.sel[0] !== 'm' && !acts.some(d => d.t === 'dose') ? '<span class="pn-sub">Nenhuma aplicação de insulina nas últimas 24 h.</span>' : ''}
+    <svg class="ev-mini" viewBox="0 0 ${W} ${H}" aria-hidden="true">${evDefs('ev-mfill')}${m}</svg>${evLegend(acts, events, evGaps(curve).length, true)}${D.sel[0] !== 'm' && !hasDose ? '<span class="pn-sub">Nenhuma aplicação de insulina nas últimas 24 h.</span>' : hasDose && !hasUI ? '<span class="pn-sub">Nenhuma dose informada nas últimas 24 h.</span>' : ''}${D.sel[0] === 'm' && !acts.length ? '<span class="pn-sub">Nenhuma tomada de medicamento nas últimas 24 h.</span>' : ''}
     <span class="pn-sub ev-prev">Prévia resumida das últimas 24 h${used.length < pts.length ? ' (nem todas as medições têm número)' : ''} · <b>Ver histórico completo ›</b></span></button>`;
 }
 
@@ -185,14 +194,14 @@ function evKpis(D) {
   const k = (l, v, sub) => `<div class="card ev-kpi"><span>${l}</span><b class="num">${v}</b><small>${sub}</small></div>`;
   return `<div class="ev-kpis">${k('Última medição', p ? fn(p.glucose, 0) : '—', p ? `mg/dL · ${fmtDM(p.ts)} ${HM(p.ts)}` : 'nenhuma')}
     ${k(med ? 'Última tomada' : 'Última aplicação', !last ? '—' : med ? esc(last.qty || HM(last.ts)) : last.units ? evUI(last.units) : 'sem dose', last ? `${esc(last.name)} · ${fmtDM(last.ts)} ${HM(last.ts)}` : 'nenhuma')}
-    ${k('Últimas 24 h', day.length, med ? 'tomadas registradas' : `aplicações · ${basal} basal`)}</div>`;
+    ${k('Últimas 24 h', day.length, med ? 'tomadas registradas' : D.sel === 'all' ? `aplicações · ${basal} basal` : 'aplicações')}</div>`;
 }
 const evNear = (D, x) => { const around = D.pts.filter(r => Math.abs(r.ts - x.ts) <= EV_NEAR_MS); return { bef: around.filter(r => r.ts <= x.ts).pop(), aft: around.find(r => r.ts > x.ts) }; };
 function evTable(D) {
   const list = evActs(D).reverse();
   if (!list.length) return '<div class="card ev-tab"><b class="ev-th">Registros</b><p class="hint">Nenhuma aplicação ou tomada registrada. Isso não quer dizer que não houve uso.</p></div>';
-  const show = list.slice(0, EV.all ? 100 : 6), g = r => r ? `<i class="${evTone(r).trim()}">${fn(r.glucose, 0)}</i>` : '—';
-  return `<div class="card ev-tab"><div class="row sp"><b class="ev-th">Registros</b>${list.length > 6 ? `<button type="button" class="btn sm" data-act="ev-all">${EV.all ? 'Ver menos' : 'Ver mais'}</button>` : ''}</div>
+  const show = list.slice(0, 6 + EV.n), g = r => r ? `<i class="${evTone(r).trim()}">${fn(r.glucose, 0)}</i>` : '—';
+  return `<div class="card ev-tab"><div class="row sp"><b class="ev-th">Registros</b><span class="row ev-pn">${EV.n ? '<button type="button" class="btn sm" data-act="ev-less">Ver menos</button>' : ''}${show.length < list.length ? '<button type="button" class="btn sm" data-act="ev-all">Ver mais</button>' : ''}</span></div>
     <div class="ev-list"><div class="ev-head" aria-hidden="true"><span>Data</span><span>Horário</span><span>Tratamento</span><span>Dose</span><span>Glicemia próxima</span></div>${show.map(x => { const { bef, aft } = evNear(D, x), dose = x.t === 'dose';
       const tipo = !dose ? 'medicamento' : x.role === 'basal' ? 'basal' : x.role === 'rapida' ? 'rápida' : x.role === 'mista' ? 'pré-misturada' : 'outra';
       return `<button type="button" class="ev-item" data-act="ev-row" data-k="${x.t}" data-id="${esc(x.id)}"><span class="d num">${fmtDM(x.ts)}</span><span class="h num">${HM(x.ts)}</span><span class="n">${esc(x.name)} <small class="${dose ? x.role : 'med'}">${tipo}</small></span><b class="q num">${!dose ? esc(x.qty || 'não informada') : x.units ? evUI(x.units) : 'não informada'}</b><span class="g num">${bef || aft ? `<em>Glicemia </em>${g(bef)} → ${g(aft)}` : '<em>Sem glicemia próxima</em>'}</span></button>`; }).join('')}</div>
@@ -245,8 +254,8 @@ function evDetail(D, pick) {
   } else {
     const dose = p.t === 'dose', around = D.pts.filter(r => Math.abs(r.ts - x.ts) <= EV_NEAR_MS), bef = around.filter(r => r.ts <= x.ts).pop(), aft = around.find(r => r.ts > x.ts);
     title = dose ? 'Aplicação registrada' : 'Tomada registrada';
-    rows = evRow(dose ? 'Insulina' : 'Medicamento', x.name) + (dose ? evRow('Quantidade aplicada', x.units ? evUI(x.units) : 'não informada') + evRow('Tipo', EV_ROLES[x.role]) : evRow('Quantidade tomada', x.qty || 'não informada'))
-      + evRow('Data e horário', evWhen(x.ts)) + evRow('Dose no cadastro atual (prescrição)', x.prescrita)
+    rows = evRow(dose ? 'Insulina' : 'Medicamento', x.name) + (dose ? evRow('Quantidade aplicada', x.units ? evUI(x.units) : 'não informada') + evRow('Classificação', EV_ROLES[x.role]) : evRow('Quantidade tomada', x.qty || 'não informada'))
+      + evRow('Data e horário', evWhen(x.ts)) + evRow(dose ? 'Dose prescrita no cadastro atual' : 'Prescrição no cadastro atual', x.prescrita || 'não informada')
       + evRow('Medição antes (até 3 h)', bef ? `${fn(bef.glucose, 0)} mg/dL às ${HM(bef.ts)}` : 'nenhuma registrada') + evRow('Medição depois (até 3 h)', aft ? `${fn(aft.glucose, 0)} mg/dL às ${HM(aft.ts)}` : 'nenhuma registrada') + evRow('Refeição', evMealTxt(x.ts));
   }
   return `<div class="card ev-det"><div class="row sp"><b>${title}</b>${pick ? '' : '<span class="row ev-pn"><button type="button" class="btn sm" data-act="ev-pn" data-k="-1" aria-label="Anterior">‹</button><button type="button" class="btn sm" data-act="ev-pn" data-k="1" aria-label="Seguinte">›</button></span>'}</div>${rows}</div>`;
@@ -254,6 +263,7 @@ function evDetail(D, pick) {
 /* linha vertical no item escolhido */
 function evCursor() {
   const c = document.querySelector('.ev-svg .ev-cur'), p = EV.picked, G = EV.g; if (!c || !G) return;
+  document.querySelectorAll('.ev-svg [data-dose], .ev-svg [data-bar]').forEach(el => el.classList.toggle('sel', !!p && p.t === 'dose' && (el.dataset.dose || el.dataset.bar) === p.id));
   const list = !p || p.t === 'multi' ? [] : p.t === 'g' ? G.pts : p.t === 'e' ? G.events : G.acts, x = list.find(i => i.id === (p && p.id));
   if (x) { c.setAttribute('x1', G.X(x.ts)); c.setAttribute('x2', G.X(x.ts)); c.removeAttribute('hidden'); c.style.display = ''; } else c.style.display = 'none';
 }
@@ -276,17 +286,29 @@ document.addEventListener('click', e => {
 /* ---------- posição da rolagem: abre no registro mais recente e se mantém nos redesenhos ---------- */
 function evRangeText(sc) {
   const el = document.querySelector('.ev-range'), G = EV.g; if (!el || !G) return;
-  const t0 = G.a + sc.scrollLeft / EV_PX_H * EV_HR, t1 = Math.min(G.b, t0 + sc.clientWidth / EV_PX_H * EV_HR);
+  const t0 = G.a + Math.max(0, sc.scrollLeft - EV_PAD) / EV_PX_H * EV_HR, t1 = Math.min(G.b, t0 + sc.clientWidth / EV_PX_H * EV_HR);
+  /* hora ou data que ficaria pela metade na borda da rolagem some até caber inteira */
+  sc.querySelectorAll('text.ev-ax').forEach(x => { const c = +x.getAttribute('x') - sc.scrollLeft, h = x.classList.contains('d') ? 17 : 11; x.style.visibility = c - h < 0 || c + h > sc.clientWidth ? 'hidden' : ''; });
   const f = t => `${fmtDM(t)} ${pad(new Date(t).getHours())}h`; el.textContent = f(t0) + ' – ' + f(t1);
 }
 function evAfterRender() {
   const sc = document.querySelector('.ev-scroll'); if (!sc || !EV.g) return;
   const sig = [EV.end, evSel()].join('|'), last = Math.max(0, ...EV.g.pts.concat(EV.g.acts).map(x => x.ts));
-  sc.scrollLeft = sig === EV.sig && EV.scroll != null ? EV.scroll : EV.goto ? EV.g.X(EV.goto) : last ? EV.g.X(last) - sc.clientWidth + 40 : sc.scrollWidth;
+  sc.scrollLeft = sig === EV.sig && EV.scroll != null ? EV.scroll : EV.goto ? EV.g.X(EV.goto) : last ? EV.g.X(last) - sc.clientWidth + EV_BW / 2 + 8 : sc.scrollWidth;
   EV.sig = sig; EV.scroll = sc.scrollLeft; evRangeText(sc);
   sc.addEventListener('scroll', () => { EV.scroll = sc.scrollLeft; evRangeText(sc); }, { passive: true }); evCursor();
 }
-new MutationObserver(() => { const sc = document.querySelector('.ev-scroll:not([data-ready])'); if (sc) { sc.dataset.ready = '1'; evAfterRender(); } }).observe(document.documentElement, { childList: true, subtree: true });
+/* miniatura: redesenha na largura real do card (o texto não encolhe nem estica) */
+function evFit() {
+  document.querySelectorAll('.ev-mini:not([data-ready])').forEach(svg => {
+    const w = Math.round(svg.getBoundingClientRect().width); if (!w) return; svg.dataset.ready = '1';
+    if (Math.abs(w - svg.viewBox.baseVal.width) < 4) return;
+    const t = document.createElement('template'); t.innerHTML = evCard(w); const n = t.content.querySelector('.ev-mini');
+    if (n) { svg.setAttribute('viewBox', n.getAttribute('viewBox')); svg.innerHTML = n.innerHTML; }
+  });
+}
+window.addEventListener('resize', () => { document.querySelectorAll('.ev-mini[data-ready]').forEach(s => s.removeAttribute('data-ready')); evFit(); });
+new MutationObserver(() => { evFit(); const sc = document.querySelector('.ev-scroll:not([data-ready])'); if (sc) { sc.dataset.ready = '1'; evAfterRender(); } }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- controles ---------- */
 document.addEventListener('change', e => {
@@ -313,7 +335,8 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('click', async e => {
   const el = e.target.closest && e.target.closest('[data-act^="ev-"]'); if (!el) return; const a = el.dataset.act, k = el.dataset.k;
-  if (a === 'ev-all') EV.all = !EV.all;
+  if (a === 'ev-all') EV.n += 50;
+  else if (a === 'ev-less') EV.n = 0;
   else if (a === 'ev-now') { EV.end = ''; EV.goto = 0; EV.sig = ''; EV.picked = null; }
   else if (a === 'ev-move') {
     const sc = document.querySelector('.ev-scroll'), G = EV.g; if (!sc || !G) return;

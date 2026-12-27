@@ -21,7 +21,7 @@ ok(C.evEvents(ev, plan, 'all').length === 2 && C.evEvents(ev, plan, 'basal').len
   ok(g.every((k, i) => k.cx - 38 >= 0 && k.cx + 38 <= 600 && (!i || k.cx - 38 >= g[i - 1].cx + 38 + 4)), 'rótulos sem sobrepor e dentro do gráfico');
   ok(C.evGroup([{ ts: 0 }, { ts: 5 }, { ts: 40 }], t => t, 14).map(x => x.items.length).join() === '2,1', 'marcadores agrupados'); }
 /* escala fixa de dose: não depende das outras doses; acima do limite para no topo */
-ok(C.evDoseH(6, 30) === 6 && C.evDoseH(30, 30) === 30 && C.evDoseH(80, 30) === 30 && C.evDoseH(1, 30) === 3, 'escala fixa de dose');
+ok(C.evDoseH(6, 30) === 6 && C.evDoseH(30, 30) === 30 && C.evDoseH(80, 30) === 30 && C.evDoseH(1, 30) === 2, 'escala fixa de dose');
 /* classificação histórica: mudar o cadastro não muda aplicações antigas */
 { const agora = { insulin: [{ id: 'x', name: 'Nome novo', role: 'basal' }] };
   const d = C.evDoses([{ id: '1', ts: t(8), kind: 'lunch', insId: 'x', name: 'Lispro', units: 4, med: { n: 'Lispro', r: 'rapida' } },
@@ -35,4 +35,20 @@ ok(C.evGaps([{ ts: t(0) }, { ts: t(10) }, { ts: t(10) + 20 * 3600e3 }]).map(g =>
   const ids = (x, y) => C.evHit(c, x, y).map(h => h.id).join();
   ok(ids(102, 82) === 'p', 'ponto tocado'); ok(ids(105, 180) === 'a', 'linha tocada longe do ponto');
   ok(ids(200, 150) === 'b,c', 'simultâneas'); ok(ids(212, 150) === 'e', 'próxima individualizada'); ok(ids(400, 100) === '', 'toque no vazio'); }
+/* combinações de campos históricos */
+{ const cad = { insulin: [{ id: 'x', name: 'Atual', role: 'mista', dose: '4' }] }, um = o => C.evDoses([{ id: 'h', ts: t(8), insId: 'x', ...o }], cad)[0];
+  ok(um({ kind: 'lunch', name: 'Lispro' }).role === 'rapida', 'refeição sem retrato não herda o cadastro');
+  ok(um({ kind: 'lunch', role: 'outra', med: { r: 'basal' } }).role === 'outra', 'r.role primeiro');
+  ok(um({ kind: 'extra', med: { n: 'Antiga', r: 'basal' } }).role === 'basal' && um({ kind: 'extra', med: { n: 'Antiga', r: 'basal' } }).name === 'Antiga', 'retrato r.med');
+  ok(um({ kind: 'basal', med: { r: 'rapida' } }).role === 'basal', 'kind basal');
+  ok(um({ kind: 'extra', name: 'Outra insulina', med: { n: 'Asparte' } }).name === 'Asparte', 'nome genérico não esconde o retrato');
+  ok(um({ kind: 'extra' }).role === 'mista' && um({ kind: 'extra' }).name === 'Atual', 'cadastro só como reserva');
+  ok(um({ kind: 'lunch', units: 10 }).units === 10 && um({ kind: 'lunch', units: 10 }).prescrita === '4', 'aplicada x prescrita'); }
+/* curva: vizinha de fora do período só se estiver perto da borda */
+{ const p = [-20, -2, 3, 10, 12, 30].map(h => ({ ts: h * 3600e3 })), h = l => l.map(x => x.ts / 3600e3).join();
+  ok(h(C.evSpanPts(p, 0, 11 * 3600e3)) === '-2,3,10,12', 'vizinhas próximas');
+  ok(h(C.evSpanPts(p, 0, 20 * 3600e3)) === '-2,3,10,12', 'medição distante não entra'); }
+ok(C.evLegRoles([{ t: 'dose', role: 'basal' }, { t: 'dose', role: 'rapida' }, { t: 'dose', role: 'rapida' }, { t: 'med' }]).map(x => x[0]).join() === 'rapida,basal', 'legenda sem duplicar');
+ok(C.evDoseH(1, 44) < C.evDoseH(3, 44), 'doses pequenas distintas');
+ok(C.evHit([{ t: 'med', id: 'm', x: 50, y0: 200, y1: 200 }, { t: 'dose', id: 'a', x: 50, y0: 10, y1: 210 }], 50, 200).map(h => h.id).join() === 'm', 'marcador tocado vence a linha');
 console.log(fail ? fail + ' falha(s)' : 'evolução: OK'); process.exit(fail ? 1 : 0);

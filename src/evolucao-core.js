@@ -12,8 +12,12 @@ function evDoses(log, plan) {
   return (log || []).filter(r => r && isFinite(r.ts)).map(r => {
     const it = r.insId ? byId.get(r.insId) : null, med = r.med || {};
     /* vale o que foi gravado com a aplicação (nome digitado e retrato r.med); o cadastro atual só preenche o que faltar */
-    const name = String(r.name || r.insulin || med.n || med.name || med.brand || (it && it.name) || (r.kind === 'basal' ? 'Insulina basal (sem nome)' : r.kind === 'extra' ? 'Outra insulina' : 'Insulina (sem nome)'));
-    const role = r.kind === 'basal' ? 'basal' : EV_ROLES[med.r] ? med.r : r.kind === 'extra' ? (it && EV_ROLES[it.role] ? it.role : 'outra') : it && it.role === 'mista' ? 'mista' : 'rapida';
+    const typed = [r.name, r.insulin].find(v => v && !['insulina', 'outra insulina'].includes(evNorm(v)));
+    const name = String(typed || med.n || med.name || med.brand || (it && it.name) || (r.kind === 'basal' ? 'Insulina basal (sem nome)' : r.kind === 'extra' ? 'Outra insulina' : 'Insulina (sem nome)'));
+    /* classificação: r.role e o que foi gravado (r.kind, r.med.r); nas doses de refeição o cadastro atual não muda o passado */
+    const role = EV_ROLES[r.role] ? r.role : r.kind === 'basal' ? 'basal' : EV_ROLES[med.r] ? med.r
+      : /^(fast|lunch|dinner)$/.test(r.kind) ? (/\bmix|bif[aá]sica|70\/30/i.test(name) ? 'mista' : 'rapida')
+      : it && EV_ROLES[it.role] ? it.role : r.kind === 'extra' ? 'outra' : 'rapida';
     const units = typeof r.units === 'number' && isFinite(r.units) && r.units > 0 ? r.units : null;
     return { id: r.id, ts: r.ts, name, role, units, insId: r.insId || '', key: 'i:' + evNorm(name), prescrita: it ? String(it.dose || '') : '' };
   }).sort((a, b) => a.ts - b.ts);
@@ -71,9 +75,15 @@ function evClusters(xs, width, W, gap) {
 }
 /* escala de dose FIXA: a mesma quantidade tem sempre a mesma altura; acima de EV_DOSE_REF a barra para no topo (com marca) */
 const EV_DOSE_REF = 30, EV_LONG_GAP = 12 * 3600e3;
-const evDoseH = (units, max) => Math.max(3, Math.min(units, EV_DOSE_REF) / EV_DOSE_REF * max);
+const evDoseH = (units, max) => Math.max(2, Math.min(units, EV_DOSE_REF) / EV_DOSE_REF * max);
 /* intervalos longos sem medição: só para avisar; a curva continua ligando os registros reais */
 const evGaps = pts => pts.slice(1).map((p, i) => ({ a: pts[i].ts, b: p.ts, h: Math.round((p.ts - pts[i].ts) / 3600e3) })).filter(g => g.b - g.a > EV_LONG_GAP);
+/* medições do trecho [a, b); a vizinha de fora só entra se estiver perto da borda (nunca puxa a linha para um registro distante) */
+const EV_EDGE_MS = 6 * 3600e3;
+const evSpanPts = (pts, a, b) => pts.filter(p => p.ts >= a - EV_EDGE_MS && p.ts < b + EV_EDGE_MS).filter((p, i, l) => (p.ts >= a || !(l[i + 1] && l[i + 1].ts < a)) && (p.ts < b || !(l[i - 1] && l[i - 1].ts >= b)));
+/* categorias presentes, para a legenda (uma entrada por categoria, nunca por nome comercial) */
+const EV_LEG = [['rapida', 'Insulina rápida'], ['basal', 'Insulina basal'], ['mista', 'Insulina pré-misturada'], ['outra', 'Outra insulina']];
+const evLegRoles = acts => EV_LEG.filter(([r]) => acts.some(d => d.t === 'dose' && d.role === r));
 /* nome em até `lines` linhas de `n` letras; só abrevia se não couber (o nome inteiro fica nos detalhes) */
 function evWrap(name, n, lines) {
   const out = ['']; 
@@ -93,7 +103,7 @@ function evWrap(name, n, lines) {
 function evHit(cands, x, y) {
   const list = cands.map(c => ({ ...c, d: Math.hypot(c.x - x, y < c.y0 ? c.y0 - y : y > c.y1 ? y - c.y1 : 0) })).sort((a, b) => a.d - b.d);
   const pick = (set, max) => set.length && set[0].d <= max ? set.filter(c => c.d <= set[0].d + 5) : null;
-  return pick(list.filter(c => c.t === 'g'), 12) || pick(list.filter(c => c.t !== 'g'), 14) || pick(list, 22) || [];
+  return pick(list.filter(c => c.t === 'g'), 12) || pick(list.filter(c => c.t !== 'g' && c.y0 === c.y1), 9) || pick(list.filter(c => c.t !== 'g'), 14) || pick(list, 22) || [];
 }
 /* marcadores muito próximos viram um só, com a contagem */
 function evGroup(list, X, gap) {
@@ -111,4 +121,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles };
