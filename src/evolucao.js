@@ -197,8 +197,8 @@ function evKpis(D) {
   g.forEach(x => z[evZ(x)]++);
   const faixa = `<div class="card ev-kpi f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0"/></svg><div><span>Glicemia em 24 h</span><b class="num">${g.length ? `${z.ok} de ${g.length} <em>na faixa</em>` : '—'}</b>
     ${g.length ? `<i class="ev-zbar" aria-hidden="true">${['low', 'ok', 'high'].map(k => z[k] ? `<i class="${k}" style="flex:${z[k]}"></i>` : '').join('')}</i><small>${z.low} abaixo · ${z.high} acima</small>` : '<small>nenhuma medição</small>'}</div></div>`;
-  const IC = { drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', syr: 'M14 4l6 6M17 7L8 16l-3 1 1-3 9-9M10 10l2 2M5 19l-2 2', clock: 'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2' };
-  const k = (l, v, sub, cls, ic) => `<div class="card ev-kpi ${cls || ''}">${ic ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[ic]}"/></svg>` : ''}<div><span>${l}</span><b class="num">${v}</b><small>${sub}</small></div></div>`;
+  const IC = { drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', clock: 'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2' };
+  const k = (l, v, sub, cls, ic) => `<div class="card ev-kpi ${cls || ''}">${ic ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ic === 'syr' ? MIC.seringa : `<path d="${IC[ic]}"/>`}</svg>` : ''}<div><span>${l}</span><b class="num">${v}</b><small>${sub}</small></div></div>`;
   return `<div class="ev-kpis">${k('Última medição', p ? `${fn(p.glucose, 0)} <em>mg/dL</em>` : '—', p ? `${fmtDM(p.ts)} ${HM(p.ts)}` : 'nenhuma', 'm', 'drop')}
     ${k(med ? 'Última tomada' : 'Última aplicação', !last ? '—' : med ? esc(last.qty || HM(last.ts)) : `${last.units ? evUI(last.units) : 'sem dose'} <em>– ${esc(evShort(last.name))}</em>`, last ? `${med ? esc(last.name) + ' · ' : ''}${fmtDM(last.ts)} ${HM(last.ts)}` : 'nenhuma', 'a', med ? '' : 'syr')}
     ${k('Últimas 24 h', day.length, med ? 'tomadas registradas' : D.sel === 'all' ? `aplicações · ${basal} basal` : 'aplicações', 'd', 'clock')}${faixa}</div>`;

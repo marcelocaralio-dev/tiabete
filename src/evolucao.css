@@ -120,6 +120,7 @@
   .ev-item em { display: none; }
 }
 .ev-det, .ev-meds { margin-top: 10px; }
+.ev-meds > .hint { margin: 6px 0 0; } .ev-meds > .btn { margin-top: 14px; } .ev-meds > .hint + .ev-mr, .ev-meds > .btn + .ev-mr { margin-top: 12px; }
 .ev-pn { gap: 6px; }
 .ev-r { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .ev-r span { opacity: .7; flex: none; max-width: 45%; }
