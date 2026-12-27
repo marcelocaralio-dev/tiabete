@@ -19,4 +19,10 @@ const s = C.evSummary([{ ts: t(1), glucose: 100 }, { ts: t(2), glucose: 200 }], 
   const b = E.evBuckets([{ ts: 1, glucose: 100 }, { ts: 2, glucose: 200 }], [{ ts: 1, units: 4 }, { ts: 12, units: null }], [], [0, 10, 20]);
   A(b[0].mean === 150 && b[0].units === 4 && b[1].n === 0 && b[1].mean === null && b[1].doses === 1 && b[1].units === null);
   console.log('curva e consolidados: OK'); }
+/* escala: 50 embaixo, 250 em cima; faixa e medições na mesma régua; rótulos e marcadores sem sobrepor */
+{ const y = v => C.evY(v, 50, 250, 0, 200);
+  ok(y(50) === 200 && y(250) === 0 && y(70) === 180 && y(180) === 70 && y(52) > y(70) && y(85) < y(70) && y(85) > y(180) && y(215) < y(180), 'conversão em coordenadas');
+  const r = C.evRange([52, 85], 70, 180); ok(r.lo === 30 && r.hi === 200, 'escala contém a faixa');
+  ok(C.evFit([0, 5, 10, 40], 22, 2).join() === '0,1,-1,0', 'rótulos sem sobrepor');
+  ok(C.evGroup([{ ts: 0 }, { ts: 5 }, { ts: 40 }], t => t, 14).map(g => g.items.length).join() === '2,1', 'marcadores agrupados'); }
 console.log(fail ? fail + ' falha(s)' : 'evolução: OK'); process.exit(fail ? 1 : 0);

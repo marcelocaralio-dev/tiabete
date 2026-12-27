@@ -1,7 +1,7 @@
 /* ================= Tratamento e Evolução · núcleo (sem DOM, testável em Node) =================
    Só organiza o que foi registrado: medições, aplicações de insulina, tomadas de medicamentos e alterações do tratamento.
    Nada é estimado, interpolado ou atribuído como causa; prescrição (cadastro) nunca vira aplicação. */
-const EV_GAP_MS = 6 * 3600e3;   /* medições mais distantes que isto não são ligadas por linha */
+const EV_GAP_MS = 10 * 3600e3;  /* além disto a ligação é tracejada: não há medições no intervalo */
 const EV_NEAR_MS = 3 * 3600e3;  /* "próximo no tempo" nos detalhes */
 const EV_ROLES = { basal: 'Basal', rapida: 'Rápida ou ultrarrápida', mista: 'Pré-misturada', outra: 'Outra' };
 const EV_CATS = { start: 'Início', dose: 'Dose prescrita', schedule: 'Horários', freq: 'Frequência', type: 'Tipo de insulina', swap: 'Troca', pause: 'Suspensão', resume: 'Retomada', end: 'Encerramento', scheme: 'Esquema', other: 'Outra alteração' };
@@ -60,6 +60,22 @@ function evSegments(pts, gap) {
   for (const p of pts) { if (cur.length && p.ts - cur[cur.length - 1].ts > (gap || EV_GAP_MS)) { out.push(cur); cur = []; } cur.push(p); }
   if (cur.length) out.push(cur); return out;
 }
+/* escala vertical única (card e tela): sempre contém a faixa-alvo e todas as medições */
+function evRange(values, low, high) {
+  return { lo: Math.max(0, Math.floor((Math.min(low, ...values) - 20) / 10) * 10), hi: Math.ceil((Math.max(high, ...values) + 20) / 10) * 10 };
+}
+const evY = (v, lo, hi, top, bottom) => top + (1 - (v - lo) / (hi - lo)) * (bottom - top);
+/* rótulos em até n linhas sem sobrepor; -1 = sem espaço (a barra continua desenhada) */
+function evFit(xs, minGap, n) {
+  const last = new Array(n).fill(-1e9);
+  return xs.map(x => { const i = last.findIndex(l => x - l >= minGap); if (i >= 0) last[i] = x; return i; });
+}
+/* marcadores muito próximos viram um só, com a contagem */
+function evGroup(list, X, gap) {
+  const out = [];
+  for (const e of list) { const x = X(e.ts), g = out[out.length - 1]; if (g && x - g.x < gap) g.items.push(e); else out.push({ x, items: [e] }); }
+  return out;
+}
 /* linhas para marcadores próximos não se sobreporem, mantendo o x real; xs crescente */
 function evLanes(xs, minGap, max) {
   const last = [];
@@ -94,4 +110,4 @@ function evSummary(pts, doses, intakes, a, b, low, high) {
   return { n, mean, median: evMed(v), sd, cv: sd != null && mean > 0 ? sd / mean * 100 : null, inRange: n ? p.filter(r => r.glucose >= low && r.glucose <= high(r)).length / n * 100 : null,
     doses: doses.filter(d => d.ts >= a && d.ts <= b).length, intakes: intakes.filter(d => d.ts >= a && d.ts <= b).length };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_GAP_MS, EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSegments, evLanes, evSummary, evSmooth, evBuckets };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_GAP_MS, EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSegments, evLanes, evSummary, evSmooth, evBuckets, evRange, evY, evFit, evGroup };

@@ -11,8 +11,12 @@
 .ev-s0 { stop-color: var(--ev-g); stop-opacity: .3; } .ev-s1 { stop-color: var(--ev-g); stop-opacity: 0; }
 .ev-pt { fill: #fff; stroke: var(--ev-g); stroke-width: 2.5; }
 .ev-pt.agg { fill: var(--s1); }
-.ev-mini .ev-pt { stroke: none; fill: var(--ev-g); }
-.ev-mini .ev-line { stroke-width: 1.5; }
+.ev-mini .ev-pt { stroke: var(--ev-g); stroke-width: 1; fill: var(--ev-g); }
+.ev-mini .ev-pt.low, .ev-mini .ev-pt.high { fill: var(--brand-hi); stroke: var(--brand-hi); }
+.ev-mini .ev-line { stroke-width: 2; }
+.ev-mini .ev-ax { font-size: 10px; }
+.ev-mini .ev-dose text { font-size: 10px; }
+.ev-val { fill: var(--fg); font-size: 10.5px; font-weight: 800; }
 .ev-band { fill: var(--ev-b); opacity: .13; }
 .ev-lim { stroke: var(--ev-r); stroke-width: 1; stroke-dasharray: 4 4; opacity: .6; }
 .ev-base { stroke: var(--mut2); stroke-width: 1; opacity: .5; }
@@ -28,7 +32,10 @@
 .ev-bub.high text, .ev-bub.low text { fill: #fff; }
 .ev-med { fill: var(--ev-m); }
 .ev-mk { fill: var(--ev-e); }
-.ev-stem { stroke: var(--ev-e); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+.ev-gap { fill: none; stroke: var(--ev-g); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .65; }
+.ev-n { fill: var(--ev-e); font-size: 9.5px; font-weight: 800; }
+.ev-zoom { margin: 6px 4px 0; min-height: 36px; }
+.ev-leg i.d { width: 16px; height: 0; border-top: 2px dashed var(--ev-g); vertical-align: 3px; }
 .ev-ax { fill: var(--mut); font-size: 11px; }
 .ev-ax.d { fill: var(--fg); font-weight: 700; }
 .ev-grid { stroke: var(--mut2); stroke-width: 1; stroke-dasharray: 3 4; opacity: .28; }
