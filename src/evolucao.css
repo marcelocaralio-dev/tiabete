@@ -141,3 +141,13 @@
 .ev-opt { margin-top: 8px; min-height: 44px; }
 
 .pn-evotrat .ev-leg { font-size: 11px; gap: 3px 10px; }
+/* Última medição por faixa: mesmo padrão dos cards do Início (.pn-c.st-ok / .st-bad): borda, filete, halo e símbolo */
+.ev-kpi.m:is(.st-ok, .st-bad) { position: relative; border-width: 1.5px; padding-right: 22px; }
+.ev-kpi.m.st-ok { --tone: var(--ds-pos); --tone-rgb: var(--ds-pos-rgb); --sc: var(--good-fill); border-color: var(--good-fill); }
+.ev-kpi.m.st-bad { --tone: var(--ds-neg); --tone-rgb: var(--ds-neg-rgb); --sc: var(--red-t); border-color: var(--red); }
+.ev-kpi.m:is(.st-ok, .st-bad) svg { stroke: var(--sc); }
+.ev-kpi.m:is(.st-ok, .st-bad)::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone); box-shadow: 0 0 10px rgba(var(--tone-rgb), var(--ds-glow)); pointer-events: none; }
+.ev-kpi.m:is(.st-ok, .st-bad)::after { content: "✓"; position: absolute; top: 9px; right: 9px; font-size: 12px; font-weight: 700; line-height: 1; color: var(--sc); }
+.ev-kpi.m.st-bad.high::after { content: "▲"; } .ev-kpi.m.st-bad.low::after { content: "▼"; }
+:root:root .ev-kpi.m.st-ok { box-shadow: 0 0 12px -2px var(--nh-ok), inset 0 0 12px -8px var(--nh-ok); }
+:root:root .ev-kpi.m.st-bad { box-shadow: 0 0 12px -2px var(--nh-bad), inset 0 0 12px -8px var(--nh-bad); }
