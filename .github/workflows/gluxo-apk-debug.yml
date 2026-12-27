@@ -5,8 +5,14 @@ name: apk-de-testes
 # A única diferença para o oficial é técnica: identificador, nome/ícone de teste, versionName/versionCode, assinatura de depuração e o prefixo dos retornos por link.
 # Disparo manual na apk-de-testes. Usa só o segredo da chave de teste, não assina com a chave oficial, não cria releases e não escreve em nenhuma branch.
 
+# Os testes de notificações são opcionais: marque a caixa ao disparar quando a mudança mexer em alertas ou notificações.
 on:
   workflow_dispatch:
+    inputs:
+      testar_notificacoes:
+        description: 'Rodar os testes de notificações antes do APK (use quando mexer em alertas)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +24,7 @@ concurrency:
 jobs:
   testes-notificacoes:
     name: Testes direcionados de notificações (Chromium com Android simulado)
-    if: github.ref == 'refs/heads/apk-de-testes'
+    if: inputs.testar_notificacoes && github.ref == 'refs/heads/apk-de-testes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -77,7 +83,8 @@ jobs:
   apk-teste:
     needs: testes-notificacoes
     name: Compilar GLUXO TESTE (APK de depuração isolado)
-    if: github.ref == 'refs/heads/apk-de-testes'
+    # compila se os testes passaram ou não foram pedidos; se falharem, não compila
+    if: ${{ !cancelled() && needs.testes-notificacoes.result != 'failure' && github.ref == 'refs/heads/apk-de-testes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
