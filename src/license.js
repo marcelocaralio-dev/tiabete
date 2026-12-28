@@ -8,7 +8,7 @@
    reinstalar ou restaurar backup não gera teste novo. Sem conexão no primeiro acesso NÃO há teste local: o gratuito funciona e o teste começa
    (no servidor) quando houver internet.
    DESENVOLVIMENTO: só com o modo explícito (npm run build:web:dev → TB_DEV_MODE) e sem servidor configurado o premium é liberado para testes. */
-const LIC_PREMIUM = { bolus: 'Cálculo de bolus', padroes: 'Padrões e observações automáticas', exames: 'Exames laboratoriais', analise: 'Análise e gráficos', 'rel-pdf': 'Relatório em PDF', ia: 'Recursos de inteligência artificial', metricas: 'Central de Métricas Glicêmicas' };
+const LIC_PREMIUM = { bolus: /* @clinico:inicio */'Cálculo de bolus'/* @clinico:fim *//* @publico:'Alimentos' */, padroes: 'Padrões e observações automáticas', exames: 'Exames laboratoriais', analise: 'Análise e gráficos', 'rel-pdf': 'Relatório em PDF', ia: 'Recursos de inteligência artificial', metricas: 'Central de Métricas Glicêmicas' };
 /* Nenhum recurso premium é exclusivo da licença vitalícia: o teste de 14 dias ativo libera TODO o Premium (inclusive a Central de Métricas). Mantido vazio só por compatibilidade com quem lê o mapa. */
 const LIC_LIFETIME = {};
 const LIC_FREE_LIST = ['Registrar glicemias e aplicações de insulina, sem limite', 'Histórico de glicemias e de insulinas', 'Editar e corrigir seus registros', 'Início, Hemoglobina glicada e Meu tratamento', 'Protocolo de hipoglicemia, alertas e lembretes', 'Perfil, segurança, biometria e privacidade', 'Cópia de segurança, restauração e Google Drive', 'Exportar seus dados (Excel e CSV)'];
