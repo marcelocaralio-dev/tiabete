@@ -61,22 +61,26 @@ const inBand = k => k === 'ok' ? 'ok' : (k === 'low' || k === 'vlow') ? 'low' : 
 /* ---------- 2. Resumo glicêmico (só o dia atual) e período de análise (componente independente) ---------- */
 /* Barra de faixa glicêmica: mesmas faixas, cores e escala (30–600) do glicosímetro (GZ, GZ_ZONES, gzFrac em charts.js).
    `pv` = {f, v, st} da última barra desenhada: a animação do marcador (e da cor) parte dali.
-   g == null (sem medição no dia): barra neutra, todas as faixas atenuadas e sem marcador. */
+   g == null (sem medição no dia): barra neutra, todas as faixas atenuadas e sem marcador.
+   ctx === 'jejum': o limite entre "desejada" e "elevada" é o de jejum (FAST.high), o mesmo do selo (bandOf). */
 let inRsMem = null;
-function inRangeBar(g, anim, pv) {
-  const C = GZ.ult, none = g == null, hi = !none && g > 600, st = none ? 'ok' : gzState(g), act = none ? '' : hi ? 'xhigh' : st, f = none ? 0 : hi ? 1 : gzFrac('ult', g), p0 = pv || { f: 0, st };
+function inRangeBar(g, anim, pv, ctx) {
+  const C = GZ.ult, none = g == null, hi = !none && g > 600, top = ctx === 'jejum' ? FAST.high : LIM.high;
+  const st = none ? 'ok' : (g > top && g <= LIM.high) ? 'high' : gzState(g), act = none ? '' : hi ? 'xhigh' : st, f = none ? 0 : hi ? 1 : gzFrac('ult', g), p0 = pv || { f: 0, st };
   if (!none) inRsMem = { f, v: g, st };
   const pc = x => (x * 100).toFixed(2);
   const segs = GZ_ZONES.map(z => {
-    const a = Math.max(z.from, C.min), b = Math.min(z.to, C.max); if (b <= a) return '';
+    const a = Math.max(z.k === 'high' ? top : z.from, C.min), b = Math.min(z.k === 'ok' ? top : z.to, C.max); if (b <= a) return '';
     return `<i class="in-rb-z${z.k === act ? ' on' : ''}${z.dash ? ' dash' : ''}" style="left:${pc(gzFrac('ult', a))}%;width:${pc(gzFrac('ult', b) - gzFrac('ult', a))}%;--zc:${z.c}"></i>`;
   }).join('');
-  const ticks = C.ticks.filter(t => t > C.min && t < C.max).map(t => `<span style="left:${pc(gzFrac('ult', t))}%">${t}</span>`).join('');
+  const ticks = C.ticks.map(t => t === LIM.high ? top : t).filter(t => t > C.min && t < C.max).map(t => `<span style="left:${pc(gzFrac('ult', t))}%">${t}</span>`).join('');
   return `<span class="in-rb s-${st}${none ? ' none' : ''}" style="--p:${pc(f)}%;--pf:${pc(p0.f)}%;--gc:${GZ_COL[st]};--gc0:${GZ_COL[p0.st]}" aria-hidden="true"><span class="in-rb-bar">${segs}${none ? '' : '<i class="in-rb-mk"></i>'}</span><span class="in-rb-t">${ticks}</span></span>`;
 }
 /* Cartão "Resumo glicêmico": só medições da data local de hoje (inToday). Recolhido: última glicemia + barra + média e registros do dia.
    Expandido (toque no cartão): estatísticas do dia e todos os registros, do mais recente ao mais antigo. Não depende do período 7/30/90. */
 const inRsIso = () => isoDate(new Date());
+/* horário digitado à frente do relógio não é "agora" */
+const inAgo = ts => ts > Date.now() + 5 * 60e3 ? 'horário futuro' : relTime(ts);
 function inRsRow(r) {
   return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-act="open" data-id="${esc(r.id)}"><span class="tm num"><b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`;
 }
@@ -84,29 +88,30 @@ function inHero() {
   const T = inToday(S.records, Date.now()), has = T.n > 0, last = T.last, g = has ? last.glucose : null, hi = has && g > 600;
   const bnd = has ? bandOf(g, last.context) : null, open = has && !!S.rsOpen;
   const gKey = has ? last.id + '|' + g : '', gAnim = has && S.gaugeKey !== gKey; if (has) S.gaugeKey = gKey;
-  const pv = inRsMem, bar = inRangeBar(g, gAnim, pv), from = pv ? pv.v : GZ.ult.min;
+  const pv = inRsMem, bar = inRangeBar(g, gAnim, pv, has ? last.context : ''), from = pv ? pv.v : GZ.ult.min;
   const dayTxt = 'Hoje · ' + fmtDate(T.iso).slice(0, 5);
   const title = has
     ? `<button type="button" class="in-rs-tg" data-act="in-rs" aria-expanded="${open}" aria-controls="in-rs-x" aria-label="Resumo glicêmico, ${open ? 'expandido' : 'recolhido'}. ${open ? 'Toque para recolher' : 'Toque para ver todos os registros de hoje'}.">Resumo glicêmico</button>`
     : 'Resumo glicêmico';
   const head = `<header class="in-rs-h"><h2 class="in-rs-t">${title}</h2><span class="in-rs-d num">${esc(dayTxt)}</span>${has ? '<span class="ds-chev in-rs-chev" aria-hidden="true"></span>' : ''}</header>`;
-  const when = has ? (last.noTime ? '<span>Sem horário</span>' : `<span>${last.time}</span><span class="in-ago" data-ts="${last.ts}">${esc(relTime(last.ts))}</span>`) + (last.context && CONTEXTS[last.context] ? `<span class="tag">${esc(CONTEXTS[last.context])}</span>` : '') : '';
+  const when = has ? (last.noTime ? '<span>Sem horário</span>' : `<span>${last.time}</span><span class="in-ago" data-ts="${last.ts}">${esc(inAgo(last.ts))}</span>`) + (last.context && CONTEXTS[last.context] ? `<span class="tag">${esc(CONTEXTS[last.context])}</span>` : '') : '';
   const lastBlk = has
     ? `<div class="in-last${gAnim ? ' in-rs-anim' : ''}" role="group" aria-label="Última glicemia registrada: ${hi ? 'HI, acima de 600' : fn(g, 1)} mg/dL, ${bnd.txt}, ${last.noTime ? 'sem horário' : esc(last.time)}. Escala de ${GZ.ult.min} a ${GZ.ult.max} mg/dL.">
         <span class="in-last-k">Última glicemia registrada</span>
-        <span class="in-last-top"><span class="in-last-v num"><span class="in-rs-num" data-to="${hi ? '' : g}" data-from="${from}">${hi ? 'HI' : fn(g, 1)}</span><small>${hi ? 'acima de 600 mg/dL' : 'mg/dL'}</small></span>${badge(g, last.context, true)}</span>
+        <span class="in-last-top"><span class="in-last-v num"><span class="in-rs-num" data-to="${hi ? '' : g}" data-from="${from}">${hi ? 'HI' : fn(g, 1)}</span><small>${hi ? 'acima de 600 mg/dL' : 'mg/dL'}</small></span>${badge(g, last.context)}</span>
         <span class="in-when num">${when}</span>${bar}</div>`
     : `<div class="in-last is-none" role="group" aria-label="Última glicemia registrada: nenhuma medição hoje.">
         <span class="in-last-k">Última glicemia registrada</span>
         <span class="in-last-top"><span class="in-last-v num"><span class="in-rs-num">—</span></span></span>
         <span class="in-when">Nenhuma medição hoje</span>${bar}</div>`;
-  const dTone = has ? inTone(vsFromBand(bandOf(T.mean).k)) : '';
+  /* média só com medições em jejum usa o limite de jejum, como o selo de cada uma */
+  const dTone = has ? inTone(vsFromBand(bandOf(T.mean, T.items.every(r => r.context === 'jejum') ? 'jejum' : '').k)) : '';
   const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fm(T.mean) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
   let more = '';
   if (has) {
     const st = (k, v, u, tone) => `<span class="in-rs-c${tone ? ' ' + tone : ''}"><span class="in-rs-k">${k}</span><span class="in-rs-mv num"><b>${v}</b>${u ? `<small>${u}</small>` : ''}</span></span>`;
     more = `<div class="in-rs-xb"><div class="in-rs-xin" id="in-rs-x" role="region" aria-label="Registros de hoje"${open ? '' : ' inert'}>
-      <div class="in-rs-st">${st('Menor', fn(T.min, 1), 'mg/dL')}${st('Maior', fn(T.max, 1), 'mg/dL')}${st('Na faixa', T.inN, '', 'ok')}${st('Fora da faixa', T.outN, '', T.outN ? 'bad' : '')}</div>
+      <div class="in-rs-st">${st('Menor', fn(T.min, 1), 'mg/dL')}${st('Maior', fn(T.max, 1), 'mg/dL')}${st('Na faixa', T.inN, '', T.inN ? 'ok' : '')}${st('Fora da faixa', T.outN, '', T.outN ? 'bad' : '')}</div>
       <h3 class="in-h3 in-rs-lh">Registros de hoje <small class="num">· ${T.n}</small></h3>
       <div class="in-rs-list">${T.items.map(inRsRow).join('')}</div>
       <button type="button" class="btn sm in-rs-less" data-act="in-rs">Recolher</button>
@@ -505,11 +510,14 @@ function inRsToggle(el) {
   }
 }
 /* "há X min" acompanha o relógio sem redesenhar a tela; na virada do dia (data local) o cartão passa a mostrar o novo dia. */
-setInterval(() => {
+function inRsTick() {
   try {
     if (typeof S === 'undefined' || S.route !== 'painel' || inDrag.on) return;
-    document.querySelectorAll('.in-hero .in-ago[data-ts]').forEach(e => { const t = relTime(+e.dataset.ts); if (e.textContent !== t) e.textContent = t; });
+    document.querySelectorAll('.in-hero .in-ago[data-ts]').forEach(e => { const t = inAgo(+e.dataset.ts); if (e.textContent !== t) e.textContent = t; });
     const h = document.querySelector('.in-hero[data-day]');
     if (h && h.dataset.day !== inRsIso() && !document.getElementById('sheet-bg') && !S.pm) render();
   } catch (e) { }
-}, 30000);
+}
+setInterval(inRsTick, 30000);
+/* ao voltar do segundo plano, atualiza na hora (sem esperar o próximo ciclo) */
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) inRsTick(); });

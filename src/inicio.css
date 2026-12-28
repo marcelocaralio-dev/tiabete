@@ -4,7 +4,8 @@
 .in-hero { position: relative; display: grid; gap: 10px; padding: 12px 14px 14px; margin: 0 0 10px; border-radius: 22px; border: 1px solid var(--line); background: var(--s1); overflow: hidden; }
 .in-hero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--ds-pos); box-shadow: 0 0 14px rgba(var(--ds-pos-rgb), var(--ds-glow)); }
 .in-hero.b-low::before, .in-hero.b-vlow::before { background: var(--ds-neg); box-shadow: 0 0 14px rgba(var(--ds-neg-rgb), var(--ds-glow)); }
-.in-hero.b-high::before, .in-hero.b-vhigh::before { background: var(--ds-warn); box-shadow: 0 0 14px rgba(var(--ds-warn-rgb), var(--ds-glow)); }
+.in-hero.b-high::before { background: var(--ds-warn); box-shadow: 0 0 14px rgba(var(--ds-warn-rgb), var(--ds-glow)); }
+.in-hero.b-vhigh::before { background: var(--ds-neg); box-shadow: 0 0 14px rgba(var(--ds-neg-rgb), var(--ds-glow)); }
 .in-hero.b-none::before { background: var(--mut2); box-shadow: none; opacity: .6; }
 .in-ind:focus-visible, .in-chip:focus-visible, .in-evi:focus-visible, .in-tli:focus-visible, .in-exr:focus-visible { outline: 2px solid var(--brand-l, var(--brand-t)); outline-offset: 2px; }
 /* Resumo glicêmico: título, glicemia mais recente + barra de faixa, média do dia. Só tokens do tema (claro e escuro). */
