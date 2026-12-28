@@ -2,21 +2,31 @@
    Só apresentação. O registro, o pular e o desfazer são os MESMOS de Meu tratamento (tr-now, tr-skip, tr-time em tratamento.js). */
 /* cor pela MÉDIA do período, com os limites já configurados (bandOf): dentro = verde, acima = vermelho, abaixo = convenção de "baixa" do app */
 const evoTone = sc => { if (!sc.n) return ''; const k = bandOf(sc.mean).k; return k === 'ok' ? 'ok' : (k === 'low' || k === 'vlow') ? 'low' : 'high'; };
-function evoChart(rc) {
-  const l = rc.slice(-14); /* mesmos pontos e mesma escala do minigráfico anterior */
-  if (l.length < 2) return '<span class="pn-sub">Sem pontos suficientes</span>';
-  const W = 200, H = 84, v = l.map(r => r.glucose), mn = Math.min(...v) - 5, mx = Math.max(...v) + 5;
-  const p = v.map((g, i) => [+(i / (l.length - 1) * (W - 16) + 8).toFixed(1), +(H - 6 - (g - mn) / (mx - mn) * (H - 32)).toFixed(1)]);
+/* linha da MÉDIA: cada ponto é a média das medições dos 7, 30 ou 90 dias que terminam naquele dia; o último é a média do card */
+function evoSeries(all, start, days) {
+  return Array.from({ length: days }, (_, i) => {
+    const day = addDays(start, i), l = inRange(all, startOfDay(addDays(day, 1 - days)), endOfDay(day));
+    return l.length ? { i, ts: day, v: stats(l).mean } : null;
+  }).filter(Boolean);
+}
+function evoChart(serie, days) {
+  if (serie.length < 2) return '<span class="pn-sub">Ainda não há dias suficientes para traçar a linha da média</span>';
+  const W = 320, H = 84, v = serie.map(q => q.v), lo = Math.min(...v), hi = Math.max(...v);
+  /* escala mínima de 30 mg/dL: variação pequena da média não vira um sobe e desce exagerado */
+  const gap = Math.max(5, (30 - (hi - lo)) / 2), mn = lo - gap, mx = hi + gap;
+  const p = serie.map(q => [+(q.i / (days - 1) * (W - 12) + 6).toFixed(1), +(H - 6 - (q.v - mn) / (mx - mn) * (H - 12)).toFixed(1)]);
   const line = p.map(q => q.join(',')).join(' '), z = p[p.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon class="a" points="8,${H} ${line} ${z[0]},${H}"/><polyline points="${line}"/>${p.slice(0, -1).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="2.2"/>`).join('')}<circle class="z" cx="${z[0]}" cy="${z[1]}" r="4.5"/><rect x="${W - 64}" y="0" width="63" height="18" rx="9"/><text x="${W - 32.5}" y="13">${f0(v[v.length - 1])} mg/dL</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon class="a" points="${p[0][0]},${H} ${line} ${z[0]},${H}"/><polyline points="${line}"/>${days <= 7 ? p.slice(0, -1).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="2.4"/>`).join('') : ''}<circle class="z" cx="${z[0]}" cy="${z[1]}" r="4.5"/></svg>`;
 }
 function evoCard(d) {
-  const { rc, sc, sp, cmp } = d, tone = evoTone(sc), cmpOk = inCmpOk(sc, sp), diff = cmpOk ? cmp.diff : 0;
+  const { all, cur, rc, sc, sp, cmp } = d, tone = evoTone(sc), cmpOk = inCmpOk(sc, sp), diff = cmpOk ? cmp.diff : 0;
   const trend = !cmpOk ? ['', 'sem dados'] : Math.abs(diff) < 10 ? ['→', 'estável'] : diff > 0 ? ['↗', 'em alta'] : ['↘', 'em queda'];
   const delta = !cmpOk ? 'sem comparação' : Math.abs(diff) < 1 ? '● igual ao anterior' : `${diff > 0 ? '▲ +' : '▼ −'}${fn(Math.abs(diff), 1)} mg/dL`;
   const where = { ok: 'média dentro da faixa', high: 'média acima da faixa', low: 'média abaixo da faixa', '': 'sem medições' }[tone];
-  return `<button type="button" class="pn-c pn-evo wide evo ${tone}" data-pm="evo" aria-haspopup="dialog" aria-label="Evolução da glicemia, ${where}. Toque para ver os detalhes.">${pnHead('trend', 'Evolução da glicemia')}
-    <span class="evo-b"><span class="evo-m"><small>Média (${S.period} dias)</small><b class="num">${sc.n ? inMean(sc.mean) : '—'}<em> mg/dL</em></b><small class="evo-d num">${delta}</small></span><span class="evo-g">${evoChart(rc)}</span></span>
+  const inside = sc.n - sc.hypo - sc.hyper, pct = sc.n ? Math.round(inside / sc.n * 100) : null;
+  return `<button type="button" class="pn-c pn-evo wide evo ${tone}" data-pm="evo" aria-haspopup="dialog" aria-label="Evolução da glicemia, ${where}${pct == null ? '' : `, ${pct} por cento das medições na faixa`}. Toque para ver os detalhes.">${pnHead('trend', 'Evolução da glicemia')}
+    <span class="evo-b"><span class="evo-m"><small>Média (${S.period} dias)</small><b class="num">${sc.n ? inMean(sc.mean) : '—'}<em> mg/dL</em></b><small class="evo-d num">${delta}</small></span><span class="evo-m evo-in"><small>Medições na faixa</small><b class="num">${pct == null ? '—' : pct + '<em>%</em>'}</b><small class="num">${sc.n ? `${inside} de ${sc.n}` : 'sem medições'}</small></span></span>
+    <span class="evo-g">${evoChart(evoSeries(all, cur[0], S.period), S.period)}<span class="evo-x num"><span>${fmtDM(cur[0])}</span><span>média móvel de ${S.period} dias</span><span>${fmtDM(cur[1])}</span></span></span>
     <span class="evo-f"><span>${pnIc('bars')} ${rc.length} medi${rc.length === 1 ? 'ção' : 'ções'} · ${S.period} dias</span><span>${trend[0]} Tendência: ${trend[1]}</span></span></button>`;
 }
 /* ---------- Meu tratamento ---------- */
