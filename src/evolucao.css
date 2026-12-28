@@ -177,3 +177,8 @@
 #ev-take-f .field + .field, #ev-take-f .form-grid { margin-top: 16px; }
 #ev-take-f .form-grid .field + .field { margin-top: 0; }
 #ev-take-f > .btn { margin-top: 8px; }
+/* intervalo longo sem medições */
+.ev-gapband { fill: var(--fg); opacity: .1; }
+.ev-gapbg { fill: var(--s1); }
+.ev-leg i.gap, .ev-help i.gap { width: 14px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 22%, transparent); }
+.ev-help i.gap { left: 0; width: 11px; }

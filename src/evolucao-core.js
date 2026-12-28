@@ -102,7 +102,7 @@ function evClusters(xs, width, W, gap) {
   return out;
 }
 /* escala de dose FIXA: a mesma quantidade tem sempre a mesma altura; acima de EV_DOSE_REF a barra para no topo (com marca) */
-const EV_DOSE_REF = 30, EV_LONG_GAP = 12 * 3600e3;
+const EV_DOSE_REF = 30, EV_LONG_GAP = 10 * 3600e3;
 const evDoseH = (units, max) => Math.max(2, Math.min(units, EV_DOSE_REF) / EV_DOSE_REF * max);
 /* intervalos longos sem medição: só para avisar; a curva continua ligando os registros reais */
 const evGaps = pts => pts.slice(1).map((p, i) => ({ a: pts[i].ts, b: p.ts, h: Math.round((p.ts - pts[i].ts) / 3600e3) })).filter(g => g.b - g.a > EV_LONG_GAP);
