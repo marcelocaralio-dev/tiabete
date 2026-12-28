@@ -254,9 +254,8 @@ function inXRows(pm, d, M) {
 }
 
 /* ---------- Altura compacta: recolher e expandir ----------
-   Os cards abaixo passam da altura do card Comparação. Nos tamanhos Normal e Recolhido eles abrem resumidos (o que aparece em cada um
-   está em inicio-compacto.css) e um toque mostra o conteúdo completo, o mesmo card, sem cópia. O tamanho Expandido escolhido na
-   personalização continua sempre aberto. O que o toque no card fazia antes passa a ser um botão no card aberto.
+   Os cards abaixo passam da altura do card Comparação. Em qualquer tamanho escolhido na personalização eles abrem resumidos (o que aparece em
+   cada um está em inicio-compacto.css) e um toque mostra o conteúdo completo, o mesmo card, sem cópia (no Expandido, com as linhas extras). O que o toque no card fazia antes passa a ser um botão no card aberto.
    O estado aberto vale só enquanto o app está aberto (S.cpOpen). */
 const IN_CP = {
   hba: ['Hemoglobina glicada', 'Ver detalhes'], evo: ['Evolução da glicemia', 'Ver detalhes'], trat: ['Meu tratamento', 'Abrir Meu tratamento'],
@@ -264,7 +263,7 @@ const IN_CP = {
   hoje: ['Evolução do dia', ''], eventos: ['Acontecimentos importantes', '']
 };
 function inCompact(k, html) {
-  const c = IN_CP[k]; if (!c || !html || inSzOf(k) === 'x' || /\bin-ghost\b/.test(html)) return html;
+  const c = IN_CP[k]; if (!c || !html || /\bin-ghost\b/.test(html)) return html;
   const open = !!(S.cpOpen && S.cpOpen[k]), i = html.indexOf('>');
   let tag = html.slice(0, i), body = html.slice(i + 1), act = '';
   if (/^\s*<button\b/.test(tag)) { tag = tag.replace(/<button\b/, '<div').replace(/\stype="button"/, ''); body = body.replace(/<\/button>\s*$/, '</div>'); }
