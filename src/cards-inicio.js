@@ -38,7 +38,7 @@ function tkCard(tr) {
   const now = Date.now(), rows = S.plan.types.includes('insulina') ? tkRows(now) : [], due = rows.filter(r => r.s.time);
   const done = due.filter(r => r.rec).length, state = !due.length ? '' : due.every(r => r.rec || r.skip) ? 'done' : 'open';
   const head = `<button type="button" class="tk-h" data-pm="trat" aria-haspopup="dialog" aria-label="Meu tratamento. Toque para ver os detalhes.">${tkSy()}<span class="pn-t">Meu tratamento</span>${due.length ? `<span class="tk-n num">${done} de ${due.length} hoje</span>` : ''}</button>`;
-  if (!rows.length) return `<div class="pn-c pn-trat wide tk">${head}<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub pn-trl">${tr.lines.length ? tr.lines.map(l => `<span>${esc(l)}</span>`).join('') : esc(tr.sub)}</span></div>`;
+  if (!rows.length) return `<div class="pn-c pn-trat wide tk" data-pm="trat" tabindex="-1">${head}<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub pn-trl">${tr.lines.length ? tr.lines.map(l => `<span>${esc(l)}</span>`).join('') : esc(tr.sub)}</span></div>`;
   const open = rows.filter(r => !r.rec && !r.skip && r.at).sort((a, b) => a.at - b.at), late = open.filter(r => r.at <= now && now - r.at <= PN_LATE_MS);
   const next = late[late.length - 1] || open.find(r => r.at > now) || open[open.length - 1];
   const order = (next ? [next] : []).concat(rows.filter(r => r !== next));
@@ -53,7 +53,7 @@ function tkCard(tr) {
   }).join('');
   const f = !open.length && pnDoses(now), tail = f && f.focus.at > now ? `<span class="pn-sub">Próxima: ${esc(f.names)} · ${esc(f.when)}</span>` : '';
   const meds = S.plan.types.includes('remedios') ? S.plan.meds.filter(x => x.name || x.times.length).length : 0;
-  return `<div class="pn-c pn-trat wide tk ${state}">${head}${html}${tail}${meds ? `<span class="pn-sub">Medicamentos: ${meds}</span>` : ''}</div>`;
+  return `<div class="pn-c pn-trat wide tk ${state}" data-pm="trat" tabindex="-1">${head}${html}${tail}${meds ? `<span class="pn-sub">Medicamentos: ${meds}</span>` : ''}</div>`;
 }
 /* Aplicar: folha com a quantidade em branco; o botão de confirmar é o mesmo da tela Meu tratamento */
 document.addEventListener('click', e => {

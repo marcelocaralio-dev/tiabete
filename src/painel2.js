@@ -240,8 +240,9 @@ function pmClose(quiet) {
   if (!quiet && key) setTimeout(() => { const c = document.querySelector(`[data-pm="${key}"]`); if (c) c.focus({ preventScroll: true }); }, 30);
 }
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-pm]');
-  if (c) { S.pm = c.dataset.pm; pmDraw(); return; }
+  const c = e.target.closest('[data-pm]'), own = e.target.closest('button,[data-act]');
+  /* botão de ação dentro de um card (Aplicar, Pular) só executa a ação: não abre os detalhes */
+  if (c && !(own && own !== c && c.contains(own))) { S.pm = c.dataset.pm; pmDraw(); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   if (a.dataset.act === 'pm-close') pmClose();
   else if (a.dataset.act === 'pnl-mode') { pmClose(true); pnlSet(a.dataset.v); render(); if (S.route === 'painel') window.scrollTo(0, 0); }

@@ -225,3 +225,4 @@
 .tk-b .tk-ic { width: 13px; height: 13px; } .tk-b:disabled { opacity: .45; cursor: default; }
 .tk-r.next .tk-b.go { background: var(--red); border-color: var(--red); color: #fff; min-height: 36px; }
 .pn-c.evo[data-sz="c"] :is(.evo-g, .evo-f) { display: none; } .pn-c.evo[data-sz="c"] .evo-b { display: block; }
+.pn-c.tk { cursor: pointer; }
