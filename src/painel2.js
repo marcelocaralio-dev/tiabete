@@ -129,12 +129,10 @@ function viewPainelCards() {
     e.ok ? `HbA1c estimada: aproximadamente ${fn(e.value, 1)} por cento` : 'HbA1c estimada indisponível', e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null);
 /* @clinico:fim */
 /* @publico: C.hba = pubHbaPn(pnCard, e); */
-  C.evo = pnCard('evo', '', 'trend',  'Evolução da glicemia',
-    `<span class="pn-spark">${rc.length > 1 ? sparkline(rc) : ''}</span><span class="pn-sub">${rc.length ? `${rc.length} medi${rc.length > 1 ? 'ções' : 'ção'} · ${S.period} dias` : 'Sem medições em ' + S.period + ' dias'}</span>`,
-    'Evolução da glicemia', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);
+  C.evo = evoCard(d);
   const tr = pnTrat();
   C.evotrat = evCard();
-  C.trat = pnCard('trat', '', 'syringe', 'Meu tratamento', `<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub pn-trl">${tr.lines.length ? tr.lines.map(l => `<span>${esc(l)}</span>`).join('') : esc(tr.sub)}</span>`, 'Meu tratamento', tr.st);
+  C.trat = tkCard(tr);
   C.var = inVarCard(M);
   C.med = pnCard('med', '', 'bars', 'Média no período', `<span class="pn-big num">${fm(sc.mean)}<small>mg/dL</small></span><span class="pn-sub">${inDiffText(sc, d.sp, cmp, S.period)}</span>`, 'Média no período', sc.n ? vsFromBand(bandOf(sc.mean).k) : null);
   C.cmp = pnCard('cmp', '', 'cmp', 'Comparação', `<span class="pn-big num">${inCmpOk(sc, d.sp) ? fsign(cmp.pct, 0) : '—'}<small>%</small></span>${inCmpOk(sc, d.sp) ? inCmpBars(d.sc.mean, d.sp.mean) : ''}<span class="pn-sub">${inCmpOk(sc, d.sp) ? 'em relação ao período anterior' : 'precisa de 5 medições em cada período'}</span>`, 'Comparação com o período anterior');

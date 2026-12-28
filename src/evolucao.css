@@ -190,3 +190,38 @@
   position: relative; border: 1.5px solid #168C91; box-shadow: 0 0 12px -2px var(--nh), inset 0 0 12px -8px var(--nh), var(--nh-tail); }
 :root:root .pn-c.pn-evotrat:active { box-shadow: 0 0 16px -1px var(--nh2), inset 0 0 14px -7px var(--nh2), var(--nh-tail); }
 :root:root .pn-c.pn-evotrat .pn-ic { color: #168C91; stroke: #168C91; filter: drop-shadow(0 0 3px var(--nh)); }
+/* ===== Início: Evolução da glicemia e Meu tratamento ===== */
+.pn-grid > .pn-c:is(.evo, .tk):not([data-sz="c"]) { grid-column: 1 / -1; }
+.pn-c:is(.evo, .tk) { text-align: left; min-width: 0; --tc: var(--line); }
+.pn-c.evo.ok, .pn-c.tk.done { --tc: #20D98A; } .pn-c.evo.high { --tc: #FF394B; } .pn-c.evo.low { --tc: var(--red-l); } .pn-c.tk.open { --tc: #FFAD32; }
+:root:root .pn-c:is(.evo, .tk):is(.ok, .high, .low, .open, .done) { position: relative; border: 1.5px solid var(--tc); box-shadow: 0 0 10px -4px var(--tc), var(--nh-tail, 0 0 0 transparent); --tone: var(--tc); }
+.pn-c:is(.evo, .tk):is(.ok, .high, .low, .open, .done)::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); box-shadow: 0 0 8px var(--tc); }
+:root:root .pn-c.evo:is(.ok, .high, .low) .pn-ic { color: var(--tc); stroke: var(--tc); }
+.evo-b { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; align-items: center; width: 100%; }
+.evo-m { display: flex; flex-direction: column; border-right: 1px solid var(--line); } .evo-m small { font-size: 12px; color: var(--mut); }
+.evo-m b { font-family: var(--f-display); font-size: 28px; white-space: nowrap; } .evo-m em { font-style: normal; font-size: 12px; font-weight: 500; }
+.evo.high .evo-m b { color: var(--tc); } .evo:is(.ok, .high, .low) .evo-m small.evo-d { color: var(--tc); }
+.evo-g svg { display: block; width: 100%; height: auto; overflow: visible; }
+.evo-g polyline { fill: none; stroke: var(--red-l); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--red)); }
+.evo-g .a { fill: var(--red); opacity: .14; } .evo-g circle { fill: #fff; } .evo-g circle.z { stroke: var(--red); stroke-width: 3; }
+.evo-g rect { fill: var(--s2); stroke: var(--red-l); } .evo-g text { fill: var(--fg); font-size: 10px; font-weight: 800; text-anchor: middle; }
+.evo-f { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; width: 100%; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; color: var(--mut); }
+.evo-f .pn-ic { width: 14px; height: 14px; vertical-align: -2px; }
+.tk-ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pn-c.tk { display: flex; flex-direction: column; gap: 5px; padding: 10px 9px; background: var(--s1); }
+.tk-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; background: none; border: 0; padding: 0 2px; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.tk-h .tk-ic { width: 20px; height: 20px; color: var(--red-l); }
+.tk-n { margin-left: auto; font-size: 12px; font-weight: 800; border: 1.5px solid var(--tc); border-radius: 99px; padding: 2px 9px; }
+.tk-r { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 92px; gap: 6px; align-items: center; padding: 6px 4px; border-top: 1px solid var(--line); }
+.tk-r.next { border: 1px solid var(--red); border-radius: 12px; background: rgba(var(--brand-rgb), .09); padding: 9px 4px; }
+.tk-who { display: flex; gap: 5px; align-items: flex-start; min-width: 0; } .tk-who > span { display: flex; flex-direction: column; min-width: 0; }
+.tk-who b { font-size: 13.5px; overflow-wrap: anywhere; } .tk-r small { font-size: 11px; color: var(--mut); }
+.tk-r.next .tk-who .tk-ic { color: var(--red-t); } .tk-r.ok .tk-who .tk-ic { color: #20D98A; }
+.tk-who .tk-last { align-self: flex-start; margin-top: 2px; padding: 0 6px; border: 1px solid var(--line); border-radius: 99px; color: var(--fg); }
+.tk-st { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--line); padding-left: 7px; font-size: 12px; }
+.tk-st b { font-family: var(--f-mono); font-size: 16px; } .tk-r.next .tk-st b { font-size: 21px; color: var(--red-t); } .tk-st b[data-over="1"] { color: var(--red-t); }
+.tk-a { display: flex; flex-direction: column; gap: 4px; }
+.tk-b { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 32px; border: 1px solid var(--line); border-radius: 99px; background: var(--s2); color: var(--fg); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.tk-b .tk-ic { width: 13px; height: 13px; } .tk-b:disabled { opacity: .45; cursor: default; }
+.tk-r.next .tk-b.go { background: var(--red); border-color: var(--red); color: #fff; min-height: 36px; }
+.pn-c.evo[data-sz="c"] :is(.evo-g, .evo-f) { display: none; } .pn-c.evo[data-sz="c"] .evo-b { display: block; }

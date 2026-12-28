@@ -138,7 +138,7 @@ document.addEventListener('click', async e => {
     const u = parseUnits(S.ud[trItemKey(s.it)] !== undefined ? S.ud[trItemKey(s.it)] : trMemU(s.it, trToday().sl)); if (!(u > 0)) { toast('Escolha as unidades (UI) antes de confirmar.'); return; }
     if (s.kind === 'basal' && S.ins.basalTs && Date.now() - S.ins.basalTs < H24 - 3600e3 && trBasalAsk !== s.key) { { const t0 = el.textContent; trBasalAsk = s.key; el.textContent = 'Confirmar nova dose'; toast('A última basal tem menos de 23 h. Toque de novo para confirmar.'); setTimeout(() => { trBasalAsk = ''; if (el.isConnected) el.textContent = t0; }, 6000); } return; }
     if (trAskDay(s, Date.now(), u)) { trBasalAsk = ''; return; }
-    trBusy = true; try { trBasalAsk = ''; await trRegister(s, Date.now(), u); render(); toast('Aplicação registrada: ' + (s.it.name || 'insulina') + ' · ' + fU(u) + '.'); } finally { trBusy = false; }
+    trBusy = true; try { trBasalAsk = ''; await trRegister(s, Date.now(), u); if (el.closest('#tk-sheet')) closeSheet(); render(); toast('Aplicação registrada: ' + (s.it.name || 'insulina') + ' · ' + fU(u) + '.'); } finally { trBusy = false; }
   } else if (act === 'tr-day') {
     const q = trAsk; if (trBusy || !q) return; insRoll(); const s = trToday().sl.find(x => x.key === q.key); if (!s) { trAsk = null; closeSheet(); return; }
     const prev = el.dataset.v === 'prev';
