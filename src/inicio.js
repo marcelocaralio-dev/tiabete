@@ -259,20 +259,30 @@ function inXRows(pm, d, M) {
    sem lacunas verticais. Só é ligado quando há card recolhido/expandido: com tudo em Normal o visual continua exatamente o de antes (linhas de altura igual). */
 const IN_ROW = 4;
 let inFitSig = '', inFitRaf = 0, inFitGrid = null, inFitRO = null;
+/* cards lado a lado com o mesmo tamanho de exibição ficam com a mesma altura: sem isto, no encaixe, o mais alto empurra só a coluna dele */
+function inLevel(kids) {
+  const rows = {};
+  kids.forEach(c => { c.style.minHeight = ''; if (c.inRow != null && !c.classList.contains('dragging')) (rows[c.inRow] = rows[c.inRow] || []).push(c); });
+  Object.values(rows).forEach(r => {
+    if (r.length < 2 || r.some(c => (c.dataset.sz || 'n') !== (r[0].dataset.sz || 'n'))) return;
+    const h = Math.max(...r.map(c => c.offsetHeight)); r.forEach(c => { c.style.minHeight = h + 'px'; });
+  });
+}
 function inFitDo(grid) {
   const kids = [...grid.children], gap = grid.classList.contains('editing') ? 28 : 10;
   const sig = grid.offsetWidth + '|' + kids.map(c => c.offsetHeight + (c.dataset.sz || '')).join(',');
   if (sig === inFitSig && grid.classList.contains('in-fit')) return;
+  inLevel(kids);
   kids.forEach(c => { if (c.classList.contains('dragging')) return; c.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((c.offsetHeight + gap) / IN_ROW)); });
   inFitSig = grid.offsetWidth + '|' + kids.map(c => c.offsetHeight + (c.dataset.sz || '')).join(',');
 }
 /* Sem lacunas: quando o próximo card não cabe na linha, os que estão nela são alargados até completar as 12 colunas (em qualquer largura). */
 function inFill(grid) {
   const kids = [...grid.children].filter(c => !c.classList.contains('dragging'));
-  kids.forEach(c => { c.style.gridColumn = ''; });
+  kids.forEach(c => { c.style.gridColumn = ''; c.inRow = null; });
   const spans = kids.map(c => { const s = getComputedStyle(c); if (s.display === 'none') return 0; const m = /span (\d+)/.exec(s.gridColumnStart + ' ' + s.gridColumnEnd); return m ? Math.min(12, +m[1]) : 12; });
-  let row = [], used = 0;
-  const close = () => { let extra = 12 - used; if (extra > 0) row.forEach((i, j) => { const add = Math.ceil(extra / (row.length - j)); extra -= add; kids[i].style.gridColumn = 'span ' + (spans[i] + add); }); row = []; used = 0; };
+  let row = [], used = 0, line = 0;
+  const close = () => { row.forEach(i => { kids[i].inRow = line; }); line++; let extra = 12 - used; if (extra > 0) row.forEach((i, j) => { const add = Math.ceil(extra / (row.length - j)); extra -= add; kids[i].style.gridColumn = 'span ' + (spans[i] + add); }); row = []; used = 0; };
   spans.forEach((n, i) => { if (!n) return; if (used + n > 12) close(); row.push(i); used += n; if (used === 12) close(); });
   if (row.length) close();
 }
@@ -281,7 +291,7 @@ function inFit() {
   if (!inDrag.on) inFill(grid);
   const on = !!grid.querySelector('[data-sz="c"], [data-sz="x"]');
   grid.classList.toggle('in-fit', on);
-  if (!on) { [...grid.children].forEach(c => { c.style.gridRowEnd = ''; }); inFitSig = ''; return; }
+  if (!on) { [...grid.children].forEach(c => { c.style.gridRowEnd = ''; c.style.minHeight = ''; }); inFitSig = ''; return; }
   inFitSig = ''; inFitDo(grid);
   if (inFitGrid !== grid) {     /* acompanha mudanças de largura/orientação, conteúdo que cresce e cards que entram/saem (arraste) */
     inFitGrid = grid;
