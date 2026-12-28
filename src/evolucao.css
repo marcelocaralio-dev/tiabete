@@ -1,5 +1,5 @@
 /* Tratamento e Evolução: só tokens do GLUXO. Curva no vermelho da marca, faixa e insulina rápida no verde, basal no âmbar. */
-:root { --ev-g: var(--red-l); --ev-b: var(--good-fill); --ev-basal: var(--meal-y); --ev-e: var(--mut); --ev-m: var(--c-lunch); }
+:root { --ev-g: var(--red-l); --ev-b: #4f8dfd; --ev-basal: #c46bff; --ev-ui: #8f8cff; --ev-e: var(--mut); --ev-m: var(--c-lunch); }
 /* sempre em largura total, também em telas largas (layout.css estreita os cards .wide); o tamanho compacto continua valendo */
 .pn-grid > .pn-c.pn-evotrat:not([data-sz="c"]) { grid-column: 1 / -1; }
 .ev-cs { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; width: 100%; }
@@ -97,7 +97,7 @@
 .ev-help-b { border-top: 1px solid var(--line); padding: 8px 0 10px; font-size: 13px; color: var(--mut); }
 .ev-help p { position: relative; margin: 6px 0; padding-left: 18px; line-height: 1.45; }
 .ev-help i { position: absolute; left: 3px; top: 3px; }
-.ev-help i.ln { height: 14px; border-left: 2px dashed var(--good-fill); }
+.ev-help i.ln { height: 14px; border-left: 2px dashed var(--ev-b); } .ev-help i.ln.basal { border-left-color: var(--ev-basal); }
 .ev-help i.bar { width: 6px; height: 13px; border-radius: 3px; background: var(--mut); }
 .ev-kpi span, .ev-kpi small { display: block; color: var(--mut); font-size: 12.5px; }
 .ev-kpi b { display: block; font-family: var(--f-display); font-size: 19px; line-height: 1.6; }
@@ -113,7 +113,7 @@
 .ev-item .g { grid-area: g; color: var(--mut); font-size: 13px; display: flex; flex-wrap: wrap; gap: 0 14px; }
 .ev-item em { font-style: normal; } .ev-item i { font-style: normal; color: var(--fg); font-weight: 700; } .ev-item i.high, .ev-item i.low { color: var(--brand-t); }
 .ev-item small { font-weight: 700; color: var(--c-lunch); white-space: nowrap; }
-.ev-item small.rapida { color: var(--good); } .ev-item small.basal { color: var(--ev-basal); }
+.ev-item small.rapida { color: var(--ev-b); } .ev-item small.basal { color: var(--ev-basal); }
 @media (min-width: 900px) { .ev-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 640px) {
   .ev-head, .ev-item { display: grid; grid-template-columns: 60px 60px minmax(0, 1fr) 120px 180px; grid-template-areas: "d h n q g"; gap: 10px; }
@@ -156,3 +156,24 @@
 .ev-leg i.fast { width: 18px; height: 0; border-top: 2px dashed #22d3ee; border-radius: 0; }
 :root[data-theme="light"] .ev-fast { stroke: #0891b2; } :root[data-theme="light"] .ev-leg i.fast { border-top-color: #0891b2; }
 .ev-y span.ev-y-fast { color: #22d3ee; font-weight: 800; } :root[data-theme="light"] .ev-y span.ev-y-fast { color: #0e7490; }
+
+/* cores das insulinas: linha, rótulo, legenda e cards sempre iguais */
+:root[data-theme="light"] { --ev-b: #1d5fd6; --ev-basal: #8b2fc9; --ev-ui: #4f46c8; }
+.ev-guide { stroke-width: 1.8; opacity: .85; }
+.ev-dose .card { stroke: var(--ev-b); stroke-width: 1.5; } .ev-dose.basal .card { stroke: var(--ev-basal); } .ev-dose:is(.mista, .outra) .card { stroke: var(--c-lunch); }
+.ev-dose.sel .card { stroke: var(--fg); stroke-width: 2; }
+.ev-leg i.ln.rapida { border-left-color: var(--ev-b); } .ev-leg i.ln.basal { border-left-color: var(--ev-basal); } .ev-leg i.ln:is(.mista, .outra) { border-left-color: var(--c-lunch); }
+.ev-kpi.ins { --ins: var(--ev-b); position: relative; border: 1.5px solid var(--ins); }
+.ev-kpi.ins.basal { --ins: var(--ev-basal); } .ev-kpi.ins:is(.mista, .outra) { --ins: var(--c-lunch); } .ev-kpi.ins.u { --ins: var(--ev-ui); }
+.ev-kpi.ins svg { stroke: var(--ins); }
+.ev-kpi.ins::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ins); box-shadow: 0 0 10px var(--ins); pointer-events: none; }
+:root:root .ev-kpi.ins { border-color: var(--ins); box-shadow: 0 0 12px -2px var(--ins), inset 0 0 12px -8px var(--ins); }
+/* virada do dia: linha contínua e forte, com o 00h em selo */
+.ev-grid.d { stroke: var(--fg); stroke-width: 2.4; opacity: .8; }
+.ev-mid { fill: var(--fg); } .ev-ax.ev-midtx { fill: var(--bg); font-weight: 800; }
+.ev-leg i.day { width: 0; height: 13px; border-left: 3px solid var(--fg); border-radius: 0; vertical-align: -2px; }
+.ev-help i.day { height: 14px; border-left: 3px solid var(--fg); }
+/* registrar medicamento utilizado: respiro entre os campos */
+#ev-take-f .field + .field, #ev-take-f .form-grid { margin-top: 16px; }
+#ev-take-f .form-grid .field + .field { margin-top: 0; }
+#ev-take-f > .btn { margin-top: 8px; }
