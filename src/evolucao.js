@@ -232,7 +232,7 @@ function evTable(D) {
     <p class="hint">Dose é a registrada, não a prescrita. Antes e depois (mg/dL): medição mais próxima em até 3 h. A proximidade no tempo não indica causa.</p></div>`;
 }
 function evMedsHTML() {
-  const meds = (S.plan.meds || []).filter(m => m.name && !m.sug), list = evIntakes(S.plan).reverse().slice(0, 5);
+  const meds = evChoices(S.plan), list = evIntakes(S.plan).reverse().slice(0, 5);
   if (!meds.length && !list.length) return '';
   return `<div class="card ev-meds"><b>Medicamentos utilizados</b><p class="hint">Só entram no gráfico os medicamentos utilizados que você registrar. Sem registro não quer dizer que não houve uso.</p>
     ${meds.length ? '<button type="button" class="btn full" data-act="ev-take">Registrar medicamento utilizado</button>' : ''}
@@ -363,20 +363,37 @@ document.addEventListener('change', e => {
   EV.picked = null; render();
 });
 function evTakeSheet() {
-  const meds = (S.plan.meds || []).filter(m => m.name && !m.sug), now = Date.now();
-  openSheet(`<h2>Registrar medicamento utilizado</h2><form id="ev-take-f"><div class="field"><label class="fl" for="ev-tm">Medicamento</label><select class="in" id="ev-tm">${meds.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
-    <div class="field"><label class="fl" for="ev-tq">Quantidade utilizada</label><input class="in" id="ev-tq" maxlength="60" placeholder="Ex.: 1 comprimido"></div>
+  const meds = evChoices(S.plan), now = Date.now();
+  if (!meds.length) return toast('Cadastre um medicamento em Meu tratamento.');
+  const role = { basal: ' · basal', rapida: ' · rápida', mista: ' · pré-misturada' };
+  openSheet(`<h2>Registrar medicamento utilizado</h2><form id="ev-take-f"><div class="field"><label class="fl" for="ev-tm">Medicamento</label><select class="in" id="ev-tm">${meds.map(m => `<option value="${esc(m.key)}">${esc(m.name)}${role[m.role] || ''}</option>`).join('')}</select></div>
+    <div class="field"><label class="fl" for="ev-tq">Quantidade utilizada</label><input class="in" id="ev-tq" maxlength="60" placeholder="${evQtyHint(meds[0].key)}"></div>
     <div class="form-grid"><div class="field"><label class="fl" for="ev-td">Data</label><input class="in" type="date" id="ev-td" value="${isoDate(new Date(now))}" max="${isoDate(new Date(now))}" required></div><div class="field"><label class="fl" for="ev-th">Horário</label><input class="in" type="time" id="ev-th" value="${HM(now)}" required></div></div>
     <p class="hint" id="ev-te" role="alert"></p><button type="submit" class="btn pri full">Salvar</button></form>`);
 }
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'ev-take-f') return; e.preventDefault();
-  const med = (S.plan.meds || []).find(m => m.id === $('#ev-tm').value), d = $('#ev-td').value, t = $('#ev-th').value, err = m => { $('#ev-te').textContent = m; };
+  const med = evChoices(S.plan).find(m => m.key === $('#ev-tm').value), d = $('#ev-td').value, t = $('#ev-th').value, err = m => { $('#ev-te').textContent = m; };
   if (!med || !d || !t) return err('Escolha o medicamento, a data e o horário.');
   const ts = mkTs(d, t); if (ts > Date.now() + 5 * 60000) return err('O horário ainda não chegou.');
-  S.plan.intakes = (S.plan.intakes || []).concat([{ id: uid(), medId: med.id, name: med.name, qty: $('#ev-tq').value.trim().slice(0, 60), ts }]);
+  const qty = $('#ev-tq').value.trim().slice(0, 60);
+  if (e.target.dataset.busy) return;
+  if (med.t === 'i') {
+    /* insulina vai para o mesmo histórico de aplicações usado no restante do app */
+    const un = parseUnits(qty.replace(/\s*(ui|u|unidades?)$/i, ''));
+    if (un === 'bad') return err('Unidades: informe um número entre 0,5 e 300 (ou deixe em branco).');
+    e.target.dataset.busy = '1';
+    const kind = ocDoseKind(med.role, med.name, '');
+    const r = await logAdd(kind, ts, un == null ? undefined : un, undefined, { insId: med.id, name: med.name, insulin: med.name, src: 'manual' });
+    if (kind === 'basal' && (!S.ins.basalTs || r.ts > S.ins.basalTs)) S.ins.basalTs = r.ts;
+    insSync(); await insSave(); closeSheet(); render(); return toast('Aplicação registrada.');
+  }
+  e.target.dataset.busy = '1';
+  S.plan.intakes = (S.plan.intakes || []).concat([{ id: uid(), medId: med.id, name: med.name, qty, ts }]);
   await plSave(); closeSheet(); render(); toast('Medicamento utilizado registrado.');
 });
+const evQtyHint = key => String(key).startsWith('i:') ? 'Ex.: 8 UI' : 'Ex.: 1 comprimido';
+document.addEventListener('change', e => { if (e.target.id === 'ev-tm') $('#ev-tq').placeholder = evQtyHint(e.target.value); });
 document.addEventListener('click', async e => {
   const el = e.target.closest && e.target.closest('[data-act^="ev-"]'); if (!el) return; const a = el.dataset.act, k = el.dataset.k;
   if (a === 'ev-all') EV.n += 50;

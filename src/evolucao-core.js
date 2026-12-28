@@ -36,6 +36,22 @@ function evIntakes(plan) {
     return { id: x.id, ts: x.ts, medId: x.medId || '', name, qty: String(x.qty || ''), key: 'm:' + evNorm(name), prescrita: m ? String(m.dose || '') : '' };
   }).sort((a, b) => a.ts - b.ts);
 }
+/* medicamentos que podem ser registrados: leitura direta de Meu tratamento (plan.insulin e plan.meds), sem cadastro próprio.
+   Ficam de fora suspensos, encerrados, sugestões sem confirmação, itens sem nome e tipos desmarcados no tratamento. */
+function evChoices(plan) {
+  const out = [], seen = new Set(), types = (plan && plan.types) || [];
+  const add = (t, list) => (list || []).forEach(it => {
+    const name = String((it && it.name) || '').trim();
+    if (!name || !it.id || it.paused || it.sug || it.end) return;
+    const role = t === 'i' ? String(it.role || '') : '', k = [t, evNorm(name), role].join('|');
+    if (seen.has(it.id) || seen.has(k)) return;
+    seen.add(it.id); seen.add(k);
+    out.push({ key: t + ':' + it.id, t, id: it.id, name, role });
+  });
+  if (types.includes('insulina')) add('i', plan.insulin);
+  if (types.includes('remedios')) add('m', plan.meds);
+  return out;
+}
 /* opções do seletor: só o que tem registro (nenhuma opção leva a um gráfico sem aplicação nem tomada) */
 function evOptions(plan, doses, intakes) {
   const ins = new Map(), med = new Map();
@@ -142,4 +158,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts, evLastDays, evCurveStops, EV_FADE };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts, evLastDays, evCurveStops, EV_FADE, evChoices };
