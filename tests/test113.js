@@ -1,0 +1,21 @@
+/* Tratamento e Evolução: filtro lido de Meu tratamento e indicadores por tipo de tratamento. */
+const C = require('../src/evolucao-core.js');
+let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FALHOU', m); } };
+const now = new Date(2026, 11, 28, 15).getTime(), h = n => now - n * 36e5;
+const ins = [{ id: 'b', name: 'Lantus', role: 'basal' }, { id: 'r', name: 'Humalog', role: 'rapida' }];
+const met = { id: 'm', name: 'Metformina', times: ['08:00', '20:00'] };
+const P = { types: ['insulina', 'remedios'], insulin: ins, meds: [met, { id: 'x', name: 'Antigo', paused: true }, { id: 'y', name: '' }] };
+const labels = p => C.evOptions(p).map(x => x[1]).join();
+ok(labels({ ...P, types: ['insulina'] }) === 'Todos os tratamentos,Lantus,Humalog', 'só insulina');
+ok(labels({ ...P, types: ['remedios'] }) === 'Todos os tratamentos,Metformina', 'só oral');
+ok(labels(P) === 'Todos os tratamentos,Lantus,Humalog,Metformina', 'misto, sem suspenso nem sem nome');
+const log = [{ id: '1', ts: h(3), kind: 'fast', insId: 'r', name: 'Lispro (Humalog)', units: 5 }, { id: '2', ts: h(2), kind: 'basal', insId: 'b' }, { id: '3', ts: h(1), kind: 'fast', insId: 'r', name: 'Asparte', units: 2 }];
+const before = JSON.stringify(log), D = C.evDoses(log, P);
+ok(D.filter(d => C.evDoseIn(d, 'i:humalog')).map(d => d.id).join() === '1', 'nome comercial vinculado entra; outro remédio não');
+ok(D.filter(d => C.evDoseIn(d, 'i:lantus')).length === 1 && JSON.stringify(log) === before, 'sem nome vinculado; histórico intacto');
+ok(C.evMode({ ...P, types: ['insulina'] }, 'all') === 'ins' && C.evMode({ ...P, types: ['remedios'] }, 'all') === 'med' && C.evMode(P, 'all') === 'mix', 'modo');
+ok(C.evMode(P, 'm:metformina') === 'med' && C.evMode(P, 'i:lantus') === 'ins', 'modo pelo filtro');
+let t = C.evMedToday(P, [], now); ok(t.total === 0 && t.rows.length === 1 && t.rows[0].times.length === 2 && t.rows[0].taken === 0, 'previsto não conta como tomado');
+t = C.evMedToday(P, [{ name: 'Metformina', ts: h(6) }, { name: 'Metformina', ts: h(30) }], now); ok(t.total === 1 && t.rows[0].taken === 1, 'só hoje');
+ok(C.evMedToday({ ...P, meds: [{ ...met, times: ['09:00'], days: [new Date(now).getDay() === 0 ? 1 : 0] }] }, [], now).rows[0].times.length === 0, 'dia sem dose prevista');
+if (fail) process.exit(1); console.log('test113 ok');

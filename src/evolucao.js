@@ -24,7 +24,7 @@ const evWhen = ts => `${fmtDate(isoDate(new Date(ts)))} às ${HM(ts)}`;
 const evUI = u => fn(u, 1) + ' UI';
 
 function evData(only) {
-  const plan = S.plan, doses = evDoses(S.inslog, plan), intakes = evIntakes(plan), opts = evOptions(plan, doses, intakes);
+  const plan = S.plan, doses = evDoses(S.inslog, plan), intakes = evIntakes(plan), opts = evOptions(plan);
   const want = only || evSel(), sel = opts.some(o => o[0] === want) ? want : 'all';
   const all = typeof thTimeline === 'function' && typeof TH !== 'undefined' ? thTimeline(TH.events, S.schemes, isoDate(new Date()), isEx) : [];
   return { opts, sel, name: (opts.find(o => o[0] === sel) || opts[0])[1], pts: evPoints((S.records || []).filter(r => !isEx(r))), noTime: (S.records || []).filter(r => !isEx(r) && r.noTime).length,
@@ -146,21 +146,23 @@ function evGraph(D, vw) {
 }
 /* legenda por categoria visual (nomes completos ficam na lista e nos detalhes) */
 function evLegend(acts, events, short) {
-  const have = evLegRoles(acts), roles = EV_LEG.filter(([r]) => r === 'rapida' || r === 'basal' || have.some(h => h[0] === r));
+  const have = evLegRoles(acts), noIns = evMode(S.plan, 'all', acts.filter(d => d.t === 'dose'), acts.filter(d => d.t === 'med')) === 'med' && !have.length;
+  const roles = EV_LEG.filter(([r]) => (!noIns && (r === 'rapida' || r === 'basal')) || have.some(h => h[0] === r));
   const zones = `<span class="ev-lg-g"><svg class="ev-lg-c" viewBox="0 0 26 12" aria-hidden="true"><path class="ev-z-low" d="M1 9Q4 11 8 8"/><path class="ev-z-ok" d="M8 8Q13 3 17 5"/><path class="ev-z-high" d="M17 5Q21 7 25 2"/></svg><span>Glicemia<small>linha verde de ${LIM.low} a ${LIM.high} · vai a vermelho forte acima e fraco abaixo · pontos em jejum: vermelho acima de ${FAST.high}</small></span></span>`;
   const dose = acts.some(d => d.t === 'dose') ? roles.map(([r, l]) => `<span><i class="ln ${r}"></i>Horário: ${l.replace('Insulina ', '').toLowerCase()}</span>`).join('') + '<span><i class="r bar"></i>Barra: quantidade</span>' : '';
   return `<div class="ev-leg${short ? '' : ' box'}">${zones}<span><i class="f"></i>Faixa de referência: ${LIM.low}–${LIM.high} mg/dL</span><span><i class="fast"></i>Limite de jejum: ${FAST.high} mg/dL</span><span><i class="day"></i>Virada do dia (00h)</span><span><i class="gap"></i>Mais de 10 h sem medições</span>${roles.map(([r, l]) => `<span><i class="r ${r}"></i>${l}</span>`).join('')}${dose}${acts.some(d => d.t === 'med') ? '<span><i class="m"></i>Medicamento utilizado</span>' : ''}${events.length ? '<span><i class="e"></i>Alteração do tratamento</span>' : ''}</div>`;
 }
 function evHelp(D) {
+  const mode = evMode(S.plan, D.sel, D.doses, D.intakes), med = mode === 'med';
   return `<details class="card ev-help"${EV.help === false ? '' : ' open'}><summary>Como interpretar</summary><div class="ev-help-b">
-    <p><i class="ln rapida"></i>Linha tracejada azul: horário da insulina rápida.</p><p><i class="ln basal"></i>Linha tracejada roxa: horário da insulina basal. O quadro da aplicação usa a mesma cor.</p><p><i class="day"></i>Linha branca contínua (escura no tema claro) e selo 00h: virada do dia.</p><p><i class="bar"></i>Barra inferior: quantidade aplicada (topo = ${EV_DOSE_REF} UI; ▲ passa disso). ○ = dose não informada.</p>
+    ${med ? '' : `<p><i class="ln rapida"></i>Linha tracejada azul: horário da insulina rápida.</p><p><i class="ln basal"></i>Linha tracejada roxa: horário da insulina basal. O quadro da aplicação usa a mesma cor.</p>`}<p><i class="day"></i>Linha branca contínua (escura no tema claro) e selo 00h: virada do dia.</p>${med ? '' : `<p><i class="bar"></i>Barra inferior: quantidade aplicada (topo = ${EV_DOSE_REF} UI; ▲ passa disso). ○ = dose não informada.</p>`}
     <p>◆ Medicamento utilizado. Círculo com símbolo: alteração do tratamento (não é aplicação).</p><p>A cor da linha segue a faixa ${LIM.low}–${LIM.high}. A linha tracejada ciano é o limite de jejum (${FAST.high} mg/dL): medição em jejum acima dele tem o ponto vermelho.</p>
-    <p>Os cards “Última aplicação” e “Últimas 24 h” têm a cor da insulina aplicada por último. “UI aplicadas hoje” soma as doses informadas desde 00h até agora; não é insulina ainda ativa.</p>
+    <p>${med ? '“Última dose” mostra o medicamento registrado; “Últimas 24 h” conta as doses registradas; “Doses tomadas hoje” compara com os horários de Meu tratamento. Confirmar o aviso do lembrete não cria registro.' : mode === 'mix' ? '“Resumo de hoje” separa as UI de insulina das doses de medicamentos; elas nunca são somadas entre si. Confirmar o aviso do lembrete não cria registro.' : 'Os cards “Última aplicação” e “Últimas 24 h” têm a cor da insulina aplicada por último. “UI aplicadas hoje” soma as doses informadas desde 00h até agora; não é insulina ainda ativa.'}</p>
     <p><i class="gap"></i>Faixa branca translúcida (cinza no tema claro): mais de 10 h sem medições. A linha só liga os registros.</p><p>↔ Deslize para ver as horas. Toque numa medição ou aplicação para ver os detalhes.${D.noTime ? ` ${D.noTime} medição(ões) sem horário não aparecem.` : ''}</p></div></details>`;
 }
 /* por que não há o que mostrar */
 function evNotes(D, pts, acts, events) {
-  const out = [], med = D.sel[0] === 'm', doses = acts.filter(d => d.t === 'dose'), takes = acts.filter(d => d.t === 'med');
+  const out = [], med = evMode(S.plan, D.sel, D.doses, D.intakes) === 'med', doses = acts.filter(d => d.t === 'dose'), takes = acts.filter(d => d.t === 'med');
   if (!pts.length && !acts.length && !events.length) out.push('Nenhum registro neste período.');
   if (!pts.length) out.push(!D.pts.length && D.noTime ? 'Nenhuma medição com horário válido (há medições sem horário).' : 'Nenhuma medição com horário neste período.');
   if (!med && !doses.length) out.push('Nenhuma aplicação de insulina registrada neste período.');
@@ -214,22 +216,27 @@ function evCard() {
 
 /* ---------- tela completa ---------- */
 function evKpis(D) {
-  const med = D.sel[0] === 'm' || (!D.doses.length && D.intakes.length > 0), list = med ? D.intakes : D.doses, last = list[list.length - 1], p = D.pts[D.pts.length - 1];
+  const mode = evMode(S.plan, D.sel, D.doses, D.intakes), med = mode === 'med', mix = mode === 'mix';
+  const list = evActs(D).filter(x => mode === 'mix' || x.t === (med ? 'med' : 'dose')), last = list.filter(x => x.ts <= Date.now() + 5 * 60000).pop(), p = D.pts[D.pts.length - 1];
   const day = list.filter(x => x.ts > Date.now() - EV_DAY && x.ts <= Date.now()), basal = day.filter(x => x.role === 'basal').length;
+  const takes = day.filter(x => x.t === 'med'), apps = day.length - takes.length, today = evMedToday(S.plan, D.intakes, Date.now(), D.sel);
+  const names = l => [...new Set(l.map(x => x.name))].map(n => `${esc(n)} ${l.filter(x => x.name === n).length}`).join(' · ');
+  const medLines = today.rows.map(r => `${esc(r.name)}: ${r.times.length ? `${r.taken} de ${r.times.length} (${r.times.join(', ')})` : `${r.taken} · sem horário previsto`}`).join('<br>');
+  const lastMed = last && last.t === 'med';
   /* soma das UI informadas hoje (desde 00h), por tipo: só descreve o que foi registrado (não é insulina ativa) */
   const ins = D.doses.filter(x => x.ts >= evDay0(Date.now()) && x.ts <= Date.now() + 5 * 60000), sum = l => l.reduce((t, x) => t + (x.units || 0), 0);
   const parts = [['rapida', 'rápida'], ['basal', 'basal'], ['mista', 'pré-misturada'], ['outra', 'outra']].map(([r, n]) => [sum(ins.filter(x => x.role === r)), n]).filter(([u]) => u).map(([u, n]) => `${fn(u, 1)} ${n}`);
   const noDose = ins.filter(x => !x.units).length;
   const uiSub = [parts.join(' · '), noDose ? `${noDose} sem dose` : ''].filter(Boolean).join(' · ') || 'nenhuma aplicação hoje';
   /* cor dos cards de insulina: a da última aplicação */
-  const role = !med && last ? ` ins ${last.role}` : '';
+  const role = !last ? '' : lastMed ? ' ins med' : ` ins ${last.role}`;
   const IC = { drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', sum: 'M17 5H7l6 7-6 7h10', clock: 'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2' };
   /* última medição: mesmas bordas e cores dos cards do Início (verde dentro da faixa, vermelho fora) */
   const zp = p ? evZ(p) : '', st = !p ? '' : zp === 'ok' ? ' st-ok' : ` st-bad ${zp}`;
   const k = (l, v, sub, cls, ic) => `<div class="card ev-kpi ${cls || ''}">${ic ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ic === 'syr' ? MIC.seringa : `<path d="${IC[ic]}"/>`}</svg>` : ''}<div><span>${l}</span><b class="num">${v}</b><small>${sub}</small></div></div>`;
   return `<div class="ev-kpis">${k('Última medição', p ? `${fn(p.glucose, 0)} <em>mg/dL</em>` : '—', p ? `${fmtDM(p.ts)} ${HM(p.ts)}` : 'nenhuma', 'm' + st, 'drop')}
-    ${k(med ? 'Último medicamento utilizado' : 'Última aplicação', !last ? '—' : med ? esc(last.qty || HM(last.ts)) : `${last.units ? evUI(last.units) : 'sem dose'} <em>– ${esc(evShort(last.name))}</em>`, last ? `${med ? esc(last.name) + ' · ' : ''}${fmtDM(last.ts)} ${HM(last.ts)}` : 'nenhuma', 'a' + role, med ? '' : 'syr')}
-    ${k('Últimas 24 h', day.length, med ? 'medicamentos utilizados' : D.sel === 'all' ? `aplicações · ${basal} basal` : 'aplicações', 'd' + role, 'clock')}${k('UI aplicadas hoje', sum(ins) ? `${fn(sum(ins), 1)} <em>UI</em>` : '—', uiSub, 'u ins', 'sum')}</div>`;
+    ${k(med ? 'Última dose' : mix ? 'Última aplicação ou dose' : 'Última aplicação', !last ? '—' : lastMed ? esc(last.qty || last.name) : `${last.units ? evUI(last.units) : 'sem dose'} <em>– ${esc(evShort(last.name))}</em>`, last ? `${lastMed ? esc(last.name) + ' · ' : ''}${fmtDM(last.ts)} ${HM(last.ts)}` : 'nenhum registro', 'a' + role, lastMed ? '' : 'syr')}
+    ${k('Últimas 24 h', day.length, med ? (day.length ? `doses · ${names(takes)}` : 'nenhuma dose registrada') : mix ? `${apps} ${apps === 1 ? 'aplicação' : 'aplicações'} · ${takes.length} ${takes.length === 1 ? 'dose' : 'doses'} de medicamento` : D.sel === 'all' ? `aplicações · ${basal} basal` : 'aplicações', 'd' + role, 'clock')}${med ? k('Doses tomadas hoje', today.total, medLines || 'nenhuma dose registrada', 'u ins med', 'clock') : mix ? k('Resumo de hoje', sum(ins) ? `${fn(sum(ins), 1)} <em>UI</em>` : '—', `${uiSub}<br>${medLines}`, 'u ins', 'sum') : k('UI aplicadas hoje', sum(ins) ? `${fn(sum(ins), 1)} <em>UI</em>` : '—', uiSub, 'u ins', 'sum')}</div>`;
 }
 const evNear = (D, x) => { const around = D.pts.filter(r => Math.abs(r.ts - x.ts) <= EV_NEAR_MS); return { bef: around.filter(r => r.ts <= x.ts).pop(), aft: around.find(r => r.ts > x.ts) }; };
 function evTable(D) {

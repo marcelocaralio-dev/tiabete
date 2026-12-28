@@ -25,7 +25,9 @@ function evDoses(log, plan) {
       : /^(fast|lunch|dinner)$/.test(r.kind) ? (/\bmix|bif[aá]sica|70\/30/i.test(name) ? 'mista' : 'rapida')
       : it && EV_ROLES[it.role] ? it.role : r.kind === 'extra' ? 'outra' : 'rapida';
     const units = evNum(r.units) && r.units > 0 ? r.units : null;
-    return { id: r.id, ts: r.ts, name, role, units, insId: r.insId || '', key: 'i:' + evNorm(name), prescrita: it && ((plan && plan.insulin) || []).includes(it) ? String(it.dose || '') : '' };
+    /* aplicação vinculada a um item atual e gravada com o nome comercial/genérico ou sem nome: o filtro do item a encontra (renomear para outro remédio não junta históricos) */
+    const cur = it && ((plan && plan.insulin) || []).includes(it) && evNorm(it.name), alt = cur && (!typed || evNorm(name).includes(cur)) ? 'i:' + cur : '';
+    return { id: r.id, ts: r.ts, name, role, units, alt, insId: r.insId || '', key: 'i:' + evNorm(name), prescrita: it && ((plan && plan.insulin) || []).includes(it) ? String(it.dose || '') : '' };
   }).sort((a, b) => a.ts - b.ts);
 }
 /* tomadas de medicamentos registradas pela pessoa (plan.intakes) */
@@ -52,16 +54,38 @@ function evChoices(plan) {
   if (types.includes('remedios')) add('m', plan.meds);
   return out;
 }
-/* opções do seletor: só o que tem registro (nenhuma opção leva a um gráfico sem aplicação nem tomada) */
-function evOptions(plan, doses, intakes) {
-  const ins = new Map(), med = new Map();
-  doses.forEach(d => ins.set(d.key, d.name));
-  intakes.forEach(d => med.set(d.key, d.name));
-  const roles = [['basal', 'Insulina basal'], ['rapida', 'Insulina rápida'], ['mista', 'Insulina pré-misturada']].filter(([r]) => doses.some(d => d.role === r));
-  return [['all', 'Todos os tratamentos']].concat(roles, [...ins], [...med]);
+/* opções do seletor: somente o que está ativo em Meu tratamento (nunca o histórico, o catálogo ou categorias genéricas) */
+function evOptions(plan) {
+  const m = new Map();
+  evChoices(plan).forEach(c => m.set(c.t + ':' + evNorm(c.name), c.name));
+  return [['all', 'Todos os tratamentos']].concat([...m]);
+}
+/* tipo de apresentação dos indicadores: 'ins', 'med' ou 'mix', pelo tratamento cadastrado (ou pelo item filtrado).
+   Sem nada cadastrado, vale o que há registrado. */
+function evMode(plan, sel, doses, intakes) {
+  if (sel && sel !== 'all') return sel[0] === 'm' ? 'med' : 'ins';
+  const c = evChoices(plan), has = t => c.some(x => x.t === t);
+  const i = c.length ? has('i') : !!(doses || []).length, m = c.length ? has('m') : !!(intakes || []).length;
+  return i && m ? 'mix' : m ? 'med' : 'ins';
+}
+/* hoje, por medicamento: doses registradas e horários previstos na prescrição (dia da semana e período respeitados).
+   Previsto nunca conta como tomado; horário ainda "a confirmar" não entra. */
+function evMedToday(plan, intakes, now, sel) {
+  const d = new Date(now), day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const iso = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const taken = (intakes || []).filter(x => x.ts >= day0 && x.ts <= now + 5 * 60000), rows = new Map();
+  const row = name => { const k = evNorm(name); if (!rows.has(k)) rows.set(k, { name, taken: 0, times: [] }); return rows.get(k); };
+  const active = evChoices(plan).filter(c => c.t === 'm' && (!sel || sel === 'all' || sel === 'm:' + evNorm(c.name)));
+  active.forEach(c => row(c.name));
+  ((plan && plan.meds) || []).forEach(it => {
+    if (!rows.has(evNorm(it.name)) || it.paused || it.sug || it.end || (it.start && it.start > iso) || (it.days && it.days.length && !it.days.includes(d.getDay()))) return;
+    const r = row(it.name); r.times = [...new Set(r.times.concat((it.times || []).filter(t => !(it.guess || []).includes(t))))].sort();
+  });
+  taken.forEach(x => row(x.name).taken++);
+  return { total: taken.length, rows: [...rows.values()] };
 }
 const EV_SEL_ROLES = ['basal', 'rapida', 'mista'];
-const evDoseIn = (d, sel) => sel === 'all' || (EV_SEL_ROLES.includes(sel) ? d.role === sel : d.key === sel);
+const evDoseIn = (d, sel) => sel === 'all' || (EV_SEL_ROLES.includes(sel) ? d.role === sel : d.key === sel || d.alt === sel);
 const evIntakeIn = (d, sel) => sel === 'all' || d.key === sel;
 /* alterações do tratamento (linha do tempo terapêutica): só as que têm data; a seleção nunca mistura tratamentos */
 function evEvents(events, plan, sel) {
@@ -158,4 +182,4 @@ function evSmooth(xy) {
   for (let i = 0; i < n - 1; i++) { const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], k = (x1 - x0) / 3; out += 'C' + [x0 + k, y0 + m[i] * k, x1 - k, y1 - m[i + 1] * k, x1, y1].map(f).join(' '); }
   return out;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts, evLastDays, evCurveStops, EV_FADE, evChoices };
+if (typeof module !== 'undefined' && module.exports) module.exports = { EV_NEAR_MS, evDoses, evIntakes, evOptions, evDoseIn, evIntakeIn, evEvents, evPoints, evSmooth, evRange, evY, evClusters, evGroup, EV_DOSE_REF, evDoseH, evGaps, evWrap, evHit, evSpanPts, evLegRoles, evZone, evRowLefts, evLastDays, evCurveStops, EV_FADE, evChoices, evMode, evMedToday };

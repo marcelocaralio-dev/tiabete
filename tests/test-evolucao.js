@@ -59,10 +59,8 @@ ok([54, 70, 133, 178, 180, 181, 182, 260].map(g => C.evZone(g, 70, 180)).join() 
   ok([null, undefined, '', '100', NaN, 0, 9, 1001].every(v => !C.evPoints([{ id: 1, ts: t(1), glucose: v }]).length), 'glicemia inválida');
   ok([null, '', '4', 0, -2, NaN].every(v => C.evDoses([{ id: '1', ts: t(1), kind: 'lunch', units: v }], plan)[0].units === null), 'quantidade inválida não vira número');
   ok(!C.evDoses([{ ts: t(1), kind: 'lunch' }, { id: '1', ts: t(1), kind: 'zzz' }], plan).length && !C.evIntakes({ meds: [], intakes: [{ id: '1', ts: t(1) }] }).length, 'registro incompleto'); }
-/* filtros: só o que tem registro */
-{ const o = (p, d, i) => C.evOptions(p, d, i).map(x => x[0]).join();
-  ok(o(plan, [], []) === 'all', 'cadastro sem registro não vira filtro');
-  ok(o(plan, C.evDoses([{ id: '1', ts: t(1), kind: 'basal', name: 'Glargina' }], plan), []) === 'all,basal,i:glargina', 'só basal'); }
+/* filtros: somente o que está ativo em Meu tratamento (os três tipos ficam em test113) */
+ok(C.evOptions({ types: [], insulin: [], meds: [] }).map(x => x[0]).join() === 'all', 'sem cadastro, só Todos');
 /* prescrição: item arquivado não é cadastro atual */
 ok(C.evDoses([{ id: '1', ts: t(1), kind: 'basal', insId: 'z' }], { insulin: [], archive: [{ id: 'z', name: 'Antiga', dose: '9' }] })[0].prescrita === '', 'arquivado sem prescrição atual');
 /* trechos da curva por limite e últimos dias com registros */

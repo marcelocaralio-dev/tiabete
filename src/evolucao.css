@@ -182,3 +182,11 @@
 .ev-gapbg { fill: var(--s1); }
 .ev-leg i.gap, .ev-help i.gap { width: 14px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 22%, transparent); }
 .ev-help i.gap { left: 0; width: 11px; }
+/* cards em modo de medicamentos: cor do marcador de medicamento; textos longos quebram dentro do card */
+.ev-kpi.ins.med, .ev-kpi.ins.u.med { --ins: var(--ev-m); }
+.ev-kpi small { overflow-wrap: anywhere; }
+/* card Tratamento e Evolução (Início): borda, filete, halo e ícone no padrão dos demais, em #168C91 */
+:root:root .pn-c.pn-evotrat { --tone: #168C91; --tone-rgb: 22, 140, 145; --nh: rgba(22, 140, 145, .34); --nh2: rgba(22, 140, 145, .55);
+  position: relative; border: 1.5px solid #168C91; box-shadow: 0 0 12px -2px var(--nh), inset 0 0 12px -8px var(--nh), var(--nh-tail); }
+:root:root .pn-c.pn-evotrat:active { box-shadow: 0 0 16px -1px var(--nh2), inset 0 0 14px -7px var(--nh2), var(--nh-tail); }
+:root:root .pn-c.pn-evotrat .pn-ic { color: #168C91; stroke: #168C91; filter: drop-shadow(0 0 3px var(--nh)); }
