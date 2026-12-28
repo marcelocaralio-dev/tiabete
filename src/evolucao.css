@@ -155,3 +155,4 @@
 .ev-fast { stroke: #22d3ee; stroke-width: 1.8; stroke-dasharray: 8 4; fill: none; }
 .ev-leg i.fast { width: 18px; height: 0; border-top: 2px dashed #22d3ee; border-radius: 0; }
 :root[data-theme="light"] .ev-fast { stroke: #0891b2; } :root[data-theme="light"] .ev-leg i.fast { border-top-color: #0891b2; }
+.ev-y span.ev-y-fast { color: #22d3ee; font-weight: 800; } :root[data-theme="light"] .ev-y span.ev-y-fast { color: #0e7490; }

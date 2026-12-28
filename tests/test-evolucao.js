@@ -77,4 +77,43 @@ for (const xs of [[130, 130, 134, 150, 160, 190, 420], [5, 6, 7], [1190, 1199]])
   const l = C.evRowLefts(xs, 48, 1200, 4);
   ok(l.length === xs.length && l.every((v, i) => v >= 0 && v + 48 <= 1200 && (!i || v >= l[i - 1] + 52 - 1e-6)), 'linha de rótulos ' + xs[0]); }
 ok(C.evRowLefts([200, 500, 900], 48, 1200, 4).join() === '176,476,876', 'distantes centrados');
+/* ---------- SVG gerado de verdade: os dois gráficos, com o evolucao.js real ---------- */
+{
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+  const logic = src('logic.js'), line = re => logic.match(re)[0];
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const records = [[25, 7, 150, 'jejum'], [25, 12, 120, ''], [26, 5, 54, ''], [26, 8, 130, 'jejum'], [26, 10, 130, ''], [26, 12, 192, 'depois']]
+    .map(([d, h, glucose, context], i) => ({ id: 'r' + i, ts: at(d, h), glucose, context }));
+  const antes = JSON.stringify(records);
+  const stubEl = { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null };
+  const ctx = vm.createContext({ console,
+    document: { ...stubEl, documentElement: stubEl, getElementById: () => ({ clientWidth: 412 }) },
+    window: { addEventListener() {}, innerWidth: 412 }, MutationObserver: class { observe() {} }, localStorage: { getItem: () => null, setItem() {} },
+    S: { records, inslog: [{ id: 'd1', ts: at(26, 12, 5), kind: 'lunch', units: 6 }], plan: { insulin: [], meds: [], intakes: [] }, schemes: [] },
+    TH: { events: [] }, VIEWS: {}, MI: {}, TITLES: {}, thTimeline: () => [], isEx: () => false, icSplit: n => ({ name: n }), IC: {}, MIC: {},
+    pnHead: () => '', esc: v => String(v), fn: v => String(v), pad: n => String(n).padStart(2, '0'), isoDate: d => new Date(d).toISOString().slice(0, 10),
+    addDays: (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); },
+    fmtDM: t => new Date(t).getDate() + '/' + (new Date(t).getMonth() + 1), HM: t => new Date(t).getHours() + ':' + new Date(t).getMinutes() });
+  vm.runInContext([line(/^const LIM = .*$/m), line(/^const FAST = .*$/m), line(/^const highOf = .*$/m)].join('\n') + '\n' + src('evolucao-core.js') + '\n' + src('evolucao.js') +
+    '\nthis.out = { card: evCard(), screen: (g => g.html + evLegend(EV.g.acts, EV.g.events))(evGraph(evData("all"), 412)), D: evData("all"), fast: FAST.high, z: evData("all").pts.map(evZ) };', ctx);
+  const { card, screen, D, fast, z } = ctx.out;
+  for (const [nome, html] of [['card', card], ['tela', screen]]) {
+    const svg = html.match(/<svg class="ev-(?:mini|svg)"[\s\S]*?<\/svg>/)[0];
+    const linhas = [...svg.matchAll(/<line class="ev-fast"[^>]*>/g)];
+    ok(linhas.length === 1, nome + ': uma linha de jejum');
+    ok(svg.lastIndexOf('class="ev-line"') >= 0 && linhas[0].index > svg.lastIndexOf('class="ev-line"') && linhas[0].index > svg.lastIndexOf('class="ev-over"'), nome + ': linha depois da curva');
+    ok(linhas[0].index < svg.indexOf('class="ev-pt '), nome + ': marcadores continuam acima da linha');
+    /* posição = a mesma altura do rótulo "130" do eixo, ambos calculados com FAST.high */
+    const y = linhas[0][0].match(/y1="([\d.]+)" y2="([\d.]+)"/), tick = html.match(new RegExp(`class="ev-y-fast" style="top:([\\d.]+)px">${fast}<`));
+    ok(y && tick && y[1] === y[2] && y[1] === tick[1], nome + ': linha em FAST.high');
+    ok(html.includes(`Limite de jejum: ${fast} mg/dL`), nome + ': legenda');
+    const marcas = [...svg.matchAll(/class="ev-pt z-(\w+)"/g)].map(m => m[1]);
+    ok(marcas.length && marcas.join() === z.slice(-marcas.length).join(), nome + ': marcadores seguem a classificação');
+  }
+  ok(z.join() === 'high,ok,low,ok,ok,high', 'classificação por contexto inalterada');
+  ok(JSON.stringify(records) === antes && D.pts.map(p => p.glucose).join() === '150,120,54,130,130,192', 'valores e registros inalterados');
+  const ids = [...(card + screen).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  ok(ids.length > 3 && new Set(ids).size === ids.length, 'ids SVG sem duplicidade com os dois gráficos juntos');
+}
 console.log(fail ? fail + ' falha(s)' : 'evolução: OK'); process.exit(fail ? 1 : 0);
