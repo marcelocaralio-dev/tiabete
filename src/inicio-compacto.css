@@ -54,10 +54,10 @@
 [data-cp="eventos"][data-open="false"] .in-ev-hd { margin-bottom: 2px; }
 [data-cp="eventos"][data-open="false"] .in-evi { padding-top: 7px; padding-bottom: 7px; }
 
-/* HbA1c sem o ✓ verde de status no canto (pedido do usuário); a seta de expandir ocupa o lugar normal */
-:root .pn-c.pn-hba.st-ok::after { content: none; }
-[data-cp="hba"].st-ok .in-cp-tg { right: 6px; }
-.pn-grid [data-cp="hba"].st-ok > .pn-h { padding-right: 34px; }
+/* HbA1c sem os símbolos de status no canto, ✓ ou ! (pedido do usuário); a seta de expandir ocupa o lugar normal */
+:root:root .pn-c.pn-hba::after { content: none; }
+[data-cp="hba"][data-vs] .in-cp-tg { right: 6px; }
+.pn-grid [data-cp="hba"][data-vs] > .pn-h { padding-right: 34px; }
 
 /* linhas e gráfico extras do tamanho Expandido aparecem só com o card aberto */
 [data-cp][data-open="false"] > :is(.in-xr, .in-xch) { display: none; }
