@@ -160,6 +160,7 @@ function viewPainelCards() {
     if (k === 'evo' && inSzOf(k) === 'x') x = [['Menor · média · maior', sc.n ? `${f0(sc.min)} · ${f0(sc.mean)} · ${f0(sc.max)} mg/dL` : '—'], ['Medições no período', sc.n]];
     if (k === 'trat' && inSzOf(k) === 'x') x = tr.lines.filter(l => l.indexOf(':') > 0).map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).trim()]; });
     C[k] = inSized(k, C[k], (k === 'evo' && inSzOf(k) === 'x' ? (rc.length > 1 ? `<span class="in-xch">${glucoseChart(rc, d.cur[0], d.cur[1], { h: 150 })}</span>` : '') : '') + inXr(x));
+    C[k] = inCompact(k, C[k]);
   });
   const vis = inVisible(inPrefs()), cards = ed ? vis.map(k => inEditCard(k, C[k] || '')).join('') : vis.map(k => C[k] || '').join('');
   return h + (ed ? inFixRow('top') : '') + inHero() + inStale(M) + `<div class="pn-grid${ed ? ' editing' : ''}">${cards}</div>`;

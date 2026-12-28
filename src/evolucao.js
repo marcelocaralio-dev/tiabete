@@ -202,13 +202,17 @@ function evCard() {
   m += pts.map(p => `<circle class="ev-pt z-${evZ(p)}" cx="${n1(X(p.ts))}" cy="${n1(sc.y(p.glucose))}" r="4"/>`).join('') + evBubbles(pts, X, sc, W, 130);
   if (!pts.length) m += `<text class="ev-ax" x="${n1(W - EV_MPAD - 90)}" y="58" text-anchor="middle">Sem medições nestes dias</text>`;
   const yax = [LIM.high, LIM.low].map(t => `<span style="top:${n1(sc.y(t))}px">${t}</span>`).join('') + evFastTick(sc) + (hasUI ? `<em style="top:${base - 54}px">UI</em><span style="top:${base - 30}px">${EV_DOSE_REF}</span>` : '');
+  /* resumo do card recolhido no Início: a última glicemia e a última aplicação ou tomada, sem novos cálculos */
+  const lp = D.pts[D.pts.length - 1], la = all.filter(x => x.t !== 'alt' && x.ts <= Date.now() + 5 * 60000).pop();
+  const cpCol = (t, v, q) => `<span class="ev-cpc"><small>${t}</small><b class="num">${v}</b><small class="num">${q ? `${fmtDM(q)} ${HM(q)}` : 'sem registros'}</small></span>`;
+  const resumo = `<span class="ev-cp">${cpCol('Última glicemia', lp ? `${fn(lp.glucose, 0)} mg/dL` : '—', lp && lp.ts)}${cpCol(la && la.t !== 'dose' ? 'Última tomada' : 'Última aplicação', la ? (la.units ? evUI(la.units) : 'registrada') : '—', la && la.ts)}</span>`;
   const upTo = last ? `até ${fmtDM(last)} ${HM(last)}` : 'sem registros';
   const which = !days.length ? 'Nenhum registro ainda' : `${days.length > 1 ? `Últimos ${days.length} dias` : 'Último dia'} com registros (${days.map(d => fmtDM(d)).join(' · ')})`;
   const where = days.length > 1 ? 'nos dias mostrados' : 'no dia mostrado';
   const none = !days.length ? '' : !hasDose ? `Nenhuma aplicação de insulina ${where}.` : !hasUI ? `Nenhuma dose informada ${where}.` : '';
   return `<div class="pn-c pn-evotrat wide" role="button" tabindex="0" data-act="go" data-r="evolucao" aria-label="Tratamento e Evolução, ${upTo}. Toque para abrir.">${pnHead('trend', 'Tratamento e Evolução')}
     <span class="pn-sub ev-cs"><b>${esc(D.name)}</b><span class="num">${upTo}</span></span>
-    <div class="ev-mwrap" style="height:${H}px"><div class="ev-y" aria-hidden="true">${yax}</div>
+    ${resumo}<div class="ev-mwrap" style="height:${H}px"><div class="ev-y" aria-hidden="true">${yax}</div>
       <div class="ev-mscroll" data-noswipe data-last="${last ? n1(X(last)) : ''}"><svg class="ev-mini" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${m}</svg></div></div>
     ${evLegend(acts, events, true)}${none ? `<span class="pn-sub">${none}</span>` : ''}
     <span class="pn-sub ev-prev">${which} · deslize ↔ · <b>Ver histórico completo ›</b></span></div>`;
@@ -367,7 +371,7 @@ function evMiniLabels(el) {
   el.querySelectorAll('text.ev-ax, text.ev-gaptx, .ev-bub').forEach(n => { const r = n.getBBox(), l = r.x - el.scrollLeft; n.style.visibility = l < -1 || l + r.width > el.clientWidth + 1 ? 'hidden' : ''; });
 }
 window.addEventListener('resize', () => { document.querySelectorAll('.ev-mscroll[data-ready]').forEach(s => s.removeAttribute('data-ready')); evFitMini(); });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pn-evotrat')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pn-evotrat') && e.target.dataset.act) { e.preventDefault(); e.target.click(); } });
 new MutationObserver(() => { evFitMini(); const sc = document.querySelector('.ev-scroll:not([data-ready])'); if (sc) { sc.dataset.ready = '1'; evAfterRender(); } }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- controles ---------- */

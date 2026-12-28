@@ -253,6 +253,54 @@ function inXRows(pm, d, M) {
   return [];
 }
 
+/* ---------- Altura compacta: recolher e expandir ----------
+   Os cards abaixo passam da altura do card Comparação. Nos tamanhos Normal e Recolhido eles abrem resumidos (o que aparece em cada um
+   está em inicio-compacto.css) e um toque mostra o conteúdo completo, o mesmo card, sem cópia. O tamanho Expandido escolhido na
+   personalização continua sempre aberto. O que o toque no card fazia antes passa a ser um botão no card aberto.
+   O estado aberto vale só enquanto o app está aberto (S.cpOpen). */
+const IN_CP = {
+  hba: ['Hemoglobina glicada', 'Ver detalhes'], evo: ['Evolução da glicemia', 'Ver detalhes'], trat: ['Meu tratamento', 'Abrir Meu tratamento'],
+  evotrat: ['Tratamento e Evolução', 'Ver histórico completo'], var: ['Variabilidade', 'Ver detalhes'], dist: ['Distribuição por faixa', 'Ver detalhes'],
+  hoje: ['Evolução do dia', ''], eventos: ['Acontecimentos importantes', '']
+};
+function inCompact(k, html) {
+  const c = IN_CP[k]; if (!c || !html || inSzOf(k) === 'x' || /\bin-ghost\b/.test(html)) return html;
+  const open = !!(S.cpOpen && S.cpOpen[k]), i = html.indexOf('>');
+  let tag = html.slice(0, i), body = html.slice(i + 1), act = '';
+  if (/^\s*<button\b/.test(tag)) { tag = tag.replace(/<button\b/, '<div').replace(/\stype="button"/, ''); body = body.replace(/<\/button>\s*$/, '</div>'); }
+  const pm = /\sdata-pm="([^"]+)"/.exec(tag), go = /\sdata-act="go" data-r="([^"]+)"/.exec(tag);
+  if (pm) act = `data-pm="${pm[1]}"`; else if (go) act = `data-act="go" data-r="${go[1]}"`;
+  tag = tag.replace(/\s(data-pm|data-act|data-r|aria-haspopup|tabindex|role)="[^"]*"/g, '').replace(/\saria-label="[^"]*"/, '');
+  if (k === 'trat') body = body.replace(' data-pm="trat" aria-haspopup="dialog" aria-label="Meu tratamento. Toque para ver os detalhes."', ' aria-label="Meu tratamento"');
+  const extra = `<span class="in-cp-tg" role="button" tabindex="0" aria-expanded="${open}" aria-label="${c[0]}: ${open ? 'recolher' : 'expandir'}"><span class="ds-chev" aria-hidden="true"></span></span>`
+    + (act && c[1] ? `<button type="button" class="btn sm in-cp-go" ${act}>${c[1]}</button>` : '');
+  const j = body.lastIndexOf('</');
+  return `${tag} data-cp="${k}" data-open="${open}">${body.slice(0, j)}${extra}${body.slice(j)}`;
+}
+function inCpToggle(card) {
+  const k = card.dataset.cp, open = card.dataset.open !== 'true', h0 = card.offsetHeight;
+  (S.cpOpen = S.cpOpen || {})[k] = open; card.dataset.open = String(open);
+  const tg = card.querySelector('.in-cp-tg');
+  if (tg) { tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', `${IN_CP[k][0]}: ${open ? 'recolher' : 'expandir'}`); }
+  card.style.minHeight = '';
+  if (open && typeof evFitMini === 'function') evFitMini();
+  inFit();
+  const h1 = card.offsetHeight;
+  if (card.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches))
+    card.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+}
+/* Toque no card alterna; botões, links e o gráfico que desliza continuam com a ação própria deles. */
+document.addEventListener('click', e => {
+  const card = e.target.closest && e.target.closest('[data-cp]'); if (!card || inEditing()) return;
+  const own = e.target.closest('.in-cp-tg, button, a, input, select, summary, [data-act], [data-pm], .ev-mscroll');
+  if (own && card.contains(own) && !own.classList.contains('in-cp-tg')) return;
+  inCpToggle(card);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList || !e.target.classList.contains('in-cp-tg')) return;
+  e.preventDefault(); e.target.click();
+});
+
 /* ---------- Encaixe automático (0.49.0) ----------
    CSS Grid de 12 colunas com posicionamento automático denso (já existente) + linhas de 4 px: cada card ocupa `span N` linhas, N medido a partir
    da sua altura real. Assim, ao recolher ou expandir um card, o grid recalcula a posição de todos e os vizinhos sobem para ocupar o espaço livre,
