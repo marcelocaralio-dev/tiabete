@@ -54,10 +54,10 @@
 [data-cp="eventos"][data-open="false"] .in-ev-hd { margin-bottom: 2px; }
 [data-cp="eventos"][data-open="false"] .in-evi { padding-top: 7px; padding-bottom: 7px; }
 
-/* HbA1c sem a seta (pedido do usuário): o toque no card continua expandindo; o controle segue acessível pelo teclado */
-[data-cp="hba"] .in-cp-tg { pointer-events: none; }
-[data-cp="hba"] .in-cp-tg .ds-chev { visibility: hidden; }
-.pn-grid [data-cp="hba"][data-cp] > .pn-h { padding-right: 16px; }
+/* HbA1c sem o ✓ verde de status no canto (pedido do usuário); a seta de expandir ocupa o lugar normal */
+:root .pn-c.pn-hba.st-ok::after { content: none; }
+[data-cp="hba"].st-ok .in-cp-tg { right: 6px; }
+.pn-grid [data-cp="hba"].st-ok > .pn-h { padding-right: 34px; }
 
 /* linhas e gráfico extras do tamanho Expandido aparecem só com o card aberto */
 [data-cp][data-open="false"] > :is(.in-xr, .in-xch) { display: none; }
