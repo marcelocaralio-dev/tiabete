@@ -334,6 +334,19 @@
     [
       "<th>Δ anterior</th><th>Δ primeiro</th>",
       "<th>Δ anterior<small>variação numérica</small></th><th>Δ primeiro<small>variação numérica</small></th>"
-    ]
+    ],
+    ["<b>Cálculo de bolus entra na cópia:</b>", "<b>Alimentos entram na cópia:</b>"],
+    ["<b>Cálculo de bolus:</b> ainda sem dados", "<b>Alimentos:</b> ainda sem dados"],
+    ["<b>Cálculo de bolus incluído:</b>", "<b>Alimentos incluídos:</b>"],
+    ["dados do Cálculo de bolus.</b>", "dados de Alimentos.</b>"],
+    ["add('Cálculo de bolus', null", "add('Alimentos', null"],
+    ["link('bolus', 'Cálculo de bolus', 'Razão insulina/carboidrato, alimentos e refeições')", "link('bolus', 'Alimentos', 'Biblioteca de alimentos e refeições salvas')"],
+    ["['Cálculo de bolus', CALC]", "['Alimentos', CALC]"],
+    ["A biblioteca e o cálculo de bolus continuam funcionando", "A biblioteca de alimentos continua funcionando"],
+    ["lista de alimentos do cálculo de bolus", "lista de Alimentos"],
+    ["a estrela da lista do cálculo de bolus", "a estrela da lista de Alimentos"],
+    ["Estrelas de alimentos (cálculo de bolus)", "Estrelas de Alimentos"],
+    ["Refeição feita do Bolus (não é o líquido que o cálculo de bolus usa)", "Refeição feita (não é o carboidrato líquido)"],
+    ["nada aqui muda o cálculo do bolus.", "nada aqui altera Alimentos."]
   ]
 }

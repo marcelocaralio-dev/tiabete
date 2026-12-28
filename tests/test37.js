@@ -12,7 +12,7 @@ ok(!/\b(licSave|licSign|licVerify|licSession|licBuy|licCall|licComputeState|licR
 ok(!/LK\.(payload|devices|info|conflict|msg|seen|cfg|api|loaded)\s*=[^=]/.test(pl) && !/TB_HTTP|TB_SECURE|\.setCfg\(|\.set\(/.test(pl) && !/localStorage/.test(pl), 'premiumlock.js não escreve estado de licença nem usa armazenamento');
 ok(/licAllowed\(f\)/.test(pl) && /LIC_PREMIUM\[f\]/.test(pl), 'decide por licAllowed e pela classificação LIC_PREMIUM');
 ok(!/LIC_PREMIUM\s*=(?!=)|LIC_PREMIUM\[[^\]]+\]\s*=[^=]/.test(pl) && !/LIC_FREE_LIST/.test(pl), 'não altera nem recria a classificação');
-ok(/const LIC_PREMIUM = \{ bolus: 'Cálculo de bolus', padroes: [^}]*metricas: 'Central de Métricas Glicêmicas' \};/.test(lic), 'LIC_PREMIUM continua com as mesmas 7 chaves');
+ok(/const LIC_PREMIUM = \{ bolus: \/\* @clinico:inicio \*\/'Cálculo de bolus'\/\* @clinico:fim \*\/\/\* @publico:'Alimentos' \*\/, padroes: [^}]*metricas: 'Central de Métricas Glicêmicas' \};/.test(lic), 'LIC_PREMIUM continua com as mesmas 7 chaves');
 const ROUTES = ['bolus', 'padroes', 'perguntas', 'exames', 'exame', 'comparar', 'analise', 'metricas', 'metrica'];
 for (const r of ['painel', 'historico', 'hba1c', 'importar', 'backup', 'perfil', 'seguranca', 'relatorios', 'insulinas', 'esquemas', 'licenca']) ok(!new RegExp("\\b" + r + "\\s*:\\s*'").test(pl.match(/const ROUTE_FEAT = \{[^}]*\}/)[0]), 'rota gratuita fora do mapa: ' + r);
 ok(/premiumlock\.js/.test(rd('scripts/build-web.js')) && /premiumlock\.css/.test(rd('scripts/build-web.js')), 'build inclui o módulo e o CSS');
