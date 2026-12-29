@@ -26,6 +26,5 @@
 :root:root .pn-trat.tk .tk-r.ok .sp { --sep: var(--good-fill); }
 :root:root .pub-hc.est { --sep: var(--mut2); }
 
-/* Separadores horizontais: mesma espessura e cor */
-:root:root :is(.pn-c, .in-card) :is(.evo-f, .in-xr) { border-top: var(--sep-w) solid var(--sep); }
-:root:root :is(.pn-c, .in-card) .in-xrr:not(:last-child) { border-bottom: var(--sep-w) solid var(--sep); }
+/* Rodapé dos cards: linha simples e fina, na cor do texto (não é separador de indicador) */
+:root:root .pn-c .evo-f { border-top: 1px solid currentColor; }
