@@ -106,13 +106,12 @@ function inHero() {
         <span class="in-when">Nenhuma medição hoje</span>${bar}</div>`;
   /* média só com medições em jejum usa o limite de jejum, como o selo de cada uma */
   const dTone = has ? inTone(vsFromBand(bandOf(T.mean, T.items.every(r => r.context === 'jejum') ? 'jejum' : '').k)) : '';
-  const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c sp${has ? spTom(bandOf(T.mean, T.items.every(r => r.context === 'jejum') ? 'jejum' : '').k === 'ok') : ''}"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fm(T.mean) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c sp"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
+  const ind = `<div class="in-rs-m${dTone}" role="group" aria-label="Indicadores do dia"><span class="in-rs-c sp"><span class="in-rs-k">Média do dia</span><span class="in-rs-mv num"><b>${has ? fm(T.mean) : '—'}</b>${has ? '<small>mg/dL</small>' : ''}</span></span><span class="in-rs-c sp"><span class="in-rs-k">Registros do dia</span><span class="in-rs-mv num"><b>${T.n}</b></span></span></div>`;
   let more = '';
   if (has) {
-    const st = (k, v, u, tone) => `<span class="in-rs-c sp${tone}"><span class="in-rs-k">${k}</span><span class="in-rs-mv num"><b>${v}</b>${u ? `<small>${u}</small>` : ''}</span></span>`;
-    const vTom = v => spTom(bandOf(v, (T.items.find(r => r.glucose === v) || {}).context).k === 'ok');
+    const st = (k, v, u) => `<span class="in-rs-c sp"><span class="in-rs-k">${k}</span><span class="in-rs-mv num"><b>${v}</b>${u ? `<small>${u}</small>` : ''}</span></span>`;
     more = `<div class="in-rs-xb"><div class="in-rs-xin" id="in-rs-x" role="region" aria-label="Registros de hoje"${open ? '' : ' inert'}>
-      <div class="in-rs-st">${st('Menor', fn(T.min, 1), 'mg/dL', vTom(T.min))}${st('Maior', fn(T.max, 1), 'mg/dL', vTom(T.max))}${st('Na faixa', T.inN, '', T.inN ? ' sp-ok' : '')}${st('Fora da faixa', T.outN, '', T.outN ? ' sp-bad' : '')}</div>
+      <div class="in-rs-st">${st('Menor', fn(T.min, 1), 'mg/dL')}${st('Maior', fn(T.max, 1), 'mg/dL')}${st('Na faixa', T.inN, '')}${st('Fora da faixa', T.outN, '')}</div>
       <h3 class="in-h3 in-rs-lh">Registros de hoje <small class="num">· ${T.n}</small></h3>
       <div class="in-rs-list">${T.items.map(inRsRow).join('')}</div>
       <button type="button" class="btn sm in-rs-less" data-act="in-rs">Recolher</button>

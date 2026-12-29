@@ -1,5 +1,3 @@
-/* Cor do filete separador pela classificação do indicador (ver separadores.css). */
-function spTom(dentro) { return dentro ? ' sp-ok' : ' sp-bad'; }
 /* ================= GLUXO · Biblioteca de cards (modelos A–J) · só apresentação =================
    Monta o HTML dos modelos de src/cards.css. Não lê nem grava dados: cada módulo passa os valores já calculados.
    Todos os textos recebidos como string comum são escapados; campos terminados em "Html" aceitam HTML já seguro.
@@ -70,7 +68,7 @@ function spTom(dentro) { return dentro ? ' sp-ok' : ' sp-bad'; }
   function d(cols, footHtml, o) {
     o = o || {};
     return '<div class="' + cls('gx-card gx-d', o.cls) + '"' + T(o.tone) + attrs(o) + '><div class="gx-cols">' + cols.map(function (x, i) {
-      return '<div class="gx-col sp' + (x.tone === 'pos' ? spTom(true) : x.tone === 'neg' || x.tone === 'warn' ? spTom(false) : '') + (i ? ' is-prev' : '') + '"' + T(x.tone) + '><span class="gx-lb">' + E(x.label) + '</span>' + (x.period ? '<span class="gx-pe">' + E(x.period) + '</span>' : '') + '<span class="gx-mid">' + val(x.value, x.unit) + '</span></div>';
+      return '<div class="gx-col sp' + (i ? ' is-prev' : '') + '"' + T(x.tone) + '><span class="gx-lb">' + E(x.label) + '</span>' + (x.period ? '<span class="gx-pe">' + E(x.period) + '</span>' : '') + '<span class="gx-mid">' + val(x.value, x.unit) + '</span></div>';
     }).join('') + '</div>' + (footHtml ? '<div class="gx-foot">' + footHtml + '</div>' : '') + '</div>';
   }
   /* E · evolução. o: {label, value, unit, tone, deltaHtml, progress, progressLabel, trendHtml} */

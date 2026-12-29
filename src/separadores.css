@@ -1,13 +1,9 @@
 /* ===== Separadores dos cards: modelo único =====
-   Referência: o filete do indicador "Média do dia", com a mesma espessura do filete lateral dos cards (--sep-w).
-   Colunas de indicadores recebem .sp; a classificação real do indicador acrescenta .sp-ok (verde) ou .sp-bad (vermelho).
-   Sem classificação (contagens, aplicação, HbA1c estimada) o filete fica neutro. */
+   Modelo: o filete da "Média do dia" (--sep-w). Colunas de indicadores recebem .sp.
+   Cor: sempre a da borda do próprio card (--sep). Exceções: insulina já aplicada (verde) e HbA1c estimada (neutro). */
 :root { --sep-w: 3px; }
-.sp { --sp: var(--mut2); }
-.sp.sp-ok { --sp: var(--ds-pos); }
-.sp.sp-bad { --sp: var(--ds-neg); }
 :root:root :is(.sp, .bl-px-facts > div, .bs-top:not(.solo) .bs-p) { position: relative; border-left: 0; border-right: 0; padding-left: 12px; }
-:root:root :is(.sp, .bl-px-facts > div, .bs-top:not(.solo) .bs-p)::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: var(--sep-w); border-radius: 0 var(--sep-w) var(--sep-w) 0; background: var(--sp, var(--mut2)); }
+:root:root :is(.sp, .bl-px-facts > div, .bs-top:not(.solo) .bs-p)::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: var(--sep-w); border-radius: 0 var(--sep-w) var(--sep-w) 0; background: var(--sep, var(--mut2)); }
 
 /* Duas colunas equivalentes: mesma divisão e mesma posição do filete em todos os cards */
 :root:root :is(.evo-b, .ev-cp, .pub-hg, .uni, .in-rs-m, .in-rs-st) { column-gap: 10px; }
@@ -15,9 +11,21 @@
 /* Meu tratamento: um filete por registro, sem linhas entre os registros */
 :root:root .pn-trat.tk .tk-r:not(.next) { border-top: 0; }
 
-/* Separadores horizontais: mesma espessura; cor pela classificação do card */
-:root:root :is(.pn-c, .in-card) { --sep: var(--mut2); }
-:root:root .pn-c:is(.st-ok, .evo.ok) { --sep: var(--ds-pos); }
-:root:root .pn-c:is(.st-bad, .st-warn, .evo.high, .evo.low) { --sep: var(--ds-neg); }
+/* Cor do card: a mesma da borda (no Resumo glicêmico, a do filete lateral) */
+:root:root :is(.pn-c, .in-card) { --sep: color-mix(in srgb, var(--line) 62%, var(--fg)); }
+:root:root .pn-c.st-ok { --sep: var(--good-fill); }
+:root:root .pn-c.st-warn { --sep: var(--warn-line, #C98A1E); }
+:root:root .pn-c.st-bad { --sep: var(--red); }
+:root:root .pn-c:is(.evo, .tk):is(.ok, .high, .low, .open, .done) { --sep: var(--tc); }
+:root:root .pn-c.pn-evotrat { --sep: #168C91; }
+:root:root .in-hero { --sep: var(--ds-pos); }
+:root:root .in-hero:is(.b-low, .b-vlow, .b-vhigh) { --sep: var(--ds-neg); }
+:root:root .in-hero.b-high { --sep: var(--ds-warn); }
+:root:root .in-hero.b-none { --sep: var(--mut2); }
+/* exceções */
+:root:root .pn-trat.tk .tk-r.ok .sp { --sep: var(--good-fill); }
+:root:root .pub-hc.est { --sep: var(--mut2); }
+
+/* Separadores horizontais: mesma espessura e cor */
 :root:root :is(.pn-c, .in-card) :is(.evo-f, .in-xr) { border-top: var(--sep-w) solid var(--sep); }
 :root:root :is(.pn-c, .in-card) .in-xrr:not(:last-child) { border-bottom: var(--sep-w) solid var(--sep); }

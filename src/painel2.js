@@ -148,7 +148,7 @@ function viewPainelCards() {
     const uni = (k, mk, title, lab, v, qt, tone, vs) => {
       if (!on.includes(k) || !on.includes(mk)) return;
       const pct = sc.n ? (qt / sc.n * 100).toFixed(0) + '% das medições' : '—';
-      C[k] = pnCard(k, 'wide pn-uni', mk === 'min' ? 'down' : 'up', title, `<span class="uni"><span class="uni-x sp${sc.n ? spTom(bandOf(v).k === 'ok') : ''}"><small>${lab}</small><span class="pn-big num">${sc.n ? f0(v) : '—'}<small>mg/dL</small></span>${sc.n ? `<i class="uni-ln d-${bandOf(v).k}"></i>` : ''}</span><span class="uni-q sp${sc.n ? spTom(!qt) : ''}"><span class="pn-big num">${qt}<small>${qt === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(qt, sc.n, tone)}<span class="pn-sub">${pct}</span></span></span>`, `${title}. ${lab}: ${sc.n ? f0(v) + ' mg/dL' : 'sem dados'}. ${qt} medições, ${pct}`, vs);
+      C[k] = pnCard(k, 'wide pn-uni', mk === 'min' ? 'down' : 'up', title, `<span class="uni"><span class="uni-x sp"><small>${lab}</small><span class="pn-big num">${sc.n ? f0(v) : '—'}<small>mg/dL</small></span>${sc.n ? `<i class="uni-ln d-${bandOf(v).k}"></i>` : ''}</span><span class="uni-q sp"><span class="pn-big num">${qt}<small>${qt === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(qt, sc.n, tone)}<span class="pn-sub">${pct}</span></span></span>`, `${title}. ${lab}: ${sc.n ? f0(v) + ' mg/dL' : 'sem dados'}. ${qt} medições, ${pct}`, vs);
       C[mk] = '';
     };
     uni('hipo', 'min', `Medições &lt; ${LIM.low}`, 'Menor', sc.min, sc.hypo, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad', hipoVs);
