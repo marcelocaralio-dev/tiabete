@@ -23,7 +23,7 @@ function ckOpen(inp) {
   <div class="ck-dial" id="ck-dial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Relógio" aria-valuemin="0" aria-valuemax="59">${ckSvg()}</div>
   <div class="ck-typ"><label for="ck-in">Digitar</label><input class="in" id="ck-in" inputmode="numeric" autocomplete="off" placeholder="HH:MM" maxlength="5"></div><div class="ck-err" id="ck-err" role="alert"></div>
   <div class="ck-act"><button type="button" class="btn" data-ck="cancel">Cancelar</button><button type="button" class="btn pri" data-ck="ok">Confirmar</button></div></div>`;
-  document.body.appendChild(bg); ckDraw(true); ckEl('ck-dial').focus({ preventScroll: true });
+  outsideClose(bg, () => ckClose(true), '.ck-dlg'); document.body.appendChild(bg); ckDraw(true); ckEl('ck-dial').focus({ preventScroll: true });
 }
 function ckVal24() { return ckTo24(ckSt.h12, ckSt.pm); }
 function ckDraw(init) {
@@ -62,7 +62,6 @@ document.addEventListener('click', e => {
   const b = t.closest('[data-ck]');
   if (ckSt && b && ckEl('ck-bg') && ckEl('ck-bg').contains(b)) { const a = b.dataset.ck;
     if (a === 'cancel') ckClose(true); else if (a === 'ok') ckConfirm(); else if (a === 'h' || a === 'm') { ckSt.mode = a; ckDraw(); } else if (a === 'am' || a === 'pm') { ckSt.pm = a === 'pm'; ckDraw(); } return; }
-  if (ckSt && t.id === 'ck-bg') { ckClose(true); return; }
   const inp = t.closest(CK_SEL); if (inp && !inp.disabled && !inp.readOnly && inp.dataset.ck !== 'off' && !ckSt) { e.preventDefault(); inp.blur(); ckOpen(inp); }
 }, true);
 document.addEventListener('mousedown', e => { const i = e.target.closest && e.target.closest(CK_SEL); if (i && !i.disabled && !i.readOnly && i.dataset.ck !== 'off') e.preventDefault(); }, true);

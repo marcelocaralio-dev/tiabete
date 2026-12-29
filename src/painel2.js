@@ -240,7 +240,7 @@ function pmDraw() {
   if (!bg) {
     bg = document.createElement('div'); bg.className = 'sheet-bg pm-bg'; bg.id = 'pm-bg';
     bg.innerHTML = `<div class="sheet pm" role="dialog" aria-modal="true" aria-labelledby="pm-t"><div class="grab"></div><div class="pm-hd"><h2 id="pm-t"></h2><button type="button" class="btn sm" data-act="pm-close" aria-label="Fechar">✕</button></div><div class="pm-b"></div></div>`;
-    bg.addEventListener('pointerdown', e => { if (e.target === bg) pmClose(); });
+    outsideClose(bg, () => pmClose());
     document.body.appendChild(bg); document.body.style.overflow = 'hidden';
     setTimeout(() => { const c = bg.querySelector('[data-act="pm-close"]'); if (c) c.focus(); }, 60);
   }

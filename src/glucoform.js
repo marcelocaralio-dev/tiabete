@@ -44,7 +44,7 @@ function glHypoOver() {
   if (document.getElementById('gl-over')) return;
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'gl-over'; bg.style.zIndex = '45';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div>${hypoSheet().replace('data-act="close"', 'data-act="gl-over-close"')}</div>`;
-  bg.addEventListener('pointerdown', e => { if (e.target === bg) glOverClose(); });
+  outsideClose(bg, glOverClose);
   document.body.appendChild(bg);
   const sh = bg.querySelector('.sheet'); if (sh) sh.focus({ preventScroll: true });
 }

@@ -1033,7 +1033,7 @@ function rwCelebrate(k, N, done, auto) {
     <p class="rw-d">${cu ? esc(cwRule(cu.c)) + ' Pelos seus registros.' : !rwStdChanged(k) ? `Foram ${N} dias seguidos com ${RW_INFO[k].d}, pelos seus registros.` : esc(rwStdRule(rwStdCfg(k))) + ' Pelos seus registros.'}</p>
     <button class="btn pri full" id="rw-ok" autofocus>Continuar</button>
     <button class="btn full" id="rw-see" style="margin-top:8px">Ver minhas conquistas</button></div>`;
-  document.body.appendChild(bg); document.body.style.overflow = 'hidden';
+  outsideClose(bg, () => closeRw(), '.rw-card'); document.body.appendChild(bg); document.body.style.overflow = 'hidden';
   rwFx(bg.querySelector('.rw-fx'), m.fx, m.c);
   bg._done = done; bg._auto = !!auto; bg._k = k;
   const fin = go2 => { closeRw(); if (go2) go('conquistas'); };

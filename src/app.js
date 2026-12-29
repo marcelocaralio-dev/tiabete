@@ -243,11 +243,18 @@ function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t);
   setTimeout(() => t.remove(), 3200);
 }
+/* Fecha por toque externo só quando o toque COMEÇA e TERMINA fora do conteúdo (card). O fechamento acontece no "click", com o fundo ainda na tela:
+   o mesmo toque não tem como chegar ao que está atrás. Arrastar ou rolar (pointercancel) não gera "click" e não fecha. */
+function outsideClose(bg, close, card = '.sheet') {
+  const out = t => bg.contains(t) && !t.closest(card); let began = false;
+  bg.addEventListener('pointerdown', e => { began = !(e.button > 0) && out(e.target); });
+  bg.addEventListener('click', e => { const ok = began && out(e.target); began = false; if (!ok) return; e.preventDefault(); e.stopPropagation(); close(); });
+}
 function openSheet(html) {
   closeSheet();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet-bg';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
-  bg.addEventListener('pointerdown', e => { if (e.target === bg) closeSheet(); });
+  outsideClose(bg, closeSheet);
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
   try { glInit(bg); } catch (e) { }
   const f = bg.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60);
@@ -1021,6 +1028,18 @@ function render() {
   setTimeout(insLink, 50); try { hcMount(route); } catch (e) { }
   try { if (typeof rmScan === 'function') requestAnimationFrame(() => rmScan()); } catch (e) { }
 }
+/* Redesenha a tela sem tirar a pessoa do lugar: o controle tocado volta para a mesma altura, mesmo que os cards mudem de tamanho.
+   A altura mínima impede que o navegador puxe a rolagem enquanto a tela está sendo remontada. */
+function renderKeep(el, sel) {
+  const view = $('#view'); if (!view.contains(el)) { render(); return; }
+  const top = el.getBoundingClientRect().top, had = document.activeElement === el;
+  view.style.minHeight = view.offsetHeight + 'px';
+  try {
+    render(); const n = view.querySelector(sel); if (!n) return;
+    if (had) n.focus({ preventScroll: true });
+    const d = n.getBoundingClientRect().top - top; if (Math.abs(d) >= 1) window.scrollBy(0, d);
+  } finally { view.style.minHeight = ''; }
+}
 function navHTML() {
   const cur = navGroup(S.route), b = (r, i, l) => `<button data-act="go" data-r="${r}" ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}${l}</button>`;
   return `<div class="nav-in">${b('painel', 'home', 'Início')}${b('historico', 'list', 'Histórico')}<button class="fab" data-act="new" aria-label="Nova medição">${ic('plus')}</button>${b('analise', 'chart', 'Análise')}${b('mais', 'menu', 'Mais')}</div>`;
@@ -1046,7 +1065,7 @@ document.addEventListener('click', async e => {
       case 'close': closeSheet(); break;
       case 'wipe-ask': wipeSheet(el.dataset.w); break;
       case 'wipe-do': if ($('#wipe-t').value.trim().toUpperCase() === 'APAGAR') { el.disabled = true; await wipeData(el.dataset.w); } break;
-      case 'period': S.period = +el.dataset.p; render(); break;
+      case 'period': S.period = +el.dataset.p; renderKeep(el, `[data-act="period"][data-p="${S.period}"]`); break;
       case 'day-prev': S.day = isoDate(new Date(addDays(mkTs(S.day || isoDate(new Date()), '12:00'), -1))); render(); break;
       case 'day-next': { const nx = isoDate(new Date(addDays(mkTs(S.day || isoDate(new Date()), '12:00'), 1))); S.day = nx >= isoDate(new Date()) ? null : nx; render(); break; }
       case 'day-today': S.day = null; render(); break;
