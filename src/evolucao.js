@@ -204,8 +204,8 @@ function evCard() {
   const yax = [LIM.high, LIM.low].map(t => `<span style="top:${n1(sc.y(t))}px">${t}</span>`).join('') + evFastTick(sc) + (hasUI ? `<em style="top:${base - 54}px">UI</em><span style="top:${base - 30}px">${EV_DOSE_REF}</span>` : '');
   /* resumo do card recolhido no Início: a última glicemia e a última aplicação ou tomada, sem novos cálculos */
   const lp = D.pts[D.pts.length - 1], la = all.filter(x => x.t !== 'alt' && x.ts <= Date.now() + 5 * 60000).pop();
-  const cpCol = (t, v, q) => `<span class="ev-cpc"><small>${t}</small><b class="num">${v}</b><small class="num">${q ? `${fmtDM(q)} ${HM(q)}` : 'sem registros'}</small></span>`;
-  const resumo = `<span class="ev-cp">${cpCol('Última glicemia', lp ? `${fn(lp.glucose, 0)} mg/dL` : '—', lp && lp.ts)}${cpCol(la && la.t !== 'dose' ? 'Última tomada' : 'Última aplicação', la ? (la.units ? evUI(la.units) : 'registrada') : '—', la && la.ts)}</span>`;
+  const cpCol = (t, v, q, tom = '') => `<span class="ev-cpc sp${tom}"><small>${t}</small><b class="num">${v}</b><small class="num">${q ? `${fmtDM(q)} ${HM(q)}` : 'sem registros'}</small></span>`;
+  const resumo = `<span class="ev-cp">${cpCol('Última glicemia', lp ? `${fn(lp.glucose, 0)} mg/dL` : '—', lp && lp.ts, lp ? spTom(evZ(lp) === 'ok') : '')}${cpCol(la && la.t !== 'dose' ? 'Última tomada' : 'Última aplicação', la ? (la.units ? evUI(la.units) : 'registrada') : '—', la && la.ts)}</span>`;
   const upTo = last ? `até ${fmtDM(last)} ${HM(last)}` : 'sem registros';
   const which = !days.length ? 'Nenhum registro ainda' : `${days.length > 1 ? `Últimos ${days.length} dias` : 'Último dia'} com registros (${days.map(d => fmtDM(d)).join(' · ')})`;
   const where = days.length > 1 ? 'nos dias mostrados' : 'no dia mostrado';

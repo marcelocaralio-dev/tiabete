@@ -25,7 +25,7 @@ function evoCard(d) {
   const where = { ok: 'média dentro da faixa', high: 'média acima da faixa', low: 'média abaixo da faixa', '': 'sem medições' }[tone];
   const inside = sc.n - sc.hypo - sc.hyper, pct = sc.n ? Math.round(inside / sc.n * 100) : null;
   return `<button type="button" class="pn-c pn-evo wide evo ${tone}" data-pm="evo" aria-haspopup="dialog" aria-label="Evolução da glicemia, ${where}${pct == null ? '' : `, ${pct} por cento das medições na faixa`}. Toque para ver os detalhes.">${pnHead('trend', 'Evolução da glicemia')}
-    <span class="evo-b"><span class="evo-m"><small>Média (${S.period} dias)</small><b class="num">${sc.n ? inMean(sc.mean) : '—'}<em> mg/dL</em></b><small class="evo-d num">${delta}</small></span><span class="evo-m evo-in"><small>Medições na faixa</small><b class="num">${pct == null ? '—' : pct + '<em>%</em>'}</b><small class="num">${sc.n ? `${inside} de ${sc.n}` : 'sem medições'}</small></span></span>
+    <span class="evo-b"><span class="evo-m sp${tone ? spTom(tone === 'ok') : ''}"><small>Média (${S.period} dias)</small><b class="num">${sc.n ? inMean(sc.mean) : '—'}<em> mg/dL</em></b><small class="evo-d num">${delta}</small></span><span class="evo-m evo-in sp"><small>Medições na faixa</small><b class="num">${pct == null ? '—' : pct + '<em>%</em>'}</b><small class="num">${sc.n ? `${inside} de ${sc.n}` : 'sem medições'}</small></span></span>
     <span class="evo-g">${evoChart(evoSeries(all, cur[0], S.period), S.period)}<span class="evo-x num"><span>${fmtDM(cur[0])}</span><span>média móvel de ${S.period} dias</span><span>${fmtDM(cur[1])}</span></span></span>
     <span class="evo-f"><span>${pnIc('bars')} ${rc.length} medi${rc.length === 1 ? 'ção' : 'ções'} · ${S.period} dias</span><span>${trend[0]} Tendência: ${trend[1]}</span></span></button>`;
 }
@@ -48,7 +48,7 @@ function tkCard(tr) {
   const now = Date.now(), rows = S.plan.types.includes('insulina') ? tkRows(now) : [], due = rows.filter(r => r.s.time);
   const done = due.filter(r => r.rec).length, state = !due.length ? '' : due.every(r => r.rec || r.skip) ? 'done' : 'open';
   const head = `<button type="button" class="tk-h" data-pm="trat" aria-haspopup="dialog" aria-label="Meu tratamento. Toque para ver os detalhes.">${tkSy()}<span class="pn-t">Meu tratamento</span>${due.length ? `<span class="tk-n num">${done} de ${due.length} hoje</span>` : ''}</button>`;
-  if (!rows.length) return `<div class="pn-c pn-trat wide tk" data-pm="trat" tabindex="-1">${head}<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub pn-trl">${tr.lines.length ? tr.lines.map(l => `<span>${esc(l)}</span>`).join('') : esc(tr.sub)}</span></div>`;
+  if (!rows.length) return `<div class="pn-c pn-trat wide tk" data-pm="trat" tabindex="-1">${head}<span class="pn-big num">${tr.big}</span>${tr.unit ? `<span class="pn-unit">${tr.unit}</span>` : ''}<span class="pn-sub pn-trl">${tr.lines.length ? tr.lines.map(l => `<span class="sp sp-ok">${esc(l)}</span>`).join('') : esc(tr.sub)}</span></div>`;
   const open = rows.filter(r => !r.rec && !r.skip && r.at).sort((a, b) => a.at - b.at), late = open.filter(r => r.at <= now && now - r.at <= PN_LATE_MS);
   const next = late[late.length - 1] || open.find(r => r.at > now) || open[open.length - 1];
   const order = (next ? [next] : []).concat(rows.filter(r => r !== next));
@@ -59,7 +59,7 @@ function tkCard(tr) {
     else if (r.skip) { st = '<small>Pulada hoje</small><span>» não aplicada</span>'; apply = ''; skip = `<button type="button" class="tk-b" data-act="tr-skip" data-key="${s.key}">Desfazer pulo</button>`; }
     else if (r.at) { const rem = r.at - now; st = `<small>${rem > 0 ? (r === next ? 'Próxima aplicação em' : 'Faltam') : 'Atrasada há'}</small><b class="num" data-tk-at="${r.at}" data-over="${rem <= 0 ? 1 : 0}">${hms(Math.abs(rem))}</b>`; }
     else st = '<small>Sem contagem</small>';
-    return `<div class="tk-r${r === next ? ' next' : ''}${r.rec ? ' ok' : ''}"><span class="tk-who">${tkSy()}<span><b>${esc(name)}</b><small>${per ? esc(per) + ' · ' : ''}${when}</small><small class="tk-last">${r.units != null ? 'Última: ' + fU(r.units) : 'Sem UI ainda'}</small></span></span><span class="tk-st">${st}</span><span class="tk-a">${apply}${skip}</span></div>`;
+    return `<div class="tk-r${r === next ? ' next' : ''}${r.rec ? ' ok' : ''}"><span class="tk-who sp sp-ok">${tkSy()}<span><b>${esc(name)}</b><small>${per ? esc(per) + ' · ' : ''}${when}</small><small class="tk-last">${r.units != null ? 'Última: ' + fU(r.units) : 'Sem UI ainda'}</small></span></span><span class="tk-st sp sp-ok">${st}</span><span class="tk-a">${apply}${skip}</span></div>`;
   }).join('');
   const f = !open.length && pnDoses(now), tail = f && f.focus.at > now ? `<span class="pn-sub">Próxima: ${esc(f.names)} · ${esc(f.when)}</span>` : '';
   const meds = S.plan.types.includes('remedios') ? S.plan.meds.filter(x => x.name || x.times.length).length : 0;
