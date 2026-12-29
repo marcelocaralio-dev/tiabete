@@ -115,7 +115,7 @@ openRecord = function (id) {
 GX_F.nav_gest = { t: 'Navegação · Gestos', o: { on: gxSw('Ativar gestos'), tabs: gxSw('Deslizar entre abas'), dismiss: gxSw('Deslizar para dispensar alerta'), period: gxSw('Deslizar no card de período do Início') } };
 const gxG = k => gxGet('nav_gest', 'on') && gxGet('nav_gest', k);
 let gxSwp = null;
-document.addEventListener('touchstart', e => { const t = e.touches[0]; gxSwp = e.touches.length === 1 && e.target.closest ? { x: t.clientX, y: t.clientY, el: e.target } : null; }, { passive: true });
+document.addEventListener('touchstart', e => { const t = e.touches[0]; gxSwp = e.touches.length === 1 && e.target.closest && !navNoEdge(t.clientX) ? { x: t.clientX, y: t.clientY, el: e.target } : null; }, { passive: true });
 document.addEventListener('touchcancel', () => { gxSwp = null; }, { passive: true });
 document.addEventListener('touchend', e => {
   const s = gxSwp; gxSwp = null; if (!s) return;

@@ -1004,7 +1004,7 @@ function render() {
   const route = VIEWS[S.route] ? S.route : 'painel';
   const back = !['painel', 'historico', 'analise', 'mais'].includes(route);
   const view = $('#view');
-  view.innerHTML = `<h1 class="pg">${back ? `<button class="btn sm" data-act="go" data-r="${backOf(route)}" style="margin-right:10px;vertical-align:middle" aria-label="Voltar">←</button>` : ''}${TITLES[route]}</h1>` + VIEWS[route]();
+  view.innerHTML = `<h1 class="pg">${back ? `<button class="btn sm" data-act="voltar" style="margin-right:10px;vertical-align:middle" aria-label="Voltar">←</button>` : ''}${TITLES[route]}</h1>` + VIEWS[route]();
   $('#nav').innerHTML = navHTML();
   makeAccordions(view);
   safetyNote(view, route);
@@ -1030,7 +1030,9 @@ function backOf(r) { return r === 'gxvis' || r === 'gxorg' ? 'gxexp' : r === 'me
 const ROUTE_ALIAS = { insrem: 'lembretes', alertasp: 'lembretes' };
 /* Análise e Central de Métricas: ao sair da tela, os cards voltam a recolhidos (a Central e o detalhe de indicador contam como a mesma área). */
 function navLeave(from, to) { const mt = x => x === 'metricas' || x === 'metrica'; if (from === 'analise' && to !== 'analise' && typeof anReset === 'function') anReset(); if (mt(from) && !mt(to) && typeof mtReset === 'function') mtReset(); }
-function go(r) { r = ROUTE_ALIAS[r] || r; navLeave(S.route, r); if (r === 'mais' && S.route !== 'mais' && hubOf(S.route)) S.maisOpen = hubOf(S.route); if (r !== S.route) S.prevRoute = S.route; if (S.route === 'bolus' && r !== 'bolus' && S.blUi) { S.blUi.area = null; S.blUi.cfgPage = null; S.blUi.an = null; } S.route = r; if (location.hash !== '#' + r) { try { location.hash = r; } catch (e) { } } render(); window.scrollTo(0, 0); }
+function go(r) { r = ROUTE_ALIAS[r] || r; navLeave(S.route, r); if (r === 'mais' && S.route !== 'mais' && hubOf(S.route)) S.maisOpen = hubOf(S.route); if (r !== S.route) S.prevRoute = S.route; if (S.route === 'bolus' && r !== 'bolus' && S.blUi) { S.blUi.area = null; S.blUi.cfgPage = null; S.blUi.an = null; } S.route = r; navHash(r); render(); window.scrollTo(0, 0); }
+/* troca o endereço sem criar entrada no histórico (o "voltar" é do src/voltar.js) e avisa quem escuta hashchange */
+function navHash(r) { if (location.hash === '#' + r) return; try { history.replaceState(history.state, '', '#' + r); setTimeout(() => window.dispatchEvent(new Event('hashchange')), 0); } catch (e) { try { location.hash = r; } catch (x) { } } }
 function routeFromHash() { const h = ROUTE_ALIAS[location.hash.replace('#', '')] || location.hash.replace('#', ''); return h === 'exame' ? (S.exams.some(x => x.id === S.ex.id) ? 'exame' : 'exames') : h === 'exameh' ? (typeof ehHasKey === 'function' && ehHasKey() ? 'exameh' : 'exames') : VIEWS[h] ? h : 'painel'; }
 
 /* ================= Eventos ================= */
@@ -1135,7 +1137,7 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hypoClose(); });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.chart')) $$('.tip').forEach(t => t.hidden = true); });
-window.addEventListener('hashchange', () => { const r = routeFromHash(); if (r !== S.route) { navLeave(S.route, r); S.route = r; render(); window.scrollTo(0, 0); } });
+window.addEventListener('hashchange', () => { const r = routeFromHash(); if (r !== S.route) { if (typeof navPush === 'function') navPush(S.route, r); navLeave(S.route, r); S.route = r; render(); window.scrollTo(0, 0); } });
 
 /* ================= Arquivos: salvar, backup e CSV ================= */
 async function saveFile(name, data, textFallback) {

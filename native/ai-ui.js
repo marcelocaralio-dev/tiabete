@@ -297,7 +297,7 @@ if (window.TB_PUBLIC && window.TB_AI) {
   }
   function back() {
     const a = A(), s = a.step;
-    if (s === 'intro' || s === 'done') { go('mais'); return; }
+    if (s === 'intro' || s === 'done') { if (typeof navUp === 'function') navUp(); else go('mais'); return; }
     const prev = a.hist.pop(); if (prev) { nav(prev, 'bk', true); return; }
     let p = s === 'model' ? 'test' : ORDER[Math.max(0, ORDER.indexOf(s) - 1)]; if (p === 'account' && !PV[a.provider].keys) p = 'choose';
     nav(a.saved ? 'done' : p, 'bk', true);

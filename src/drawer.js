@@ -121,8 +121,10 @@ function swipeCard() { return swipeNavCard(); }
 /* ================= Navegação entre páginas por gestos =================
    O gesto de abrir o menu foi removido; a tela toda navega: esquerda→direita volta; direita→esquerda avança, na ordem Painel, Histórico, Análise, Mais, sem circular.
    A zona é decidida pela posição inicial do toque. Desligar isto não afeta o gesto do menu. */
-const NAV_EDGE = 0, NAV_PAGES = ['painel', 'historico', 'analise', 'mais'];
+const NAV_EDGE = 32, NAV_PAGES = ['painel', 'historico', 'analise', 'mais'];
 S.swipeNav = true;
+/* faixas laterais reservadas ao gesto de voltar do Android: nenhum gesto horizontal do app começa nelas */
+const navNoEdge = x => x < NAV_EDGE || x > window.innerWidth - NAV_EDGE;
 const navZone = () => S.swipeNav !== false && (typeof gxG !== 'function' || gxG('tabs')) && NAV_PAGES.includes(S.route);
 function swipeNavCard() {
   const on = S.swipeNav !== false;
@@ -142,7 +144,7 @@ document.addEventListener('click', async e => {
   const reset = (v, anim) => { v.style.transition = anim ? 'transform .18s ease, opacity .18s ease' : ''; v.style.transform = ''; v.style.opacity = ''; if (anim) setTimeout(() => { v.style.transition = ''; }, 200); };
   document.addEventListener('touchstart', e => {
     g = null; if (e.touches.length !== 1 || !navZone()) return; const t = e.touches[0];
-    if (t.clientX <= NAV_EDGE || blocked(e.target)) return;
+    if (navNoEdge(t.clientX) || blocked(e.target)) return;
     g = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, lock: false };
   }, { passive: true });
   document.addEventListener('touchmove', e => {

@@ -133,7 +133,7 @@ const gxhRender0 = render;
 render = function () {
   const prev = gxhLast, cur = VIEWS[S.route] ? S.route : 'painel';
   if (prev && GXH_ALL.includes(prev)) gxhPos[prev] = window.scrollY;
-  const back = !!prev && prev !== cur && GXH_ALL.includes(cur) && backOf(prev) === cur, r = gxhRender0.apply(this, arguments);
+  const back = !!prev && prev !== cur && GXH_ALL.includes(cur) && (S.navBack || backOf(prev) === cur), r = gxhRender0.apply(this, arguments);
   gxhLast = VIEWS[S.route] ? S.route : 'painel';
   if (GXH_ALL.includes(cur)) { if (back && gxhPos[cur] != null) { const y = gxhPos[cur]; setTimeout(() => window.scrollTo(0, y), 0); } else if (prev !== cur) delete gxhPos[cur]; }
   return r;

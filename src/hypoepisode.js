@@ -81,7 +81,8 @@ function heDialog(id, html, onBack) {
   const old = document.getElementById(id); if (old) old.remove();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = id; bg.style.zIndex = '50';
   bg.innerHTML = `<div class="sheet he-dlg" role="alertdialog" aria-modal="true" tabindex="-1"><div class="grab"></div>${html}</div>`;
-  bg.addEventListener('pointerdown', e => { if (e.target === bg) { bg.remove(); if (onBack) onBack(); } });
+  bg._back = () => { bg.remove(); if (onBack) onBack(); };
+  bg.addEventListener('pointerdown', e => { if (e.target === bg) bg._back(); });
   document.body.appendChild(bg); const sh = bg.querySelector('.sheet'); if (sh) sh.focus({ preventScroll: true }); return bg;
 }
 /* Medição >= 70 dentro de um episódio ativo: NUNCA encerra sozinho; a pessoa confirma ou mantém o acompanhamento. */
