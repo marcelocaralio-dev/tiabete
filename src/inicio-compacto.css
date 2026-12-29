@@ -80,3 +80,7 @@
 :root:root .mt-blk .mt-chip { grid-column: auto; padding: 5px 2px; border-radius: 12px; min-width: 0; }
 :root:root .mt-blk .mt-cta { margin-top: 0; padding-top: 7px; padding-bottom: 7px; }
 :root:root .mt-blk .mt-chips { grid-template-columns: repeat(4, minmax(0, 1fr)) max-content; }
+
+/* Meu tratamento: legendas afastadas da borda */
+:root:root .pn-grid .pn-c.pn-trat.tk { padding-left: 15px; padding-right: 13px; }
+:root:root .pn-trat.tk .tk-r { padding-left: 8px; padding-right: 8px; }

@@ -341,7 +341,14 @@ if (NATIVE) {
   /* Faixa própria do tratamento: 500000-699999 e 900000 (cateter). A faixa 710000-789999 é dos alertas personalizados e não pode se cruzar com esta. */
   const PLAN_MIN = 500000, PLAN_MAX = 700000, PUMP_ID = 900000, inPlan = id => (id >= PLAN_MIN && id < PLAN_MAX) || id === PUMP_ID;
   const planHash = key => { let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PLAN_MIN + (h % (PLAN_MAX - PLAN_MIN)); };
-  const plBase = a => ({ title: a.sec === 'Medição' ? 'GLUXO · hora de medir' : 'GLUXO · hora do tratamento', body: (a.label || a.sec) + ' · ' + a.time + (a.dose && a.sec !== 'Medição' ? ' · ' + a.dose : ''), channelId: 'tratamento_som' });
+  /* insulina: a última dose registrada NAQUELE horário; a dose do cadastro (única para todos) só vale quando há um horário só */
+  const plDoseTxt = a => {
+    if (a.sec !== 'Insulina') return a.sec === 'Medição' ? '' : a.dose;
+    const it = plItemOf(a); if (!it) return '';
+    const u = trLastUnits(it, S.inslog, false, '', a.time);
+    return u != null ? fU(u) : trTimes(it).length === 1 ? a.dose : '';
+  };
+  const plBase = a => ({ title: a.sec === 'Medição' ? 'GLUXO · hora de medir' : 'GLUXO · hora do tratamento', body: (a.label || a.sec) + ' · ' + a.time + (plDoseTxt(a) ? ' · ' + plDoseTxt(a) : ''), channelId: 'tratamento_som' });
   /* Adiar no app (10 min) também agenda um aviso ÚNICO no Android (faixa 800000-849999), para o adiamento valer com o app fechado */
   const PLS_MIN = 800000, PLS_MAX = 850000, inPlanSn = id => id >= PLS_MIN && id < PLS_MAX;
   window.TB_PLAN_IDS = {}; /* chave do alarme -> ids do Android (recorrentes e adiamento), para tirar da bandeja o que já foi confirmado */
@@ -406,7 +413,8 @@ if (NATIVE) {
       await Store.put('meta', { id: 'plan-sched', value: list.map(x => x.id).concat(FAIL.plan ? legacy : []) });
     } catch (e) { syncFail('plan', e); }
   });
-  { const _put = Store.put; Store.put = function (st, v) { const r = _put.apply(this, arguments); if (st === 'meta' && v && (v.id === 'plan' || v.id === 'alerts')) { setTimeout(planSync, 150); setTimeout(remResync, 300); } return r; }; }
+  { const _put = Store.put; Store.put = function (st, v) { const r = _put.apply(this, arguments); if (st === 'meta' && v && (v.id === 'plan' || v.id === 'alerts')) { setTimeout(planSync, 150); setTimeout(remResync, 300); } if (st === 'inslog') Promise.resolve(r).then(() => setTimeout(planSync, 400)); return r; }; }
+  { const _del = Store.del; Store.del = function (st) { const r = _del.apply(this, arguments); if (st === 'inslog') Promise.resolve(r).then(() => setTimeout(planSync, 400)); return r; }; }
   window.tbPlanSync = () => setTimeout(planSync, 150); /* chamado quando muda quais insulinas passam a ter lembrete próprio (insrem.js): refaz os alarmes do tratamento sem duplicar */
   let notifTries = 0;
   async function notifInit() {

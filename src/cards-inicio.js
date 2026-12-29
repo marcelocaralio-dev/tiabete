@@ -59,7 +59,7 @@ function tkCard(tr) {
     else if (r.skip) { st = '<small>Pulada hoje</small><span>» não aplicada</span>'; apply = ''; skip = `<button type="button" class="tk-b" data-act="tr-skip" data-key="${s.key}">Desfazer pulo</button>`; }
     else if (r.at) { const rem = r.at - now; st = `<small>${rem > 0 ? (r === next ? 'Próxima aplicação em' : 'Faltam') : 'Atrasada há'}</small><b class="num" data-tk-at="${r.at}" data-over="${rem <= 0 ? 1 : 0}">${hms(Math.abs(rem))}</b>`; }
     else st = '<small>Sem contagem</small>';
-    return `<div class="tk-r${r === next ? ' next' : ''}${r.rec ? ' ok' : ''}"><span class="tk-who">${tkSy()}<span><b>${esc(name)}</b><small>${per ? esc(per) + ' · ' : ''}${when}</small><small class="tk-last">${r.units != null ? 'Última: ' + fU(r.units) : 'Sem UI registrada'}</small></span></span><span class="tk-st">${st}</span><span class="tk-a">${apply}${skip}</span></div>`;
+    return `<div class="tk-r${r === next ? ' next' : ''}${r.rec ? ' ok' : ''}"><span class="tk-who">${tkSy()}<span><b>${esc(name)}</b><small>${per ? esc(per) + ' · ' : ''}${when}</small><small class="tk-last">${r.units != null ? 'Última: ' + fU(r.units) : 'Sem UI ainda'}</small></span></span><span class="tk-st">${st}</span><span class="tk-a">${apply}${skip}</span></div>`;
   }).join('');
   const f = !open.length && pnDoses(now), tail = f && f.focus.at > now ? `<span class="pn-sub">Próxima: ${esc(f.names)} · ${esc(f.when)}</span>` : '';
   const meds = S.plan.types.includes('remedios') ? S.plan.meds.filter(x => x.name || x.times.length).length : 0;
