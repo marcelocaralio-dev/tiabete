@@ -84,3 +84,12 @@
 /* Meu tratamento: legendas afastadas da borda */
 :root:root .pn-grid .pn-c.pn-trat.tk { padding-left: 15px; padding-right: 13px; }
 :root:root .pn-trat.tk .tk-r { padding-left: 8px; padding-right: 8px; }
+
+/* Cards unificados: extremo do período à esquerda, contagem à direita */
+:root:root .pn-grid .pn-c.pn-uni { grid-column: 1 / -1; }
+:root:root .pn-uni .uni { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; width: 100%; text-align: left; }
+:root:root .pn-uni .uni-x { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border-right: 1px solid rgba(255,255,255,.12); }
+:root:root .pn-uni .uni-x > small { font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .08em; }
+:root:root .pn-uni .uni-ln { display: block; width: 34px; height: 3px; border-radius: 2px; margin-top: 4px; }
+:root:root .pn-uni .uni-q { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+:root:root .pn-grid .pn-c.pn-uni-n { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }

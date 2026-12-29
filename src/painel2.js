@@ -142,6 +142,19 @@ function viewPainelCards() {
   const bc0 = bandCounts(rc), hipoVs = sc.n ? vsFromLows(sc.hypo, sc.n, bc0.vlow > 0) : null, hiperVs = sc.n ? vsFromHighs(sc.hyper, sc.n, bc0.vhigh > 0) : null;
   C.hipo = pnCard('hipo', '', 'warn', `Medições &lt; ${LIM.low}`, `<span class="pn-big num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hypo, sc.n, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad')}<span class="pn-sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, `Medições abaixo de ${LIM.low}`, hipoVs);
   C.hiper = pnCard('hiper', '', 'warn', 'Acima da faixa', `<span class="pn-big num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(sc.hyper, sc.n, vsNorm(hiperVs) === 'critical' ? 'bad' : 'warn')}<span class="pn-sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</span>`, 'Medições acima da faixa', hiperVs);
+  /* Início: Menor + abaixo da faixa e Maior + acima da faixa num card só. Só quando os dois estão visíveis; na personalização continuam separados. */
+  if (!ed) {
+    const on = inVisible(inPrefs());
+    const uni = (k, mk, title, lab, v, qt, tone, vs) => {
+      if (!on.includes(k) || !on.includes(mk)) return;
+      const pct = sc.n ? (qt / sc.n * 100).toFixed(0) + '% das medições' : '—';
+      C[k] = pnCard(k, 'wide pn-uni', mk === 'min' ? 'down' : 'up', title, `<span class="uni"><span class="uni-x"><small>${lab}</small><span class="pn-big num">${sc.n ? f0(v) : '—'}<small>mg/dL</small></span>${sc.n ? `<i class="uni-ln d-${bandOf(v).k}"></i>` : ''}</span><span class="uni-q"><span class="pn-big num">${qt}<small>${qt === 1 ? 'medição' : 'medições'}</small></span>${inMiniBar(qt, sc.n, tone)}<span class="pn-sub">${pct}</span></span></span>`, `${title}. ${lab}: ${sc.n ? f0(v) + ' mg/dL' : 'sem dados'}. ${qt} medições, ${pct}`, vs);
+      C[mk] = '';
+    };
+    uni('hipo', 'min', `Medições &lt; ${LIM.low}`, 'Menor', sc.min, sc.hypo, vsNorm(hipoVs) === 'attention' ? 'warn' : 'bad', hipoVs);
+    uni('hiper', 'max', 'Acima da faixa', 'Maior', sc.max, sc.hyper, vsNorm(hiperVs) === 'critical' ? 'bad' : 'warn', hiperVs);
+    if (C.min === '' && C.max === '') C.n = C.n.replace('pn-n mini', 'pn-n wide pn-uni-n');
+  }
   const bc = bandCounts(rc), n = rc.length;
   C.dist = pnCard('dist', 'wide pn-dist-c', 'pie', 'Distribuição por faixa',
     n ? `<span class="pn-bar" aria-hidden="true">${BAND_LIST.filter(b => bc[b.k]).map(b => `<i class="d-${b.k}" style="flex:${bc[b.k]}"></i>`).join('')}</span><span class="pn-leg">${BAND_LIST.filter(b => bc[b.k]).map(b => `<span><i class="d-${b.k}"></i><b class="num">${(bc[b.k] / n * 100).toFixed(0)}%</b> ${b.name.toLowerCase()}</span>`).join('')}</span>` : '<span class="pn-sub">Sem medições neste período.</span>',
