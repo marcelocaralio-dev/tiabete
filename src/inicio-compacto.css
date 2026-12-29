@@ -61,3 +61,22 @@
 
 /* linhas e gráfico extras do tamanho Expandido aparecem só com o card aberto */
 [data-cp][data-open="false"] > :is(.in-xr, .in-xch) { display: none; }
+
+/* Início: um só ritmo vertical (10px) e um só raio (20px) do primeiro ao último card */
+:root:root :is(.banners .banner, .pf-inv) { margin-bottom: 10px; border-radius: 20px; }
+:root:root .in-hero { border-radius: 20px; padding: 10px 13px; gap: 6px; margin-bottom: 10px; }
+:root:root .pn-grid { margin-top: 0; }
+:root:root .mt-blk { margin: 10px 0 0; border-radius: 20px; padding: 10px 13px; gap: 7px; }
+:root:root .mt-blk ~ .aic { margin: 10px 0 0; border-radius: 20px; }
+:root:root .aic ~ .sf-note { margin-top: 10px; border-radius: 20px; }
+
+/* Resumo glicêmico: mesmas informações, menos altura */
+:root:root .in-hero .in-last { gap: 3px; }
+:root:root .in-hero .in-rs-c { padding-top: 4px; padding-bottom: 5px; gap: 0; }
+
+/* Central de Métricas: os cinco indicadores em uma linha */
+:root:root .mt-blk .mt-blk-ic { width: 36px; height: 36px; border-radius: 12px; }
+:root:root .mt-blk .mt-chips { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 0; }
+:root:root .mt-blk .mt-chip { grid-column: auto; padding: 5px 2px; border-radius: 12px; min-width: 0; }
+:root:root .mt-blk .mt-cta { margin-top: 0; padding-top: 7px; padding-bottom: 7px; }
+:root:root .mt-blk .mt-chips { grid-template-columns: repeat(4, minmax(0, 1fr)) max-content; }
