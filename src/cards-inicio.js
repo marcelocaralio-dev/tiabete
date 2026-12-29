@@ -39,7 +39,7 @@ function tkRows(now) {
     const recs = as[s.key] || [], rec = recs[recs.length - 1] || null, single = sl.filter(x => x.kind === s.kind).every(x => x.it.id === s.it.id);
     let at = s.time ? mkTs(day, s.time) : 0;
     if (!at && s.kind === 'basal') { const l = trLastRec(s.it); if (l) at = l.ts + H24; } /* basal sem horário: a mesma contagem de 24 h */
-    return { s, rec, at, skip: !rec && skipped(s.key), units: trLastUnits(s.it, S.inslog, single, s.kind) };
+    return { s, rec, at, skip: !rec && skipped(s.key), units: trLastUnits(s.it, S.inslog, single, s.kind, s.time) };
   });
 }
 function tkCard(tr) {

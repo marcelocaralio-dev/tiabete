@@ -67,8 +67,14 @@ function trAssign(slots, day, logs, mk) {
   return res;
 }
 /* Última quantidade registrada de uma insulina (só leitura: não é sugestão). */
-function trLastUnits(it, logs, singleOfKind, kind) {
-  const l = [...(logs || [])].reverse().find(x => x.units != null && (x.insId === it.id || (!x.insId && singleOfKind && x.kind === kind)));
+function trLastUnits(it, logs, singleOfKind, kind, slotTime) {
+  const mine = x => x.units != null && (x.insId === it.id || (!x.insId && singleOfKind && x.kind === kind)), rev = [...(logs || [])].reverse();
+  /* com horário: a última dose registrada NAQUELE horário; sem registro nele, a última da insulina */
+  /* registro manual, sem horário marcado: vale para o horário cadastrado mais próximo de quando foi aplicado */
+  const min = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), times = trTimes(it);
+  const gap = (x, t) => { const d = new Date(x.ts), g = Math.abs(d.getHours() * 60 + d.getMinutes() - min(t)); return Math.min(g, 1440 - g); };
+  const slotOf = x => x.slot || x.sched || (typeof x.ts === 'number' && times.length ? times.reduce((m, t) => gap(x, t) < gap(x, m) ? t : m) : '');
+  const l = (slotTime && rev.find(x => mine(x) && slotOf(x) === slotTime)) || rev.find(mine);
   return l ? l.units : null;
 }
 /* ----- resumo ----- */
