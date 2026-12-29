@@ -1,0 +1,17 @@
+/* ===== Separadores internos dos cards =====
+   Um lugar só: cada card declara --sep com a cor da SUA borda externa; todos os filetes internos usam essa cor.
+   Cards de borda neutra (cinza quase da cor do fundo) usam um tom mais claro do mesmo cinza, para o filete aparecer. */
+:root:root :is(.pn-c, .in-card, .in-hero) { --sep: color-mix(in srgb, var(--line) 62%, var(--fg)); }
+:root:root .pn-c:is(.evo, .tk):is(.ok, .high, .low, .open, .done) { --sep: var(--tc); }
+:root:root .pn-c.pn-evotrat { --sep: #168C91; }
+:root:root .pn-c.pn-uni.st-ok { --sep: var(--good-fill); }
+:root:root .pn-c.pn-uni.st-warn { --sep: var(--warn-line); }
+:root:root .pn-c.pn-uni.st-bad { --sep: var(--red); }
+
+/* divisões verticais */
+:root:root :is(.pn-c, .in-card) :is(.evo-m.evo-in, .tk-st, .ev-cpc + .ev-cpc, .pub-hc + .pub-hc),
+:root:root .in-hero .in-rs-c + .in-rs-c { border-left: 1.5px solid var(--sep); }
+:root:root .pn-uni .uni-x { border-right: 1.5px solid var(--sep); }
+/* divisões horizontais (o destaque vermelho da próxima aplicação é uma moldura, não um separador: fica como está) */
+:root:root :is(.pn-c, .in-card) :is(.evo-f, .tk-r:not(.next), .in-xr) { border-top: 1.5px solid var(--sep); }
+:root:root :is(.pn-c, .in-card) .in-xrr:not(:last-child) { border-bottom: 1.5px solid var(--sep); }
