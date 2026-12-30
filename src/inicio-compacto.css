@@ -19,7 +19,10 @@
 /* HbA1c: laboratório e estimativa lado a lado, só rótulo e valor */
 [data-cp="hba"][data-open="false"] :is(.pub-hs, .pub-hc .tag, .pub-hc .ds-badge, .pn-r) { display: none; }
 [data-cp="hba"][data-open="false"] .pub-hc { padding-top: 3px; padding-bottom: 3px; gap: 0; }
-[data-cp="hba"][data-open="false"] .pub-hv { font-size: 26px; line-height: 1.15; }
+[data-cp="hba"][data-open="false"] .pub-hm { display: block; }
+[data-cp="hba"][data-open="false"] .pub-hv { font-size: 30px; line-height: 34px; }
+[data-cp="hba"][data-open="false"] .pub-hc.est .pub-hv { font-size: 21px; line-height: 34px; font-weight: 600; opacity: .8; }
+[data-cp="hba"][data-open="false"] .pub-hc.est .pub-ht { font-weight: 600; opacity: .8; }
 [data-cp="hba"][data-open="false"] > :is(.badge, .ds-badge, .tag) { display: none; }
 
 /* Evolução: média com variação e medições na faixa; gráfico e tendência ao expandir */

@@ -746,6 +746,7 @@ const A1C_TARGET_DEFAULT = 7.0, A1C_LOW = 4.0;
 function a1cEval(v, target) {
   const t = (typeof target === 'number' && target >= 4 && target <= 12) ? target : A1C_TARGET_DEFAULT;
   if (v == null) return null;
+  v = Number(v.toFixed(1));   /* classifica o mesmo número que aparece na tela (1 casa) */
   if (v < A1C_LOW) return { k: 'low', sym: '▼', txt: 'Baixa', t };
   if (v <= t) return { k: 'ok', sym: '●', txt: 'Dentro da faixa', t };
   if (v <= t + 2) return { k: 'high', sym: '▲', txt: 'Elevada', t };

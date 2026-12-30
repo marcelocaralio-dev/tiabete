@@ -26,7 +26,7 @@ let f = 0, total = 0; const ok = (c, m) => { total++; console.log((c ? 'OK    ' 
   let t = await tela('hba1c');
   ok(/Não há resultado laboratorial disponível/i.test(t) && /HbA1c estimada/i.test(t) && !/último exame/i.test(t), 'sem exame: a tela informa a ausência e mostra só a estimativa identificada');
   t = await hbaTxt(); ok(/Não há resultado laboratorial disponível/i.test(t) && !/Resultado laboratorial · exame/i.test(t), 'sem exame: cartão detalhado não apresenta estimativa como laboratorial');
-  t = await tela('painel'); ok(/Laboratório\s*—\s*Não há resultado laboratorial disponível/i.test(t) && /Estimada\s*≈/i.test(t), 'sem exame: Início informa a ausência e identifica a estimativa');
+  t = await tela('painel'); ok(/Laboratório\s*—\s*Sem resultado/i.test(t) && /Estimada\s*≈/i.test(t), 'sem exame: Início informa a ausência e identifica a estimativa');
   ok(/Sem HbA1c laboratorial/.test(await menu()), 'sem exame: menu lateral informa a ausência');
   ok(await texto(() => /não há resultado disponível/.test(shareText())), 'sem exame: texto compartilhado informa a ausência');
 
@@ -42,6 +42,9 @@ let f = 0, total = 0; const ok = (c, m) => { total++; console.log((c ? 'OK    ' 
   for (const [nome, txt] of [['Início', await tela('painel')], ['tela HbA1c', await tela('hba1c')], ['cartão detalhado', await hbaTxt()]]) {
     ok(/6,3/.test(txt) && txt.includes(datas.recente) && /laborat(orial|ório)/i.test(txt) && /estimada/i.test(txt) && txt.includes(datas.est), nome + ': laboratorial (com data) e estimada juntas');
   }
+  /* mesma data: Início e tela HbA1c mostram o mesmo exame; a classificação usa o número exibido (1 casa) */
+  ok(await texto(() => { const a = S.hba; S.hba = [{ id: '1', date: '2026-01-01', value: 6.1 }, { id: '2', date: '2026-01-01', value: 6.4 }]; const v = pubHbaLab() === S.hba[S.hba.length - 1]; S.hba = a; return v; }), 'exames na mesma data: o mesmo resultado nas duas telas');
+  ok(await texto(() => a1cEval(7.04, 7).k === 'ok' && a1cEval(7.06, 7).k === 'high'), 'etiqueta coerente com o valor exibido');
   if (SHOTS) { await tela('painel'); await p.screenshot({ path: path.join(SHOTS, 'inicio.png'), fullPage: true }); await tela('hba1c'); await p.screenshot({ path: path.join(SHOTS, 'hba.png'), fullPage: true }); }
   const m = await menu(); ok(/"6,3","%","HbA1c laboratorial/.test(m) && /HbA1c estimada/.test(m), 'menu lateral: os dois, identificados');
   const x = await texto(() => JSON.stringify([inIndicator('hba', { hba: { ok: true, value: est90().value } }), inXRows('hba', null, {})]));
