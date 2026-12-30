@@ -165,7 +165,7 @@ function viewPainelCards() {
   C.atalhos = inShortcutsHTML();
   C.eventos = inEventsCard(M, inSzOf('eventos'));
   /* tamanhos (0.49.0): marca cada card com data-sz e, no expandido, acrescenta as linhas complementares */
-  const pmOf = { med: 'med', cmp: 'cmp', min: 'min', max: 'max', n: 'n', hipo: 'hipo', hiper: 'hiper', var: 'var', dist: 'dist', hba: 'hba', per: 'per' };
+  const pmOf = { med: 'med', cmp: 'cmp', min: 'min', max: 'max', n: 'n', hipo: 'hipo', hiper: 'hiper', var: 'var', dist: 'dist', hba: 'hba' };
   Object.keys(C).forEach(k => {
     if (!C[k]) return;
     const pm = k.startsWith('ind-') ? inIndicator(k.slice(4), M).pm : pmOf[k];

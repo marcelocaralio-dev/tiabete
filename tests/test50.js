@@ -73,7 +73,7 @@ ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 
       periods.push(await pg.evaluate(() => S.period)); ranges.push(await txt('.in-per-r'));
       ok(await pg.evaluate(p => document.querySelector(`.in-pc [data-act="period"][data-p="${p}"]`).getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.in-pc [aria-pressed="true"]').length === 1, p), 'filtro ' + p + ' dias: opção selecionada e destacada');
       ok(await pg.evaluate(() => document.querySelector('.in-hero').innerText) === heroTxt && await pg.getAttribute('.in-rs-tg', 'aria-expanded') === 'true', 'filtro ' + p + ' dias: Resumo glicêmico não muda (nem recolhe)');
-      const sub = await txt('.in-ind .in-ind-s'), med = await txt('.pn-med'); ok(new RegExp(p + ' dias').test(sub + (await txt('.in-sum'))) && new RegExp(p + ' dias').test(med + (await txt('.pn-evo'))), 'filtro ' + p + ' dias: indicadores e cartões históricos acompanham o período');
+      const sub = await txt('.in-ind .in-ind-s'), med = await txt('.pn-med'); ok(new RegExp(p + ' dias').test(sub) && await pg.evaluate(() => !document.querySelector('.in-pc .in-sum, .in-pc .in-xr')) && new RegExp(p + ' dias').test(med + (await txt('.pn-evo'))), 'filtro ' + p + ' dias: indicadores e cartões históricos acompanham o período');
     }
     ok(periods.join() === '30,90,7' && new Set(ranges).size === 3 && ranges.every(r => /\d\d\/\d\d\s*–\s*\d\d\/\d\d/.test(r)), 'filtro: intervalo de datas muda com o período (' + ranges.join(' | ') + ')');
     const mean7 = await pg.evaluate(() => document.querySelector('.pn-med .pn-big').textContent);

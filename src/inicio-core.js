@@ -27,7 +27,7 @@ const inIndId = k => 'ind-' + k;
 /* Todos os cards da tela Início que a pessoa pode reordenar e ocultar, na ordem padrão de cima para baixo.
    Ficam de fora apenas os estruturais (IN_FIXED) e os avisos/lembretes (banners) e a navegação. */
 const IN_TOP = [
-  { k: 'per', t: 'Período de análise', d: 'Seletor de 7, 30 e 90 dias e resumo em texto do período.' },
+  { k: 'per', t: 'Período de análise', d: 'Datas do intervalo e seletor de 7, 30 e 90 dias.' },
   ...IN_IND.map(i => ({ k: inIndId(i.k), t: 'Indicador: ' + i.t, d: i.d, ind: i.k })),
   { k: 'atalhos', t: 'Atalhos', d: 'Atalhos sugeridos conforme os seus registros (aparece quando há algum).' },
   { k: 'eventos', t: 'Acontecimentos importantes', d: 'Fatos relevantes dos registros recentes (aparece quando há algum).' }

@@ -124,13 +124,12 @@ function inHero() {
 function inStale(M) {
   return M.stale ? `<div class="in-stale" role="status"><span>Sem medições há ${Math.round(M.ageMs / 86400e3)} dias.</span><button type="button" class="btn sm" data-act="new">Nova medição</button></div>` : '';
 }
-/* Período de análise: card editável (movível e ocultável como os demais). O seletor 7/30/90 dias (data-act="period", S.period) e o texto do
-   período ficam aqui; os indicadores são cards próprios (inIndCard). Nada disso altera o Resumo glicêmico. */
+/* Período de análise: card editável (movível e ocultável como os demais). O seletor 7/30/90 dias (data-act="period", S.period) e as datas do
+   período ficam aqui (sem estatísticas: elas pertencem aos outros cards); os indicadores são cards próprios (inIndCard). Nada disso altera o Resumo glicêmico. */
 function inPeriodo(M) {
   return `<section class="in-pc wide" aria-label="Período de análise">
     <div class="in-per"><span class="eyebrow in-per-t">Período de análise</span><span class="eyebrow num in-per-r">${fmtDM(M.cur[0])} – ${fmtDM(M.cur[1])}</span></div>
     <div class="seg" role="group" aria-label="Período">${[7, 30, 90].map(p => `<button data-act="period" data-p="${p}" aria-pressed="${S.period === p}">${p} dias</button>`).join('')}</div>
-    <p class="in-sum">${esc(inSummary(M, { noLast: true }))}</p>
   </section>`;
 }
 /* Indicador do painel como card próprio (id do card: 'ind-' + indicador). Mesmos valores, textos e janela de detalhes de antes. */
@@ -248,7 +247,6 @@ function inXRows(pm, d, M) {
     case 'var': { const v = M.vari; return v ? [['Amplitude (maior − menor)', f0(v.amp) + ' mg/dL'], ['Menor · maior', f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL'], ['Média', mm(sc.mean)], ['Desvio-padrão no período anterior', v.prevSd != null ? f0(v.prevSd) + ' mg/dL' : '—']] : []; }
     case 'dist': { const bc = bandCounts(rc), n = rc.length; return BAND_LIST.filter(b => bc[b.k]).map(b => [b.name, `${bc[b.k]} · ${(bc[b.k] / n * 100).toFixed(0)}%`]); }
     case 'hba': { const e = est90(), lab = S.hba.filter(x => !isEx(x) && x.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return [['Medições usadas (90 dias)', e.st.n], ['Dias com medição', e.days], lab ? ['HbA1c de laboratório', `${fn(lab.value, 1)}% · ${fmtDate(lab.date)}`] : null].filter(Boolean); }
-    case 'per': return [['Medições no período', sc.n], ['Média', sc.n ? mm(sc.mean) : '—'], ['Menor · maior', sc.n ? f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL' : '—'], ['Período anterior', sp.n + (sp.n === 1 ? ' medição' : ' medições')]];
   }
   return [];
 }
