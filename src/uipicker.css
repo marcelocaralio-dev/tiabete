@@ -1,18 +1,22 @@
 /* ================= Contador universal de UI (roleta) ================= */
 .uip { --uh: 40px; position: relative; width: 100%; max-width: 190px; margin: 0 auto; }
 .uip.r5 { --rows: 5; } .uip.r3 { --rows: 3; }
-.uip-w { height: calc(var(--uh) * var(--rows)); overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; border: 1px solid var(--line); border-radius: 16px; background: var(--s1); outline: none;
+.uip-w { height: calc(var(--uh) * var(--rows)); overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; position: relative; outline: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26%, #000 74%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 26%, #000 74%, transparent 100%); cursor: grab; }
+/* moldura fora da máscara: a borda não some nas pontas e não desloca o centro */
+.uip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--uh) * var(--rows)); border: 1px solid var(--line); border-radius: 16px; background: var(--s1); pointer-events: none; }
 .uip-w::-webkit-scrollbar { display: none; }
 .uip-w.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
-.uip-w:focus-visible { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(var(--brand-rgb), .35); }
+/* o foco aparece na moldura */
+.uip:has(.uip-w:focus-visible)::before { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(var(--brand-rgb), .35); }
 .uip-l { padding: calc(var(--uh) * var(--n, 2)) 0; }
-.uip-i { height: var(--uh); display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font: 600 20px/1 var(--f-mono); color: var(--mut2); opacity: .5; transform: scale(.82); transition: transform .14s ease, opacity .14s ease, color .14s ease; user-select: none; -webkit-user-select: none; cursor: pointer; font-variant-numeric: tabular-nums; }
+.uip-i { height: var(--uh); display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font: 600 20px/1 var(--f-mono); color: var(--mut2); opacity: .5; transform: scale(.82); transition: transform .08s linear, opacity .08s linear, color .08s linear; user-select: none; -webkit-user-select: none; cursor: pointer; font-variant-numeric: tabular-nums; }
 .uip-i.n1 { opacity: .78; transform: scale(.94); color: var(--mut); }
 .uip-i.s { opacity: 1; transform: scale(1.32); color: var(--fg); font-weight: 800; }
 /* duas linhas que delimitam o valor escolhido */
-.uip-ln { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: var(--brand); opacity: .85; pointer-events: none; }
+.uip-ln { position: absolute; left: 12px; right: 12px; height: 0; border-top: 2px solid var(--brand); opacity: .85; pointer-events: none; }
 .uip-ln.a { top: calc(var(--uh) * (var(--rows) - 1) / 2); } .uip-ln.b { top: calc(var(--uh) * ((var(--rows) - 1) / 2 + 1) - 2px); }
+.uip.lg .uip-i.s { transform: scale(1.1); }
 .uip-u { position: absolute; right: 16px; top: calc(var(--uh) * (var(--rows) - 1) / 2); height: var(--uh); display: flex; align-items: center; font: 700 12px var(--f-body); letter-spacing: .08em; color: var(--brand-l); pointer-events: none; }
 :root[data-theme="light"] .uip-i.s { color: var(--red-l); }
 /* três contadores lado a lado (formulário de medição) */
@@ -22,7 +26,7 @@
 .uip-grid .uip-u { right: 8px; font-size: 11px; }
 /* dentro dos cartões de insulina do Início */
 .un-row .uip { max-width: 150px; margin: 0; }
-.un-row .uip-w { border-color: transparent; background: transparent; }
+.un-row .uip::before { border-color: transparent; background: transparent; }
 .un-row { flex-wrap: wrap; }
 .uip-cfg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (prefers-reduced-motion: reduce) { .uip-i { transition: none; } }
@@ -40,7 +44,7 @@
 .ins-sec { flex-wrap: nowrap; }
 .ins-card.ins-done { border-color: var(--good-fill); }
 .ins-done .un-row { border-color: var(--good-fill); }
-.ins-done .uip-ln { background: var(--good-fill); }
+.ins-done .uip-ln { border-top-color: var(--good-fill); }
 .ins-done .uip-u { color: var(--good-fill); }
 .ins-card.ins-done .btn:not(.pri):not(.dark):not(.danger):not(.ghost) { border-color: var(--good-fill); }
 .ins-done .btn.pri { background: linear-gradient(145deg, #22c55e, #15803d); border-color: #22c55e; color: #fff; box-shadow: 0 6px 18px rgba(22,163,74,.4); }
@@ -57,8 +61,7 @@
 .ins-card .ins-line .un-row { margin: 0; padding: 0; display: block; border-radius: 14px; overflow: hidden; }
 .ins-card .ins-line .un-row > label { display: none; }
 .ins-card .ins-line .uip { --uh: 34px; max-width: none; width: 100%; margin: 0; }
-.ins-card .ins-line .uip-w { height: calc(var(--uh) * 3); border-radius: 14px; }
-.ins-card .ins-line .uip-ln { left: 14px; right: 14px; }
+.ins-card .ins-line .uip::before { border-radius: 14px; }
 .ins-card .ins-line .uip-u { right: 16px; }
 .ins-card .ins-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ins-card .ins-side .ins-act { width: 100%; flex: 1 1 auto; min-height: 54px; font-size: 16px; border-radius: 14px; white-space: normal; line-height: 1.15; }
