@@ -74,7 +74,7 @@
 .ev-lg-c .ev-z-ok { stroke: var(--ev-ok); } .ev-lg-c .ev-z-high { stroke: var(--ev-hi); } .ev-lg-c .ev-z-low { stroke: var(--ev-lo); }
 .ev-leg i.r { background: var(--ev-b); width: 6px; height: 12px; vertical-align: -2px; border-radius: 3px; }
 .ev-leg i.r.basal { background: var(--ev-basal); } .ev-leg i.r.mista, .ev-leg i.r.outra { background: var(--c-lunch); }
-.ev-leg i.ln { width: 0; height: 13px; border-left: 2px dashed var(--mut); border-radius: 0; vertical-align: -2px; }
+.ev-leg i.ln { width: 0; height: 13px; border-left: 2px solid var(--mut); border-radius: 0; vertical-align: -2px; }
 .ev-how i.r { background: var(--mut); }
 .ev-leg i.r.bar { background: var(--mut); }
 .ev-leg i.m { background: var(--ev-m); transform: rotate(45deg); } .ev-leg i.e { border: 1.5px solid var(--ev-e); border-radius: 50%; box-sizing: border-box; width: 11px; height: 11px; }
@@ -97,7 +97,7 @@
 .ev-help-b { border-top: 1px solid var(--line); padding: 8px 0 10px; font-size: 13px; color: var(--mut); }
 .ev-help p { position: relative; margin: 6px 0; padding-left: 18px; line-height: 1.45; }
 .ev-help i { position: absolute; left: 3px; top: 3px; }
-.ev-help i.ln { height: 14px; border-left: 2px dashed var(--ev-b); } .ev-help i.ln.basal { border-left-color: var(--ev-basal); }
+.ev-help i.ln { height: 14px; border-left: 2px solid var(--ev-b); } .ev-help i.ln.basal { border-left-color: var(--ev-basal); }
 .ev-help i.bar { width: 6px; height: 13px; border-radius: 3px; background: var(--mut); }
 .ev-kpi span, .ev-kpi small { display: block; color: var(--mut); font-size: 12.5px; }
 .ev-kpi b { display: block; font-family: var(--f-display); font-size: 19px; line-height: 1.6; }
@@ -128,11 +128,14 @@
 .ev-r b { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .ev-det > .row:first-child { margin-bottom: 8px; align-items: center; }
 .ev-mr { padding: 8px 0; border-top: 1px solid var(--line); gap: 8px; align-items: center; }
+.ev-mr { flex-wrap: nowrap; }
+.ev-mr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ev-mr .btn { flex: none; }
 .ev-mr small { display: block; }
-.ev-guide { stroke: var(--ev-b); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .65; pointer-events: none; }
+.ev-guide { stroke: var(--ev-b); stroke-width: 1.5; opacity: .65; pointer-events: none; }
 .ev-guide.basal { stroke: var(--ev-basal); } .ev-guide.mista, .ev-guide.outra { stroke: var(--c-lunch); }
 .ev-cap { fill: var(--ev-b); } .ev-cap.basal { fill: var(--ev-basal); } .ev-cap.mista, .ev-cap.outra { fill: var(--c-lunch); }
-.ev-ref { stroke: var(--mut2); stroke-width: 1; stroke-dasharray: 2 5; opacity: .5; pointer-events: none; }
+.ev-ref { stroke: var(--mut2); stroke-width: 1; opacity: .3; pointer-events: none; }
 .ev-svg .ev-bar.sel { stroke: var(--fg); stroke-width: 1.2; } .ev-dose.sel .card { stroke: var(--fg); stroke-width: 1.5; }
 .ev-gaptx { fill: var(--mut); font-size: 9.5px; font-style: italic; }
 .ev-how { margin-top: 4px; font-size: 11.5px; }
@@ -152,14 +155,16 @@
 :root:root .ev-kpi.m.st-ok { box-shadow: 0 0 12px -2px var(--nh-ok), inset 0 0 12px -8px var(--nh-ok); }
 :root:root .ev-kpi.m.st-bad { box-shadow: 0 0 12px -2px var(--nh-bad), inset 0 0 12px -8px var(--nh-bad); }
 /* limite de jejum (130): ciano, horizontal, traço mais longo que as linhas de horário */
-.ev-fast { stroke: #22d3ee; stroke-width: 1.8; stroke-dasharray: 8 4; fill: none; }
-.ev-leg i.fast { width: 18px; height: 0; border-top: 2px dashed #22d3ee; border-radius: 0; }
+.ev-fast { stroke: #22d3ee; stroke-width: 1.4; fill: none; }
+.ev-leg i.fast { width: 18px; height: 0; border-top: 2px solid #22d3ee; border-radius: 0; }
 :root[data-theme="light"] .ev-fast { stroke: #0891b2; } :root[data-theme="light"] .ev-leg i.fast { border-top-color: #0891b2; }
 .ev-y span.ev-y-fast { color: #22d3ee; font-weight: 800; } :root[data-theme="light"] .ev-y span.ev-y-fast { color: #0e7490; }
 
 /* cores das insulinas: linha, rótulo, legenda e cards sempre iguais */
 :root[data-theme="light"] { --ev-b: #1d5fd6; --ev-basal: #8b2fc9; --ev-ui: #4f46c8; }
-.ev-guide { stroke-width: 1.8; opacity: .85; }
+/* sem tracejado: no mesmo horário a basal (mais larga) fica atrás e as duas cores continuam visíveis */
+.ev-guide { stroke-width: 1.4; opacity: .7; }
+.ev-guide.basal { stroke-width: 3.6; }
 .ev-dose .card { stroke: var(--ev-b); stroke-width: 1.5; } .ev-dose.basal .card { stroke: var(--ev-basal); } .ev-dose:is(.mista, .outra) .card { stroke: var(--c-lunch); }
 .ev-dose.sel .card { stroke: var(--fg); stroke-width: 2; }
 .ev-leg i.ln.rapida { border-left-color: var(--ev-b); } .ev-leg i.ln.basal { border-left-color: var(--ev-basal); } .ev-leg i.ln:is(.mista, .outra) { border-left-color: var(--c-lunch); }

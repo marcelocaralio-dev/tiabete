@@ -92,3 +92,6 @@
 :root:root .pn-uni .uni-x > small { font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .08em; }
 :root:root .pn-uni .uni-q { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
 :root:root .pn-grid .pn-c.pn-uni-n { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+
+/* Tratamento e Evolução recolhido: não passa da altura do card Comparação também em telas largas */
+:root:root .pn-grid [data-cp="evotrat"][data-open="false"] { gap: 3px; }

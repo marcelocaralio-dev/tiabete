@@ -76,10 +76,9 @@ function evCurve(pts, X, sc, id) {
 const evFastTick = sc => `<span class="ev-y-fast" style="top:${n1(sc.y(FAST.high))}px">${FAST.high}</span>`;
 const evFast = (sc, W) => `<line class="ev-fast" x1="0" x2="${W}" y1="${n1(sc.y(FAST.high))}" y2="${n1(sc.y(FAST.high))}"/>`;
 /* linha-guia de cada aplicação, no horário real, da base ao topo (atrás da curva; mesma espessura para todas).
-   No mesmo minuto os traços se alternam, para as duas cores continuarem visíveis sem deslocar nada. */
+   No mesmo minuto a basal, mais larga, fica atrás da outra: as duas cores aparecem sem deslocar nada. */
 const evGuides = (acts, X, top, base) => {
-  const seen = {};
-  return acts.filter(d => d.t === 'dose').map(d => { const k = Math.round(X(d.ts)), n = seen[k] = (seen[k] || 0) + 1; return `<line class="ev-guide ${d.role}" x1="${n1(X(d.ts))}" x2="${n1(X(d.ts))}" y1="${top}" y2="${base}"${n > 1 ? ` stroke-dashoffset="${(n - 1) * 4}"` : ''}/>`; }).join('');
+  return acts.filter(d => d.t === 'dose').sort((p, q) => (q.role === 'basal') - (p.role === 'basal')).map(d => `<line class="ev-guide ${d.role}" x1="${n1(X(d.ts))}" x2="${n1(X(d.ts))}" y1="${top}" y2="${base}"/>`).join('');
 };
 /* rótulo de uma aplicação: quadrado do mesmo tamanho para todas, só quantidade e horário (nome e tipo completos ficam nos detalhes) */
 function evDoseCard(d, x, left, y) {
@@ -148,15 +147,15 @@ function evGraph(D, vw) {
 function evLegend(acts, events, short) {
   const have = evLegRoles(acts), noIns = evMode(S.plan, 'all', acts.filter(d => d.t === 'dose'), acts.filter(d => d.t === 'med')) === 'med' && !have.length;
   const roles = EV_LEG.filter(([r]) => (!noIns && (r === 'rapida' || r === 'basal')) || have.some(h => h[0] === r));
-  const zones = `<span class="ev-lg-g"><svg class="ev-lg-c" viewBox="0 0 26 12" aria-hidden="true"><path class="ev-z-low" d="M1 9Q4 11 8 8"/><path class="ev-z-ok" d="M8 8Q13 3 17 5"/><path class="ev-z-high" d="M17 5Q21 7 25 2"/></svg><span>Glicemia<small>linha verde de ${LIM.low} a ${LIM.high} · vai a vermelho forte acima e fraco abaixo · pontos em jejum: vermelho acima de ${FAST.high}</small></span></span>`;
-  const dose = acts.some(d => d.t === 'dose') ? roles.map(([r, l]) => `<span><i class="ln ${r}"></i>Horário: ${l.replace('Insulina ', '').toLowerCase()}</span>`).join('') + '<span><i class="r bar"></i>Barra: quantidade</span>' : '';
+  const zones = `<span class="ev-lg-g"><svg class="ev-lg-c" viewBox="0 0 26 12" aria-hidden="true"><path class="ev-z-low" d="M1 9Q4 11 8 8"/><path class="ev-z-ok" d="M8 8Q13 3 17 5"/><path class="ev-z-high" d="M17 5Q21 7 25 2"/></svg><span>Glicemia<small>${short ? `verde de ${LIM.low} a ${LIM.high} · vermelho fora da faixa` : `linha verde de ${LIM.low} a ${LIM.high} · vai a vermelho forte acima e fraco abaixo · pontos em jejum: vermelho acima de ${FAST.high}`}</small></span></span>`;
+  const dose = acts.some(d => d.t === 'dose') ? '<span><i class="r bar"></i>Barra: quantidade</span>' : '';
   return `<div class="ev-leg${short ? '' : ' box'}">${zones}<span><i class="f"></i>Faixa de referência: ${LIM.low}–${LIM.high} mg/dL</span><span><i class="fast"></i>Limite de jejum: ${FAST.high} mg/dL</span><span><i class="day"></i>Virada do dia (00h)</span><span><i class="gap"></i>Mais de 10 h sem medições</span>${roles.map(([r, l]) => `<span><i class="r ${r}"></i>${l}</span>`).join('')}${dose}${acts.some(d => d.t === 'med') ? '<span><i class="m"></i>Medicamento utilizado</span>' : ''}${events.length ? '<span><i class="e"></i>Alteração do tratamento</span>' : ''}</div>`;
 }
 function evHelp(D) {
   const mode = evMode(S.plan, D.sel, D.doses, D.intakes), med = mode === 'med';
   return `<details class="card ev-help"${EV.help === false ? '' : ' open'}><summary>Como interpretar</summary><div class="ev-help-b">
-    ${med ? '' : `<p><i class="ln rapida"></i>Linha tracejada azul: horário da insulina rápida.</p><p><i class="ln basal"></i>Linha tracejada roxa: horário da insulina basal. O quadro da aplicação usa a mesma cor.</p>`}<p><i class="day"></i>Linha branca contínua (escura no tema claro) e selo 00h: virada do dia.</p>${med ? '' : `<p><i class="bar"></i>Barra inferior: quantidade aplicada (topo = ${EV_DOSE_REF} UI; ▲ passa disso). ○ = dose não informada.</p>`}
-    <p>◆ Medicamento utilizado. Círculo com símbolo: alteração do tratamento (não é aplicação).</p><p>A cor da linha segue a faixa ${LIM.low}–${LIM.high}. A linha tracejada ciano é o limite de jejum (${FAST.high} mg/dL): medição em jejum acima dele tem o ponto vermelho.</p>
+    ${med ? '' : `<p><i class="ln rapida"></i>Linha azul: horário da insulina rápida.</p><p><i class="ln basal"></i>Linha roxa: horário da insulina basal. O quadro da aplicação usa a mesma cor.</p>`}<p><i class="day"></i>Linha branca contínua (escura no tema claro) e selo 00h: virada do dia.</p>${med ? '' : `<p><i class="bar"></i>Barra inferior: quantidade aplicada (topo = ${EV_DOSE_REF} UI; ▲ passa disso). ○ = dose não informada.</p>`}
+    <p>◆ Medicamento utilizado. Círculo com símbolo: alteração do tratamento (não é aplicação).</p><p>A cor da linha segue a faixa ${LIM.low}–${LIM.high}. A linha ciano é o limite de jejum (${FAST.high} mg/dL): medição em jejum acima dele tem o ponto vermelho.</p>
     <p>${med ? '“Última dose” mostra o medicamento registrado; “Últimas 24 h” conta as doses registradas; “Doses tomadas hoje” compara com os horários de Meu tratamento. Confirmar o aviso do lembrete não cria registro.' : mode === 'mix' ? '“Resumo de hoje” separa as UI de insulina das doses de medicamentos; elas nunca são somadas entre si. Confirmar o aviso do lembrete não cria registro.' : 'Os cards “Última aplicação” e “Últimas 24 h” têm a cor da insulina aplicada por último. “UI aplicadas hoje” soma as doses informadas desde 00h até agora; não é insulina ainda ativa.'}</p>
     <p><i class="gap"></i>Faixa branca translúcida (cinza no tema claro): mais de 10 h sem medições. A linha só liga os registros.</p><p>↔ Deslize para ver as horas. Toque numa medição ou aplicação para ver os detalhes.${D.noTime ? ` ${D.noTime} medição(ões) sem horário não aparecem.` : ''}</p></div></details>`;
 }
@@ -191,7 +190,7 @@ function evCard() {
   let m = evBand(sc, 0, W);
   list.forEach((d, i) => {
     for (let h = 0; h < 24; h += step) { const x = at[i] + h * pxh; m += `<line class="ev-grid${h ? '' : ' d'}" x1="${n1(x)}" x2="${n1(x)}" y1="14" y2="${bottom}"/>${h ? `<text class="ev-ax" x="${n1(x)}" y="${axisY}" text-anchor="middle">${pad(h)}h</text>` : evMidnight(x, axisY, fmtDM(d), 38)}`; }
-    if (i && next(list[i - 1]) !== d) m += `<line class="ev-base" x1="${n1(at[i] - EV_MSKIP / 2)}" x2="${n1(at[i] - EV_MSKIP / 2)}" y1="14" y2="${bottom}" stroke-dasharray="2 5"/><text class="ev-gaptx ev-skip" x="${n1(at[i] - EV_MSKIP / 2)}" y="10" text-anchor="middle">⋯</text>`;
+    if (i && next(list[i - 1]) !== d) m += `<line class="ev-base" x1="${n1(at[i] - EV_MSKIP / 2)}" x2="${n1(at[i] - EV_MSKIP / 2)}" y1="14" y2="${bottom}"/><text class="ev-gaptx ev-skip" x="${n1(at[i] - EV_MSKIP / 2)}" y="10" text-anchor="middle">⋯</text>`;
   });
   /* a curva nunca atravessa dias sem registro */
   const runs = list.reduce((l, d) => { const r = l[l.length - 1]; if (r && r[1] === d) r[1] = next(d); else l.push([d, next(d)]); return l; }, []).map(([a, b]) => pts.filter(p => p.ts >= a && p.ts < b));
@@ -215,7 +214,7 @@ function evCard() {
     ${resumo}<div class="ev-mwrap" style="height:${H}px"><div class="ev-y" aria-hidden="true">${yax}</div>
       <div class="ev-mscroll" data-noswipe data-last="${last ? n1(X(last)) : ''}"><svg class="ev-mini" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${m}</svg></div></div>
     ${evLegend(acts, events, true)}${none ? `<span class="pn-sub">${none}</span>` : ''}
-    <span class="pn-sub ev-prev">${which} · deslize ↔ · <b>Ver histórico completo ›</b></span></div>`;
+    <span class="pn-sub ev-prev">${which} · deslize ↔<b> · Ver histórico completo ›</b></span></div>`;
 }
 
 /* ---------- tela completa ---------- */
