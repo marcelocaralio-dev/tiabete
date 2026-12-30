@@ -55,7 +55,8 @@ function gxApply(n) {
   if (!b) return;
   /* halo e contador usam a MESMA contagem da lista e dos badges; crítico não lido mantém o halo mesmo com o indicador desligado */
   const crit = acList().some(x => x.active && x.html && !x.read && gxCrit(x));
-  b.classList.toggle('has', n > 0 && (gxGet('bubble', 'dot') || crit));
+  const msg = acList().some(x => x.src === 'toast' && !x.read); /* mensagem nova (erro/atenção) não lida também acende o halo, sem entrar no contador */
+  b.classList.toggle('has', ((n > 0 || msg) && gxGet('bubble', 'dot')) || (n > 0 && crit));
   let s = b.querySelector('.gx-n');
   if (!(n && gxGet('bubble', 'count'))) { if (s) s.remove(); gxLast = n; return; }
   if (!s) { s = document.createElement('span'); s.className = 'gx-n'; s.setAttribute('aria-hidden', 'true'); b.appendChild(s); }
