@@ -38,8 +38,52 @@ function pubEstAvalia(r) {
   return { ok: !falta.length, falta, n, days, span, per };
 }
 const pubEstDistrib = r => pubEstAvalia(r).ok;
+
+/* ---- Motor único da eA1c: janela, elegibilidade, média e índice de confiabilidade. Todas as telas usam est90(), que chama só esta função.
+   Critérios OPERACIONAIS do app (não são limites clínicos nem foram validados clinicamente):
+   - janela: os 90 dias que terminam hoje (datas futuras ficam de fora);
+   - os de pubEstAvalia: 30 medições, 20 dias, 28 dias de cobertura, 3 períodos do dia;
+   - atualidade: última medição há no máximo 14 dias;
+   - continuidade: nenhum intervalo maior que 30 dias (um terço da janela) entre dias medidos;
+   - período recente: pelo menos 7 dias medidos nos últimos 30 (mesma proporção de 20 em 90);
+   - concentração: nenhum dia com mais de 20% das medições.
+   O índice (0 a 100) mede quanto os dados se aproximam de uma cobertura de referência; não altera o valor e não é probabilidade de acerto. */
+const PUB_EST = { janela: 90, idade: 14, lacuna: 30, recentes: 7, pico: 0.2, alta: 75, moderada: 50,
+  pesos: { quantidade: 10, dias: 20, semanas: 20, intervalos: 10, atualidade: 15, periodos: 20, concentracao: 5 } };
+function pubEstCalc(records, hoje) {
+  const num = d => Math.round(Date.parse(d + 'T12:00:00Z') / 86400000), H = num(hoje), br = d => d.split('-').reverse().join('/');
+  const v = pubEstValidos(records).filter(x => { const i = H - num(x.date); return i >= 0 && i < PUB_EST.janela; });
+  const amostra = v.map(x => x.rec), a = pubEstAvalia(amostra), falta = a.falta.slice(), n = v.length;
+  const porDia = new Map(); v.forEach(x => porDia.set(x.date, (porDia.get(x.date) || 0) + 1));
+  const datas = [...porDia.keys()].sort(), first = datas[0] || null, last = datas[datas.length - 1] || null, age = last ? H - num(last) : null;
+  let gap = 0; for (let i = 1; i < datas.length; i++) gap = Math.max(gap, num(datas[i]) - num(datas[i - 1]));
+  const recentes = datas.filter(d => H - num(d) < 30).length, pico = n ? Math.max(...porDia.values()) / n : 0;
+  if (n) {
+    if (age > PUB_EST.idade) falta.push('dados atualizados: a última medição foi em ' + br(last) + ', há ' + age + ' dias (máximo ' + PUB_EST.idade + ')');
+    if (gap > PUB_EST.lacuna) falta.push('sem intervalos maiores que ' + PUB_EST.lacuna + ' dias (há um de ' + gap + ' dias)');
+    if (recentes < PUB_EST.recentes) falta.push(PUB_EST.recentes + ' dias com medição nos últimos 30 (há ' + recentes + ')');
+    if (pico > PUB_EST.pico) falta.push('medições menos concentradas: um único dia reúne ' + Math.round(pico * 100) + '% delas (máximo ' + PUB_EST.pico * 100 + '%)');
+  }
+  const media = n ? amostra.reduce((t, r) => t + r.glucose, 0) / n : null;
+  let conf = null;
+  if (n && !falta.length) {
+    const lim = x => Math.max(0, Math.min(1, x)), sem = Array.from({ length: 13 }, () => 0), per = [0, 0, 0, 0];
+    datas.forEach(d => sem[Math.floor((H - num(d)) / 7)]++);
+    v.forEach(x => { if (x.hora) per[Math.floor(parseInt(x.time, 10) / 6)]++; });
+    const comHora = per.reduce((s, x) => s + x, 0) || 1;
+    const c = { quantidade: lim(n / 180), dias: lim(datas.length / 90), semanas: sem.filter(x => x >= 3).length / 13,
+      intervalos: lim((30 - gap) / 23), atualidade: lim((15 - age) / 13),
+      periodos: per.reduce((s, x) => s + lim(x / comHora / 0.15), 0) / 4, concentracao: lim((0.2 - pico) / 0.15) };
+    let score = Math.round(Object.keys(c).reduce((s, k) => s + c[k] * PUB_EST.pesos[k], 0));
+    /* dias, semanas ou períodos abaixo de metade da referência: nunca "alta", por mais medições que existam */
+    if (Math.min(c.dias, c.semanas, c.periodos) < 0.5) score = Math.min(score, PUB_EST.alta - 1);
+    const lv = score >= PUB_EST.alta ? 3 : score >= PUB_EST.moderada ? 2 : 1;
+    conf = { score, lv, txt: ['Baixa', 'Moderada', 'Alta'][lv - 1], partes: c };
+  }
+  return { amostra, ok: !!conf, falta, n, days: datas.length, first, last, age, gap, mean: media, conf };
+}
 function pubEstFalta() {
-  try { const r = inRange(S.records, startOfDay(addDays(Date.now(), -89)), endOfDay(Date.now())), a = pubEstAvalia(r); return a.ok ? '' : ' <b>O que falta:</b> ' + a.falta.join('; ') + '.'; } catch (e) { return ''; }
+  try { const e = est90(); return e.ok ? '' : ' <b>O que falta:</b> ' + e.falta.join('; ') + '.'; } catch (e) { return ''; }
 }
 
 /* Níveis de hipoglicemia (consenso internacional): nível 1 = a partir de 54 e abaixo de 70 mg/dL; nível 2 = abaixo de 54; nível 3 = evento grave que exigiu a ajuda de outra pessoa,

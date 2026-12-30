@@ -45,8 +45,16 @@ let f = 0, total = 0; const ok = (c, m) => { total++; console.log((c ? 'OK    ' 
   /* mesma data: Início e tela HbA1c mostram o mesmo exame; a classificação usa o número exibido (1 casa) */
   ok(await texto(() => { const a = S.hba; S.hba = [{ id: '1', date: '2026-01-01', value: 6.1 }, { id: '2', date: '2026-01-01', value: 6.4 }]; const v = pubHbaLab() === S.hba[S.hba.length - 1]; S.hba = a; return v; }), 'exames na mesma data: o mesmo resultado nas duas telas');
   ok(await texto(() => a1cEval(7.04, 7).k === 'ok' && a1cEval(7.06, 7).k === 'high'), 'etiqueta coerente com o valor exibido');
-  /* aviso de medição antiga: só quando a última tem mais de 14 dias; o valor não muda */
-  ok(await texto(() => { const e = est90(), all = S.records, d = n => isoDate(new Date(addDays(Date.now(), -n))); const sem = pubEstAviso(e) === ''; S.records = all.filter(r => r.date < d(14)); const com = pubEstAviso({ ok: true }) === 'Última medição em ' + fmtDate(d(15)); S.records = all; return sem && com; }), 'aviso de última medição antiga');
+  /* índice e barra: o mesmo número em todas as telas; dados antigos deixam a estimativa indisponível */
+  const k = await texto(() => { const e = est90(), c = e.conf.score + '%', h = x => { const d = document.createElement('div'); d.innerHTML = x; return d.textContent; };
+    go('painel'); render(); const inicio = document.querySelector('[data-cp="hba"]').textContent;
+    go('analise'); const an = anBodyCtrl({ sum: stats(S.records), now: Date.now(), cur: S.records });
+    S.est = true; const tela = VIEWS.hba1c(); S.est = false;
+    const todos = { inicio, tela: h(tela), fechada: h(VIEWS.hba1c()), detalhado: h(hbaCard()), analise: h(an), menu: JSON.stringify(drMetrics()), indicador: inIndicator('hba', { hba: { ok: true } }).sub, linhas: JSON.stringify(inXRows('hba', null, {})), texto: shareText(), excel: JSON.stringify(pubHbaSheet().rows) };
+    return Object.entries(todos).filter(([n, t]) => !(t.includes(c) || (n === 'excel' && t.includes(',' + e.conf.score + ',')))).map(x => x[0]).join(' '); });
+  ok(k === '', 'mesmo índice em todas as telas ' + k);
+  ok(await texto(() => [1, 2, 3].every(lv => { const d = document.createElement('div'); d.innerHTML = pubEstBarra({ ok: true, conf: { score: [30, 60, 90][lv - 1], lv, txt: ['Baixa', 'Moderada', 'Alta'][lv - 1] } }); document.body.appendChild(d); const i = [...d.querySelectorAll('i')], r = i.map(x => x.style.getPropertyValue('--f')).join(); const bg = getComputedStyle(i[0]).backgroundImage; d.remove(); return /gradient/.test(bg) && r === ['90%,0%,0%', '100%,80%,0%', '100%,100%,70%'][lv - 1]; })), 'barra: preenchimento proporcional nas três faixas');
+  ok(await texto(() => { const all = S.records, lim = isoDate(new Date(addDays(Date.now(), -14))); S.records = all.filter(r => r.date < lim); const e = est90(), t = hbaCard(), m = JSON.stringify(drMetrics()); S.records = all; return !e.ok && !e.conf && /Estimativa indisponível/.test(t) && /última medição/.test(t) && !/≈/.test(m); }), 'última medição antiga: indisponível, com o motivo');
   if (SHOTS) { await tela('painel'); await p.screenshot({ path: path.join(SHOTS, 'inicio.png'), fullPage: true }); await tela('hba1c'); await p.screenshot({ path: path.join(SHOTS, 'hba.png'), fullPage: true }); }
   const m = await menu(); ok(/"6,3","%","HbA1c laboratorial/.test(m) && /HbA1c estimada/.test(m), 'menu lateral: os dois, identificados');
   const x = await texto(() => JSON.stringify([inIndicator('hba', { hba: { ok: true, value: est90().value } }), inXRows('hba', null, {})]));
