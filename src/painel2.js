@@ -196,7 +196,10 @@ function pmDetail(key) {
     case 'trat': return treatmentCard();
     case 'evo': {
       const selBar = `<div class="row sp" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><div class="seg" role="group" aria-label="Período">${[7, 30, 90].map(p => `<button data-act="period" data-p="${p}" aria-pressed="${S.period === p}">${p} dias</button>`).join('')}</div><span class="eyebrow">${fmtDM(cur[0])} – ${fmtDM(cur[1])}</span></div>`;
-      return `<div class="card">${selBar}${rc.length ? glucoseChart(rc, cur[0], cur[1]) + `<div class="legend"><span><i class="lg-dot"></i>medição</span><span><i class="lg-line"></i>média diária</span><span><i class="lg-dash"></i>70 e 180 mg/dL</span></div><p class="hint">Pontilhado: limite de 130 mg/dL em jejum. Cada ponto é uma medição real. Toque para ver o valor.</p>` : emptyBlock('Sem medições', 'Nenhuma medição nos últimos ' + S.period + ' dias.')}</div>${eventLegend(cur[0], cur[1])}`;
+      const inside = sc.n - sc.hypo - sc.hyper;
+      const resumo = sc.n ? `<div class="evo-res">${[['Média', inMean(sc.mean), 'mg/dL'], ['Na faixa', Math.round(inside / sc.n * 100) + '%', `${inside} de ${sc.n}`], ['Medições', sc.n, 'no período']].map(([a, b, c]) => `<span><small>${a}</small><b class="num">${b}</b><small class="num">${c}</small></span>`).join('')}</div>` : '';
+      const avg = evoSeries(all, cur[0], S.period), mm = avg.length > 1;
+      return `<div class="card">${selBar}${resumo}${rc.length ? glucoseChart(rc, cur[0], cur[1], { avg }) + `<div class="legend"><span><i class="lg-dot"></i>medição</span>${mm ? `<span><i class="lg-line"></i>média móvel de ${S.period} dias</span>` : ''}<span><i class="lg-line${mm ? ' fraca' : ''}"></i>média diária</span><span><i class="lg-dash"></i>70 e 180 mg/dL</span></div><p class="hint">Pontilhado: limite de 130 mg/dL em jejum. Cada ponto é uma medição real. Toque para ver o valor.</p>` : emptyBlock('Sem medições', 'Nenhuma medição nos últimos ' + S.period + ' dias.')}</div>${eventLegend(cur[0], cur[1])}`;
     }
     case 'med': return pmBig(fm(sc.mean), 'mg/dL', per) + pmRow('Média no período anterior', sp.n ? fm(sp.mean) + ' mg/dL' : '—') + pmRow('Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—') + pmRow('Medições no período', sc.n);
     case 'cmp': {

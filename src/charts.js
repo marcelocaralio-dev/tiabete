@@ -24,7 +24,8 @@ function dotColor(v, ctx) {
 function glucoseChart(recs, x0, x1, opt = {}) {
   const id = 'c' + (++chartSeq);
   const W = 360, H = opt.h || 210, L = 34, R = 10, T = 12, B = 24, pw = W - L - R, ph = H - T - B;
-  const vals = recs.map(r => r.glucose);
+  const avg = opt.avg || [];
+  const vals = recs.map(r => r.glucose).concat(avg.map(q => q.v));
   const ymin = Math.floor((Math.min(50, ...vals) - 10) / 10) * 10;
   const ymax = Math.ceil((Math.max(200, ...vals) + 10) / 10) * 10;
   const X = t => L + (t - x0) / (x1 - x0) * pw, Y = v => T + ph - (v - ymin) / (ymax - ymin) * ph;
@@ -42,7 +43,9 @@ function glucoseChart(recs, x0, x1, opt = {}) {
     s += `<text class="ax" x="${X(t)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === nt ? 'end' : 'middle'}">${opt.day ? pad(Math.round(i * 24 / nt)) + 'h' : fmtDM(t)}</text>`;
   }
   const dm = opt.day ? recs.map(r => ({ ts: r.ts, mean: r.glucose })) : dailyMeans(recs);
-  if (dm.length > 1) s += `<polyline fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${dm.map(d => X(d.ts).toFixed(1) + ',' + Y(d.mean).toFixed(1)).join(' ')}"/>`;
+  if (dm.length > 1) s += `<polyline fill="none" stroke="var(--red)" stroke-width="${avg.length > 1 ? 1 : 1.6}"${avg.length > 1 ? ' opacity=".45"' : ''} stroke-linejoin="round" stroke-linecap="round" points="${dm.map(d => X(d.ts).toFixed(1) + ',' + Y(d.mean).toFixed(1)).join(' ')}"/>`;
+  /* média móvel (detalhes da Evolução): a mesma série do card, um ponto por dia */
+  if (avg.length > 1) s += `<polyline class="mm" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${avg.map(q => X(q.ts + DAY / 2).toFixed(1) + ',' + Y(q.v).toFixed(1)).join(' ')}"/>`;
   const pts = [];
   recs.forEach(r => {
     const x = X(r.ts), y = Y(r.glucose);

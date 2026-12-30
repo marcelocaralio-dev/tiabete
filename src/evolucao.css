@@ -206,6 +206,10 @@
 .evo-m { display: flex; flex-direction: column; } .evo-m small { font-size: 12px; color: var(--mut); }
 .evo-m b { font-family: var(--f-display); font-size: 28px; white-space: nowrap; } .evo-m em { font-style: normal; font-size: 12px; font-weight: 500; }
 .evo.high .evo-m b { color: var(--tc); } .evo:is(.ok, .high, .low) .evo-m small.evo-d { color: var(--tc); }
+.evo-mm { display: block; font-size: 11px; color: var(--mut); text-align: right; margin-bottom: 4px; }
+.evo-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; text-align: center; }
+.evo-res span { display: flex; flex-direction: column; min-width: 0; } .evo-res small { font-size: 11px; color: var(--mut); } .evo-res b { font-family: var(--f-display); font-size: 20px; }
+.legend i.lg-line.fraca { opacity: .45; height: 1px; }
 .evo-g { display: block; width: 100%; } .evo-x { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--mut); margin-top: 4px; }
 .evo-g svg { display: block; width: 100%; height: auto; overflow: visible; }
 .evo-g polyline { fill: none; stroke: var(--red-l); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--red)); }

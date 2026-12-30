@@ -21,7 +21,7 @@ function evoChart(serie, days) {
   const gap = Math.max(5, (30 - (hi - lo)) / 2), mn = lo - gap, mx = hi + gap;
   const p = serie.map(q => [+(q.i / (days - 1) * (W - 12) + 6).toFixed(1), +(H - 6 - (q.v - mn) / (mx - mn) * (H - 12)).toFixed(1)]);
   const line = p.map(q => q.join(',')).join(' '), z = p[p.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon class="a" points="${p[0][0]},${H} ${line} ${z[0]},${H}"/><polyline points="${line}"/>${days <= 7 ? p.slice(0, -1).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="2.4"/>`).join('') : ''}<circle class="z" cx="${z[0]}" cy="${z[1]}" r="4.5"/></svg>`;
+  return `<span class="evo-mm num">Curva: menor ${inMean(lo)} · maior ${inMean(hi)} mg/dL</span><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polygon class="a" points="${p[0][0]},${H} ${line} ${z[0]},${H}"/><polyline points="${line}"/>${days <= 7 ? p.slice(0, -1).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="2.4"/>`).join('') : ''}<circle class="z" cx="${z[0]}" cy="${z[1]}" r="4.5"/></svg>`;
 }
 function evoCard(d) {
   const { all, cur, rc, sc, sp, cmp } = d, tone = evoTone(sc), cmpOk = inCmpOk(sc, sp), diff = cmpOk ? cmp.diff : 0;
@@ -32,7 +32,7 @@ function evoCard(d) {
   return `<button type="button" class="pn-c pn-evo wide evo ${tone}" data-pm="evo" aria-haspopup="dialog" aria-label="Evolução da glicemia, ${where}${pct == null ? '' : `, ${pct} por cento das medições na faixa`}. Toque para ver os detalhes.">${pnHead('trend', 'Evolução da glicemia')}
     <span class="evo-b"><span class="evo-m sp"><small>Média (${S.period} dias)</small><b class="num">${sc.n ? inMean(sc.mean) : '—'}<em> mg/dL</em></b><small class="evo-d num">${delta}</small></span><span class="evo-m evo-in sp"><small>Medições na faixa</small><b class="num">${pct == null ? '—' : pct + '<em>%</em>'}</b><small class="num">${sc.n ? `${inside} de ${sc.n}` : 'sem medições'}</small></span></span>
     <span class="evo-g">${sc.n ? evoChart(evoSeries(all, cur[0], S.period), S.period) : '<span class="pn-sub">Sem medições neste período</span>'}<span class="evo-x num"><span>${fmtDM(cur[0])}</span><span>média móvel de ${S.period} dias</span><span>${fmtDM(cur[1])}</span></span></span>
-    <span class="evo-f"><span>${pnIc('bars')} ${rc.length} medi${rc.length === 1 ? 'ção' : 'ções'} · ${S.period} dias</span><span>${trend[0]} Tendência: ${trend[1]}</span></span></button>`;
+    <span class="evo-f"><span>${pnIc('bars')} ${rc.length} medi${rc.length === 1 ? 'ção' : 'ções'} · ${S.period} dias</span><span>${trend[0]} Comparado ao período anterior: ${trend[1]}</span></span></button>`;
 }
 /* ---------- Meu tratamento ---------- */
 const tkSy = () => `<svg class="tk-ic" viewBox="0 0 24 24" aria-hidden="true">${MIC.seringa}</svg>`;
