@@ -45,6 +45,8 @@ let f = 0, total = 0; const ok = (c, m) => { total++; console.log((c ? 'OK    ' 
   /* mesma data: Início e tela HbA1c mostram o mesmo exame; a classificação usa o número exibido (1 casa) */
   ok(await texto(() => { const a = S.hba; S.hba = [{ id: '1', date: '2026-01-01', value: 6.1 }, { id: '2', date: '2026-01-01', value: 6.4 }]; const v = pubHbaLab() === S.hba[S.hba.length - 1]; S.hba = a; return v; }), 'exames na mesma data: o mesmo resultado nas duas telas');
   ok(await texto(() => a1cEval(7.04, 7).k === 'ok' && a1cEval(7.06, 7).k === 'high'), 'etiqueta coerente com o valor exibido');
+  /* aviso de medição antiga: só quando a última tem mais de 14 dias; o valor não muda */
+  ok(await texto(() => { const e = est90(), all = S.records, d = n => isoDate(new Date(addDays(Date.now(), -n))); const sem = pubEstAviso(e) === ''; S.records = all.filter(r => r.date < d(14)); const com = pubEstAviso({ ok: true }) === 'Última medição em ' + fmtDate(d(15)); S.records = all; return sem && com; }), 'aviso de última medição antiga');
   if (SHOTS) { await tela('painel'); await p.screenshot({ path: path.join(SHOTS, 'inicio.png'), fullPage: true }); await tela('hba1c'); await p.screenshot({ path: path.join(SHOTS, 'hba.png'), fullPage: true }); }
   const m = await menu(); ok(/"6,3","%","HbA1c laboratorial/.test(m) && /HbA1c estimada/.test(m), 'menu lateral: os dois, identificados');
   const x = await texto(() => JSON.stringify([inIndicator('hba', { hba: { ok: true, value: est90().value } }), inXRows('hba', null, {})]));
