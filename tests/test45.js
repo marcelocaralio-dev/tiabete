@@ -24,7 +24,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
   /* registrar a Rápida Beta com 6 UI (a Gama no mesmo horário continua pendente) */
   const id = await pg.evaluate(() => S.plan.insulin.find(x => x.name === 'Rápida Beta').id);
   await pg.evaluate(id => { const i = document.querySelector('input.tr-draft[data-it="' + id + '"]'); i.value = '6'; i.dispatchEvent(new Event('input', { bubbles: true })); }, id);
-  await pg.click('[data-act="tr-now"][data-it="' + id + '"]'); await sleep(700);
+  await pg.click('#pm-bg [data-act="tr-now"][data-it="' + id + '"]'); await sleep(700);
   const rec = await pg.evaluate(() => S.inslog.slice(-1)[0]);
   ok(rec && rec.insId === id && rec.units === 6 && rec.name === 'Rápida Beta' && rec.slot === '12:00', 'registro guarda insId, nome, horário do tratamento e quantidade');
   c = await cards(); const beta = c.find(x => x.n === 'Rápida Beta'), gama = c.find(x => x.n === 'Rápida Gama');
@@ -32,11 +32,11 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHOU ') + m)
   ok(/tc-pend/.test(gama.cls), 'Gama (mesmo horário e categoria) continua pendente: sem confusão entre insulinas');
   /* pular a Gama e desfazer */
   const gid = await pg.evaluate(() => S.plan.insulin.find(x => x.name === 'Rápida Gama').id);
-  await pg.click('[data-act="tr-skip"][data-key="i:' + gid + '@12:00"]'); await sleep(400); c = await cards();
+  await pg.click('#pm-bg [data-act="tr-skip"][data-key="i:' + gid + '@12:00"]'); await sleep(400); c = await cards();
   ok(/tc-skip/.test(c.find(x => x.n === 'Rápida Gama').cls) && /Pulada/.test(c.find(x => x.n === 'Rápida Gama').txt), 'cartão pulado: estado neutro e texto "Pulada hoje"');
-  await pg.click('[data-act="tr-skip"][data-key="i:' + gid + '@12:00"]'); await sleep(400);
+  await pg.click('#pm-bg [data-act="tr-skip"][data-key="i:' + gid + '@12:00"]'); await sleep(400);
   /* pular tudo exige confirmação */
-  await pg.click('[data-act="tr-skip-ask"]'); await sleep(400);
+  await pg.click('#pm-bg [data-act="tr-skip-ask"]'); await sleep(400);
   ok(await pg.evaluate(() => !!document.querySelector('#sheet-bg [data-act="tr-skip-all"]')) && (await cards()).filter(x => /tc-skip/.test(x.cls)).length === 0, 'Pular tudo hoje abre confirmação e ainda não pula nada');
   await pg.click('#sheet-bg [data-act="close"]'); await sleep(300);
   /* confirmação por lembrete: sem quantidade, depois complementa */

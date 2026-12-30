@@ -59,3 +59,17 @@
 .pl-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .pl-days .bl-chk { flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; margin: 0; font-size: 12.5px; border: 1px solid var(--line); border-radius: 10px; }
 @media (max-width: 380px) { .tc-sg { grid-template-columns: repeat(2, 1fr); } .tc-cd { font-size: 30px; } }
+/* resumo de insulinas e medicamentos: mesmo respiro dos demais cartões (antes encostava no primeiro) */
+:root:root .tr-wrap > .tr-sum { margin: 0 0 12px; }
+/* cadastro: Duplicar e Suspender com a mesma largura e afastados */
+.pl-mg { display: flex; gap: 8px; margin-top: 8px; }
+.pl-mg .btn { flex: 1 1 0; min-height: 44px; }
+/* itens recolhíveis com a mesma seta dos títulos de seção */
+.pl-it > summary::after { content: ''; width: 8px; height: 8px; margin: -4px 4px 0; border-right: 2px solid var(--red-l); border-bottom: 2px solid var(--red-l); transform: rotate(45deg); }
+.pl-it[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+/* card do Início: a etiqueta da última dose não quebra ao meio; em telas estreitas, aberto, os botões descem para uma linha própria */
+.tk-who .tk-last { white-space: nowrap; }
+@media (max-width: 360px) {
+  [data-cp="trat"][data-open="true"] .tk-r { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  [data-cp="trat"][data-open="true"] .tk-a { grid-column: 1 / -1; flex-direction: row; }
+}

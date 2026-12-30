@@ -62,8 +62,8 @@ function tkCard(tr) {
     return `<div class="tk-r${r === next ? ' next' : ''}${r.rec ? ' ok' : ''}"><span class="tk-who sp">${tkSy()}<span><b>${esc(name)}</b><small>${per ? esc(per) + ' · ' : ''}${when}</small><small class="tk-last">${r.units != null ? 'Última: ' + fU(r.units) : 'Sem UI ainda'}</small></span></span><span class="tk-st sp">${st}</span><span class="tk-a">${apply}${skip}</span></div>`;
   }).join('');
   const f = !open.length && pnDoses(now), tail = f && f.focus.at > now ? `<span class="pn-sub">Próxima: ${esc(f.names)} · ${esc(f.when)}</span>` : '';
-  const meds = S.plan.types.includes('remedios') ? S.plan.meds.filter(x => x.name || x.times.length).length : 0;
-  return `<div class="pn-c pn-trat wide tk ${state}" data-pm="trat" tabindex="-1">${head}${html}${tail}${meds ? `<span class="pn-sub">Medicamentos: ${meds}</span>` : ''}</div>`;
+  const meds = S.plan.types.includes('remedios') ? S.plan.meds.filter(x => plActive(x) && (x.name || x.times.length)).length : 0;
+  return `<div class="pn-c pn-trat wide tk ${state}" data-pm="trat" tabindex="-1">${head}${html}${tail}${meds ? `<span class="pn-sub">Medicamentos ativos: ${meds}</span>` : ''}</div>`;
 }
 /* Aplicar: folha com a quantidade em branco; o botão de confirmar é o mesmo da tela Meu tratamento */
 document.addEventListener('click', e => {
