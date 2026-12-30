@@ -143,7 +143,8 @@
 .in-rng { position: relative; display: block; height: 12px; border-radius: 99px; background: var(--s2); border: 1px solid var(--line); margin: 6px 0 2px; }
 .in-rng i { position: absolute; top: 2px; bottom: 2px; border-radius: 99px; }
 .in-rng-ok { background: rgba(var(--ds-pos-rgb), .22); } .in-rng-sp { background: var(--mut2); opacity: .8; } .in-rng-m { width: 3px; top: -2px !important; bottom: -2px !important; background: var(--fg); border-radius: 2px; transform: translateX(-1px); }
-.in-cmpb { display: grid; gap: 3px; } .in-cmpb > span { display: flex; align-items: center; gap: 6px; height: 12px; }
+.in-cmpb { display: grid; gap: 3px; } .in-cmpb > span { display: grid; grid-template-columns: 6.6ch minmax(0, 1fr) 3.4ch; align-items: center; gap: 5px; height: 13px; }
+.in-cmpb small { font-size: 10.5px; color: var(--mut); } .in-cmpb b { display: block; min-width: 0; }
 .in-cmpb i { display: block; height: 8px; border-radius: 99px; background: var(--fg); } .in-cmpb .prev i { background: var(--mut2); opacity: .7; } .in-cmpb em { font-style: normal; font-size: 11.5px; color: var(--mut); }
 
 /* personalização */

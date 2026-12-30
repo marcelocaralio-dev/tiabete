@@ -217,7 +217,9 @@ function inVarCard(M) {
 function inCmpBars(a, b, per) {
   if (a == null || b == null) return '';
   const mx = Math.max(a, b, 1);
-  return `<span class="in-cmpb" aria-hidden="true"><span><i style="width:${(a / mx * 100).toFixed(0)}%"></i><em class="num">${f0(a)}</em></span><span class="prev"><i style="width:${(b / mx * 100).toFixed(0)}%"></i><em class="num">${f0(b)}</em></span></span>`;
+  /* trilho próprio: o número ao lado não encurta a barra, e o comprimento volta a ser proporcional ao valor */
+  const linha = (t, v, cls) => `<span${cls}><small>${t}</small><b><i style="width:${(v / mx * 100).toFixed(0)}%"></i></b><em class="num">${f0(v)}</em></span>`;
+  return `<span class="in-cmpb" aria-hidden="true">${linha('Atual', a, '')}${linha('Anterior', b, ' class="prev"')}</span>`;
 }
 const inMiniBar = (n, tot, cls) => tot ? `<i class="in-bar ${cls || ''}" aria-hidden="true"><i style="width:${Math.max(n ? 3 : 0, n / tot * 100).toFixed(0)}%"></i></i>` : '';
 
@@ -240,10 +242,10 @@ function inXRows(pm, d, M) {
   const { sc, sp, cmp, rc } = d, mm = v => (v == null ? '—' : fm(v) + ' mg/dL');
   switch (pm) {
     case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
-    case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], [`Abaixo de ${LIM.low} (atual · anterior)`, sc.hypo + ' · ' + sp.hypo]];
+    case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], [`Abaixo de ${LIM.low} (atual · anterior)`, pnQt(sc.hypo, sc.n) + ' · ' + pnQt(sp.hypo, sp.n)]];
     case 'min': case 'max': return [['Média no período', sc.n ? mm(sc.mean) : '—'], [pm === 'min' ? 'Maior' : 'Menor', sc.n ? f0(pm === 'min' ? sc.max : sc.min) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'n': { const days = new Set(rc.map(x => x.date)).size; return [['Dias com medição', days], ['Período anterior', sp.n], ['Média por dia com medição', days ? fm(sc.n / days) : '—']]; }
-    case 'hipo': case 'hiper': { const lo = pm === 'hipo', v = lo ? sc.hypo : sc.hyper; return [['Parte das medições', sc.n ? (v / sc.n * 100).toFixed(0) + '%' : '—'], ['Período anterior', lo ? sp.hypo : sp.hyper], ['Medições no período', sc.n]]; }
+    case 'hipo': case 'hiper': { const lo = pm === 'hipo', v = lo ? sc.hypo : sc.hyper; return [['Parte das medições', pnPct(v, sc.n)], ['Período anterior', pnQt(lo ? sp.hypo : sp.hyper, sp.n)], ['Medições no período', sc.n]]; }
     case 'var': { const v = M.vari; return v ? [['Amplitude (maior − menor)', f0(v.amp) + ' mg/dL'], ['Menor · maior', f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL'], ['Média', mm(sc.mean)], ['Desvio-padrão no período anterior', v.prevSd != null ? f0(v.prevSd) + ' mg/dL' : '—']] : []; }
     case 'dist': { const bc = bandCounts(rc), n = rc.length; return BAND_LIST.filter(b => bc[b.k]).map(b => [b.name, `${bc[b.k]} · ${(bc[b.k] / n * 100).toFixed(0)}%`]); }
     case 'hba': { const e = est90(), lab = S.hba.filter(x => !isEx(x) && x.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return [['Medições usadas (90 dias)', e.st.n], ['Dias com medição', e.days], lab ? ['HbA1c de laboratório', `${fn(lab.value, 1)}% · ${fmtDate(lab.date)}`] : null].filter(Boolean); }
