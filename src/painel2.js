@@ -170,7 +170,7 @@ function viewPainelCards() {
     if (!C[k]) return;
     const pm = k.startsWith('ind-') ? inIndicator(k.slice(4), M).pm : pmOf[k];
     let x = pm && inSzOf(k) === 'x' ? inXRows(pm, d, M) : [];
-    if (k === 'evo' && inSzOf(k) === 'x') x = [['Menor · média · maior', sc.n ? `${f0(sc.min)} · ${f0(sc.mean)} · ${f0(sc.max)} mg/dL` : '—'], ['Medições no período', sc.n]];
+    if (k === 'evo' && inSzOf(k) === 'x') x = [['Menor · maior', sc.n ? `${f0(sc.min)} · ${f0(sc.max)} mg/dL` : '—']];
     if (k === 'trat' && inSzOf(k) === 'x') x = tr.lines.filter(l => l.indexOf(':') > 0).map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).trim()]; });
     C[k] = inSized(k, C[k], (k === 'evo' && inSzOf(k) === 'x' ? (rc.length > 1 ? `<span class="in-xch">${glucoseChart(rc, d.cur[0], d.cur[1], { h: 150 })}</span>` : '') : '') + inXr(x));
     C[k] = inCompact(k, C[k]);
@@ -195,7 +195,7 @@ function pmDetail(key) {
     case 'hba': return hbaCard();
     case 'trat': return treatmentCard();
     case 'evo': {
-      const selBar = `<div class="row sp" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><div class="seg" role="group" aria-label="Período">${[7, 30, 90].map(p => `<button data-act="period" data-p="${p}" aria-pressed="${S.period === p}">${p} dias</button>`).join('')}</div><span class="eyebrow">${per}</span></div>`;
+      const selBar = `<div class="row sp" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><div class="seg" role="group" aria-label="Período">${[7, 30, 90].map(p => `<button data-act="period" data-p="${p}" aria-pressed="${S.period === p}">${p} dias</button>`).join('')}</div><span class="eyebrow">${fmtDM(cur[0])} – ${fmtDM(cur[1])}</span></div>`;
       return `<div class="card">${selBar}${rc.length ? glucoseChart(rc, cur[0], cur[1]) + `<div class="legend"><span><i class="lg-dot"></i>medição</span><span><i class="lg-line"></i>média diária</span><span><i class="lg-dash"></i>70 e 180 mg/dL</span></div><p class="hint">Pontilhado: limite de 130 mg/dL em jejum. Cada ponto é uma medição real. Toque para ver o valor.</p>` : emptyBlock('Sem medições', 'Nenhuma medição nos últimos ' + S.period + ' dias.')}</div>${eventLegend(cur[0], cur[1])}`;
     }
     case 'med': return pmBig(fm(sc.mean), 'mg/dL', per) + pmRow('Média no período anterior', sp.n ? fm(sp.mean) + ' mg/dL' : '—') + pmRow('Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—') + pmRow('Medições no período', sc.n);

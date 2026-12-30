@@ -4,10 +4,15 @@
 const evoTone = sc => { if (!sc.n) return ''; const k = bandOf(sc.mean).k; return k === 'ok' ? 'ok' : (k === 'low' || k === 'vlow') ? 'low' : 'high'; };
 /* linha da MÉDIA: cada ponto é a média das medições dos 7, 30 ou 90 dias que terminam naquele dia; o último é a média do card */
 function evoSeries(all, start, days) {
-  return Array.from({ length: days }, (_, i) => {
-    const day = addDays(start, i), l = inRange(all, startOfDay(addDays(day, 1 - days)), endOfDay(day));
-    return l.length ? { i, ts: day, v: stats(l).mean } : null;
-  }).filter(Boolean);
+  /* all vem ordenado por horário: a janela só avança, sem refiltrar todo o histórico a cada dia */
+  const out = []; let a = 0, b = 0, sum = 0;
+  for (let i = 0; i < days; i++) {
+    const day = addDays(start, i), from = startOfDay(addDays(day, 1 - days)), to = endOfDay(day);
+    while (b < all.length && all[b].ts <= to) sum += all[b++].glucose;
+    while (a < b && all[a].ts < from) sum -= all[a++].glucose;
+    if (b > a) out.push({ i, ts: day, v: sum / (b - a) });
+  }
+  return out;
 }
 function evoChart(serie, days) {
   if (serie.length < 2) return '<span class="pn-sub">Ainda não há dias suficientes para traçar a linha da média</span>';
@@ -26,7 +31,7 @@ function evoCard(d) {
   const inside = sc.n - sc.hypo - sc.hyper, pct = sc.n ? Math.round(inside / sc.n * 100) : null;
   return `<button type="button" class="pn-c pn-evo wide evo ${tone}" data-pm="evo" aria-haspopup="dialog" aria-label="Evolução da glicemia, ${where}${pct == null ? '' : `, ${pct} por cento das medições na faixa`}. Toque para ver os detalhes.">${pnHead('trend', 'Evolução da glicemia')}
     <span class="evo-b"><span class="evo-m sp"><small>Média (${S.period} dias)</small><b class="num">${sc.n ? inMean(sc.mean) : '—'}<em> mg/dL</em></b><small class="evo-d num">${delta}</small></span><span class="evo-m evo-in sp"><small>Medições na faixa</small><b class="num">${pct == null ? '—' : pct + '<em>%</em>'}</b><small class="num">${sc.n ? `${inside} de ${sc.n}` : 'sem medições'}</small></span></span>
-    <span class="evo-g">${evoChart(evoSeries(all, cur[0], S.period), S.period)}<span class="evo-x num"><span>${fmtDM(cur[0])}</span><span>média móvel de ${S.period} dias</span><span>${fmtDM(cur[1])}</span></span></span>
+    <span class="evo-g">${sc.n ? evoChart(evoSeries(all, cur[0], S.period), S.period) : '<span class="pn-sub">Sem medições neste período</span>'}<span class="evo-x num"><span>${fmtDM(cur[0])}</span><span>média móvel de ${S.period} dias</span><span>${fmtDM(cur[1])}</span></span></span>
     <span class="evo-f"><span>${pnIc('bars')} ${rc.length} medi${rc.length === 1 ? 'ção' : 'ções'} · ${S.period} dias</span><span>${trend[0]} Tendência: ${trend[1]}</span></span></button>`;
 }
 /* ---------- Meu tratamento ---------- */

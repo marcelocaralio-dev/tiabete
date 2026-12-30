@@ -213,6 +213,9 @@
 /* média dentro da faixa: linha verde; fora dela, a cor de antes */
 .evo.ok .evo-g polyline { stroke: #20D98A; filter: drop-shadow(0 0 3px #20D98A); } .evo.ok .evo-g .a { fill: #20D98A; } .evo.ok .evo-g circle.z { stroke: #20D98A; }
 :root[data-theme="light"] .evo.ok .evo-g polyline { stroke: #0f9d63; } :root[data-theme="light"] .evo.ok .evo-g circle.z { stroke: #0f9d63; }
+/* tema claro: pontos brancos sumiam no card branco; texto colorido pequeno precisa de mais contraste */
+:root[data-theme="light"] .evo-g circle:not(.z) { fill: var(--red); } :root[data-theme="light"] .evo.ok .evo-g circle:not(.z) { fill: #0f9d63; }
+:root[data-theme="light"] .evo.ok .evo-m small.evo-d { color: #0b7a4d; } :root[data-theme="light"] .evo.high .evo-m small.evo-d { color: var(--red); }
 .evo-f { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; width: 100%; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; color: var(--mut); }
 .evo-f .pn-ic { width: 14px; height: 14px; vertical-align: -2px; }
 .tk-ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
