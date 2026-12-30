@@ -26,7 +26,7 @@ function drMetrics() {
   const E = /* @publico: est90() || */ null, a1c = E ? (E.ok ? E.value : null) : m90.length >= 30 && days >= 20 ? estimatedA1c(m90.reduce((s, r) => s + r.glucose, 0) / m90.length) : null;
   return [
     [n ? String(n) : '—', '', 'Medições'],
-    [a1c == null ? '—' : '≈ ' + fn(a1c, 1), a1c == null ? '' : '%', E && E.ok ? 'HbA1c estimada · confiab. ' + E.conf.score + '%' : 'HbA1c estimada'],
+    [a1c == null ? '—' : '≈ ' + fn(a1c, 1), a1c == null ? '' : '%', E && E.ok ? 'HbA1c estimada · confiabilidade ' + E.conf.score + '%' : 'HbA1c estimada'],
     [mean == null ? '—' : String(mean), mean == null ? '' : 'mg/dL', 'Média 30 dias']
   ];
 }
