@@ -12,7 +12,7 @@ function dcSave() { if (!dcReady) return; clearTimeout(dcTimer); dcTimer = setTi
 function dcWipe() { dcLed = dsLedgerNew(); dcCache = null; dcMemo = { key: '', D: null }; dcSave(); }
 function dcRc(M) { return RC_ST.min === RC_DEF.minOcc ? rcData(M) : rcModel(M.cur, { marks: MARKS, crit: { minOcc: 3, minDays: 3 }, eps: rfBuild(M.cur, S.bl || { meals: [] }, { calc: typeof blCalc === 'function' ? blCalc : undefined }).eps }); }
 function dcData(M) {
-  const bl = S.bl || { meals: [] }, key = [M.range, isoDate(new Date(M.now)), LIM.low, LIM.high, dsFp(M.cur, { m: (bl.meals || []).length, i: (S.inslog || []).length, e: (S.events || []).length, h: (S.hba || []).length, p: M.prev ? M.prev.length : -1, rc: RC_ST.min })].join('|');
+  const bl = S.bl || { meals: [] }, key = [M.range, isoDate(new Date(M.now)), LIM.low, LIM.high, FAST.high, dsFp(M.cur, { m: (bl.meals || []).length, i: (S.inslog || []).length, e: (S.events || []).length, h: (S.hba || []).length, p: M.prev ? M.prev.length : -1, rc: RC_ST.min })].join('|');
   if (dcMemo.key === key) return dcMemo.D;
   let res = dcCache && dcCache.key === key ? dcCache.res : null;
   if (!res) {

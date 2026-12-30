@@ -13,7 +13,7 @@ function rfeModel() {
   const st = rfeState(), R = anBase(S.records || []), bl = S.bl || { meals: [] }; let cs = 0;
   for (let i = 0; i < R.length; i++) { const r = R[i]; if (!r || typeof r !== 'object') continue; cs = (cs * 31 + (Number.isFinite(r.glucose) ? Math.round(r.glucose * 10) : 0) + ((Number(r.ts) || 0) % 100003) + (r.context ? r.context.length : 0) + (r.meal ? r.meal.length * 7 : 0) + Math.round((r.carbs || 0) * 3)) % 1000000007; }
   const meals = Array.isArray(bl.meals) ? bl.meals : [], bm = meals.length, bs = meals.reduce((a, m) => { if (!m || typeof m !== 'object') return a; const net = Number.isFinite(m.net) ? Math.round(m.net * 10) : 0, ts = Number.isFinite(m.ts) ? (m.ts % 100003) : 0; return (a * 31 + net + ts) % 1000000007; }, 0), fd = Array.isArray(bl.foods) ? bl.foods.length : 0;
-  const key = [R.length, cs, bm, bs, fd, Object.keys(bl.days || {}).length, JSON.stringify(st.f), LIM.low, LIM.high].join('|');
+  const key = [R.length, cs, bm, bs, fd, Object.keys(bl.days || {}).length, JSON.stringify(st.f), LIM.low, LIM.high, FAST.high].join('|');
   if (rfeMemo.key === key) return rfeMemo.M;
   const M = rfModel(R, bl, st.f, { calc: typeof blCalc === 'function' ? blCalc : undefined }); rfeMemo = { key, M }; return M;
 }
@@ -44,7 +44,7 @@ function rfeKpis(M) {
 function rfePairs(eps) {
   const a = eps.filter(e => e && e.pre && e.post && Number.isFinite(e.pre.glucose) && Number.isFinite(e.post.glucose)).slice(-24); if (a.length < 2) return '';
   const W = 320, H = 150, L = 30, R = 6, T = 8, B = 20, ys = a.flatMap(e => [e.pre.glucose, e.post.glucose]), y0 = Math.min(40, ...ys), y1 = Math.max(260, ...ys), Y = v => H - B - (v - y0) / (y1 - y0) * (H - B - T), step = (W - L - R) / a.length, X = i => L + step * (i + .5);
-  return `<svg class="an-sc rf-pairs" viewBox="0 0 ${W} ${H}" role="img" aria-label="Glicemia antes e depois em ${a.length} episódios, do mais antigo ao mais recente."><rect class="rf-ok" x="${L}" y="${Y(LIM.high).toFixed(1)}" width="${W - L - R}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}"/>${[LIM.low, LIM.high].map(v => `<text class="an-at" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
+  return `<svg class="an-sc rf-pairs" viewBox="0 0 ${W} ${H}" role="img" aria-label="Glicemia antes e depois em ${a.length} episódios, do mais antigo ao mais recente."><rect class="rf-ok" x="${L}" y="${Y(LIM.high).toFixed(1)}" width="${W - L - R}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}"/>${[LIM.low, LIM.high, FAST.high].map(v => `<text class="an-at" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
     ${a.map((e, i) => `<line class="rf-ln" x1="${X(i).toFixed(1)}" y1="${Y(e.pre.glucose).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(e.post.glucose).toFixed(1)}"/><circle class="rf-d1" cx="${X(i).toFixed(1)}" cy="${Y(e.pre.glucose).toFixed(1)}" r="3"/><circle class="rf-d2 an-b-${rfeBand(e.post.glucose)}" cx="${X(i).toFixed(1)}" cy="${Y(e.post.glucose).toFixed(1)}" r="3.6"/>`).join('')}
     <text class="an-at" x="${L}" y="${H - 6}">${fmtDM(a[0].ts)}</text><text class="an-at" x="${W - R}" y="${H - 6}" text-anchor="end">${fmtDM(a[a.length - 1].ts)}</text></svg><p class="an-sc-y"><i class="rf-sw d1"></i> antes &nbsp; <i class="rf-sw d2"></i> depois (cor pela faixa) · últimos ${a.length} episódios com par</p>`;
 }

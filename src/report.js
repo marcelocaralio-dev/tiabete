@@ -67,7 +67,7 @@ async function makePDFInner() {
     ['Medições no período', String(s.n)], ['Média', s.n ? fm(s.mean) + ' mg/dL' : '-'], ['Desvio-padrão', s.sd != null ? fm(s.sd) + ' mg/dL' : '-'],
     ['Menor / maior medição', s.n ? `${f0(s.min)} / ${f0(s.max)} mg/dL` : '-'],
     ['Medições abaixo de 70 mg/dL', `${s.hypo}${s.n ? ' (' + (s.hypo / s.n * 100).toFixed(0) + '%)' : ''}`],
-    ['Medições acima da faixa (180; jejum 130)', `${s.hyper}${s.n ? ' (' + (s.hyper / s.n * 100).toFixed(0) + '%)' : ''}`]
+    [`Medições acima da faixa (${LIM.high}; jejum ${FAST.high})`, `${s.hyper}${s.n ? ' (' + (s.hyper / s.n * 100).toFixed(0) + '%)' : ''}`]
   ], { cols: { 0: { cellWidth: 220, fontStyle: 'bold' } } });
   /* dia típico */
   { const td = typicalDay(D.recs), hs = td.hours.filter(x => x.p50 != null);
@@ -81,7 +81,7 @@ async function makePDFInner() {
       [0, 6, 12, 18, 24].forEach(h => doc.text(pad(h % 24) + 'h', cx + h / 24 * cw, cy + ch + 11, { align: 'center' }));
       hs.forEach(x => { doc.setFillColor(222, 218, 220); doc.rect(X(x.h) - bw / 2, Y(x.p90), bw, Y(x.p10) - Y(x.p90), 'F'); doc.setFillColor(190, 183, 187); doc.rect(X(x.h) - bw / 2, Y(x.p75), bw, Y(x.p25) - Y(x.p75), 'F'); });
       doc.setDrawColor(...RED); doc.setLineWidth(1.6); hs.forEach((x, i) => { const n = hs[i + 1]; if (n && n.h - x.h === 1) doc.line(X(x.h), Y(x.p50), X(n.h), Y(n.p50)); });
-      y = cy + ch + 20; note('Linha vermelha: mediana por horário (janela de 3 h). Cinza escuro: 25-75% das medições; cinza claro: 10-90%. Faixa verde: 70-180 mg/dL. Descreve o período, sem orientar tratamento.');
+      y = cy + ch + 20; note('Linha vermelha: mediana por horário (janela de 3 h). Cinza escuro: 25-75% das medições; cinza claro: 10-90%. Faixa verde: 70-' + LIM.high + ' mg/dL. Descreve o período, sem orientar tratamento.');
     } }
   /* gráfico */
   h2('Medições ao longo do período'); need(190);
@@ -97,7 +97,7 @@ async function makePDFInner() {
   for (let i = 1; i < dm.length; i++) doc.line(X(dm[i - 1].ts), Y(dm[i - 1].mean), X(dm[i].ts), Y(dm[i].mean));
   D.recs.forEach(r => { const b = bandOf(r.glucose, r.context).k; doc.setFillColor(...(b === 'ok' ? [95, 88, 92] : b === 'low' || b === 'vlow' ? [190, 40, 60] : [255, 46, 62])); doc.circle(X(r.ts), Y(r.glucose), 1.7, 'F'); });
   y = cy + ch + 26;
-  note('Cada ponto é uma medição. A linha vermelha liga as médias diárias. Linhas tracejadas: 70 e 180 mg/dL; pontilhada: 130 mg/dL (limite em jejum).');
+  note('Cada ponto é uma medição. A linha vermelha liga as médias diárias. Linhas tracejadas: 70 e ' + LIM.high + ' mg/dL; pontilhada: ' + FAST.high + ' mg/dL (limite em jejum).');
   /* distribuição */
   h2('Distribuição por faixa'); need(120);
   const mx = Math.max(...Object.values(D.bands), 1);
@@ -107,7 +107,7 @@ async function makePDFInner() {
     doc.setFillColor(...(b.k === 'ok' ? [150, 142, 147] : b.k === 'low' || b.k === 'vlow' ? [214, 90, 105] : [255, 46, 62])); if (bw > 0) doc.rect(M + 150, y, Math.max(bw, 1.5), 10, 'F');
     doc.text(`${n}  (${D.st.n ? (n / D.st.n * 100).toFixed(0) : 0}%)`, M + 150 + Math.max(bw, 1.5) + 6, y + 8); y += 18;
   });
-  note('Contagem de medições pontuais por faixa. Medições em jejum usam 70 a 130 mg/dL como faixa normal. Não representa o tempo no alvo, que exige monitorização contínua.');
+  note('Contagem de medições pontuais por faixa. Medições em jejum usam 70 a ' + FAST.high + ' mg/dL como faixa normal. Não representa o tempo no alvo, que exige monitorização contínua.');
   /* comparação */
   h2('Comparação com o período anterior');
   const c = D.cmp, p = D.sp;

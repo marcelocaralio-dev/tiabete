@@ -181,7 +181,7 @@ function distBars(recs, note, wide) {
     { k: 'box', c: 'var(--good-fill)', t: '<b>Barra verde:</b> faixa dentro do esperado. <b>Barras vermelhas:</b> faixas baixas ou elevadas.' },
     { k: 'txt', c: '↔', t: '<b>Comprimento da barra:</b> comparado com a faixa que tem mais medições (a mais longa ocupa a largura toda). Não é porcentagem.' }
   ]) : '';
-  return rows + (note === false ? '' : '<p class="hint">Contagem de <b>medições pontuais</b> por faixa. Medições em <b>jejum</b> usam 70–130 como faixa normal. Não representa o tempo no alvo, que exige monitorização contínua.</p>') + lg;
+  return rows + (note === false ? '' : '<p class="hint">Contagem de <b>medições pontuais</b> por faixa. Medições em <b>jejum</b> usam 70–' + FAST.high + ' como faixa normal. Não representa o tempo no alvo, que exige monitorização contínua.</p>') + lg;
 }
 
 /* Interação: cursor/toque mostra a medição mais próxima, com o valor real. Gráficos com rolagem mantêm o eixo fixo. */

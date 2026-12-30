@@ -27,7 +27,7 @@
   /* refeições e contextos da medição (sol/lua ficam só para o tema) */
   Object.assign(MIC, { jejum: P.hourglass, almoco: P.bowl, jantar: P.cloche, ceia: P.milk, madrugada: P.sunrise, outro: P.ellipsis });
   /* aba Mais */
-  Object.assign(MI, { config: GEAR, aparencia: P.contrast, hypo: P.hypo, hba1c: P.tube, bolus: CALC, insulinas: SYR, esquemas: PILL, insrem: P.alarm, licenca: P.ticket, privacidade: P.eyeoff, alertashist: P.bellLines });
+  Object.assign(MI, { config: GEAR, aparencia: P.contrast, hypo: P.hypo, hba1c: P.tube, bolus: CALC, insulinas: SYR, esquemas: PILL, insrem: P.alarm, licenca: P.ticket, privacidade: P.eyeoff, alertashist: P.bellLines, metas: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' });
   Object.assign(MI, { 'g-trat': MI.esquemas, 'g-saude': MI.hba1c, 'g-bolus': MI.bolus, 'g-seg': MI.seguranca, 'g-aj': MI.aparencia, 'g-notif': MI.lembretes, 'g-perfil': MI.perfil, 'g-hist': MI.classificar, 'g-relat': MI.relatorios, 'g-analises': MI.padroes, 'g-exames': MI.exames, 'g-ia': MI.ia, 'g-dados': MI.backup, 'g-sobre': MI.sobre });
   /* barra inferior e menu lateral */
   IC.menu = P.grid;

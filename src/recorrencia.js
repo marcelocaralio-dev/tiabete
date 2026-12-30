@@ -3,7 +3,7 @@ const RC_ST = { f: {}, open: new Set(), shown: {}, min: 3 };
 let rcMemo = { key: '', M: null };
 function rcData(M) {
   /* a chave cobre todos os campos usados: qualquer edição relevante invalida o resultado */
-  const key = JSON.stringify([RC_ST.min, LIM.low, LIM.high, M.cur.map(r => [r.id, r.ts, r.time, r.noTime, r.glucose, r.context, r.meal, r.marks, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.mealDesc, r.carbs]), (S.bl || {}).meals]);
+  const key = JSON.stringify([RC_ST.min, LIM.low, LIM.high, FAST.high, M.cur.map(r => [r.id, r.ts, r.time, r.noTime, r.glucose, r.context, r.meal, r.marks, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.mealDesc, r.carbs]), (S.bl || {}).meals]);
   if (rcMemo.key !== key) rcMemo = { key, M: rcModel(M.cur, { marks: MARKS, crit: { minOcc: RC_ST.min, minDays: Math.min(3, RC_ST.min) }, eps: rfBuild(M.cur, S.bl || { meals: [] }, { calc: typeof blCalc === 'function' ? blCalc : undefined }).eps }) };
   return rcMemo.M;
 }

@@ -2,7 +2,7 @@
 let cpMemo = { key: '', M: null };
 function cpData(c) {
   const iso = r => [isoDate(new Date(r[0])), isoDate(new Date(r[1]))], ra = iso(c.ra), rb = iso(c.rb), base = anBase(S.records);
-  const key = JSON.stringify([ra, rb, LIM.low, LIM.high, S.hba, base.map(r => [r.id, r.date, r.time, r.glucose, r.context, r.meal, r.marks, r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc])]);
+  const key = JSON.stringify([ra, rb, LIM.low, LIM.high, FAST.high, S.hba, base.map(r => [r.id, r.date, r.time, r.glucose, r.context, r.meal, r.marks, r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc])]);
   if (key !== cpMemo.key) cpMemo = { key, M: cpModel(base, ra, rb, { hba: S.hba.filter(x => !isEx(x)), rc: { marks: MARKS } }) };
   return cpMemo.M;
 }

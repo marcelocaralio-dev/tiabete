@@ -33,7 +33,7 @@ const rwIsStd = k => Object.prototype.hasOwnProperty.call(RW_INFO, k);
 const rwDeleted = k => !!(rwState().del || {})[k];
 const rwStdKeys = () => Object.keys(RW_INFO).filter(k => !rwDeleted(k));
 function rwStdBase(k) {
-  return { name: RW_INFO[k].t, desc: cwCap(RW_INFO[k].d) + '.', cat: 'glicemia', type: 'seq', min: 1, lo: k === 'hypo' ? LIM.low : null, hi: k === 'fast' ? FAST.high : k === 'norm' ? LIM.high : null,
+  return { name: RW_INFO[k].t, desc: cwCap(RW_INFO[k].d) + '.', cat: 'glicemia', type: 'seq', min: 1, lo: k === 'hypo' ? LIM.low : null, hi: k === 'fast' ? RW_FAST : k === 'norm' ? RW_HIGH : null,
     scope: k === 'fast' ? 'jejum' : 'todas', from: '', ic: { hypo: 'escudo', fast: 'sol', norm: 'alvo' }[k], steps: RW_STEPS.slice() };
 }
 const rwStdCfg = k => (rwState().std || {})[k] || rwStdBase(k);

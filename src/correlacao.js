@@ -4,7 +4,7 @@ const CR_ST = { unit: 'refeicao', x: '', y: '', open: new Set(), shown: {}, cat:
 let crMemo = { key: '', model: null };
 function crData(M) {
   const R = M.cur || [], bl = S.bl || { meals: [] };
-  const key = JSON.stringify([R.map(r => [r.id, r.ts, r.time, r.noTime, r.glucose, r.context, r.meal, r.marks, r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.actInt, r.mealDesc, r.insFrom]), bl.meals, (S.inslog || []).map(e => [e.id, e.kind, e.ts, e.units]), (S.events || []).map(e => [e.date, e.text]), (S.hba || []).map(h => [h.id, h.date, h.value]), LIM.low, LIM.high]);
+  const key = JSON.stringify([LIM.high, FAST.high, R.map(r => [r.id, r.ts, r.time, r.noTime, r.glucose, r.context, r.meal, r.marks, r.carbs, r.insMeal, r.insCorr, r.insBasal, r.actMin, r.actDesc, r.actInt, r.mealDesc, r.insFrom]), bl.meals, (S.inslog || []).map(e => [e.id, e.kind, e.ts, e.units]), (S.events || []).map(e => [e.date, e.text]), (S.hba || []).map(h => [h.id, h.date, h.value]), LIM.low, LIM.high]);
   if (crMemo.key !== key) crMemo = { key, model: crModel(R, { bl, calc: typeof blCalc === 'function' ? blCalc : undefined, inslog: S.inslog || [], events: S.events || [], hba: S.hba || [] }) };
   return crMemo.model;
 }

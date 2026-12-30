@@ -46,14 +46,18 @@ function mtCleanCfg(c) {
   if (MT_PRESETS[c.preset]) o.preset = c.preset;
   const lo = Number(c.low), hi = Number(c.high);
   if (c.low != null && c.high != null && Number.isInteger(lo) && lo >= 60 && lo <= 100 && Number.isInteger(hi) && hi >= 120 && hi <= 240 && hi - lo >= 30) { o.low = lo; o.high = hi; }
+  const fj = Number(c.fast);
+  if (c.fast != null && Number.isInteger(fj) && fj >= 90 && fj <= 180) o.fast = fj;
   return o;
 }
 function mtGoals(cfg) {
   const c = mtCleanCfg(cfg), p = MT_PRESETS[c.preset], custom = c.low != null;
-  return Object.assign({}, p, { key: c.preset, low: custom ? c.low : p.low, high: custom ? c.high : p.high, custom });
+  const high = custom ? c.high : p.high;
+  return Object.assign({}, p, { key: c.preset, low: custom ? c.low : p.low, high, fast: Math.min(c.fast != null ? c.fast : 130, high), custom });
 }
-function mtLoadCfg(v) { MT_CFG = mtCleanCfg(v); }
-function mtCfgExport() { return (MT_CFG.preset !== 'padrao' || MT_CFG.low != null) ? Object.assign({}, MT_CFG) : undefined; }
+function mtApplyLim() { if (typeof limApply === 'function') { const g = mtGoals(MT_CFG); limApply(g.high, g.fast); } }
+function mtLoadCfg(v) { MT_CFG = mtCleanCfg(v); mtApplyLim(); }
+function mtCfgExport() { return (MT_CFG.preset !== 'padrao' || MT_CFG.low != null || MT_CFG.fast != null) ? Object.assign({}, MT_CFG) : undefined; }
 async function mtSaveCfg() { try { await Store.put('meta', { id: 'metrics-cfg', value: MT_CFG }); } catch (e) { } }
 
 /* ---------------------------------------------------------------- cálculo (puro, sem DOM) */
@@ -855,6 +859,8 @@ function mtCfgSheet() {
     <h3 class="mt-sh" style="margin:14px 0 8px">Faixa personalizada (opcional)</h3>
     <div class="row" style="gap:10px"><label class="grow"><span class="hint">De (mg/dL)</span><input class="in" id="mt-low" inputmode="numeric" placeholder="${MT_PRESETS[c.preset].low}" value="${c.low != null ? c.low : ''}"></label><label class="grow"><span class="hint">Até (mg/dL)</span><input class="in" id="mt-high" inputmode="numeric" placeholder="${MT_PRESETS[c.preset].high}" value="${c.high != null ? c.high : ''}"></label></div>
     <p class="hint" style="margin:6px 0 0">Aceita de 60 a 100 e de 120 a 240, com pelo menos 30 de diferença. Em branco = faixa do perfil (${mtRange(g.custom ? Object.assign({}, g, { low: MT_PRESETS[c.preset].low, high: MT_PRESETS[c.preset].high }) : g)}).</p>
+    <label style="display:block;margin-top:12px"><span class="hint">Limite em jejum (mg/dL)</span><input class="in" id="mt-fast" inputmode="numeric" placeholder="130" value="${c.fast != null ? c.fast : ''}"></label>
+    <p class="hint" style="margin:6px 0 0">De 90 a 180, sem passar do limite superior. Em branco = 130. O limite superior e o de jejum valem em todo o app; o inferior vale na Central de Métricas. O protocolo de hipoglicemia continua em 70.</p>
     <p class="err" id="mt-err" role="alert"></p>
     <div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="mt-cfg-save">Salvar</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
@@ -867,7 +873,13 @@ async function mtCfgSave() {
     if (a < 60 || a > 100 || b < 120 || b > 240 || b - a < 30) { err.textContent = 'Use de 60 a 100 no limite inferior, de 120 a 240 no superior, com pelo menos 30 de diferença.'; return; }
     next = { preset: p, low: a, high: b };
   }
-  MT_CFG = mtCleanCfg(next); await mtSaveCfg(); closeSheet(); render(); toast('Metas salvas.');
+  const fj = document.getElementById('mt-fast').value.trim();
+  if (fj) {
+    const v = Number(fj);
+    if (!Number.isInteger(v) || v < 90 || v > 180 || v > mtGoals(next).high) { err.textContent = 'O limite em jejum vai de 90 a 180 e não pode passar do limite superior.'; return; }
+    next.fast = v;
+  }
+  MT_CFG = mtCleanCfg(next); mtApplyLim(); await mtSaveCfg(); closeSheet(); render(); toast('Metas salvas.');
 }
 
 /* ---------------------------------------------------------------- registro e eventos */
@@ -892,7 +904,7 @@ document.addEventListener('click', e => {
   else if (a === 'mt-custom-save') mtCustomSave();
   else if (a === 'mt-cmp-save') mtCmpSave();
   else if (a === 'mt-open') { if (!mtAllowed()) { go('metricas'); return; } if (MT_ALL.includes(el.dataset.k)) { S.mt.sel = el.dataset.k; go('metrica'); } }
-  else if (a === 'mt-cfg') { if (mtAllowed()) mtCfgSheet(); }
+  else if (a === 'mt-cfg') mtCfgSheet();
   else if (a === 'mt-cfg-save') mtCfgSave();
 });
 if (typeof module !== 'undefined' && module.exports) module.exports = { MT_KEYS, MT_ALL, MT_GROUPS, MT_PERIODS, mtRanges, mtCleanRange, mtSize, mtCover, mtTemporal, mtHypoModel, mtHyperModel, mtCmpModel, mtCompare, mtBucket, MT_PRESETS, MT_L2, MT_H2, mtCleanCfg, mtGoals, mtReal, mtCalc, mtLevel, mtVal, mtBuild, mtSeries, mtTod, mtHist, mtAmbientClassify };

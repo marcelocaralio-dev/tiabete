@@ -627,6 +627,13 @@ const BAND_LIST = [
   { k: 'high', label: (LIM.high + 1) + '–' + LIM.vhigh, name: 'Elevada' },
   { k: 'vhigh', label: '> ' + LIM.vhigh, name: 'Muito elevada' }
 ];
+/* Fonte única do limite superior e do de jejum: aplica o que foi salvo em Metas e referências. O inferior (70) e o protocolo de hipoglicemia não mudam. */
+function limApply(high, fast) {
+  LIM.high = high; FAST.high = fast;
+  BAND_LIST[2].label = LIM.low + '–' + high; BAND_LIST[3].label = (high + 1) + '–' + LIM.vhigh;
+  if (typeof AN_BANDS !== 'undefined') { AN_BANDS[2][2] = BAND_LIST[2].label; AN_BANDS[3][2] = BAND_LIST[3].label; }
+  if (typeof GZ !== 'undefined') { GZ.ult.ticks[2] = high; GZ.dia.ticks[1] = high; GZ_ZONES[1].to = high; GZ_ZONES[2].from = high; }
+}
 function stats(arr) {
   const n = arr.length;
   if (!n) return { n: 0, mean: null, min: null, max: null, sd: null, hypo: 0, hyper: 0 };
@@ -875,10 +882,11 @@ function insStats(list) { // list: [{ts}] de um mesmo tipo
 
 /* ---------- Conquistas: sequências sem hipoglicemia / jejum ≤ 130 / glicemia ≤ 180 ---------- */
 const RW_STEPS = [7, 14, 30, 90]; // 90 dias = 3 meses
+const RW_HIGH = 180, RW_FAST = 130; /* conquistas não acompanham a faixa configurada */
 const RW_CATS = {
   hypo: { rel: () => true, bad: r => r.glucose < LIM.low },
-  fast: { rel: r => r.context === 'jejum', bad: r => r.glucose > FAST.high },
-  norm: { rel: () => true, bad: r => r.glucose > LIM.high },
+  fast: { rel: r => r.context === 'jejum', bad: r => r.glucose > RW_FAST },
+  norm: { rel: () => true, bad: r => r.glucose > RW_HIGH },
 };
 const dayNum = d => Math.round(Date.parse(d + 'T00:00:00Z') / 86400000);
 /* Regra única de validação (todas as categorias):
@@ -1143,5 +1151,5 @@ function vsIndicators(records) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
+  module.exports = { VS, VS_RANK, VS_TEXT, VS_CLS, VS_T, vsNorm, vsClass, vsText, vsWorst, vsFromBand, vsFromTir, vsFromLows, vsFromHighs, vsGeneral, vsIndicators, TIME_BLOCKS, MIN_BUCKET, CONTEXTS, MEALS, groupBy, byTimeBlock, weekStart, monthStart, stats, bandOf, bandCounts, inRange, periodRanges, compareStats, startOfDay, endOfDay, addDays, mkTs, isoDate, fmtDate, dailyMeans, trend, estimatedA1c, DAY, caClean, caCompute, caMealTimes, caPresets, caHash, CA_MEAL_DEF, HYPO_TAG, hypoClass, hypoEpisode, hypoStamp, LIM, limApply, BAND_LIST, hypoEpisodes, patternNotes, typicalDay, pctl, rewardEval, RW_STEPS, circMean, wrapDiff, hhmm, insStats, minOfDay, a1cEval, A1C_TARGET_DEFAULT, examFlag, examDev, examScore, examBand, cleanExam, hashText, compareExams, examKey, inferFromTags, targetFor, TIME_RULE, ruleFor, applyRule, undoRule, FAST, highOf, MONTHS, norm, parseMySugr, parseImportText, parseImportFile, parseImportTables, jsonTables, normStamp, mapColumns, MMOL, SOURCE_NAMES, parseNum, parseDate, parseTime, parseCSV, detectDelim, stats, periodRanges, compareStats, bandOf, mkTs, isoDate, dedupKey, trend, byTimeBlock, estimatedA1c, schemeOf, weekStart, dailyMeans, bandCounts, inRange, addDays, startOfDay, endOfDay };
 }

@@ -28,7 +28,7 @@ function inModel() {
   /* contexto, data e origem também mudam os indicadores: editar só um deles precisa recalcular na hora */
   for (let i = 0; i < n; i++) { const t = `${R[i].context}|${R[i].date}|${R[i].source}|${R[i].example}`; for (let j = 0; j < t.length; j++) cs = (cs * 31 + t.charCodeAt(j)) % 1000000007; }
   const hs = S.hba.reduce((a, x) => a + (x.value || 0) * 7 + (x.date ? x.date.length : 0), 0), xs = S.exams.reduce((a, x) => a + ((x.addedAt || 0) % 9973) + (x.items ? x.items.length : 0), 0);
-  const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high].join('|');
+  const key = [n, last && last.id, cs, S.period, Math.floor(now / 60000), S.hba.length, hs, S.exams.length, xs, S.a1cT, LIM.low, LIM.high, FAST.high].join('|');
   if (inMemo.key === key) return inMemo.m;
   const e = est90(), hbaEst = { ok: e.ok, value: e.value, tone: e.ok ? vsFromBand(a1cEval(e.value, S.a1cT).k) : null };
   const m = inSituation(R, now, S.period, hbaEst);
@@ -167,10 +167,10 @@ function inEventsCard(M, sz) {
 function inDayChart(D, isToday) {
   const W = 320, H = 104, L = 26, R = 8, T = 8, B = 18, pw = W - L - R, ph = H - T - B, pts = D.timed;
   if (!pts.length) return '';
-  const sc = inScale(pts.map(i => i.r.glucose), LIM.low, LIM.high), X = ts => { const d = new Date(ts); return L + ((d.getHours() * 60 + d.getMinutes()) / 1440) * pw; }, Y = v => T + ph - sc.pos(v) / 100 * ph;
+  const sc = inScale(pts.map(i => i.r.glucose), LIM.low, LIM.high, FAST.high), X = ts => { const d = new Date(ts); return L + ((d.getHours() * 60 + d.getMinutes()) / 1440) * pw; }, Y = v => T + ph - sc.pos(v) / 100 * ph;
   let g = `<rect class="in-gb" x="${L}" y="${Y(LIM.high).toFixed(1)}" width="${pw}" height="${(Y(LIM.low) - Y(LIM.high)).toFixed(1)}"/>`;
   [0, 6, 12, 18, 24].forEach(h => { const x = L + h / 24 * pw; g += `<line class="in-gx" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/><text class="in-gt" x="${x}" y="${H - 4}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${String(h).padStart(2, '0')}h</text>`; });
-  [LIM.low, LIM.high].forEach(v => { g += `<text class="in-gt" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`; });
+  [LIM.low, LIM.high, FAST.high].forEach(v => { g += `<text class="in-gt" x="${L - 3}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`; });
   const fast = pts.some(i => i.r.context === 'jejum');   /* jejum tem limite próprio: sem esta linha, um 150 em jejum pareceria dentro da faixa */
   if (fast) { const y = Y(FAST.high).toFixed(1); g += `<line class="in-fast" x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}"/><text class="in-gt" x="${L - 3}" y="${(Y(FAST.high) + 3).toFixed(1)}" text-anchor="end">${FAST.high}</text>`; }
   if (isToday) { const x = X(Date.now()).toFixed(1); g += `<line class="in-now" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/>`; }
@@ -209,7 +209,7 @@ function inDayCard(d, sz) {
 function inVarCard(M) {
   const v = M.vari;
   if (!v) return pnCard('var', 'wide', 'scale', 'Variabilidade', `<span class="pn-big num">—</span><span class="pn-sub">${M.sc.n ? 'Precisa de 5 medições no período' : 'Sem medições no período'}</span>`, 'Variabilidade: sem dados suficientes');
-  const sc = inScale([M.sc.min, M.sc.max], LIM.low, LIM.high), a = sc.pos(LIM.low), b = sc.pos(LIM.high), x0 = sc.pos(M.sc.min), x1 = sc.pos(M.sc.max), mm = sc.pos(M.sc.mean);
+  const sc = inScale([M.sc.min, M.sc.max], LIM.low, LIM.high, FAST.high), a = sc.pos(LIM.low), b = sc.pos(LIM.high), x0 = sc.pos(M.sc.min), x1 = sc.pos(M.sc.max), mm = sc.pos(M.sc.mean);
   const cv = typeof mtAllowed === 'function' && mtAllowed() && v.cv != null ? ` · CV ${fn(v.cv, 0)}%` : '';
   return pnCard('var', 'wide', 'scale', 'Variabilidade', `<span class="pn-row"><span class="pn-big num">${f0(v.sd)}<small>mg/dL de desvio-padrão</small></span></span><span class="in-rng" aria-hidden="true"><i class="in-rng-ok" style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%"></i><i class="in-rng-sp" style="left:${x0.toFixed(1)}%;width:${Math.max(1, x1 - x0).toFixed(1)}%"></i><i class="in-rng-m" style="left:${mm.toFixed(1)}%"></i></span><span class="pn-sub num">Menor ${f0(M.sc.min)} · média ${f0(M.sc.mean)} · maior ${f0(M.sc.max)} mg/dL${cv}</span>`, `Variabilidade: desvio-padrão de ${f0(v.sd)} mg/dL, amplitude de ${f0(v.amp)} mg/dL`);
 }
