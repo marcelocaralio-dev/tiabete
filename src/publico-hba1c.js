@@ -16,18 +16,18 @@ const pubEstCurto = e => e.age > PUB_EST.idade ? 'Dados desatualizados' : 'Dados
 function pubEstBarra(e) {
   if (!e.ok) return '';
   const c = e.conf;
-  return `<span class="fai-rel gx-conf" data-lv="${c.lv}" role="img" aria-label="Confiabilidade dos dados: ${c.score}%, ${c.txt.toLowerCase()}"><span class="fai-lbl">Confiabilidade</span><span class="fai-bars" aria-hidden="true">${[0, 1, 2].map(i => `<i style="--f:${Math.max(0, Math.min(100, c.score * 3 - i * 100))}%"></i>`).join('')}</span><b>${c.score}% · ${c.txt}</b></span>`;
+  return `<span class="fai-rel gx-conf" data-lv="${c.lv}" role="img" aria-label="Confiabilidade da HbA1c estimada: ${c.score}%, ${c.txt.toLowerCase()}"><span class="fai-lbl">Confiabilidade</span><span class="fai-bars" aria-hidden="true">${[0, 1, 2].map(i => `<i style="--f:${Math.max(0, Math.min(100, c.score * 3 - i * 100))}%"></i>`).join('')}</span><b>${c.score}% · ${c.txt}</b></span>`;
 }
 const pubEstLinhasDados = e => [['Glicemia média usada', fn(e.mean, 1) + ' mg/dL'], ['Medições', String(e.n)], ['Dias com medição', String(e.days)], ['Período coberto', fmtDate(e.first) + ' a ' + fmtDate(e.last)], ['Última medição', fmtDate(e.last)]];
-const pubEstDados = e => `<span class="pub-hd">${pubEstLinhasDados(e).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('')}</span>`;
-const pubEstExplica = () => `<details class="pub-hx"><summary>O que é a confiabilidade?</summary><p class="hint">${PUB_CONF_NOTA}</p></details>`;
+const pubEstDados = (e, titulo) => `<span class="pub-hd">${titulo ? '<b>Dados da HbA1c estimada</b>' : ''}${pubEstLinhasDados(e).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('')}</span>`;
+const pubEstExplica = () => `<details class="pub-hx"><summary>O que é a confiabilidade da estimativa?</summary><p class="hint">${PUB_CONF_NOTA}</p></details>`;
 /* bloco completo da estimativa (tela HbA1c, cartão detalhado e Análise) */
 function pubEstBloco(e) {
   if (!e.ok) return `<div class="pub-eb"><b>Estimativa indisponível</b><p class="hint">Falta: ${e.falta.join('; ')}.</p></div>`;
   return `<div class="pub-eb"><div class="eyebrow">HbA1c estimada · não é exame</div><div class="pub-ev num">≈ ${fn(e.value, 1)}<small>%</small></div>${a1cBadge(e.value)}${pubEstBarra(e)}${pubEstDados(e)}${pubEstExplica()}</div>`;
 }
-const pubEstResumo = e => e.ok ? `Confiabilidade dos dados: ${e.conf.score}% (${e.conf.txt.toLowerCase()}). ${pubEstLinhasDados(e).map(x => x.join(': ')).join('; ')}.` : 'Estimativa indisponível. Falta: ' + e.falta.join('; ') + '.';
-document.head.insertAdjacentHTML('beforeend', '<style>.pub-hg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;width:100%;margin-top:4px}.pub-hc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}.pub-ht{font-size:17px;font-weight:700}.pub-hv{font-size:44px;font-weight:800;line-height:1.05}.pub-hc.est .pub-hv{font-size:34px;line-height:1.36}.pub-hv small{font-size:18px;font-weight:600;margin-left:2px}.pub-hs{font-size:15px;line-height:1.35;opacity:.78}.pub-hm{display:none;font-size:12px;line-height:1.3;opacity:.78}.pn-c .pub-hg+.badge{align-self:flex-start;margin-top:4px}.pub-hbe .hba2-v .num{font-size:30px}.dr-met{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-met div:nth-child(2) b{font-size:24px}.gx-conf{display:flex;width:100%;flex-wrap:nowrap!important;gap:8px}.gx-conf .fai-lbl{width:auto!important;margin:0!important;letter-spacing:.02em;text-transform:none}.gx-conf .fai-bars{flex:1;min-width:48px}.gx-conf .fai-bars i{flex:1;width:auto}.gx-conf b{font-size:13px!important;white-space:nowrap}:root .gx-conf.fai-rel[data-lv] .fai-bars i{background:linear-gradient(90deg,var(--c) var(--f),var(--line) var(--f))}.gx-conf[data-lv="1"]{--c:var(--ds-neg)}.gx-conf[data-lv="2"]{--c:var(--ds-warn)}.gx-conf[data-lv="3"]{--c:var(--ds-pos)}.pub-hd{display:flex;flex-direction:column;gap:2px;font-size:14px;text-align:left;margin-top:6px}.pub-hx{font-size:14px;margin-top:6px;text-align:left}.pub-eb{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.pub-ev{font-size:32px;font-weight:700}.pub-ev small{font-size:16px}</style>');
+const pubEstResumo = e => e.ok ? `Confiabilidade da HbA1c estimada: ${e.conf.score}% (${e.conf.txt.toLowerCase()}). ${pubEstLinhasDados(e).map(x => x.join(': ')).join('; ')}.` : 'Estimativa indisponível. Falta: ' + e.falta.join('; ') + '.';
+document.head.insertAdjacentHTML('beforeend', '<style>.pub-hg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;width:100%;margin-top:4px}.pub-hc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}.pub-ht{font-size:17px;font-weight:700}.pub-hv{font-size:44px;font-weight:800;line-height:1.05}.pub-hc.est .pub-hv{font-size:34px;line-height:1.36}.pub-hv small{font-size:18px;font-weight:600;margin-left:2px}.pub-hs{font-size:15px;line-height:1.35;opacity:.78}.pub-hm{display:none;font-size:12px;line-height:1.3;opacity:.78}.pn-c .pub-hg+.badge{align-self:flex-start;margin-top:4px}.pub-hbe .hba2-v .num{font-size:30px}.dr-met{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-met div:nth-child(2) b{font-size:24px}.gx-conf{display:flex;width:100%;flex-wrap:nowrap!important;gap:8px}.gx-conf .fai-lbl{width:auto!important;margin:0!important;letter-spacing:.02em;text-transform:none}.gx-conf .fai-bars{flex:1;min-width:48px}.gx-conf .fai-bars i{flex:1;width:auto}.gx-conf b{font-size:13px!important;white-space:nowrap}:root .gx-conf.fai-rel[data-lv] .fai-bars i{background:linear-gradient(90deg,var(--c) var(--f),var(--line) var(--f))}.gx-conf[data-lv="1"]{--c:var(--ds-neg)}.gx-conf[data-lv="2"]{--c:var(--ds-warn)}.gx-conf[data-lv="3"]{--c:var(--ds-pos)}.pub-hc .gx-conf{flex-direction:column;align-items:stretch;gap:3px;margin-top:2px}.pub-hc .gx-conf .fai-bars{flex:none;min-width:0}.pub-hd{display:flex;flex-direction:column;gap:2px;font-size:14px;text-align:left;margin-top:6px}.pub-hx{font-size:14px;margin-top:6px;text-align:left}.pub-eb{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.pub-ev{font-size:32px;font-weight:700}.pub-ev small{font-size:16px}</style>');
 
 function pubHbaLabCard() {
   const L = pubHbaLab(), h = '<h2 class="sec">HbA1c laboratorial</h2>';
@@ -40,11 +40,11 @@ hbaCard = function () { return pubHbaLabCard() + `<h2 class="sec">HbA1c estimada
 function pubHbaPn(card, e) {
   const L = pubHbaLab();
   const igual = !!L && e.ok && a1cEval(L.value, S.a1cT).k === a1cEval(e.value, S.a1cT).k;
-  const col = (cls, t, valor, pre, sub, curto, badge) => `<span class="pub-hc ${cls}"><span class="pub-ht">${t}</span><span class="pub-hv num">${valor == null ? '—' : pre + fn(valor, 1) + '<small>%</small>'}</span><span class="pub-hs">${sub}</span><span class="pub-hm">${curto}</span>${badge && valor != null ? a1cBadge(valor) : ''}</span>`;
+  const col = (cls, t, valor, pre, sub, curto, badge, extra = '') => `<span class="pub-hc ${cls}"><span class="pub-ht">${t}</span><span class="pub-hv num">${valor == null ? '—' : pre + fn(valor, 1) + '<small>%</small>'}</span><span class="pub-hs">${sub}</span><span class="pub-hm">${curto}</span>${extra}${badge && valor != null ? a1cBadge(valor) : ''}</span>`;
   const lab = col('lab sp', 'Laboratório', L ? L.value : null, '', L ? 'Exame de ' + fmtDate(L.date) : PUB_SEM_LAB, L ? 'Exame de ' + fmtDate(L.date) : 'Sem resultado', !igual);
-  const est = col('est sp', 'Estimada', e.ok ? e.value : null, '≈ ', e.ok ? 'Pela glicemia dos últimos 90 dias. Não é exame.' : 'Estimativa indisponível. Falta: ' + e.falta.join('; ') + '.', e.ok ? 'Do app · não é exame' : pubEstCurto(e), !igual);
-  const aria = (L ? `HbA1c laboratorial ${fn(L.value, 1)} por cento, exame de ${fmtDate(L.date)}. ` : 'Sem HbA1c laboratorial. ') + `HbA1c estimada ${pubEstTxt(e)}` + (e.ok ? `, confiabilidade dos dados ${e.conf.score}%, ${e.conf.txt.toLowerCase()}` : '');
-  return card('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)', `<span class="pub-hg">${lab}${est}</span>${e.ok ? pubEstBarra(e) + pubEstDados(e) + pubEstExplica() : ''}${igual ? a1cBadge(L.value) : ''}`, aria, L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null);
+  const est = col('est sp', 'Estimada', e.ok ? e.value : null, '≈ ', e.ok ? 'Pela glicemia dos últimos 90 dias. Não é exame.' : 'Estimativa indisponível. Falta: ' + e.falta.join('; ') + '.', e.ok ? 'Do app · não é exame' : pubEstCurto(e), !igual, pubEstBarra(e));
+  const aria = (L ? `HbA1c laboratorial ${fn(L.value, 1)} por cento, exame de ${fmtDate(L.date)}. ` : 'Sem HbA1c laboratorial. ') + `HbA1c estimada ${pubEstTxt(e)}` + (e.ok ? `, confiabilidade da estimativa ${e.conf.score}%, ${e.conf.txt.toLowerCase()}` : '');
+  return card('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)', `<span class="pub-hg">${lab}${est}</span>${e.ok ? pubEstDados(e, true) + pubEstExplica() : ''}${igual ? a1cBadge(L.value) : ''}`, aria, L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null);
 }
 const pubInIndicator = inIndicator;
 inIndicator = function (k, m, extra) {
@@ -56,7 +56,7 @@ const pubInXRows = inXRows;
 inXRows = function (pm, d, M) {
   if (pm !== 'hba') return pubInXRows(pm, d, M);
   const L = pubHbaLab(), e = est90();
-  return [['HbA1c laboratorial', L ? `${fn(L.value, 1)}% · exame de ${fmtDate(L.date)}` : 'Não disponível'], ['HbA1c estimada (não é exame)', pubEstTxt(e)], ...(e.ok ? [['Confiabilidade dos dados', `${e.conf.score}% · ${e.conf.txt}`], ...pubEstLinhasDados(e)] : [['Estimativa indisponível', 'Falta: ' + e.falta.join('; ')]])];
+  return [['HbA1c laboratorial', L ? `${fn(L.value, 1)}% · exame de ${fmtDate(L.date)}` : 'Não disponível'], ['HbA1c estimada (não é exame)', pubEstTxt(e)], ...(e.ok ? [['Confiabilidade da HbA1c estimada', `${e.conf.score}% · ${e.conf.txt}`], ...pubEstLinhasDados(e)] : [['Estimativa indisponível', 'Falta: ' + e.falta.join('; ')]])];
 };
 
 /* topo do menu lateral */
@@ -98,5 +98,5 @@ function pubHbaSheet() {
   return { name: 'HbA1c estimada', widths: [48, 16, 40], rows: [['Indicador', 'Valor (%)', 'Base'],
     ['HbA1c laboratorial (último exame)', L ? L.value : 'sem resultado', L ? 'Exame de ' + fmtDate(L.date) : ''],
     ['HbA1c estimada (não é resultado laboratorial)', e.ok ? +e.value.toFixed(1) : 'indisponível', 'Registros de glicemia dos últimos 90 dias'], [],
-    ...(e.ok ? [['Confiabilidade dos dados (%)', e.conf.score, e.conf.txt], ...pubEstLinhasDados(e).map(([k, v]) => [k, v, ''])] : [['Estimativa indisponível', '', e.falta.join('; ')]])] };
+    ...(e.ok ? [['Confiabilidade da HbA1c estimada (%)', e.conf.score, e.conf.txt], ...pubEstLinhasDados(e).map(([k, v]) => [k, v, ''])] : [['Estimativa indisponível', '', e.falta.join('; ')]])] };
 }
