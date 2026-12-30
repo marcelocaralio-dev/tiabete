@@ -35,6 +35,9 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   -webkit-tap-highlight-color: transparent; overflow-x: hidden;
 }
+/* A tela desliza de lado no gesto de navegação (translateX em #view). Sem este recorte, o deslocamento alarga a área de layout no celular
+   (innerWidth cresce por um instante) e a bolha, que se encaixa pela largura, ficava presa fora da borda. "clip" não cria área de rolagem. */
+html, body { overflow-x: clip; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }

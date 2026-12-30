@@ -136,7 +136,7 @@ document.addEventListener('click', async e => {
 });
 (function navSwipe() {
   let g = null;
-  const SKIP = 'input, textarea, select, button[role=slider], [contenteditable], [role=slider], svg, canvas, .tbl-wrap, [data-noswipe], .in-pc, #acb, #acp, #acz';
+  const SKIP = 'input, textarea, select, button[role=slider], [contenteditable], [role=slider], svg, canvas, .tbl-wrap, [data-noswipe], .in-pc, #acb, #acp, #acz, #hyb';
   const hScroll = el => { for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) { const cs = getComputedStyle(n); if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 2) return true; } return false; };
   const blocked = el => !el || !el.closest || !!el.closest(SKIP) || hScroll(el) || DR.open || !!S.pm || !!document.querySelector('.sheet-bg, .rw-bg, #lk');
   const target = dx => { const i = NAV_PAGES.indexOf(S.route), j = dx > 0 ? i - 1 : i + 1; return j >= 0 && j < NAV_PAGES.length ? NAV_PAGES[j] : null; };
