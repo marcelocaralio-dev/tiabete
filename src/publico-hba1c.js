@@ -45,12 +45,6 @@ function pubHbaPn(card, e) {
   const aria = (L ? `HbA1c laboratorial ${fn(L.value, 1)} por cento, exame de ${fmtDate(L.date)}. ` : 'Sem HbA1c laboratorial. ') + `HbA1c estimada ${pubEstTxt(e)}` + (e.ok ? `, confiabilidade da estimativa ${e.conf.score}%, ${e.conf.txt.toLowerCase()}` : '');
   return card('hba', 'wide', 'hb', 'Hemoglobina glicada', `<span class="pub-hg">${lab}${est}</span>${e.ok ? pubEstDados(e, true) + pubEstExplica() : ''}`, aria, L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null);
 }
-const pubInIndicator = inIndicator;
-inIndicator = function (k, m, extra) {
-  if (k !== 'hba') return pubInIndicator(k, m, extra);
-  const L = pubHbaLab(), e = m.hba && m.hba.ok ? m.hba : { ok: false };
-  return { k, t: 'HbA1c laboratorial e estimada', v: L ? fn(L.value, 1) : '—', u: L ? '%' : '', sub: (L ? 'exame de ' + fmtDate(L.date) : 'sem resultado laboratorial') + ' · HbA1c estimada ' + pubEstTxt(e) + (m.hba && m.hba.ok ? ' · confiabilidade ' + est90().conf.score + '%' : ''), tone: L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null, pm: 'hba' };
-};
 const pubInXRows = inXRows;
 inXRows = function (pm, d, M) {
   if (pm !== 'hba') return pubInXRows(pm, d, M);

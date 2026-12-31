@@ -5,36 +5,40 @@ const NOW = new Date(2026, 10, 20, 23, 30, 0).getTime(), DAYMS = 86400000, iso =
 let id = 0; const rec = (daysAgo, hm, g, o = {}) => { const d = iso(NOW - daysAgo * DAYMS), ts = L.mkTs(d, hm); return { id: 'r' + (++id), date: d, time: hm, ts, glucose: g, context: 'antes', source: 'manual', ...o }; };
 /* ---- preferências ---- */
 let p = C.inCleanPrefs(null);
-ok(C.inVisible(C.inCleanPrefs(null)).join() === 'hba,per,evo,trat,evotrat,med,cmp,min,max,n,hipo,hiper' && C.inCleanPrefs(null).order.length === C.IN_CARDS.length, 'prefs: padrão (12 cards na ordem definida; o resto no menu Personalizar)');
+ok(C.inVisible(C.inCleanPrefs(null)).join() === 'evotrat,trat,hba,per,hipo,hiper,evo,cmp' && C.inCleanPrefs(null).order.length === C.IN_CARDS.length, 'prefs: padrão (7 cards + período, na ordem definida; o resto no menu Personalizar)');
+ok(['hoje', 'var', 'dist', 'eventos'].every(k => C.inCleanPrefs(null).hidden.includes(k)) && !['med', 'min', 'max', 'n', 'ind-media', 'ind-faixa', 'ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'].some(k => C.IN_CARDS.some(c => c.k === k)), 'catálogo: opcionais ocultos; cards e indicadores redundantes retirados');
+const antigo = C.inCleanPrefs({ v: 2, order: ['hba', 'per', 'evo', 'trat', 'evotrat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper', 'ind-media', 'ind-var'], hidden: ['hiper', 'min', 'ind-hipo'], sz: { med: 'c', cmp: 'x' } });
+ok(C.inVisible(antigo).slice(0, 7).join() === 'hba,per,evo,trat,evotrat,cmp,hipo' && antigo.hidden.join() === 'hiper' && JSON.stringify(antigo.sz) === '{"cmp":"x"}' && new Set(antigo.order).size === C.IN_CARDS.length, 'migração: chaves retiradas somem; ordem, ocultos e tamanhos válidos são preservados');
+ok(C.IN_PREMIUM.every(k => C.IN_CARDS.some(c => c.k === k)) && !C.IN_VIS_DEF.some(k => C.IN_PREMIUM.includes(k)), 'planos: Premium só aponta para cards existentes; nenhum card padrão é Premium');
 p = C.inCleanPrefs({ v: 2, order: ['hba', 'xx', 'hba', 'hoje'], hidden: ['hoje', 'lixo'] });
 ok(p.order[0] === 'hba' && p.order[1] === 'hoje' && p.order.length === C.IN_CARDS.length && new Set(p.order).size === p.order.length, 'prefs: chaves inválidas somem, duplicadas colapsam, as que faltam voltam ao fim');
 ok(p.hidden.join() === 'hoje', 'prefs: ocultos higienizados');
 ok(C.inCleanPrefs({ v: 2 }).order.length === C.IN_CARDS.length && C.inParsePrefs('{quebrado').order.length === C.IN_CARDS.length && C.inIsDefault(C.inParsePrefs('{quebrado')), 'prefs: vazio/lixo volta ao padrão sem erro');
-let q = C.inMove(C.inCleanPrefs(null), 'trat', -1); ok(q.order.indexOf('trat') === C.IN_DEF().order.indexOf('trat') - 1 && q.order.indexOf('evo') === C.IN_DEF().order.indexOf('evo') + 1, 'prefs: subir');
-ok(C.inMove(C.inMove(C.inCleanPrefs(null), 'per', -1), 'per', -1).order[0] === 'per' && C.inMove(C.inCleanPrefs(null), 'dist', 1).order.at(-1) === 'dist', 'prefs: limites do mover não quebram');
-q = C.inToggleHidden(C.inCleanPrefs(null), 'min'); ok(q.hidden.includes('min') && !C.inVisible(q).includes('min') && C.inVisible(q).length === C.IN_CARDS.length - C.IN_HIDDEN_DEF.length - 1, 'prefs: ocultar');
-ok(!C.inToggleHidden(q, 'min').hidden.includes('min') && C.inToggleHidden(q, 'ult').hidden.length === C.IN_HIDDEN_DEF.length + 1, 'prefs: reexibir; "ult"/essenciais não são ocultáveis');
+let q = C.inMove(C.inCleanPrefs(null), 'trat', -1); ok(q.order[0] === 'trat' && q.order[1] === 'evotrat', 'prefs: subir');
+ok(C.inMove(C.inCleanPrefs(null), 'evotrat', -1).order[0] === 'evotrat' && C.inMove(C.inCleanPrefs(null), 'dist', 1).order.at(-1) === 'dist', 'prefs: limites do mover não quebram');
+q = C.inToggleHidden(C.inCleanPrefs(null), 'cmp'); ok(q.hidden.includes('cmp') && !C.inVisible(q).includes('cmp') && C.inVisible(q).length === C.IN_CARDS.length - C.IN_HIDDEN_DEF.length - 1, 'prefs: ocultar');
+ok(!C.inToggleHidden(q, 'cmp').hidden.includes('cmp') && C.inToggleHidden(q, 'ult').hidden.length === C.IN_HIDDEN_DEF.length + 1, 'prefs: reexibir; "ult"/essenciais não são ocultáveis');
 const allInd = C.IN_IND.map(i => C.inIndId(i.k));
 q = allInd.reduce((a, k) => C.inHide(a, k), C.inCleanPrefs(null)); ok(allInd.every(k => q.hidden.includes(k)) && !C.inVisible(q).some(k => allInd.includes(k)) && C.inVisible(q).length === C.IN_VIS_DEF.length, 'prefs: todos os indicadores podem ser ocultados (não há mínimo)');
-q = C.inShow(q, 'ind-hipo'); ok(q.order.at(-1) === 'ind-hipo' && !q.hidden.includes('ind-hipo') && q.hidden.length === C.IN_HIDDEN_DEF.length - 1, 'prefs: indicador oculto volta pelo Cards disponíveis, no fim');
-ok(C.IN_TOP.every(c => C.IN_CARDS.some(x => x.k === c.k)) && ['per', 'atalhos', 'eventos'].every(k => C.IN_CARDS.some(x => x.k === k)) && allInd.length === 8 && allInd.every(k => C.IN_HIDDEN_DEF.includes(k)), 'prefs: período, indicadores, atalhos e acontecimentos são cards personalizáveis; indicadores começam no menu');
+q = C.inShow(q, 'ind-var'); ok(q.order.at(-1) === 'ind-var' && !q.hidden.includes('ind-var') && q.hidden.length === C.IN_HIDDEN_DEF.length - 1, 'prefs: indicador oculto volta pelo Cards disponíveis, no fim');
+ok(C.IN_TOP.every(c => C.IN_CARDS.some(x => x.k === c.k)) && ['per', 'atalhos', 'eventos'].every(k => C.IN_CARDS.some(x => x.k === k)) && allInd.length === 2 && allInd.every(k => C.IN_HIDDEN_DEF.includes(k)), 'prefs: período, indicadores, atalhos e acontecimentos são cards personalizáveis; indicadores começam no menu');
 /* migração do formato antigo (v1: 14 cards + pri): nada se perde e o que era fixo entra no topo */
-const OLD14 = C.IN_CARDS.map(c => c.k).filter(k => !C.IN_TOP.some(t => t.k === k));
-let mg = C.inCleanPrefs({ v: 1, order: OLD14.slice().reverse(), hidden: ['min'], pri: ['hipo', 'media'] });
-ok(mg.v === 2 && mg.order.slice(0, 11).join() === ['per', 'ind-hipo', 'ind-media', 'ind-tend', 'ind-var', 'ind-faixa', 'ind-hiper', 'ind-comp', 'ind-hba', 'atalhos', 'eventos'].join() && mg.order.slice(11).join() === OLD14.slice().reverse().join(), 'migração v1: ordem antiga mantida, fixos no topo, indicadores escolhidos na mesma ordem');
-ok(mg.hidden.includes('min') && !mg.hidden.includes('ind-hipo') && !mg.hidden.includes('ind-media') && ['ind-tend', 'ind-var', 'ind-faixa', 'ind-hiper', 'ind-comp', 'ind-hba'].every(k => mg.hidden.includes(k)), 'migração v1: ocultos mantidos e indicadores não escolhidos passam a ocultos');
-ok(C.inVisible({ v: 1, order: OLD14, hidden: [], pri: ['media', 'tend', 'var', 'faixa'] }).includes('hoje') && C.inIsDefault(null), 'migração v1: configuração antiga guardada é preservada; sem nada guardado vale o padrão novo');
+const OLD = C.IN_CARDS.map(c => c.k).filter(k => !C.IN_TOP.some(t => t.k === k));
+let mg = C.inCleanPrefs({ v: 1, order: OLD.slice().reverse().concat('med', 'min'), hidden: ['min', 'evo'], pri: ['var', 'media'] });
+ok(mg.v === 2 && mg.order.slice(0, 5).join() === 'per,ind-var,ind-tend,atalhos,eventos' && mg.order.slice(5).join() === OLD.slice().reverse().join(), 'migração v1: ordem antiga mantida, fixos no topo, indicadores na mesma ordem');
+ok(mg.hidden.join() === 'evo,ind-tend', 'migração v1: ocultos válidos mantidos e indicadores não escolhidos passam a ocultos');
+ok(C.inVisible({ v: 1, order: OLD, hidden: [], pri: ['media', 'tend'] }).includes('hoje') && C.inCleanPrefs({ v: 1, pri: ['hipo'] }).hidden.includes('ind-var') && C.inIsDefault(null), 'migração v1: configuração guardada é preservada; indicador retirado não liga outro');
 
 ok(!C.inIsDefault(q) && C.inIsDefault(C.inCleanPrefs(JSON.parse(JSON.stringify(C.IN_DEF())))), 'prefs: restaurar = padrão');
 /* ---- tamanhos dos cards (0.49.0) ---- */
-let sz = C.inSetSize(C.inCleanPrefs(null), 'med', 'x'); sz = C.inSetSize(sz, 'hoje', 'c');
-ok(C.inSize(sz, 'med') === 'x' && C.inSize(sz, 'hoje') === 'c' && C.inSize(sz, 'cmp') === 'n' && C.inSize(null, 'med') === 'n', 'tamanho: padrão normal; cada card guarda o seu sem afetar os demais');
-ok(C.inIsDefault(C.inSetSize(sz, 'med', 'n') && C.inSetSize(C.inSetSize(sz, 'med', 'n'), 'hoje', 'n')) && !C.inIsDefault(sz), 'tamanho: voltar a normal remove o registro (volta ao padrão)');
-let sz2 = C.inHide(C.inMove(sz, 'med', -1), 'min'); sz2 = C.inShow(sz2, 'min'); sz2 = C.inReorder(sz2, C.inVisible(sz2).reverse());
-ok(C.inSize(sz2, 'med') === 'x' && C.inSize(sz2, 'hoje') === 'c', 'tamanho: coexiste com mover, ocultar, readicionar e arrastar');
-ok(JSON.stringify(C.inCleanPrefs({ v: 2, order: ['med'], hidden: [], sz: { med: 'zzz', hoje: 'x', exa: 'x', cmp: 'n' } }).sz) === '{"hoje":"x"}' && C.inCleanPrefs({ v: 2, sz: 'lixo' }).sz === undefined, 'tamanho: valores inválidos, chaves removidas e "n" são descartados');
-ok(C.inSize(C.inParsePrefs(JSON.stringify({ v: 2, order: ['dist', 'hoje'], hidden: ['min'] })), 'dist') === 'n' && C.inParsePrefs(JSON.stringify({ v: 2, order: ['dist'], hidden: ['min'] })).hidden.join() === 'min', 'tamanho: preferências antigas (sem sz) continuam intactas');
-ok(C.inSetSize(sz, 'xxx', 'x').sz.med === 'x' && !('xxx' in C.inSetSize(sz, 'xxx', 'x').sz) && C.inSetSize(sz, 'med', 'q').sz.med === 'x', 'tamanho: card/tamanho inexistente é ignorado');
+let sz = C.inSetSize(C.inCleanPrefs(null), 'evo', 'x'); sz = C.inSetSize(sz, 'hoje', 'c');
+ok(C.inSize(sz, 'evo') === 'x' && C.inSize(sz, 'hoje') === 'c' && C.inSize(sz, 'cmp') === 'n' && C.inSize(null, 'evo') === 'n', 'tamanho: padrão normal; cada card guarda o seu sem afetar os demais');
+ok(C.inIsDefault(C.inSetSize(sz, 'evo', 'n') && C.inSetSize(C.inSetSize(sz, 'evo', 'n'), 'hoje', 'n')) && !C.inIsDefault(sz), 'tamanho: voltar a normal remove o registro (volta ao padrão)');
+let sz2 = C.inHide(C.inMove(sz, 'evo', -1), 'hipo'); sz2 = C.inShow(sz2, 'hipo'); sz2 = C.inReorder(sz2, C.inVisible(sz2).reverse());
+ok(C.inSize(sz2, 'evo') === 'x' && C.inSize(sz2, 'hoje') === 'c', 'tamanho: coexiste com mover, ocultar, readicionar e arrastar');
+ok(JSON.stringify(C.inCleanPrefs({ v: 2, order: ['evo'], hidden: [], sz: { evo: 'zzz', hoje: 'x', exa: 'x', cmp: 'n' } }).sz) === '{"hoje":"x"}' && C.inCleanPrefs({ v: 2, sz: 'lixo' }).sz === undefined, 'tamanho: valores inválidos, chaves removidas e "n" são descartados');
+ok(C.inSize(C.inParsePrefs(JSON.stringify({ v: 2, order: ['dist', 'hoje'], hidden: ['hipo'] })), 'dist') === 'n' && C.inParsePrefs(JSON.stringify({ v: 2, order: ['dist'], hidden: ['hipo'] })).hidden.join() === 'hipo', 'tamanho: preferências antigas (sem sz) continuam intactas');
+ok(C.inSetSize(sz, 'xxx', 'x').sz.evo === 'x' && !('xxx' in C.inSetSize(sz, 'xxx', 'x').sz) && C.inSetSize(sz, 'evo', 'q').sz.evo === 'x', 'tamanho: card/tamanho inexistente é ignorado');
 /* ---- situação: muitos, poucos, nenhum registro ---- */
 const many = []; for (let i = 0; i < 60; i++) [['07:00', 110 + (i % 5) * 4], ['12:30', 150], ['19:00', 170 + (i % 3) * 20]].forEach(([t, g]) => many.push(rec(i, t, g)));
 let m = C.inSituation(many, NOW, 30, null);
@@ -42,9 +46,9 @@ ok(m.sc.n === 90 && m.sp.n === 90 && m.trend && m.trend.dir && m.vari && m.vari.
 ok(/Última medição/.test(m.summary) && /Média de 30 dias/.test(m.summary) && !/hipoglic|diagn|trat/i.test(m.summary), 'situação: resumo descreve fatos, sem diagnóstico');
 const few = [rec(0, '08:00', 100), rec(1, '08:00', 120)]; m = C.inSituation(few, NOW, 30, null);
 ok(m.few && m.trend === null && m.vari === null && /Poucas medições/.test(m.summary), 'situação: poucos registros → sem tendência/variabilidade e com aviso de cautela');
-ok(C.inIndicator('tend', m).v === '—' && C.inIndicator('var', m).v === '—' && C.inIndicator('comp', m).v === '—' && C.inIndicator('hba', m).v === '—', 'indicadores: sem base mostram "—", nunca número inventado');
+ok(C.inIndicator('tend', m).v === '—' && C.inIndicator('var', m).v === '—', 'indicadores: sem base mostram "—", nunca número inventado');
 const old = [rec(9, '08:00', 100), rec(10, '09:00', 130)]; m = C.inSituation(old, NOW, 7, null);
-ok(m.stale && m.sc.n === 0 && /Sem medições nos últimos 7 dias/.test(m.summary) && /Sem medições recentes/.test(m.summary) && C.inIndicator('media', m).v === '—', 'situação: ausência de medições recentes é dita com clareza');
+ok(m.stale && m.sc.n === 0 && /Sem medições nos últimos 7 dias/.test(m.summary) && /Sem medições recentes/.test(m.summary), 'situação: ausência de medições recentes é dita com clareza');
 m = C.inSituation([], NOW, 30, null); ok(m.last === null && /Registre uma medição/.test(m.summary), 'situação: sem registros não quebra');
 const withEx = many.concat([rec(0, '10:00', 30, { source: 'exemplo' })]); ok(C.inSituation(withEx, NOW, 30, null).sc.n === 90 && C.inSituation(withEx, NOW, 30, null).last.source !== 'exemplo', 'dados de exemplo não entram nas estatísticas nem como "última medição" quando há registros reais');
 m = C.inSituation([rec(0, '10:00', 150, { source: 'exemplo' })], NOW, 30, null); ok(m.last && m.sc.n === 1, 'pessoa nova: sem registros reais, o exemplo é a base única (tela coerente)');
@@ -124,54 +128,54 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
   const seedBase = `(async () => { mdSave(mdSelect(mdStored(), 'experience', true).stored); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const recs = [], today = new Date(); today.setHours(0, 0, 0, 0);
     for (let i = 59; i >= 1; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const date = isoDate(d); [['07:00', 118 + (i % 4) * 6], ['12:30', 150], ['19:00', 190]].forEach(([t, g], j) => recs.push({ id: 'b' + i + '_' + j, date, time: t, ts: mkTs(date, t), glucose: g, context: 'antes', source: 'manual' })); }
     recs.push({ id: 'low1', date: isoDate(new Date(today.getTime() - 86400000)), time: '03:10', ts: mkTs(isoDate(new Date(today.getTime() - 86400000)), '03:10'), glucose: 58, context: 'antes', source: 'manual' });
-    await Store.putMany('records', recs); await loadAll(); localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); S.route = 'painel'; render(); })()`;
+    await Store.putMany('records', recs); await loadAll(); localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: [] })); S.route = 'painel'; render(); })()`;
   await run('muitos registros', seedBase, async pg => {
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s), txt = s => pg.evaluate(s => (document.querySelector(s) || {}).textContent || '', s);
-    ok(await q('.in-hero') === 1 && await q('.in-hero .in-ind') === 0 && await q('.pn-grid > .in-ind') === 4 && await q('.in-pc .in-ind') === 0 && await q('.pn-grid > .in-pc') === 1 && await q('.in-hero [data-pm]') === 0 && await q('.in-pc [data-act="period"]') === 3 && await q('.in-hero [data-act="period"]') === 0 && await q('.pn-dia') === 0, 'ui: Resumo glicêmico sem indicadores/filtro; período de análise e 4 indicadores padrão como cards editáveis, fora do Resumo');
+    ok(await q('.in-hero') === 1 && await q('.in-hero .in-ind') === 0 && await q('.pn-grid > .in-ind') === 2 && await q('.in-pc .in-ind') === 0 && await q('.pn-grid > .in-pc') === 1 && await q('.in-hero [data-pm]') === 0 && await q('.in-pc [data-act="period"]') === 3 && await q('.in-hero [data-act="period"]') === 0 && await q('.pn-dia') === 0, 'ui: Resumo glicêmico sem indicadores/filtro; período de análise e 2 indicadores como cards editáveis, fora do Resumo');
     ok(await q('.in-ev .in-evi') >= 1 && /Hipoglicemia/.test(await txt('.in-ev')), 'ui: card de acontecimentos mostra a hipoglicemia recente');
     ok(await q('.in-day') === 1 && await q('.in-day .in-pt') >= 0, 'ui: evolução do dia presente');
     ok(await q('.pn-grid > *') >= 13 && await q('.mt-blk') === 1 && await q('.nav-in') === 1, 'ui: cartões, bloco de métricas e navegação preservados');
     await pg.click('.in-ev .in-evi'); await sleep(250); ok(await q('#sheet-bg') === 1 || /Registro|Medição|Editar/i.test(await txt('#sheet-bg')) || await q('.sheet') >= 1, 'ui: acontecimento abre o registro relacionado');
     await pg.evaluate(() => closeSheet()); await sleep(100);
-    await pg.click('.in-ind[data-pm="med"], .in-ind'); await sleep(250); ok(await q('#pm-bg') === 1, 'ui: indicador abre os detalhes'); await pg.evaluate(() => pmClose(true));
+    await pg.click('.in-ind[data-pm="tend"], .in-ind'); await sleep(250); ok(await q('#pm-bg') === 1, 'ui: indicador abre os detalhes'); await pg.evaluate(() => pmClose(true));
     /* personalização: mover, ocultar, indicador, persistir, restaurar */
     const keys = () => pg.evaluate(() => inVisible(inPrefs()).join(','));
     const before = await keys(); await pg.click('[data-act="in-cust"]'); await sleep(250);
-    ok(await q('.in-grip') === 21 && await q('.in-hide') === 20 && await q('.pn-ed[data-ed="per"] .in-grip') === 1 && await q('.pn-ed[data-ed="eventos"] .in-hide') === 1 && await q('.pn-ed[data-ed="ind-media"] .in-grip') === 1 && await q('.in-hero .in-grip, .mt-blk .in-grip, .in-hero .in-hide, .mt-blk .in-hide') === 0, 'ui: modo de edição no Início: alça e ocultar em todos os cards (período, indicadores e acontecimentos inclusive), nenhum nos dois estruturais');
-    await pg.focus('.in-grip[data-grip="dist"]'); await pg.keyboard.press('ArrowUp'); await pg.click('.in-hide[data-k="min"]'); await sleep(250);
+    ok(await q('.in-grip') === 15 && await q('.in-hide') === 14 && await q('.pn-ed[data-ed="per"] .in-grip') === 1 && await q('.pn-ed[data-ed="eventos"] .in-hide') === 1 && await q('.pn-ed[data-ed="ind-tend"] .in-grip') === 1 && await q('.in-hero .in-grip, .mt-blk .in-grip, .in-hero .in-hide, .mt-blk .in-hide') === 0, 'ui: modo de edição no Início: alça e ocultar em todos os cards (período, indicadores e acontecimentos inclusive), nenhum nos dois estruturais');
+    await pg.focus('.in-grip[data-grip="dist"]'); await pg.keyboard.press('ArrowUp'); await pg.click('.in-hide[data-k="cmp"]'); await sleep(250);
     await pg.click('[data-act="in-done"]'); await sleep(250);
-    const after = await keys(); ok(after !== before && !after.split(',').includes('min') && after.split(',').indexOf('dist') < before.split(',').indexOf('dist'), 'ui: reordenar e ocultar valem na hora');
+    const after = await keys(); ok(after !== before && !after.split(',').includes('cmp') && after.split(',').indexOf('dist') < before.split(',').indexOf('dist'), 'ui: reordenar e ocultar valem na hora');
     /* tamanhos (0.49.0): controle em cada card, persistência individual, encaixe sem sobreposição e sem rolagem horizontal */
     await pg.click('[data-act="in-cust"]'); await sleep(250);
-    ok(await q('.in-sz') === await q('.in-grip') && await q('.in-sz') >= 15 && await q('.pn-ed[data-ed="med"] .in-sz button') === 3 && await q('.in-hero .in-sz, .mt-blk .in-sz') === 0 && await q('.pn-ed[data-ed="med"][data-sz="n"]') === 1, 'ui (0.49.0): três tamanhos em todos os cards personalizáveis (normal por padrão); nenhum nos estruturais');
+    ok(await q('.in-sz') === await q('.in-grip') && await q('.in-sz') >= 14 && await q('.pn-ed[data-ed="hiper"] .in-sz button') === 3 && await q('.in-hero .in-sz, .mt-blk .in-sz') === 0 && await q('.pn-ed[data-ed="hiper"][data-sz="n"]') === 1, 'ui (0.49.0): três tamanhos em todos os cards personalizáveis (normal por padrão); nenhum nos estruturais');
     const szc = (k, v) => pg.evaluate(([k, v]) => document.querySelector(`.in-sz [data-k="${k}"][data-s="${v}"]`).click(), [k, v]);
-    await szc('med', 'c'); await szc('hoje', 'x'); await szc('cmp', 'x'); await szc('hba', 'c'); await sleep(350);
+    await szc('hiper', 'c'); await szc('hoje', 'x'); await szc('evo', 'x'); await szc('hba', 'c'); await sleep(350);
     const sv = await pg.evaluate(() => JSON.parse(localStorage.getItem('tb-inicio')));
-    ok(sv.sz && sv.sz.med === 'c' && sv.sz.hoje === 'x' && sv.sz.cmp === 'x' && sv.sz.hba === 'c' && !('var' in sv.sz) && sv.order && sv.hidden, 'ui (0.49.0): tamanho salvo por card, junto de ordem e ocultos');
-    ok(await q('.pn-grid.in-fit') === 1 && await q('.pn-ed[data-ed="med"][data-sz="c"]') === 1 && await q('.pn-ed[data-ed="hoje"][data-sz="x"]') === 1 && await q('.pn-ed[data-ed="var"][data-sz="n"]') === 1, 'ui (0.49.0): encaixe ligado e cards não alterados continuam normais');
+    ok(sv.sz && sv.sz.hiper === 'c' && sv.sz.hoje === 'x' && sv.sz.evo === 'x' && sv.sz.hba === 'c' && !('var' in sv.sz) && sv.order && sv.hidden, 'ui (0.49.0): tamanho salvo por card, junto de ordem e ocultos');
+    ok(await q('.pn-grid.in-fit') === 1 && await q('.pn-ed[data-ed="hiper"][data-sz="c"]') === 1 && await q('.pn-ed[data-ed="hoje"][data-sz="x"]') === 1 && await q('.pn-ed[data-ed="var"][data-sz="n"]') === 1, 'ui (0.49.0): encaixe ligado e cards não alterados continuam normais');
     await pg.click('[data-act="in-done"]'); await sleep(300);
-    ok(await q('.pn-med[data-sz="c"]') === 1 && await q('.pn-med[data-sz="c"] .pn-big') === 1 && await q('.pn-cmp[data-sz="x"] .in-xr .in-xrr') >= 3 && await q('.in-day[data-sz="x"]') === 1 && await q('.pn-hba[data-sz="c"]') === 1, 'ui (0.49.0): conteúdo se adapta ao tamanho (recolhido essencial, expandido complementar)');
+    ok(await q('.pn-hiper[data-sz="c"]') === 1 && await q('.pn-hiper[data-sz="c"] .pn-big') === 2 && await q('.pn-evo[data-sz="x"] .in-xr .in-xrr') >= 1 && await q('.in-day[data-sz="x"]') === 1 && await q('.pn-hba[data-sz="c"]') === 1, 'ui (0.49.0): conteúdo se adapta ao tamanho (recolhido essencial, expandido complementar)');
     const lay = await pg.evaluate(() => { const g = document.querySelector('.pn-grid'), r = [...g.children].map(c => c.getBoundingClientRect()); let ov = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) ov++; } return { ov, hs: document.documentElement.scrollWidth - document.documentElement.clientWidth, out: r.filter(x => x.right > innerWidth + 1 || x.left < -1).length }; });
     ok(lay.ov === 0 && lay.hs <= 1 && lay.out === 0, 'ui (0.49.0): sem sobreposição, sem rolagem horizontal e nada fora da tela com tamanhos mistos');
     await pg.evaluate(() => { S.route = 'mais'; render(); S.route = 'painel'; render(); }); await sleep(200);
-    ok(await q('.pn-med[data-sz="c"]') === 1 && await q('.in-day[data-sz="x"]') === 1, 'ui (0.49.0): tamanhos permanecem ao sair e voltar para o Início');
+    ok(await q('.pn-hiper[data-sz="c"]') === 1 && await q('.in-day[data-sz="x"]') === 1, 'ui (0.49.0): tamanhos permanecem ao sair e voltar para o Início');
     await pg.click('[data-act="in-cust"]'); await sleep(250);
-    for (const [k, v] of [['med', 'n'], ['hoje', 'n'], ['cmp', 'n'], ['hba', 'n']]) await szc(k, v);
+    for (const [k, v] of [['hiper', 'n'], ['hoje', 'n'], ['evo', 'n'], ['hba', 'n']]) await szc(k, v);
     await sleep(300); ok(await pg.evaluate(() => { const v = JSON.parse(localStorage.getItem('tb-inicio') || 'null'); return !v || !v.sz; }) && await q('.pn-grid.in-fit') === 0, 'ui (0.49.0): tudo em normal = visual e armazenamento de antes');
     await pg.click('[data-act="in-done"]'); await sleep(250);
     /* indicadores do painel: cada um é um card; todos podem ser ocultados, movidos e readicionados */
     await pg.click('[data-act="in-cust"]'); await sleep(250);
-    for (const k of ['ind-media', 'ind-tend', 'ind-var', 'ind-faixa']) await pg.click(`.in-hide[data-k="${k}"]`);
-    await sleep(250); ok(await q('.pn-ed .in-ind') === 0 && await q('.in-grip') === 16, 'ui: todos os indicadores podem ser ocultados (inclusive o último)');
+    for (const k of ['ind-tend', 'ind-var']) await pg.click(`.in-hide[data-k="${k}"]`);
+    await sleep(250); ok(await q('.pn-ed .in-ind') === 0 && await q('.in-grip') === 12, 'ui: todos os indicadores podem ser ocultados (inclusive o último)');
     await pg.click('[data-act="in-done"]'); await sleep(250); ok(await q('.in-ind') === 0 && await q('.in-pc') === 1 && await q('.in-hero') === 1, 'ui: sem indicadores, o resto do Início segue normal');
     await pg.click('[data-act="in-cust"]'); await pg.click('[data-act="in-indt"]'); await sleep(350);
-    ok(await q('.in-av-add[data-k="ind-hipo"]') === 1 && await q('.in-av-add[data-k="ind-media"]') === 1, 'ui: indicadores ocultos aparecem em Cards disponíveis');
-    await pg.click('.in-av-add[data-k="ind-hipo"]'); await sleep(250); await pg.click('.in-av-add[data-k="ind-media"]'); await sleep(250);
+    ok(await q('.in-av-add[data-k="ind-var"]') === 1 && await q('.in-av-add[data-k="ind-tend"]') === 1, 'ui: indicadores ocultos aparecem em Cards disponíveis');
+    await pg.click('.in-av-add[data-k="ind-var"]'); await sleep(250); await pg.click('.in-av-add[data-k="ind-tend"]'); await sleep(250);
     await pg.click('[data-act="in-done"]'); await sleep(250); ok(await q('.in-ind') === 2 && /Hipoglicemias/.test(await txt('.pn-grid')), 'ui: readicionar indicadores pelo Cards disponíveis');
     const snap = await keys(); await pg.reload(); await sleep(1000); try { await pg.getByText('Continuar sem conta').click({ timeout: 1000 }); } catch (e) { } await noGate(pg);
     const kept = await keys(); ok(kept === snap && kept !== after && await q('.in-ind') === 2 && /Hipoglicemias/.test(await txt('.pn-grid')), 'ui: preferências persistem depois de reabrir');
     await pg.click('[data-act="in-cust"]'); await pg.click('[data-act="in-reset"]'); await pg.click('[data-act="in-reset-ok"]'); await sleep(250); await pg.click('[data-act="in-done"]'); await sleep(200); ok(await keys() === await pg.evaluate(() => IN_VIS_DEF.join()) && !/Abaixo de/.test(await txt('.pn-grid')) && await q('.in-ind') === 0, 'ui: restaurar organização padrão');
-    await pg.evaluate(() => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); render(); }); await sleep(250);
+    await pg.evaluate(() => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: [] })); render(); }); await sleep(250);
     ok(await q('.in-hero') === 1 && await q('.in-pc') === 1 && await q('.mt-blk') === 1 && await q('.nav-in') === 1, 'ui: elementos essenciais continuam mesmo com tudo personalizável');
     /* tema claro e escuro: nenhum texto invisível nos elementos novos */
     for (const th of ['dark', 'light']) { await pg.evaluate(t => setTheme(t), th); await sleep(200);
@@ -184,7 +188,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     ok(await q('.in-sc [data-act="in-hist"]') === 1 && await q('.in-sc [data-act="new"][data-ctx="depois"]') === 1, 'ui: atalhos contextuais aparecem depois do registro (histórico e acompanhamento da refeição)');
     await pg.click('.in-sc [data-act="in-hist"]'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'historico', 'ui: atalho leva ao histórico');
   });
-  await run('poucos registros', `(async () => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const d = isoDate(new Date(Date.now() - 20 * 86400000)); await Store.putMany('records', [{ id: 'f1', date: d, time: '08:00', ts: mkTs(d, '08:00'), glucose: 105, context: 'jejum', source: 'manual' }, { id: 'f2', date: d, time: '12:00', ts: mkTs(d, '12:00'), glucose: 140, source: 'manual' }]); await loadAll(); S.route = 'painel'; render(); })()`, async pg => {
+  await run('poucos registros', `(async () => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: [] })); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const d = isoDate(new Date(Date.now() - 20 * 86400000)); await Store.putMany('records', [{ id: 'f1', date: d, time: '08:00', ts: mkTs(d, '08:00'), glucose: 105, context: 'jejum', source: 'manual' }, { id: 'f2', date: d, time: '12:00', ts: mkTs(d, '12:00'), glucose: 140, source: 'manual' }]); await loadAll(); S.route = 'painel'; render(); })()`, async pg => {
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s), txt = s => pg.evaluate(s => (document.querySelector(s) || {}).textContent || '', s);
     ok(await q('.in-hero') === 1 && await q('.in-stale') === 1 && /Sem medições há/.test(await txt('.in-stale')), 'ui: sem medições recentes → aviso discreto com atalho para nova medição');
     ok(!await q('.in-ev'), 'ui: sem acontecimentos relevantes, o card não aparece (nada de enchimento)');
@@ -192,7 +196,7 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     ok(await q('.in-exa') === 0, 'ui (0.49.0): card Exames não existe mais');
     ok(await q('.in-day') === 1 && /Nenhuma medição hoje/.test(await txt('.in-day')), 'ui: dia sem medições');
   });
-  await run('dados incompletos', `(async () => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const t = new Date(), d = isoDate(t), hm = String(t.getHours()).padStart(2, '0') + ':00'; await Store.putMany('records', [{ id: 'n1', date: d, time: '', noTime: true, ts: mkTs(d, '12:00'), glucose: 99, source: 'manual' }, { id: 'n2', date: d, time: hm, ts: mkTs(d, hm), glucose: 301, source: 'manual' }]); await Store.put('exams', { id: 'x1', date: d, title: 'Exame', items: [], addedAt: Date.now() }); await loadAll(); S.route = 'painel'; render(); })()`, async pg => {
+  await run('dados incompletos', `(async () => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: [] })); await Store.put('meta', { id: 'seeded', at: 1 }); await removeExamples(); const t = new Date(), d = isoDate(t), hm = String(t.getHours()).padStart(2, '0') + ':00'; await Store.putMany('records', [{ id: 'n1', date: d, time: '', noTime: true, ts: mkTs(d, '12:00'), glucose: 99, source: 'manual' }, { id: 'n2', date: d, time: hm, ts: mkTs(d, hm), glucose: 301, source: 'manual' }]); await Store.put('exams', { id: 'x1', date: d, title: 'Exame', items: [], addedAt: Date.now() }); await loadAll(); S.route = 'painel'; render(); })()`, async pg => {
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s);
     ok(await q('.in-hero') === 1 && await q('.in-day .in-tli') === 2 && await q('.in-exa') === 0, 'ui: registro sem horário e exame sem itens não quebram a tela');
     ok(await q('.in-sc [data-act="ex-open"]') === 0, 'ui (0.49.0): exame novo não vira atalho');

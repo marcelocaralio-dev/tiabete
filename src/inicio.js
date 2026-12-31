@@ -135,10 +135,9 @@ function inPeriodo(M) {
 /* Indicador do painel como card próprio (id do card: 'ind-' + indicador). Mesmos valores, textos e janela de detalhes de antes. */
 function inIndCard(k, M) {
   const x = inIndicator(k, M);
-  const bar = x.k === 'faixa' && x.pct != null ? `<i class="in-bar" aria-hidden="true"><i style="width:${Math.max(2, Math.min(100, x.pct)).toFixed(0)}%"></i></i>` : '';
   const arrow = x.k === 'tend' ? `<span class="in-arr dir-${x.dir || 'none'}" aria-hidden="true">${x.v}</span>` : `<b class="num in-ind-v">${x.v}</b>`;
   return `<button type="button" class="in-ind${inTone(x.tone)}"${vsNorm(x.tone) ? ` data-vs="${vsNorm(x.tone)}" title="${vsText(x.tone)}"` : ''} data-pm="${x.pm}" aria-haspopup="dialog" aria-label="${esc(x.t)}: ${esc(x.v + ' ' + x.u)}, ${esc(x.sub)}${inStateAria(x.tone)}. Toque para ver os detalhes.">`
-    + `<span class="in-ind-t">${esc(x.t)}</span><span class="in-ind-row">${arrow}<small class="in-ind-u">${esc(x.u)}</small></span>${bar}<span class="in-ind-s">${esc(x.sub)}</span></button>`;
+    + `<span class="in-ind-t">${esc(x.t)}</span><span class="in-ind-row">${arrow}<small class="in-ind-u">${esc(x.u)}</small></span><span class="in-ind-s">${esc(x.sub)}</span></button>`;
 }
 
 /* ---------- 3. Atalhos contextuais ---------- */
@@ -242,10 +241,7 @@ function inXRows(pm, d, M) {
   const { sc, sp, cmp, rc } = d, mm = v => (v == null ? '—' : fm(v) + ' mg/dL');
   switch (pm) {
     case 'tend': { const t = inTrend(S.records, Date.now()); return t ? [['Média dos últimos 7 dias', mm(t.cur)], ['Média dos 7 anteriores', mm(t.prev)], ['Medições (atual · anterior)', t.nCur + ' · ' + t.nPrev]] : []; }
-    case 'med': return [['Média no período anterior', sp.n ? mm(sp.mean) : '—'], ['Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
     case 'cmp': return [['Média atual', sc.n ? mm(sc.mean) : '—'], ['Média anterior', sp.n ? mm(sp.mean) : '—'], ['Medições (atual · anterior)', sc.n + ' · ' + sp.n], [`Abaixo de ${LIM.low} (atual · anterior)`, pnQt(sc.hypo, sc.n) + ' · ' + pnQt(sp.hypo, sp.n)]];
-    case 'min': case 'max': return [['Média no período', sc.n ? mm(sc.mean) : '—'], [pm === 'min' ? 'Maior' : 'Menor', sc.n ? f0(pm === 'min' ? sc.max : sc.min) + ' mg/dL' : '—'], ['Medições no período', sc.n]];
-    case 'n': { const days = new Set(rc.map(x => x.date)).size; return [['Dias com medição', days], ['Período anterior', sp.n], ['Média por dia com medição', days ? fm(sc.n / days) : '—']]; }
     case 'hipo': case 'hiper': { const lo = pm === 'hipo', v = lo ? sc.hypo : sc.hyper; return [['Parte das medições', pnPct(v, sc.n)], ['Período anterior', pnQt(lo ? sp.hypo : sp.hyper, sp.n)], ['Medições no período', sc.n]]; }
     case 'var': { const v = M.vari; return v ? [['Amplitude (maior − menor)', f0(v.amp) + ' mg/dL'], ['Menor · maior', f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL'], ['Média', mm(sc.mean)], ['Desvio-padrão no período anterior', v.prevSd != null ? f0(v.prevSd) + ' mg/dL' : '—']] : []; }
     case 'dist': { const bc = bandCounts(rc), n = rc.length; return BAND_LIST.filter(b => bc[b.k]).map(b => [b.name, `${bc[b.k]} · ${pnPct(bc[b.k], n)}`]); }
