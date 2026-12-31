@@ -186,7 +186,7 @@ function distBars(recs, note, wide) {
 
 /* Interação: cursor/toque mostra a medição mais próxima, com o valor real. Gráficos com rolagem mantêm o eixo fixo. */
 function attachCharts(root) {
-  /* glicosímetros e Resumo glicêmico: o número sobe até o valor (só quando está animado e o movimento não foi reduzido) */
+  /* glicosímetros e Resumo do Dia: o número sobe até o valor (só quando está animado e o movimento não foi reduzido) */
   try {
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) root.querySelectorAll('.gz-anim .gz-num[data-to], .in-rs-anim .in-rs-num[data-to]').forEach(el => {
       if (el._gz || el.dataset.to === '') return; el._gz = true;

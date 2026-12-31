@@ -391,8 +391,8 @@ function viewPainelClassic() {
       <div class="card tile"><div class="lb">Medições</div><div class="v num">${sc.n}</div></div>
     </div>
     <div class="grid2">
-      <div class="card tile ${sc.hypo ? 'alert' : ''}"><div class="lb">Medições &lt; 70</div><div class="v num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
-      <div class="card tile ${sc.hyper ? 'alert' : ''}"><div class="lb">Acima da faixa</div><div class="v num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
+      <div class="card tile ${sc.hypo ? 'alert' : ''}"><div class="lb">Hipoglicemias</div><div class="v num">${sc.hypo}<small>${sc.hypo === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hypo / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
+      <div class="card tile ${sc.hyper ? 'alert' : ''}"><div class="lb">Hiperglicemias</div><div class="v num">${sc.hyper}<small>${sc.hyper === 1 ? 'medição' : 'medições'}</small></div><div class="sub">${sc.n ? (sc.hyper / sc.n * 100).toFixed(0) + '% das medições' : '—'}</div></div>
     </div></div>`;
   const row = (lb, a, b, d, cls = '') => `<tr><td>${lb}</td><td>${a}</td><td class="dim">${b}</td><td class="${cls}">${d}</td></tr>`;
   const few = (sc.n && sc.n < 5) || (sp.n && sp.n < 5);

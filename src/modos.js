@@ -81,7 +81,7 @@ function mdGateHTML(title) {
 }
 const mdPremiumBtn = cls => typeof VIEWS !== 'undefined' && VIEWS.licenca ? `<button type="button" class="btn ${cls === 'full' ? 'full' : 'sm'}" data-act="go" data-r="licenca">Conhecer o Premium</button>` : '';
 function mdPremiumSheet() {
-  openSheet(`<h2>Modo Experience é Premium</h2><p>${esc(gxhLockWhy())} O Modo Experience libera a personalização completa da interface e todo o catálogo da GLUXO Experience.</p><p>O Modo Padrão continua completo e gratuito: Resumo glicêmico, cards, Central de Métricas, alertas e todos os seus registros.</p><div class="stack" style="gap:8px">${mdPremiumBtn('full').replace('class="btn full"', 'class="btn pri full"')}<button type="button" class="btn full" data-act="close">Agora não</button></div>`);
+  openSheet(`<h2>Modo Experience é Premium</h2><p>${esc(gxhLockWhy())} O Modo Experience libera a personalização completa da interface e todo o catálogo da GLUXO Experience.</p><p>O Modo Padrão continua completo e gratuito: Resumo do Dia, cards, Central de Métricas, alertas e todos os seus registros.</p><div class="stack" style="gap:8px">${mdPremiumBtn('full').replace('class="btn full"', 'class="btn pri full"')}<button type="button" class="btn full" data-act="close">Agora não</button></div>`);
 }
 
 /* ---------- entrada da personalização nas telas de ajustes ---------- */
@@ -112,7 +112,7 @@ function mdCard() {
   return `<h2 class="sec">Modo de interface</h2><div class="card md-card"><div class="md-opts" role="radiogroup" aria-label="Modo de interface">`
     + opt('standard', ['cfg', 'Gratuito'], 'Modo Padrão', 'Utilize a interface tradicional do GLUXO, com os cards e recursos disponíveis no plano gratuito.', true)
     + opt('experience', ['on', 'Premium'], 'Modo Experience', 'Desbloqueie uma experiência avançada, com personalização completa da interface e acesso ao catálogo GLUXO Experience. Exclusivo Premium.', auth)
-    + `</div>${mdLostNote()}${hint}<p class="hint md-hint">Alertas, lembretes, Resumo glicêmico e Central de Métricas são iguais nos dois modos. Trocar de modo não apaga registros, favoritos, fixados nem configurações.</p>${mdExclusiveHTML()}</div>`;
+    + `</div>${mdLostNote()}${hint}<p class="hint md-hint">Alertas, lembretes, Resumo do Dia e Central de Métricas são iguais nos dois modos. Trocar de modo não apaga registros, favoritos, fixados nem configurações.</p>${mdExclusiveHTML()}</div>`;
 }
 /* ---------- card Premium de acesso ao GLUXO Experience (Aparência, logo depois do tema) ---------- */
 const mdExpIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M19 2.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke="none"/></svg>';

@@ -17,8 +17,8 @@ const IN_IND = [
   { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude do período.' },
   { k: 'faixa', t: 'Dentro da faixa', d: 'Percentual das medições dentro da faixa-alvo.' },
   { k: 'hipo', t: 'Hipoglicemias', d: `Medições abaixo de ${INC.LIM.low} mg/dL no período.` },
-  { k: 'hiper', t: 'Acima da faixa', d: 'Medições acima da faixa-alvo no período.' },
-  { k: 'comp', t: 'Comparação com o período anterior', d: 'Variação percentual da média.' },
+  { k: 'hiper', t: 'Hiperglicemias', d: 'Medições acima da faixa-alvo no período.' },
+  { k: 'comp', t: 'Comparativo Glicêmico', d: 'Variação percentual da média.' },
   { k: 'hba', t: 'HbA1c estimada', d: 'Estimativa de HbA1c dos últimos 90 dias.' }
 ];
 /* Indicadores usados só na migração do formato antigo (v1). Na instalação padrão nenhum indicador aparece: todos começam ocultos, em "Indicadores" do menu Personalizar. */
@@ -43,18 +43,18 @@ const IN_CARDS = [
   { k: 'evotrat', t: 'Tratamento e Evolução', d: 'Glicemia, aplicações e alterações do tratamento na mesma linha do tempo.' },
   { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude das medições.' },
   { k: 'med', t: 'Média no período', d: 'Média do período e diferença para o anterior.' },
-  { k: 'cmp', t: 'Comparação', d: 'Período atual comparado ao anterior.' },
+  { k: 'cmp', t: 'Comparativo Glicêmico', d: 'Período atual comparado ao anterior.' },
   { k: 'min', t: 'Menor', d: 'Menor glicemia do período.' },
   { k: 'max', t: 'Maior', d: 'Maior glicemia do período.' },
   { k: 'n', t: 'Medições', d: 'Quantidade de medições no período.' },
-  { k: 'hipo', t: `Medições abaixo de ${INC.LIM.low}`, d: `Medições abaixo de ${INC.LIM.low} mg/dL.` },
-  { k: 'hiper', t: 'Acima da faixa', d: 'Medições acima da faixa-alvo.' },
+  { k: 'hipo', t: 'Hipoglicemias', d: `Medições abaixo de ${INC.LIM.low} mg/dL.` },
+  { k: 'hiper', t: 'Hiperglicemias', d: 'Medições acima da faixa-alvo.' },
   { k: 'dist', t: 'Distribuição por faixa', d: 'Proporção das medições em cada faixa.' }
 ];
 /* Cards estruturais: NÃO fazem parte da lista personalizável (não entram em order/hidden, não têm alça nem ocultação).
-   Resumo glicêmico fica sempre no topo; Central de Métricas, sempre no final. */
-const IN_FIXED = [{ k: 'resumo', t: 'Resumo glicêmico', pos: 'top' }, { k: 'metricas', t: 'Central de Métricas', pos: 'bottom' }];
-/* Tela padrão, IGUAL para todos os planos, nesta ordem (entre o Resumo glicêmico e a Central de Métricas). Os demais ficam no menu Personalizar. */
+   Resumo do Dia fica sempre no topo; Central de Métricas, sempre no final. */
+const IN_FIXED = [{ k: 'resumo', t: 'Resumo do Dia', pos: 'top' }, { k: 'metricas', t: 'Central de Métricas', pos: 'bottom' }];
+/* Tela padrão, IGUAL para todos os planos, nesta ordem (entre o Resumo do Dia e a Central de Métricas). Os demais ficam no menu Personalizar. */
 const IN_VIS_DEF = ['hba', 'per', 'evo', 'trat', 'evotrat', 'med', 'cmp', 'min', 'max', 'n', 'hipo', 'hiper'];
 const IN_HIDDEN_DEF = IN_CARDS.map(c => c.k).filter(k => !IN_VIS_DEF.includes(k));
 /* Premium (apresentam métricas da Central de Métricas): visíveis no catálogo para todos, utilizáveis só com Premium. Os cards da tela padrão são gratuitos. */
@@ -195,7 +195,7 @@ function inSummary(m, opt) {
   if (!m.last) return 'Registre uma medição para o resumo aparecer aqui.';
   const parts = [], f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), f0 = x => Math.round(x).toLocaleString('pt-BR');
   const when = m.ageMs < 90 * 60e3 ? 'agora há pouco' : m.ageMs < 24 * 3600e3 ? `há ${Math.round(m.ageMs / 3600e3)} h` : `há ${Math.round(m.ageMs / 86400e3)} dia${Math.round(m.ageMs / 86400e3) === 1 ? '' : 's'}`;
-  /* opt.noLast: o Resumo glicêmico (só do dia atual) já mostra a última medição; o texto do período não a repete */
+  /* opt.noLast: o Resumo do Dia (só do dia atual) já mostra a última medição; o texto do período não a repete */
   if (!(opt && opt.noLast)) parts.push(`Última medição ${when}: ${f0(m.last.glucose)} mg/dL (${m.lastBand.txt.toLowerCase()}).`);
   if (m.stale) parts.push(m.sc.n ? 'Sem medições recentes; os números abaixo refletem o que foi registrado antes.' : 'Sem medições recentes.');
   if (m.sc.n) {
@@ -217,9 +217,9 @@ function inIndicator(k, m, extra) {
     case 'tend': return m.trend ? { k, t: 'Tendência', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '■', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'cmp', dir: m.trend.dir } : none('Tendência', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
     case 'faixa': return m.n ? { k, t: 'Na faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Na faixa', 'sem medições');
-    case 'hipo': return m.n ? { k, t: 'Abaixo de ' + INC.LIM.low, v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Abaixo de ' + INC.LIM.low, 'sem medições');
-    case 'hiper': return m.n ? { k, t: 'Acima da faixa', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Acima da faixa', 'sem medições');
-    case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Comparação', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Comparação', 'período anterior com poucas medições');
+    case 'hipo': return m.n ? { k, t: 'Hipoglicemias', v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Hipoglicemias', 'sem medições');
+    case 'hiper': return m.n ? { k, t: 'Hiperglicemias', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Hiperglicemias', 'sem medições');
+    case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Comparativo Glicêmico', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Comparativo Glicêmico', 'período anterior com poucas medições');
     case 'hba': return m.hba && m.hba.ok ? { k, t: 'HbA1c est.', v: '≈ ' + f1(m.hba.value), u: '%', sub: 'estimativa de 90 dias', tone: m.hba.tone || null, pm: 'hba' } : none('HbA1c est.', 'precisa de 30 medições em 20 dias');
   }
   return none(k);
@@ -313,7 +313,7 @@ function inShortcuts(inp) {
   return out.slice(0, 3);
 }
 
-/* ---------- Resumo glicêmico: só o dia atual ----------
+/* ---------- Resumo do Dia: só o dia atual ----------
    Usa as medições reais da data local de `now` (só quando não existe nenhuma medição real, em data alguma, usa os exemplos, como em inSituation). Independe do período (7/30/90 dias) e do dia escolhido na Evolução do dia.
    items: da medição mais recente para a mais antiga. Nada é estimado: sem medições, mean/min/max/last são null. */
 function inToday(records, now) {

@@ -108,7 +108,7 @@ function cxBoxHTML(route) {
   const foot = route === 'painel' && cxHas('ctxres') ? `<div class="cx-f"><button type="button" class="cx-b" data-act="go" data-r="ctxres">Insights e resumos</button><button type="button" class="cx-b" data-act="go" data-r="gxctx" aria-label="Configurar a inteligência contextual">Configurar</button></div>` : `<div class="cx-f"><button type="button" class="cx-b" data-act="go" data-r="gxctx" aria-label="Configurar a inteligência contextual">Configurar</button></div>`;
   return `<section class="card cx-box" data-cxr="${route}" aria-label="Assistência contextual">${items.map(cxItemHTML).join('')}${foot}</section>`;
 }
-/* Início: a caixa entra logo abaixo do Resumo glicêmico (que continua estrutural, no topo) */
+/* Início: a caixa entra logo abaixo do Resumo do Dia (que continua estrutural, no topo) */
 const cxVP0 = viewPainel;
 viewPainel = function () {
   const h = cxVP0(); try { if (typeof inEditing === 'function' && inEditing()) return h; const b = cxBoxHTML('painel'); if (!b) return h; const i = h.indexOf('<div class="pn-grid'); return i >= 0 ? h.slice(0, i) + b + h.slice(i) : h; } catch (e) { return h; }

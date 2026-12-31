@@ -167,9 +167,9 @@ ok(!/Math\.random|interpol/i.test(core.replace(/\/\*[\s\S]*?\*\//g, '').replace(
     await pg.click('[data-act="in-cust"]'); await pg.click('[data-act="in-indt"]'); await sleep(350);
     ok(await q('.in-av-add[data-k="ind-hipo"]') === 1 && await q('.in-av-add[data-k="ind-media"]') === 1, 'ui: indicadores ocultos aparecem em Cards disponíveis');
     await pg.click('.in-av-add[data-k="ind-hipo"]'); await sleep(250); await pg.click('.in-av-add[data-k="ind-media"]'); await sleep(250);
-    await pg.click('[data-act="in-done"]'); await sleep(250); ok(await q('.in-ind') === 2 && /Abaixo de/.test(await txt('.pn-grid')), 'ui: readicionar indicadores pelo Cards disponíveis');
+    await pg.click('[data-act="in-done"]'); await sleep(250); ok(await q('.in-ind') === 2 && /Hipoglicemias/.test(await txt('.pn-grid')), 'ui: readicionar indicadores pelo Cards disponíveis');
     const snap = await keys(); await pg.reload(); await sleep(1000); try { await pg.getByText('Continuar sem conta').click({ timeout: 1000 }); } catch (e) { } await noGate(pg);
-    const kept = await keys(); ok(kept === snap && kept !== after && await q('.in-ind') === 2 && /Abaixo de/.test(await txt('.pn-grid')), 'ui: preferências persistem depois de reabrir');
+    const kept = await keys(); ok(kept === snap && kept !== after && await q('.in-ind') === 2 && /Hipoglicemias/.test(await txt('.pn-grid')), 'ui: preferências persistem depois de reabrir');
     await pg.click('[data-act="in-cust"]'); await pg.click('[data-act="in-reset"]'); await pg.click('[data-act="in-reset-ok"]'); await sleep(250); await pg.click('[data-act="in-done"]'); await sleep(200); ok(await keys() === await pg.evaluate(() => IN_VIS_DEF.join()) && !/Abaixo de/.test(await txt('.pn-grid')) && await q('.in-ind') === 0, 'ui: restaurar organização padrão');
     await pg.evaluate(() => { localStorage.setItem('tb-inicio', JSON.stringify({ v: 2, order: IN_CARDS.map(c => c.k), hidden: ['ind-hipo', 'ind-hiper', 'ind-comp', 'ind-hba'] })); render(); }); await sleep(250);
     ok(await q('.in-hero') === 1 && await q('.in-pc') === 1 && await q('.mt-blk') === 1 && await q('.nav-in') === 1, 'ui: elementos essenciais continuam mesmo com tudo personalizável');

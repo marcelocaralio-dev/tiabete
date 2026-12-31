@@ -1,6 +1,6 @@
 /* ================= Base universal da página inicial: lógica pura (sem DOM, sem armazenamento, sem licença) =================
    Separa TRÊS coisas que nunca são tratadas como uma só configuração:
-     1) ESTRUTURA padrão do app: IN_DEF() (Resumo glicêmico no topo, cards gratuitos, Central de Métricas no final). Igual para todos.
+     1) ESTRUTURA padrão do app: IN_DEF() (Resumo do Dia no topo, cards gratuitos, Central de Métricas no final). Igual para todos.
      2) PREFERÊNCIAS pessoais de organização: o que foi salvo ('tb-inicio' e 'tb-gx'). Nunca são apagadas por mudança de plano.
      3) AUTORIZAÇÃO Premium: decidida só pelo licenciamento oficial (license.js). Aqui ela chega como um booleano `allowed`.
    Regra: a estrutura exibida = base universal quando não há autorização; base + preferências quando há. Quem trabalha no primeiro acesso,
