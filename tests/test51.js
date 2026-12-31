@@ -4,10 +4,10 @@ let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), ALL = C.IN_CARDS.map(c => c.k);
 /* ---- lógica pura ---- */
 const N = ALL.length;
-ok(N === 15 && new Set(ALL).size === N && C.IN_IND.every(i => ALL.includes('ind-' + i.k)) && C.IN_CARDS.every(c => c.t && c.d), 'catálogo: ids únicos, com nome e descrição');
+ok(N === 25 && new Set(ALL).size === N && C.IN_IND.every(i => ALL.includes('ind-' + i.k)) && C.IN_CARDS.every(c => c.t && c.d), 'catálogo: ids únicos, com nome e descrição');
 ok(!ALL.includes('resumo') && !ALL.includes('metricas') && same(C.IN_FIXED.map(x => x.k + ':' + x.pos), ['resumo:top', 'metricas:bottom']), 'estruturais fora do catálogo');
 const dirty = C.inCleanPrefs({ v: 2, order: ['resumo', 'metricas', 'dist', 'dist', 'x'], hidden: ['resumo', 'metricas', 'hba', 'hba'] });
-ok(!dirty.order.includes('resumo') && !dirty.order.includes('metricas') && dirty.order.length === N && new Set(dirty.order).size === N && same(dirty.hidden, ['hba']), 'estruturais nunca entram; sem duplicações');
+ok(!dirty.order.includes('resumo') && !dirty.order.includes('metricas') && dirty.order.length === N && new Set(dirty.order).size === N && same(dirty.hidden.filter(k => !k.startsWith('ind-')), ['hba']), 'estruturais nunca entram; sem duplicações');
 let p = C.inCleanPrefs({ v: 2, order: ALL, hidden: [] }); p = C.inHide(p, 'hipo'); p = C.inHide(p, 'hiper'); p = C.inHide(p, 'resumo');
 ok(same(p.hidden, ['hipo', 'hiper']) && C.inVisible(p).length === N - 2, 'ocultar vários; estrutural é ignorado');
 const mv = C.inMoveVisible(p, 'dist', -1); ok(mv.order.indexOf('dist') < mv.order.indexOf('cmp') && same(mv.hidden, p.hidden), 'mover pula os ocultos');

@@ -69,6 +69,7 @@
 .in-ind-t { font-family: var(--f-display); font-weight: 600; font-size: 13px; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .in-ind-row { display: flex; align-items: baseline; gap: 5px; min-width: 0; flex-wrap: wrap; }
 .in-ind-v, .in-arr { font-size: 22px; font-weight: 700; line-height: 1.15; }
+.in-ind-v.txt { font-size: 15px; }
 .in-arr.dir-up { color: var(--ds-warn); } .in-arr.dir-down { color: var(--ds-pos); } .in-arr.dir-flat { color: var(--mut); }
 .in-ind-u { font-size: 12.5px; color: var(--mut); } .in-ind-s { font-size: 12.5px; color: var(--mut); line-height: 1.3; }
 .in-bar { display: block; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 3px 0 1px; }

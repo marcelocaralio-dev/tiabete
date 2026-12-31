@@ -133,9 +133,22 @@ function inPeriodo(M) {
   </section>`;
 }
 /* Indicador do painel como card próprio (id do card: 'ind-' + indicador). Mesmos valores, textos e janela de detalhes de antes. */
+/* dados que os indicadores buscam fora do modelo puro (mesmas fontes dos cards correspondentes) */
+function inIndExtra(k, M) {
+  if (k === 'hoje') { const base = inReal(S.records).length ? inReal(S.records) : S.records; return { day: inDay(base, isoDate(new Date()), S.events) }; }
+  if (k === 'hipo' || k === 'hiper') { if (!M.sc.n) return {}; const b = bandCounts(M.rc); return { tone: k === 'hipo' ? vsFromLows(M.sc.hypo, M.sc.n, b.vlow > 0) : vsFromHighs(M.sc.hyper, M.sc.n, b.vhigh > 0) }; }
+  if (k === 'evotrat') { const d = evData('all').doses.slice().sort((a, b) => a.ts - b.ts).pop(); return d ? { dose: { v: d.units ? fU(d.units) : HM(d.ts), sub: `última aplicação · ${fmtDM(d.ts)} ${HM(d.ts)}` } } : {}; }
+  if (k === 'trat') {
+    if (!S.plan.types.length) return { trat: { sub: 'escolha como você trata o diabetes' } };
+    const rows = S.plan.types.includes('insulina') ? tkRows(Date.now()) : [], next = rows.filter(r => !r.rec && !r.skip && r.at).sort((a, b) => a.at - b.at)[0];
+    if (next) return { trat: { v: next.s.time, sub: `${next.at <= Date.now() ? 'atrasada' : 'próxima'} · ${next.s.it.name || 'Insulina'}` } };
+    const tr = pnTrat(); return { trat: tr.big !== '—' && !String(tr.big).includes('<') ? { v: String(tr.big), sub: tr.unit } : { sub: 'sem próxima dose hoje' } };
+  }
+  return {};
+}
 function inIndCard(k, M) {
-  const x = inIndicator(k, M);
-  const arrow = x.k === 'tend' ? `<span class="in-arr dir-${x.dir || 'none'}" aria-hidden="true">${x.v}</span>` : `<b class="num in-ind-v">${x.v}</b>`;
+  const x = inIndicator(k, M, inIndExtra(k, M));
+  const arrow = x.k === 'tend' ? `<span class="in-arr dir-${x.dir || 'none'}" aria-hidden="true">${x.v}</span>` : `<b class="num in-ind-v${x.txt ? ' txt' : ''}">${esc(x.v)}</b>`;
   return `<button type="button" class="in-ind${inTone(x.tone)}"${vsNorm(x.tone) ? ` data-vs="${vsNorm(x.tone)}" title="${vsText(x.tone)}"` : ''} data-pm="${x.pm}" aria-haspopup="dialog" aria-label="${esc(x.t)}: ${esc(x.v + ' ' + x.u)}, ${esc(x.sub)}${inStateAria(x.tone)}. Toque para ver os detalhes.">`
     + `<span class="in-ind-t">${esc(x.t)}</span><span class="in-ind-row">${arrow}<small class="in-ind-u">${esc(x.u)}</small></span><span class="in-ind-s">${esc(x.sub)}</span></button>`;
 }

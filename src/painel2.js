@@ -161,7 +161,7 @@ function viewPainelCards() {
   const pmOf = { cmp: 'cmp', hipo: 'hipo', hiper: 'hiper', var: 'var', dist: 'dist', hba: 'hba' };
   Object.keys(C).forEach(k => {
     if (!C[k]) return;
-    const pm = k.startsWith('ind-') ? inIndicator(k.slice(4), M).pm : pmOf[k];
+    const pm = k.startsWith('ind-') ? inIndicator(k.slice(4), M, inIndExtra(k.slice(4), M)).pm : pmOf[k];
     let x = pm && inSzOf(k) === 'x' ? inXRows(pm, d, M) : [];
     if (k === 'evo' && inSzOf(k) === 'x') x = [['Menor · maior', sc.n ? `${f0(sc.min)} · ${f0(sc.max)} mg/dL` : '—']];
     if (k === 'trat' && inSzOf(k) === 'x') x = tr.lines.filter(l => l.indexOf(':') > 0).map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).trim()]; });
@@ -173,7 +173,7 @@ function viewPainelCards() {
 }
 
 /* ---------- Janela flutuante (detalhes) ---------- */
-const PM_TITLES = { var: 'Variabilidade', hba: 'Hemoglobina glicada', evo: 'Evolução da glicemia', trat: 'Meu tratamento', tend: 'Tendência recente', cmp: 'Comparativo glicêmico', hipo: 'Hipoglicemias', hiper: 'Hiperglicemias', dist: 'Distribuição por faixa' };
+const PM_TITLES = { var: 'Variabilidade', hba: 'Hemoglobina glicada', evo: 'Evolução da glicemia', trat: 'Meu tratamento', tend: 'Tendência recente', cmp: 'Comparativo glicêmico', hipo: 'Hipoglicemias', hiper: 'Hiperglicemias', dist: 'Distribuição por faixa', hoje: 'Evolução do dia', evotrat: 'Tratamento e evolução', eventos: 'Acontecimentos' };
 const pmBig = (v, u, sub) => `<div class="pm-big"><span class="num">${v}</span>${u ? `<small>${u}</small>` : ''}</div>${sub ? `<p class="pm-sub">${sub}</p>` : ''}`;
 const pmRow = (a, b) => `<div class="row sp pm-r"><span class="dim">${a}</span><b class="num">${b}</b></div>`;
 const pmRecLine = r => r ? `${fn(r.glucose, 0)} mg/dL em ${fmtDate(r.date).slice(0, 5)}${r.noTime ? '' : ' às ' + r.time}` : 'nenhuma registrada';
@@ -222,6 +222,9 @@ function pmDetail(key) {
       return pmBig(f0(v.sd), 'mg/dL de desvio-padrão', per) + pmRow('Amplitude (maior − menor)', f0(v.amp) + ' mg/dL') + pmRow('Menor · maior', f0(sc.min) + ' · ' + f0(sc.max) + ' mg/dL') + pmRow('Média', fm(sc.mean) + ' mg/dL') + (cvOk ? pmRow('Coeficiente de variação', fn(v.cv, 0) + '%') : '') + pmRow('Desvio-padrão no período anterior', v.prevSd != null ? f0(v.prevSd) + ' mg/dL' : '—') + '<p class="hint">O desvio-padrão mostra o quanto as medições se afastam da média. Valores maiores indicam medições mais espalhadas. É uma descrição dos seus registros, não um diagnóstico.</p>';
     }
     case 'dist': return distBars(rc);
+    case 'hoje': { const t = isoDate(new Date()); return pmRecList(all.filter(r => r.date === t)); }
+    case 'evotrat': { const x = inIndExtra('evotrat', inModel()).dose; return pmRow('Última glicemia', pmRecLine(last)) + pmRow('Última aplicação', x ? `${x.v} · ${x.sub.replace('última aplicação · ', '')}` : 'nenhuma registrada'); }
+    case 'eventos': { const ev = inModel().events || []; return ev.length ? ev.map(e => `<p class="pm-sub"><b>${esc(e.title)}</b><br>${esc(e.text)}</p>`).join('') : '<p class="pm-sub">Nada a destacar.</p>'; }
   }
   return '';
 }

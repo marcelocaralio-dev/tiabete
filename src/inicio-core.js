@@ -14,7 +14,17 @@ const INC = (typeof module !== 'undefined' && typeof require === 'function') ? r
 /* Só entram indicadores que não repetem o destaque de um card da tela padrão. */
 const IN_IND = [
   { k: 'tend', t: 'Tendência recente', d: 'Últimos 7 dias comparados aos 7 anteriores.' },
-  { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude do período.' }
+  { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude do período.' },
+  { k: 'hoje', t: 'Evolução do dia', d: 'Medições de hoje dentro da faixa.' },
+  { k: 'hba', t: 'Hemoglobina glicada', d: 'HbA1c estimada pelo app (não é exame).' },
+  { k: 'evo', t: 'Evolução da glicemia', d: 'Média das medições do período.' },
+  { k: 'trat', t: 'Meu tratamento', d: 'Próxima aplicação ou dose.' },
+  { k: 'evotrat', t: 'Tratamento e evolução', d: 'Última aplicação registrada.' },
+  { k: 'cmp', t: 'Variação da média', d: 'Média do período contra o anterior.' },
+  { k: 'hipo', t: 'Hipoglicemias', d: 'Quantidade no período e menor glicemia.' },
+  { k: 'hiper', t: 'Hiperglicemias', d: 'Quantidade no período e maior glicemia.' },
+  { k: 'dist', t: 'Distribuição por faixa', d: 'Parte das medições dentro da faixa.' },
+  { k: 'eventos', t: 'Acontecimentos', d: 'O acontecimento mais recente.' }
 ];
 /* Indicadores usados só na migração do formato antigo (v1). Na instalação padrão nenhum indicador aparece: todos começam ocultos, em "Indicadores" do menu Personalizar. */
 const IN_IND_DEF = ['tend', 'var'];
@@ -53,11 +63,11 @@ const IN_HIDDEN_DEF = IN_CARDS.map(c => c.k).filter(k => !IN_VIS_DEF.includes(k)
    direta: hipo/hiper (hipo e hiperglicemia; menor e maior em controle glicêmico), dist (controle glicêmico), var e ind-var (variabilidade);
    parcial: evo (controle glicêmico: média e faixa), cmp e ind-tend (evolução histórica), hoje (distribuição temporal);
    sem correspondência: per, trat, evotrat, atalhos, eventos; hba é estimativa própria, fora da Central. hoje e eventos seguem Premium como antes. */
-const IN_PREMIUM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var'];
+const IN_PREMIUM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-hoje', 'ind-dist', 'ind-eventos'];
 const inIsPremium = k => IN_PREMIUM.includes(k);
 const inIsInd = k => IN_IND.some(i => inIndId(i.k) === k);
 /* Dependem do seletor 7/30/90 dias: o card "Período de análise" fica sempre acima deles. */
-const IN_PERDEP = ['evo', 'cmp', 'hipo', 'hiper', 'var', 'dist', 'ind-var'];
+const IN_PERDEP = ['evo', 'cmp', 'hipo', 'hiper', 'var', 'dist', 'ind-var', 'ind-evo', 'ind-cmp', 'ind-hipo', 'ind-hiper', 'ind-dist'];
 function inPeriodFirst(keys) {
   const i = keys.indexOf('per'); if (i < 0) return keys;
   const before = keys.slice(0, i), early = before.filter(k => IN_PERDEP.includes(k));
@@ -93,6 +103,8 @@ function inCleanPrefs(v) {
   (Array.isArray(v.order) ? v.order : []).forEach(k => { if (keys.includes(k) && !seen.has(k)) { seen.add(k); order.push(k); } });
   keys.forEach(k => { if (!seen.has(k)) { const i = k === 'evotrat' ? order.indexOf('trat') : -1; if (i >= 0) order.splice(i + 1, 0, k); else order.push(k); } }); /* card novo entra logo abaixo de Meu tratamento */
   let hidden = [...new Set((Array.isArray(v.hidden) ? v.hidden : []).filter(k => keys.includes(k)))];
+  /* indicadores que ainda não existiam nas preferências guardadas começam ocultos: a tela de quem já usa não muda */
+  IN_IND.forEach(i => { const k = inIndId(i.k); if (!IN_IND_DEF.includes(i.k) && !seen.has(k) && !hidden.includes(k)) hidden.push(k); });
   if (IN_PERDEP.some(k => !hidden.includes(k))) hidden = hidden.filter(k => k !== 'per');   /* com card do período na tela, o seletor não some */
   const out = { v: IN_VER, order: inPeriodFirst(order), hidden }, sz = {};
   if (v.sz && typeof v.sz === 'object') keys.forEach(k => { if (v.sz[k] === 'c' || v.sz[k] === 'x') sz[k] = v.sz[k]; });
@@ -205,11 +217,23 @@ function inSummary(m, opt) {
 /* Valor de cada indicador prioritário. tone: normal | attention | critical | null (padrão único de três estados, logic.js). Nunca devolve número sem base: sem dados → v '—'. */
 function inIndicator(k, m, extra) {
   const f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), sg = (x, d) => { const r = Math.round(x * 10 ** d) / 10 ** d; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
-  const PMK = { tend: 'tend', var: 'var' };
+  const x = extra || {}, PMK = Object.fromEntries(IN_IND.map(i => [i.k, i.k]));
+  const card = (v, u, sub, tone) => ({ k, t: IN_IND.find(i => i.k === k).t, v: String(v), u, sub, tone: tone || null, pm: PMK[k] });
+  const nome = (IN_IND.find(i => i.k === k) || {}).t;
   const none = (t, sub) => ({ k, t, v: '—', u: '', sub: sub || 'sem dados suficientes', tone: null, pm: PMK[k] });
   switch (k) {
     case 'tend': return m.trend ? { k, t: 'Tendência recente', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '→', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 1) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'tend', dir: m.trend.dir } : none('Tendência recente', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
+    case 'hoje': return x.day && x.day.n ? card(`${x.day.inRange}/${x.day.n}`, 'na faixa', 'hoje') : none(nome, 'nenhuma medição hoje');
+    case 'hba': return m.hba && m.hba.ok ? card('≈ ' + inMean(m.hba.value), '%', 'estimada, não é exame', m.hba.tone) : none(nome, 'faltam medições para estimar');
+    case 'evo': return m.sc.n ? card(inMean(m.sc.mean), 'mg/dL', `média de ${m.period} dias`) : none(nome, 'sem medições no período');
+    case 'trat': return x.trat && x.trat.v ? card(x.trat.v, '', x.trat.sub) : none(nome, (x.trat && x.trat.sub) || 'sem próxima dose');
+    case 'evotrat': return x.dose ? card(x.dose.v, '', x.dose.sub) : none(nome, 'sem aplicações registradas');
+    case 'cmp': return inCmpOk(m.sc, m.sp) ? card(sg(m.cmp.pct, 0), '%', `contra ${m.period} dias anteriores`) : none(nome, 'precisa de 5 medições em cada período');
+    case 'hipo': case 'hiper': { if (!m.sc.n) return none(nome, 'sem medições no período'); const lo = k === 'hipo', q = lo ? m.sc.hypo : m.sc.hyper;
+      return card(q, q === 1 ? 'medição' : 'medições', `${lo ? 'menor' : 'maior'}: ${f0(lo ? m.sc.min : m.sc.max)} mg/dL`, x.tone); }
+    case 'dist': return m.n ? card(Math.round(m.bc.ok / m.n * 100) + '%', 'dentro da faixa', `${m.period} dias`) : none(nome, 'sem medições no período');
+    case 'eventos': return m.events && m.events[0] ? Object.assign(card(m.events[0].title, '', 'mais recente', m.events[0].tone), { txt: true }) : none(nome, 'nada a destacar');
   }
   return none(k);
 }
