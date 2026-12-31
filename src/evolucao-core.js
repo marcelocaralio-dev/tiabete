@@ -1,4 +1,4 @@
-/* ================= Tratamento e Evolução · núcleo (sem DOM, testável em Node) =================
+/* ================= Tratamento e evolução · núcleo (sem DOM, testável em Node) =================
    Só organiza o que foi registrado: medições, aplicações de insulina, tomadas de medicamentos e alterações do tratamento.
    Nada é estimado, interpolado ou atribuído como causa; prescrição (cadastro) nunca vira aplicação. */
 const EV_NEAR_MS = 3 * 3600e3;  /* "próximo no tempo" nos detalhes */

@@ -1,6 +1,6 @@
 /* ================= Relatórios personalizados · núcleo (sem DOM, testável em Node) =================
    Não há segunda estrutura analítica: o documento é montado a partir dos MESMOS cálculos do app (injetados em "D"):
-   Central de Métricas (mtCalc/mtGoals), Análise (anBlocks/anSlots), Comparação (cpModel), Recorrência (rcModel),
+   Central de métricas (mtCalc/mtGoals), Análise (anBlocks/anSlots), Comparação (cpModel), Recorrência (rcModel),
    Refeições (rfModel) e logic.js. O mesmo modelo de documento alimenta a pré-visualização e o PDF, então gráfico e número nunca divergem.
    Regras de integridade:
    · só lê dados: nada é gravado nem alterado; cada período usa apenas os registros das suas próprias datas;
@@ -14,7 +14,7 @@ const RP_CHARTS = { serie: 'Medições ao longo do período', diatipico: 'Dia t�
 const RP_ALL_IND = Object.keys(RP_IND), RP_ALL_SEC = RP_SECS.map(s => s[0]), RP_ALL_CH = Object.keys(RP_CHARTS);
 const RP_TPL = [
   { k: 'geral', t: 'Relatório glicêmico geral', d: 'Resumo, indicadores, gráficos e ocorrências do período', secs: ['resumo', 'indicadores', 'graficos', 'eventos'], ind: ['media', 'mediana', 'faixa', 'tir', 'tbr', 'tar', 'reg'], charts: ['serie', 'faixas'] },
-  { k: 'metricas', t: 'Relatório de métricas', d: 'Indicadores da Central de Métricas com distribuição por faixa', secs: ['indicadores', 'graficos'], ind: RP_ALL_IND, charts: ['faixas', 'diatipico'] },
+  { k: 'metricas', t: 'Relatório de métricas', d: 'Indicadores da Central de métricas com distribuição por faixa', secs: ['indicadores', 'graficos'], ind: RP_ALL_IND, charts: ['faixas', 'diatipico'] },
   { k: 'horarios', t: 'Relatório por horários', d: 'Como as medições se distribuem ao longo do dia', secs: ['horarios', 'graficos'], ind: [], charts: ['horarios', 'diatipico'] },
   { k: 'refeicoes', t: 'Relatório por refeições', d: 'Glicemia antes e depois de cada refeição', secs: ['refeicoes'], ind: [], charts: [] },
   { k: 'eventos', t: 'Relatório de eventos recorrentes', d: 'Hipoglicemias, hiperglicemias, marcações e padrões que se repetem', secs: ['eventos'], ind: [], charts: [] },
@@ -153,7 +153,7 @@ function rpBuild(cfg0, src, D) {
     put('resumo', 'Resumo geral', P.map(txt));
   }
 
-  /* 4. indicadores principais (Central de Métricas: mtCalc) */
+  /* 4. indicadores principais (Central de métricas: mtCalc) */
   if (has('indicadores') && n && c.ind.length) {
     const r = { media: ['Média', rpNum(m.mean) + ' mg/dL'], mediana: ['Mediana', rpNum(m.median) + ' mg/dL'], faixa: ['Menor / maior valor', rpNum(m.min, 0) + ' / ' + rpNum(m.max, 0) + ' mg/dL'], dp: ['Desvio-padrão', m.sd != null ? rpNum(m.sd) + ' mg/dL' : '—'], cv: ['Coeficiente de variação', m.cv != null ? rpNum(m.cv) + '%' : '—'],
       tir: [`Medições entre ${g.low} e ${g.high} mg/dL`, rpNum(m.tir) + '% (' + m.cnt.ok + ' de ' + n + ')'], tbr: [`Medições abaixo de ${g.low} mg/dL`, rpNum(m.tbr) + '% (' + m.below + ' de ' + n + ')'], tar: [`Medições acima de ${g.high} mg/dL`, rpNum(m.tar) + '% (' + m.above + ' de ' + n + ')'],
@@ -300,7 +300,7 @@ function rpBuild(cfg0, src, D) {
     if (noTime) L.push(`${noTime} medição(ões) sem horário não entram nas análises por faixa de horário.`);
     if (recs.some(r => !r.context || r.context === 'outro') && (has('horarios') || has('refeicoes'))) L.push(`${recs.filter(r => !r.context || r.context === 'outro').length} medição(ões) sem contexto específico não entram nas análises por contexto e refeição.`);
     L.push('Glicemia capilar são medições pontuais: dias e horários sem medição não são estimados, e percentuais são proporções de medições, não tempo na faixa.');
-    if (has('indicadores') && (g.low !== lim.low || g.high !== lim.high)) L.push(`Os indicadores usam a faixa configurada na Central de Métricas (${g.low} a ${g.high} mg/dL); as demais análises usam ${lim.low} e ${lim.high} mg/dL (jejum: ${D.FAST.high}).`);
+    if (has('indicadores') && (g.low !== lim.low || g.high !== lim.high)) L.push(`Os indicadores usam a faixa configurada na Central de métricas (${g.low} a ${g.high} mg/dL); as demais análises usam ${lim.low} e ${lim.high} mg/dL (jejum: ${D.FAST.high}).`);
     if (cpOk && CP.limits.length) L.push('Comparação: ' + CP.limits.join(' '));
   }
   if (RF && RF.quality && has('refeicoes') && RF.quality.fraca.length) L.push(`${RF.quality.fraca.length} refeição(ões) têm registro incompleto (sem horário ou só classificadas) e pesam menos na análise.`);

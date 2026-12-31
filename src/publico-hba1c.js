@@ -43,7 +43,7 @@ function pubHbaPn(card, e) {
   const lab = col('lab sp', 'Laboratório', L ? L.value : null, '', L ? 'Exame de ' + fmtDate(L.date) : PUB_SEM_LAB, L ? 'Exame de ' + fmtDate(L.date) : 'Sem resultado', true);
   const est = col('est sp', 'Estimada', e.ok ? e.value : null, '≈ ', e.ok ? 'Pela glicemia dos últimos 90 dias. Não é exame.' : 'Estimativa indisponível. Falta: ' + e.falta.join('; ') + '.', e.ok ? 'Do app · não é exame' : pubEstCurto(e), false, pubEstBarra(e));
   const aria = (L ? `HbA1c laboratorial ${fn(L.value, 1)} por cento, exame de ${fmtDate(L.date)}. ` : 'Sem HbA1c laboratorial. ') + `HbA1c estimada ${pubEstTxt(e)}` + (e.ok ? `, confiabilidade da estimativa ${e.conf.score}%, ${e.conf.txt.toLowerCase()}` : '');
-  return card('hba', 'wide', 'hb', 'Hemoglobina glicada (HbA1c)', `<span class="pub-hg">${lab}${est}</span>${e.ok ? pubEstDados(e, true) + pubEstExplica() : ''}`, aria, L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null);
+  return card('hba', 'wide', 'hb', 'Hemoglobina glicada', `<span class="pub-hg">${lab}${est}</span>${e.ok ? pubEstDados(e, true) + pubEstExplica() : ''}`, aria, L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null);
 }
 const pubInIndicator = inIndicator;
 inIndicator = function (k, m, extra) {

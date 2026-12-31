@@ -1,4 +1,4 @@
-/* ================= Tratamento e Evolução · card do Início e tela completa ================= (núcleo: evolucao-core.js)
+/* ================= Tratamento e evolução · card do Início e tela completa ================= (núcleo: evolucao-core.js)
    UM ÚNICO gráfico: curva sólida das medições, faixa de referência, barras das aplicações (sempre no horário real) e marcadores de alteração.
    Exclusivamente histórico: não classifica, não recomenda, não interpreta. */
 /* acompanhamento por hora: uma única linha de tempo contínua; nada é agrupado nem comparado entre períodos */
@@ -209,7 +209,7 @@ function evCard() {
   const which = !days.length ? 'Nenhum registro ainda' : `${days.length > 1 ? `Últimos ${days.length} dias` : 'Último dia'} com registros (${days.map(d => fmtDM(d)).join(' · ')})`;
   const where = days.length > 1 ? 'nos dias mostrados' : 'no dia mostrado';
   const none = !days.length ? '' : !hasDose ? `Nenhuma aplicação de insulina ${where}.` : !hasUI ? `Nenhuma dose informada ${where}.` : '';
-  return `<div class="pn-c pn-evotrat wide" role="button" tabindex="0" data-act="go" data-r="evolucao" aria-label="Tratamento e Evolução, ${upTo}. Toque para abrir.">${pnHead('trend', 'Tratamento e Evolução')}
+  return `<div class="pn-c pn-evotrat wide" role="button" tabindex="0" data-act="go" data-r="evolucao" aria-label="Tratamento e evolução, ${upTo}. Toque para abrir.">${pnHead('trend', 'Tratamento e evolução')}
     <span class="pn-sub ev-cs"><b>${esc(D.name)}</b><span class="num">${upTo}</span></span>
     ${resumo}<div class="ev-mwrap" style="height:${H}px"><div class="ev-y" aria-hidden="true">${yax}</div>
       <div class="ev-mscroll" data-noswipe data-last="${last ? n1(X(last)) : ''}"><svg class="ev-mini" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${m}</svg></div></div>
@@ -441,4 +441,4 @@ document.addEventListener('click', async e => {
   else return;
   render();
 });
-TITLES.evolucao = 'Tratamento e Evolução'; MI.evolucao = '<path d="M3 17l5-6 4 3 4-7 5 5M3 21h18"/>'; VIEWS.evolucao = viewEvolucao;
+TITLES.evolucao = 'Tratamento e evolução'; MI.evolucao = '<path d="M3 17l5-6 4 3 4-7 5 5M3 21h18"/>'; VIEWS.evolucao = viewEvolucao;

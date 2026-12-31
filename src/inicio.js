@@ -2,10 +2,10 @@
    Centro de acompanhamento. A lógica (sem DOM) está em inicio-core.js; aqui só há montagem de HTML e eventos.
    Estrutura da tela (de cima para baixo):
    1. avisos e lembretes (banners existentes, intactos)
-   2. Resumo do Dia (estrutural, fixo no topo; só o dia atual, recolhido/expandido)
+   2. Resumo do dia (estrutural, fixo no topo; só o dia atual, recolhido/expandido)
    3. Cards personalizáveis, todos movíveis e ocultáveis (ordem e visibilidade escolhidas pela pessoa): Período de análise (7/30/90 dias e texto),
       indicadores do painel (um card cada), atalhos contextuais, acontecimentos importantes e os demais cartões do Início
-   4. Central de Métricas (estrutural, fixa no final; bloco existente, adicionado por viewPainel) */
+   4. Central de métricas (estrutural, fixa no final; bloco existente, adicionado por viewPainel) */
 const IN_LS = 'tb-inicio';
 let inPrefsRaw, inPrefsCache = null, inMemo = { key: '', m: null };
 /* Preferências GUARDADAS (nunca apagadas por mudança de plano). inPrefs() é o layout EFETIVO: sem autorização Premium os itens Premium ficam de fora. */
@@ -58,7 +58,7 @@ const inTone = t => vsClass(t) ? ' ' + vsClass(t) : '';
 const inStateAria = t => vsNorm(t) ? ', estado ' + vsText(t).toLowerCase() : '';
 const inBand = k => k === 'ok' ? 'ok' : (k === 'low' || k === 'vlow') ? 'low' : 'high';
 
-/* ---------- 2. Resumo do Dia (só o dia atual) e período de análise (componente independente) ---------- */
+/* ---------- 2. Resumo do dia (só o dia atual) e período de análise (componente independente) ---------- */
 /* Barra de faixa glicêmica: mesmas faixas, cores e escala (30–600) do glicosímetro (GZ, GZ_ZONES, gzFrac em charts.js).
    `pv` = {f, v, st} da última barra desenhada: a animação do marcador (e da cor) parte dali.
    g == null (sem medição no dia): barra neutra, todas as faixas atenuadas e sem marcador.
@@ -76,7 +76,7 @@ function inRangeBar(g, anim, pv, ctx) {
   const ticks = C.ticks.map(t => t === LIM.high ? top : t).filter(t => t > C.min && t < C.max).map(t => `<span style="left:${pc(gzFrac('ult', t))}%">${t}</span>`).join('');
   return `<span class="in-rb s-${st}${none ? ' none' : ''}" style="--p:${pc(f)}%;--pf:${pc(p0.f)}%;--gc:${GZ_COL[st]};--gc0:${GZ_COL[p0.st]}" aria-hidden="true"><span class="in-rb-bar">${segs}${none ? '' : '<i class="in-rb-mk"></i>'}</span><span class="in-rb-t">${ticks}</span></span>`;
 }
-/* Cartão "Resumo do Dia": só medições da data local de hoje (inToday). Recolhido: última glicemia + barra + média e registros do dia.
+/* Cartão "Resumo do dia": só medições da data local de hoje (inToday). Recolhido: última glicemia + barra + média e registros do dia.
    Expandido (toque no cartão): estatísticas do dia e todos os registros, do mais recente ao mais antigo. Não depende do período 7/30/90. */
 const inRsIso = () => isoDate(new Date());
 /* horário digitado à frente do relógio não é "agora" */
@@ -91,8 +91,8 @@ function inHero() {
   const pv = inRsMem, bar = inRangeBar(g, gAnim, pv, has ? last.context : ''), from = pv ? pv.v : GZ.ult.min;
   const dayTxt = 'Hoje · ' + fmtDate(T.iso).slice(0, 5);
   const title = has
-    ? `<button type="button" class="in-rs-tg" data-act="in-rs" aria-expanded="${open}" aria-controls="in-rs-x" aria-label="Resumo do Dia, ${open ? 'expandido' : 'recolhido'}. ${open ? 'Toque para recolher' : 'Toque para ver todos os registros de hoje'}.">Resumo do Dia</button>`
-    : 'Resumo do Dia';
+    ? `<button type="button" class="in-rs-tg" data-act="in-rs" aria-expanded="${open}" aria-controls="in-rs-x" aria-label="Resumo do dia, ${open ? 'expandido' : 'recolhido'}. ${open ? 'Toque para recolher' : 'Toque para ver todos os registros de hoje'}.">Resumo do dia</button>`
+    : 'Resumo do dia';
   const head = `<header class="in-rs-h"><h2 class="in-rs-t">${title}</h2><span class="in-rs-d num">${esc(dayTxt)}</span>${has ? '<span class="ds-chev in-rs-chev" aria-hidden="true"></span>' : ''}</header>`;
   const when = has ? (last.noTime ? '<span>Sem horário</span>' : `<span>${last.time}</span><span class="in-ago" data-ts="${last.ts}">${esc(inAgo(last.ts))}</span>`) + (last.context && CONTEXTS[last.context] ? `<span class="tag">${esc(CONTEXTS[last.context])}</span>` : '') : '';
   const lastBlk = has
@@ -118,14 +118,14 @@ function inHero() {
     </div></div>`;
   }
   const cls = has ? 'b-' + bnd.k : 'b-none';
-  return `<section class="in-hero ${cls}${open ? ' open' : ''}${has ? ' can-open' : ''}" data-day="${T.iso}" aria-label="Resumo do Dia">${head}${lastBlk}${ind}${more}</section>`;
+  return `<section class="in-hero ${cls}${open ? ' open' : ''}${has ? ' can-open' : ''}" data-day="${T.iso}" aria-label="Resumo do dia">${head}${lastBlk}${ind}${more}</section>`;
 }
 /* Aviso discreto quando a última medição de todas tem mais de 48 h (independe do período e do dia). */
 function inStale(M) {
   return M.stale ? `<div class="in-stale" role="status"><span>Sem medições há ${Math.round(M.ageMs / 86400e3)} dias.</span><button type="button" class="btn sm" data-act="new">Nova medição</button></div>` : '';
 }
 /* Período de análise: card editável (movível e ocultável como os demais). O seletor 7/30/90 dias (data-act="period", S.period) e as datas do
-   período ficam aqui (sem estatísticas: elas pertencem aos outros cards); os indicadores são cards próprios (inIndCard). Nada disso altera o Resumo do Dia. */
+   período ficam aqui (sem estatísticas: elas pertencem aos outros cards); os indicadores são cards próprios (inIndCard). Nada disso altera o Resumo do dia. */
 function inPeriodo(M) {
   return `<section class="in-pc wide" aria-label="Período de análise">
     <div class="in-per"><span class="eyebrow in-per-t">Período de análise</span><span class="eyebrow num in-per-r">${fmtDM(M.cur[0])} – ${fmtDM(M.cur[1])}</span></div>
@@ -259,7 +259,7 @@ function inXRows(pm, d, M) {
    O estado aberto vale só enquanto o app está aberto (S.cpOpen). */
 const IN_CP = {
   hba: ['Hemoglobina glicada', 'Ver detalhes'], evo: ['Evolução da glicemia', 'Ver detalhes'], trat: ['Meu tratamento', 'Abrir Meu tratamento'],
-  evotrat: ['Tratamento e Evolução', 'Ver histórico completo'], var: ['Variabilidade', 'Ver detalhes'], dist: ['Distribuição por faixa', 'Ver detalhes'],
+  evotrat: ['Tratamento e evolução', 'Ver histórico completo'], var: ['Variabilidade', 'Ver detalhes'], dist: ['Distribuição por faixa', 'Ver detalhes'],
   hoje: ['Evolução do dia', ''], eventos: ['Acontecimentos importantes', '']
 };
 function inCompact(k, html) {
@@ -350,7 +350,7 @@ window.addEventListener('resize', () => { try { inFit(); } catch (e) { } });
 
 /* ---------- 6. Personalização direto no Início ----------
    Estado de edição só em memória (S.inEdit); ordem e ocultos vão para 'tb-inicio' (mesmo mecanismo de antes, com cópia durável em persist.js).
-   Resumo do Dia e Central de Métricas são estruturais (IN_FIXED): nunca entram na lista, nunca têm alça nem ocultação. */
+   Resumo do dia e Central de métricas são estruturais (IN_FIXED): nunca entram na lista, nunca têm alça nem ocultação. */
 const inEditing = () => !!S.inEdit && S.route === 'painel' && typeof pnlMode !== 'undefined' && pnlMode !== 'classic';
 const inSpan = html => { const t = (/^\s*<[^>]*>/.exec(html) || [''])[0]; return /class="[^"]*\b(wide|in-card)\b/.test(t) ? 'wide' : /class="[^"]*\bmini\b/.test(t) ? 'mini' : /class="[^"]*\bin-ind\b/.test(t) ? 'ind' : ''; };
 const inCardT = k => (IN_CARDS.find(c => c.k === k) || {}).t || k;
@@ -377,7 +377,7 @@ function inEditBar() {
     ${cat('in-ai-b', !!S.inIndOpen, 'in-indt', 'in-cat-i', 'trend', 'Indicadores', av.filter(c => inIsInd(c.k)), 'Nenhum indicador oculto.')}
     <p class="in-sr" id="in-live" role="status" aria-live="polite"></p></div>`;
 }
-const inFixRow = pos => `<div class="in-fixrow" aria-hidden="true">${pnIc('lock')}<span>${pos === 'top' ? 'Resumo do Dia · fixo no topo' : 'Central de Métricas · fixa no final'}</span></div>`;
+const inFixRow = pos => `<div class="in-fixrow" aria-hidden="true">${pnIc('lock')}<span>${pos === 'top' ? 'Resumo do dia · fixo no topo' : 'Central de métricas · fixa no final'}</span></div>`;
 /* Em edição cada cartão ganha uma moldura sem mudar o cartão: alça de arraste e botão de ocultar sobre a borda superior; tamanho em faixa própria abaixo dele. */
 const IN_SZ_IC = { c: '<rect x="8" y="10" width="8" height="4" rx="1.5"/>', n: '<rect x="6" y="8" width="12" height="8" rx="2"/>', x: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/>' };
 function inSizeCtl(k, t, sz) {
@@ -550,7 +550,7 @@ document.addEventListener('click', e => {
 });
 
 
-/* ---------- Resumo do Dia: expandir/recolher (sem navegar, sem redesenhar a tela) ---------- */
+/* ---------- Resumo do dia: expandir/recolher (sem navegar, sem redesenhar a tela) ---------- */
 function inPanelToggle(btn, open) {
   const sec = btn.closest('.in-ed-p'), b = sec && sec.querySelector('.in-ed-pb'); if (!sec) return;
   sec.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); if (b) { if (open) b.removeAttribute('inert'); else b.setAttribute('inert', ''); }
@@ -559,7 +559,7 @@ function inRsToggle(el) {
   const sec = el.closest('.in-hero'); if (!sec || !sec.classList.contains('can-open')) return;
   const open = !sec.classList.contains('open'), tg = sec.querySelector('.in-rs-tg'), x = sec.querySelector('.in-rs-xin');
   sec.classList.toggle('open', open); S.rsOpen = open;
-  if (tg) { tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', `Resumo do Dia, ${open ? 'expandido' : 'recolhido'}. ${open ? 'Toque para recolher' : 'Toque para ver todos os registros de hoje'}.`); }
+  if (tg) { tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', `Resumo do dia, ${open ? 'expandido' : 'recolhido'}. ${open ? 'Toque para recolher' : 'Toque para ver todos os registros de hoje'}.`); }
   if (x) { if (open) x.removeAttribute('inert'); else x.setAttribute('inert', ''); }
   if (!open && el !== tg) { /* "Recolher" no fim da lista: devolve o foco ao título e mantém o cartão à vista */
     if (tg) { try { tg.focus({ preventScroll: true }); } catch (e) { } }

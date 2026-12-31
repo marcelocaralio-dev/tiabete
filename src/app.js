@@ -1047,7 +1047,7 @@ function navHTML() {
 function backOf(r) { return r === 'gxvis' || r === 'gxorg' ? 'gxexp' : r === 'metrica' ? 'metricas' : r === 'metricas' ? 'painel' : r === 'alertashist' ? 'lembretes' : r === 'esquemas' ? 'perfil' : r === 'exame' || r === 'comparar' ? 'exames' : r === 'exameh' ? 'exames' : r === 'insulinas' && S.prevRoute === 'painel' ? 'painel' : 'mais'; }
 /* Rotas antigas de configuração de alertas: viram atalhos para a página única Alertas e lembretes (nenhuma tela separada) */
 const ROUTE_ALIAS = { insrem: 'lembretes', alertasp: 'lembretes' };
-/* Análise e Central de Métricas: ao sair da tela, os cards voltam a recolhidos (a Central e o detalhe de indicador contam como a mesma área). */
+/* Análise e Central de métricas: ao sair da tela, os cards voltam a recolhidos (a Central e o detalhe de indicador contam como a mesma área). */
 function navLeave(from, to) { const mt = x => x === 'metricas' || x === 'metrica'; if (from === 'analise' && to !== 'analise' && typeof anReset === 'function') anReset(); if (mt(from) && !mt(to) && typeof mtReset === 'function') mtReset(); }
 function go(r) { r = ROUTE_ALIAS[r] || r; navLeave(S.route, r); if (r === 'mais' && S.route !== 'mais' && hubOf(S.route)) S.maisOpen = hubOf(S.route); if (r !== S.route) S.prevRoute = S.route; if (S.route === 'bolus' && r !== 'bolus' && S.blUi) { S.blUi.area = null; S.blUi.cfgPage = null; S.blUi.an = null; } S.route = r; navHash(r); render(); window.scrollTo(0, 0); }
 /* troca o endereço sem criar entrada no histórico (o "voltar" é do src/voltar.js) e avisa quem escuta hashchange */

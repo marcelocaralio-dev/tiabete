@@ -228,7 +228,7 @@ async function makeSummaryPDF() {
         ['Abaixo de ' + LIM.low, `${st.hypo} (${(st.hypo / st.n * 100).toFixed(0)}%)`, 'Acima da faixa (' + LIM.high + '; jejum ' + FAST.high + ')', `${st.hyper} (${(st.hyper / st.n * 100).toFixed(0)}%)`]], { 0: { fontStyle: 'bold' }, 2: { fontStyle: 'bold' } });
       tbl(['Faixa (mg/dL)', 'Medicoes', '%'], BAND_LIST.map(b => [b.label + '  ' + b.name, String(bc[b.k]), (bc[b.k] / st.n * 100).toFixed(0) + '%']), { 0: { cellWidth: 260 } });
     }
-    h2('Hemoglobina glicada (HbA1c)');
+    h2('Hemoglobina glicada');
     const labs = S.hba.filter(x => !isEx(x)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
     if (labs.length) tbl(['Data', 'HbA1c (laboratorio)', 'Avaliacao', 'Laboratorio'], labs.map(x => { const e = a1cEval(x.value, S.a1cT); return [fmtDate(x.date), fn(x.value, 1) + '%', e.txt + ` (meta ${fn(S.a1cT, 1)}%)`, x.lab || '-']; }));
     else para('Nenhum resultado de laboratorio registrado.', { c: MUT });

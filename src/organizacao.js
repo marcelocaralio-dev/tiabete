@@ -1,12 +1,12 @@
 /* ================= GLUXO Experience 04 · Organização e personalização =================
    Usa o MESMO registro de preferências (GX_F, 'tb-gx') e o MESMO organizador do Início (tb-inicio, inicio.js/inicio-core.js).
    Favoritos, fixados e layouts guardam só referências e preferências: nunca copiam nem alteram registros clínicos.
-   Resumo do Dia (topo) e Central de Métricas (final) continuam estruturais: nada aqui os move, oculta ou duplica. */
+   Resumo do dia (topo) e Central de métricas (final) continuam estruturais: nada aqui os move, oculta ou duplica. */
 const gxoB = (t, s, d) => [d !== false, t, s || ''];
 GX_F.org_fav = { t: 'Organização · Favoritos', o: { on: gxoB('Ativar favoritos', 'Estrela para guardar o que você mais usa. Os itens são referências: o conteúdo original não é copiado.'),
   rec: gxoB('Permitir favoritar: registros de glicemia', 'Desmarcar uma categoria esconde os itens dela; eles continuam guardados.'), screen: gxoB('Permitir favoritar: telas e seções'), card: gxoB('Permitir favoritar: cards e indicadores'), food: gxoB('Permitir favoritar: alimentos', 'A estrela fica na lista de alimentos do cálculo de bolus.'), event: gxoB('Permitir favoritar: observações'), goal: gxoB('Permitir favoritar: metas e conquistas'),
-  home: gxoB('Seção Favoritos na tela inicial', 'Aparece abaixo do Resumo do Dia, só quando há favoritos.'), group: ['cat', 'Organização', '', [['cat', 'Por categorias'], ['list', 'Lista única']]], sort: ['manual', 'Ordem', '', [['manual', 'Minha ordem (setas)'], ['date', 'Mais recentes primeiro'], ['alpha', 'Alfabética']]] } };
-GX_F.org_pin = { t: 'Organização · Conteúdos fixados', o: { on: gxoB('Ativar conteúdos fixados', 'Mantém o que importa abaixo do Resumo do Dia. Alertas e avisos de segurança nunca são afetados.'),
+  home: gxoB('Seção Favoritos na tela inicial', 'Aparece abaixo do Resumo do dia, só quando há favoritos.'), group: ['cat', 'Organização', '', [['cat', 'Por categorias'], ['list', 'Lista única']]], sort: ['manual', 'Ordem', '', [['manual', 'Minha ordem (setas)'], ['date', 'Mais recentes primeiro'], ['alpha', 'Alfabética']]] } };
+GX_F.org_pin = { t: 'Organização · Conteúdos fixados', o: { on: gxoB('Ativar conteúdos fixados', 'Mantém o que importa abaixo do Resumo do dia. Alertas e avisos de segurança nunca são afetados.'),
   rec: gxoB('Permitir fixar: registros de glicemia'), screen: gxoB('Permitir fixar: telas, relatórios e gráficos'), card: gxoB('Permitir fixar: cards informativos', 'O card fixado vai para o início da lista de cards.'), goal: gxoB('Permitir fixar: metas e conquistas'),
   mode: ['compact', 'Exibição', '', [['compact', 'Compacta'], ['expanded', 'Expandida']]], order: ['pins_first', 'Ordem das seções na tela inicial', '', [['pins_first', 'Fixados, depois Favoritos'], ['favs_first', 'Favoritos, depois Fixados']]] } };
 GX_F.org_home = { t: 'Organização · Tela inicial', o: { format: ['grid', 'Formato dos cards', 'Grade (padrão) ou lista em uma coluna.', [['grid', 'Grade'], ['list', 'Lista (uma coluna)']]] } };
@@ -87,7 +87,7 @@ function gxoWatch() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gxoWatch); else gxoWatch();
 
-/* ---------- Início: seções Fixados e Favoritos (entre o Resumo do Dia e os cards; a Central de Métricas segue no final) ---------- */
+/* ---------- Início: seções Fixados e Favoritos (entre o Resumo do dia e os cards; a Central de métricas segue no final) ---------- */
 const gxoItem = (it, rm, extra) => { const r = gxoRes(it); return r ? `<div class="gxo-it"><button type="button" class="gxo-open" data-gxo="open" data-t="${it.t}" data-k="${esc(it.k)}"><b>${esc(r.label)}</b><small>${esc(extra || r.sub)}</small></button>${rm ? `<button type="button" class="gxo-x" data-gxo="${rm}" data-t="${it.t}" data-k="${esc(it.k)}" aria-label="${rm === 'pin' ? 'Desafixar' : 'Remover dos favoritos'}: ${esc(r.label)}" title="${rm === 'pin' ? 'Desafixar' : 'Remover dos favoritos'}">✕</button>` : ''}</div>` : ''; };
 function gxoGoalSub(k) { try { const e = rwEval()[k], s = e ? e.streak : 0, N = rwSteps(k).find(n => n > s) || rwSteps(k)[rwSteps(k).length - 1]; return s > 0 ? `${Math.min(s, N)} de ${N} ${rwUnit(k)}` : 'Meta ou conquista'; } catch (e) { return 'Meta ou conquista'; } }
 function gxoHomeHTML() {
@@ -171,7 +171,7 @@ function gxoPinMgr() {
 function gxoExtra(f) {
   if (f === 'org_fav') return `<div class="gxo-act"><button type="button" class="btn sm" data-gxo="goFav">Abrir central de favoritos</button><button type="button" class="btn sm" data-gxo="picker" data-mode="fav">Adicionar favorito</button></div>`;
   if (f === 'org_pin') return gxoPinMgr();
-  if (f === 'org_home') return `<p class="hint">O Resumo do Dia fica sempre no topo e a Central de Métricas sempre no final: são fixos e não podem ser movidos nem ocultados. Os demais cards podem ser arrastados (ou movidos pelas setas), ocultados e redimensionados.</p><div class="gxo-act"><button type="button" class="btn sm" data-gxo="inedit">Personalizar o Início</button><button type="button" class="btn sm" data-gxo="resetHome">Restaurar disposição original</button></div>`;
+  if (f === 'org_home') return `<p class="hint">O Resumo do dia fica sempre no topo e a Central de métricas sempre no final: são fixos e não podem ser movidos nem ocultados. Os demais cards podem ser arrastados (ou movidos pelas setas), ocultados e redimensionados.</p><div class="gxo-act"><button type="button" class="btn sm" data-gxo="inedit">Personalizar o Início</button><button type="button" class="btn sm" data-gxo="resetHome">Restaurar disposição original</button></div>`;
   return '';
 }
 const gxoSnap = () => { const a = gxoP(), org = {}; GXO_FG.forEach(f => { org[f] = {}; Object.keys(GX_F[f].o).forEach(k => { org[f][k] = gxGet(f, k); }); }); return { inicio: inCleanPrefs(inPrefs()), org }; };
@@ -210,7 +210,7 @@ function gxoClearGroup(p, groups) { groups.forEach(f => delete p[f]); return p; 
 const GXO_RESET = {
   resetFav: ['Restaurar favoritos?', 'A lista de favoritos e as preferências dela voltam ao padrão. Os registros e demais conteúdos não são alterados.', () => { const p = gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder']); gxoSet(p); }],
   resetPin: ['Restaurar conteúdos fixados?', 'Tudo é desafixado e as preferências voltam ao padrão. Nenhum conteúdo é apagado.', () => { gxoSet(gxoClearGroup(gxoP(), ['org_pin', 'opin'])); }],
-  resetHome: ['Restaurar a tela inicial?', 'A disposição, os tamanhos e os cards ocultos voltam ao padrão. Resumo do Dia e Central de Métricas continuam fixos.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_home'])); }],
+  resetHome: ['Restaurar a tela inicial?', 'A disposição, os tamanhos e os cards ocultos voltam ao padrão. Resumo do dia e Central de métricas continuam fixos.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_home'])); }],
   resetView: ['Restaurar visualização?', 'Densidade e opções do histórico voltam ao padrão.', () => { gxoSet(gxoClearGroup(gxoP(), ['org_view'])); }],
   resetLay: ['Excluir os layouts salvos?', 'As predefinições salvas serão excluídas. O layout atual continua como está.', () => { gxoSet(gxoClearGroup(gxoP(), ['olay'])); }],
   resetAll: ['Restaurar toda a organização?', 'Favoritos, fixados, tela inicial, visualização e layouts voltam ao padrão. Registros e dados clínicos não são alterados.', () => { inPrefsSave(IN_DEF(), true); gxoSet(gxoClearGroup(gxoP(), ['org_fav', 'favs', 'ofav', 'forder', 'org_pin', 'opin', 'org_home', 'org_view', 'olay'])); }]

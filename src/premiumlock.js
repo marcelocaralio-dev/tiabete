@@ -11,11 +11,11 @@
 (function () {
   if (typeof LK === 'undefined' || typeof licAllowed !== 'function' || typeof LIC_PREMIUM === 'undefined' || typeof document === 'undefined') return;
 
-  /* rota (data-r / data-dr-go) -> chave de LIC_PREMIUM. Espelha as rotas que license.js já protege, mais a Central de Métricas. */
+  /* rota (data-r / data-dr-go) -> chave de LIC_PREMIUM. Espelha as rotas que license.js já protege, mais a Central de métricas. */
   const ROUTE_FEAT = { bolus: 'bolus', padroes: 'padroes', perguntas: 'ia', exames: 'exames', exame: 'exames', exameh: 'exames', comparar: 'exames', analise: 'analise', metricas: 'metricas', metrica: 'metricas' };
   /* ação (data-act) -> chave de LIC_PREMIUM */
   const ACT_FEAT = { 'rep-pdf': 'rel-pdf', 'sh-pdf-rep': 'rel-pdf' };
-  /* elementos que já têm identificação Premium própria (Central de Métricas na tela inicial) */
+  /* elementos que já têm identificação Premium própria (Central de métricas na tela inicial) */
   const OWN = '.mt-blk, .mt-prem';
   const SEL = '[data-r], [data-dr-go], [data-act="rep-pdf"], [data-act="sh-pdf-rep"]';
 

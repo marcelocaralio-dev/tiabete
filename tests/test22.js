@@ -87,7 +87,7 @@ const fs0 = lic({ st: 'lifetime_active' }); fs0.run('LK.loaded = false'); ok(A(f
 const ok1 = lic({ st: 'lifetime_active' }); ok1.run('LK.cfg = false; LK.dev = false'); ok(A(ok1) === false, 'produção sem servidor configurado: bloqueada');
 ok(['registrar-glicemia', 'historico', 'exportar-excel', 'exportar-csv', 'backup'].every(f => lic(null).run(`licAllowed("${f}")`) === true), 'registrar, histórico e exportar seguem gratuitos sem licença');
 ok(Object.keys(lic(null).run('LIC_PREMIUM')).includes('metricas') && Object.keys(lic(null).run('LIC_LIFETIME')).length === 0 && Object.keys(lic(null).run('LIC_PREMIUM')).length === 7, 'registrada em LIC_PREMIUM; nenhuma outra função virou premium');
-ok(!/Exclusivo da licença vitalícia|não faz parte do teste/.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')) && /Central de Métricas/.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')), 'tela de licença lista a Central entre os recursos Premium, sem exclusividade da vitalícia');
+ok(!/Exclusivo da licença vitalícia|não faz parte do teste/.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')) && /Central de Métricas/i.test(lic({ st: 'lifetime_active' }).run('viewLicenca()')), 'tela de licença lista a Central entre os recursos Premium, sem exclusividade da vitalícia');
 /* módulo de métricas obedece ao portão: bundle e ambiente */
 const gctx = vm.createContext({ ...L, ...HELP, module: { exports: {} }, localStorage: undefined, console, S: { records: (() => { const t0 = Date.now(), r = []; for (let d = 0; d < 100; d++) for (let h = 0; h < 2; h++) { const ts = new Date(new Date(t0).getFullYear(), new Date(t0).getMonth(), new Date(t0).getDate() - d, 8 + h * 6).getTime(); r.push({ id: d + '_' + h, glucose: d < 7 ? 100 : d < 30 ? 250 : 40, ts, date: L.isoDate(new Date(ts)), time: '08:00', source: 'manual' }); } return r; })(), mt: {} }, VIEWS: {}, TITLES: {}, document: { addEventListener() {} } });
 gctx.licAllowed = () => false; vm.runInContext(fs.readFileSync(ROOT + '/src/ambient.js', 'utf8'), gctx); vm.runInContext(fs.readFileSync(ROOT + '/src/metricas.js', 'utf8'), gctx);
@@ -145,7 +145,7 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   ok(await pg.evaluate(() => document.querySelectorAll('.mt-g-bd:not([hidden])').length === document.querySelectorAll('.mt-g').length), 'tocar nos cards da Central expande o conteúdo');
   const c1 = await pg.evaluate(() => ({ r: S.route, rows: document.querySelectorAll('.mt-row:not(.mt-nc)').length, tir: document.querySelector('.mt-tir .mt-ring-c b').textContent, txt: document.querySelector('#view').innerText, ov: document.documentElement.scrollWidth > innerWidth + 1 }));
   ok(c1.r === 'metricas' && c1.rows === 5 && /50/.test(c1.tir) && !c1.ov, 'Central abre com os cinco indicadores, TIR=50% (2 de 4 por dia na faixa), sem rolagem horizontal (' + c1.tir + ')');
-  ok(/Análise glicêmica avançada/.test(c1.txt) && /Central de Métricas/i.test(c1.txt) && /percentuais das suas medições/.test(c1.txt), 'títulos e aviso de percentual de medições');
+  ok(/Análise glicêmica avançada/.test(c1.txt) && /Central de métricas/i.test(c1.txt) && /percentuais das suas medições/.test(c1.txt), 'títulos e aviso de percentual de medições');
   /* filtros */
   const per = [];
   for (const p of [7, 14, 30, 90]) { await pg.click(`[data-act="mt-period"][data-p="${p}"]`); await sleep(300); per.push(await pg.evaluate(() => document.querySelector('.mt-per').innerText)); }
@@ -159,7 +159,7 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   /* detalhe */
   await pg.click('.mt-tbr'); await sleep(900);
   const d1 = await pg.evaluate(() => ({ r: S.route, h: document.querySelector('h1.pg').innerText, t: document.querySelector('#view').innerText, ov: document.documentElement.scrollWidth > innerWidth + 1 }));
-  ok(d1.r === 'metrica' && /Tempo Abaixo da Faixa/.test(d1.h) && /Como é calculado/i.test(d1.t) && /Metas e referências/i.test(d1.t) && /Registros considerados/i.test(d1.t) && !d1.ov, 'detalhe do TBR abre com todas as seções, sem rolagem horizontal');
+  ok(d1.r === 'metrica' && /Tempo abaixo da faixa/.test(d1.h) && /Como é calculado/i.test(d1.t) && /Metas e referências/i.test(d1.t) && /Registros considerados/i.test(d1.t) && !d1.ov, 'detalhe do TBR abre com todas as seções, sem rolagem horizontal');
   await pg.click('h1.pg button'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'metricas', 'voltar do detalhe leva à Central');
   await pg.click('h1.pg button'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'painel', 'voltar da Central leva ao Início');
   /* metas */

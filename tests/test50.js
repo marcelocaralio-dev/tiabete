@@ -45,7 +45,7 @@ ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 
     const q = s => pg.evaluate(s => document.querySelectorAll(s).length, s), txt = s => pg.evaluate(s => (document.querySelector(s) || {}).textContent || '', s), vis = s => pg.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.height > 4 && cs.visibility !== 'hidden'; }, s);
     await sleep(1400); /* o número sobe até o valor em ~1 s */
     /* recolhido */
-    ok(/Resumo do Dia/.test(await txt('.in-rs-t')) && /Hoje/.test(await txt('.in-rs-d')), 'recolhido: título e identificação do dia atual');
+    ok(/Resumo do dia/.test(await txt('.in-rs-t')) && /Hoje/.test(await txt('.in-rs-d')), 'recolhido: título e identificação do dia atual');
     ok(/Última glicemia registrada/.test(await txt('.in-last-k')) && /^134/.test((await txt('.in-last-v')).trim()) && /mg\/dL/.test(await txt('.in-last-v')), 'recolhido: última glicemia identificada, em destaque, com unidade (134, a mais recente de hoje)');
     ok(/16:45/.test(await txt('.in-when')) && /Antes/i.test(await txt('.in-when .tag')) && await q('.in-last .badge') === 1, 'recolhido: horário, contexto e classificação');
     ok(await q('.in-hero .in-rb') === 1 && await q('.in-rb-mk') === 1 && await q('.in-rb-z') === 5 && (await txt('.in-rb-t')).replace(/\s/g, '') === '701802504 00'.replace(/\s/g, ''), 'barra: 5 segmentos, marcador único e marcações 70 · 180 · 250 · 400');

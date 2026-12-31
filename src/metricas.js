@@ -1,4 +1,4 @@
-/* ================= Central de Métricas Glicêmicas · Premium (licença vitalícia) =================
+/* ================= Central de métricas Glicêmicas · Premium (licença vitalícia) =================
    Indicadores calculados SÓ com as medições reais do histórico do usuário, organizados em seis grupos (MT_GROUPS):
    controle glicêmico (TIR, média, mediana, menor e maior) · variabilidade (DP, CV) · hipoglicemia e hiperglicemia (TBR, TAR, frequência)
    · distribuição temporal (horário, refeição, dia da semana) · evolução e comparação entre períodos · consistência dos registros.
@@ -10,7 +10,7 @@
      PERCENTUAIS DE MEDIÇÕES (medições na faixa ÷ total), nunca "tempo" real. A tela diz isso claramente.
    · Nada é inventado nem preenchido: dia sem medição fica sem barra; menos de 2 medições = sem DP/CV; zero medições = mensagem.
    · Registros de exemplo ficam de fora.
-   · Referências: Consenso Internacional de Tempo na Faixa (Battelino et al., Diabetes Care 2019). Os limites de "Atenção" e
+   · Referências: Consenso Internacional de Tempo na faixa (Battelino et al., Diabetes Care 2019). Os limites de "Atenção" e
      "Fora da meta" são escolha deste projeto (mesma lógica do indicador geral, ambient.js) e precisam de validação clínica.
    · Licenciamento: usa SOMENTE licAllowed('metricas') (license.js; recurso listado em LIC_PREMIUM e liberado no teste de 14 dias e na licença vitalícia).
      Este módulo não lê nem grava nada do licenciamento. Cálculo, telas e o reflexo no indicador geral passam pelo mesmo portão.
@@ -271,11 +271,11 @@ const MT_I = {
 };
 const mtSvg = (k, cls = 'mt-svg') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${MT_I[k]}</svg>`;
 const MT_IND = {
-  tir: { sig: 'TIR', name: 'Tempo na Faixa', short: 'Na faixa' },
-  tbr: { sig: 'TBR', name: 'Tempo Abaixo da Faixa', short: 'Abaixo' },
-  tar: { sig: 'TAR', name: 'Tempo Acima da Faixa', short: 'Acima' },
-  dp: { sig: 'DP', name: 'Desvio Padrão', short: 'Desvio' },
-  cv: { sig: 'CV', name: 'Variabilidade Glicêmica', short: 'Variabilidade' },
+  tir: { sig: 'TIR', name: 'Tempo na faixa', short: 'Na faixa' },
+  tbr: { sig: 'TBR', name: 'Tempo abaixo da faixa', short: 'Abaixo' },
+  tar: { sig: 'TAR', name: 'Tempo acima da faixa', short: 'Acima' },
+  dp: { sig: 'DP', name: 'Desvio padrão', short: 'Desvio' },
+  cv: { sig: 'CV', name: 'Variabilidade glicêmica', short: 'Variabilidade' },
   media: { sig: 'MÉDIA', name: 'Média glicêmica', short: 'Média' },
   mediana: { sig: 'MEDIANA', name: 'Mediana glicêmica', short: 'Mediana' },
   faixa: { sig: 'MÍN–MÁX', name: 'Menor e maior glicemia', short: 'Menor e maior' },
@@ -356,7 +356,7 @@ const mtLvChip = lv => { const L = mtLv(lv); return `<span class="mt-lv lv-${L.k
 function mtHomeBlock() {
   const open = mtAllowed();
   const chips = MT_KEYS.map(k => `<span class="mt-chip">${open ? '' : `<span class="mt-chip-lk">${mtSvg('lock')}</span>`}<b>${MT_IND[k].sig}</b><small>${MT_IND[k].short}</small></span>`).join('');
-  return `<button type="button" class="mt-blk${open ? '' : ' locked'}" data-act="go" data-r="metricas" aria-label="Central de Métricas, análise glicêmica avançada, Premium${open ? '' : ', bloqueado'}. ${open ? 'Explorar minhas métricas.' : 'Toque para conhecer a Central de Métricas.'}">
+  return `<button type="button" class="mt-blk${open ? '' : ' locked'}" data-act="go" data-r="metricas" aria-label="Central de métricas, análise glicêmica avançada, Premium${open ? '' : ', bloqueado'}. ${open ? 'Explorar minhas métricas.' : 'Toque para conhecer a Central de métricas.'}">
     <span class="mt-blk-hd"><span class="mt-blk-ic">${mtSvg('central')}</span><span class="mt-blk-ti"><b>CENTRAL DE MÉTRICAS</b><small>ANÁLISE GLICÊMICA AVANÇADA</small></span><span class="mt-prem">${mtSvg(open ? 'star' : 'lock')}PREMIUM</span></span>
     <span class="mt-blk-msg">Entenda seu controle glicêmico além da média.</span>
     <span class="mt-blk-sub">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas.</span>
@@ -379,7 +379,7 @@ function mtPresentation() {
     <section class="mt-ph"><span class="mt-ph-ic">${mtSvg('central')}<span class="mt-ph-lk">${mtSvg('lock')}</span></span>
       <span class="mt-prem big">${mtSvg('lock')}PREMIUM · LICENÇA VITALÍCIA</span>
       <h2 class="mt-ph-t">Entenda seu controle glicêmico além da média.</h2>
-      <p class="mt-ph-p">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas. A Central de Métricas faz parte do Premium: fica liberada durante o teste de 14 dias e com a licença vitalícia.</p></section>
+      <p class="mt-ph-p">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas. A Central de métricas faz parte do Premium: fica liberada durante o teste de 14 dias e com a licença vitalícia.</p></section>
     <h2 class="mt-eh">Os indicadores</h2>
     <div class="mt-list">${MT_GROUPS.map(gr => `<div class="mt-li"><span class="mt-ico lk">${mtSvg(gr.i)}<span class="mt-lk">${mtSvg('lock')}</span></span><span class="mt-li-t"><b>${gr.t}<small>${gr.keys.length} ${gr.keys.length === 1 ? 'indicador' : 'indicadores'}</small></b><span>${exg[gr.k]}</span></span></div>`).join('')}</div>
     <h2 class="mt-eh">O que você ganha</h2>
@@ -445,7 +445,7 @@ function viewMetricas() {
   const B = mtBundle();
   if (!B) return mtPresentation();
   const foot = `<section class="mt-foot"><button type="button" class="mt-cfgb" data-act="mt-cfg">${mtSvg('gear')}<span><b>Metas e referências</b><small>${esc(B.g.custom ? 'Faixa personalizada ' + mtRange(B.g) : MT_PRESETS[B.g.key].name + ' · ' + mtRange(B.g))}</small></span>${mtSvg('arrow', 'mt-cta-a')}</button>
-    ${B.m.n ? mtAmbLine(B) : ''}<p class="mt-disc">Indicadores de apoio ao acompanhamento. Não substituem a avaliação da sua equipe de saúde e não devem, sozinhos, mudar o tratamento. Referência: Consenso Internacional de Tempo na Faixa (Battelino et al., 2019).</p></section>`;
+    ${B.m.n ? mtAmbLine(B) : ''}<p class="mt-disc">Indicadores de apoio ao acompanhamento. Não substituem a avaliação da sua equipe de saúde e não devem, sozinhos, mudar o tratamento. Referência: Consenso Internacional de Tempo na faixa (Battelino et al., 2019).</p></section>`;
   if (!B.m.n) return `<div class="mt-root">${mtHead(B)}<section class="mt-empty"><span class="mt-ico big">${mtSvg('central')}</span><b>Sem medições neste período</b><span>Não há medições reais entre ${mtDM(B.cur[0], B.cur[1])}. Nada é estimado. Registre medições ou escolha um período maior.</span>${B.ex ? `<span class="mt-exn">${mtPlural(B.ex, 'registro de exemplo não é', 'registros de exemplo não são')} usado${B.ex === 1 ? '' : 's'} nos cálculos.</span>` : ''}</section>${foot}</div>`;
   return `<div class="mt-root">${mtHead(B)}${mtNote(B.m)}${mtGroups(B)}${foot}</div>`;
 }
@@ -468,7 +468,7 @@ function mtFormula(k, B) {
     tbr: ['TBR = medições abaixo de ' + g.low + ' mg/dL ÷ total de medições × 100', `${m.below} ÷ ${n} × 100 = <b>${fm(m.tbr)}%</b>`],
     tar: ['TAR = medições acima de ' + g.high + ' mg/dL ÷ total de medições × 100', `${m.above} ÷ ${n} × 100 = <b>${fm(m.tar)}%</b>`],
     dp: ['DP = √[ Σ (glicemia − média)² ÷ (n − 1) ]', m.sd == null ? 'Precisa de 2 ou mais medições.' : `n = ${n} · média = ${fm(m.mean)} mg/dL → DP = <b>${fm(m.sd)} mg/dL</b>`],
-    cv: ['CV = (Desvio Padrão ÷ Média Glicêmica) × 100', m.cv == null ? 'Precisa de 2 ou mais medições.' : `(${fm(m.sd)} ÷ ${fm(m.mean)}) × 100 = <b>${fm(m.cv)}%</b>`]
+    cv: ['CV = (Desvio padrão ÷ Média glicêmica) × 100', m.cv == null ? 'Precisa de 2 ou mais medições.' : `(${fm(m.sd)} ÷ ${fm(m.mean)}) × 100 = <b>${fm(m.cv)}%</b>`]
   }[k];
   const extra = (k === 'tir' || k === 'tbr' || k === 'tar') ? '<p class="mt-p">Cada medição conta uma vez, em qualquer horário. Como o app guarda medições pontuais e não o sensor contínuo, o resultado é um <b>percentual de medições</b> (não de tempo). Dias com mais medições pesam mais.</p>' : k === 'dp' ? '<p class="mt-p">Usa o desvio padrão amostral (divisão por n − 1), o mesmo do restante do app.</p>' : '<p class="mt-p">Usa o mesmo desvio padrão da seção anterior, sobre as mesmas medições.</p>';
   return `<div class="mt-fm"><code>${f[0]}</code><span class="mt-fm-r">${f[1]}</span></div>${extra}`;
@@ -860,7 +860,7 @@ function mtCfgSheet() {
     <div class="row" style="gap:10px"><label class="grow"><span class="hint">De (mg/dL)</span><input class="in" id="mt-low" inputmode="numeric" placeholder="${MT_PRESETS[c.preset].low}" value="${c.low != null ? c.low : ''}"></label><label class="grow"><span class="hint">Até (mg/dL)</span><input class="in" id="mt-high" inputmode="numeric" placeholder="${MT_PRESETS[c.preset].high}" value="${c.high != null ? c.high : ''}"></label></div>
     <p class="hint" style="margin:6px 0 0">Aceita de 60 a 100 e de 120 a 240, com pelo menos 30 de diferença. Em branco = faixa do perfil (${mtRange(g.custom ? Object.assign({}, g, { low: MT_PRESETS[c.preset].low, high: MT_PRESETS[c.preset].high }) : g)}).</p>
     <label style="display:block;margin-top:12px"><span class="hint">Limite em jejum (mg/dL)</span><input class="in" id="mt-fast" inputmode="numeric" placeholder="130" value="${c.fast != null ? c.fast : ''}"></label>
-    <p class="hint" style="margin:6px 0 0">De 90 a 180, sem passar do limite superior. Em branco = 130. O limite superior e o de jejum valem em todo o app; o inferior vale na Central de Métricas. O protocolo de hipoglicemia continua em 70.</p>
+    <p class="hint" style="margin:6px 0 0">De 90 a 180, sem passar do limite superior. Em branco = 130. O limite superior e o de jejum valem em todo o app; o inferior vale na Central de métricas. O protocolo de hipoglicemia continua em 70.</p>
     <p class="err" id="mt-err" role="alert"></p>
     <div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="mt-cfg-save">Salvar</button><button class="btn" data-act="close">Cancelar</button></div>`);
 }
@@ -887,7 +887,7 @@ S.mt = { period: 30, sel: 'tir', exp: {} };
 function mtReset() { S.mt.exp = {}; }
 mtLoadPrefs();
 (function () {
-  VIEWS.metricas = viewMetricas; VIEWS.metrica = viewMetrica; TITLES.metricas = 'Central de Métricas';
+  VIEWS.metricas = viewMetricas; VIEWS.metrica = viewMetrica; TITLES.metricas = 'Central de métricas';
   Object.defineProperty(TITLES, 'metrica', { enumerable: true, configurable: true, get() { return MT_IND[S.mt && S.mt.sel] ? MT_IND[S.mt.sel].name + ' (' + MT_IND[S.mt.sel].sig + ')' : 'Indicador'; } });
 })();
 document.addEventListener('click', e => {

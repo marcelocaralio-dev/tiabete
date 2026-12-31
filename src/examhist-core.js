@@ -4,7 +4,7 @@
 const EH_CATS = ['Controle glicêmico', 'Perfil lipídico', 'Função renal', 'Tireoide', 'Fígado', 'Hemograma', 'Vitaminas e minerais', 'Outros'];
 /* Nomes equivalentes de um mesmo exame (sobre a chave já normalizada por examKey). Só agrupa nomes, nunca valores. */
 const EH_GROUPS = [
-  [/\b(hemoglobina (glicada|glicosilada)|glico ?hemoglobina|hba ?1 ?c|a1c)\b/, 'hemoglobina glicada', 'Hemoglobina glicada (HbA1c)'],
+  [/\b(hemoglobina (glicada|glicosilada)|glico ?hemoglobina|hba ?1 ?c|a1c)\b/, 'hemoglobina glicada', 'Hemoglobina glicada'],
   [/^(glicemia|glicose)( (de|em))? jejum$|^(glicemia|glicose)$/, 'glicemia de jejum', 'Glicemia de jejum'],
   [/^creatinina( serica| plasmatica| sanguinea)?$/, 'creatinina', 'Creatinina'],
   [/(filtracao glomerular|\begfr\b|\btfg\b|\bvfg\b|ckd epi)/, 'taxa de filtracao glomerular estimada', 'Taxa de filtração glomerular estimada'],

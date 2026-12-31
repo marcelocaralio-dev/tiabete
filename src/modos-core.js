@@ -32,9 +32,9 @@ const mdForcedOff = (f, k) => (f === 'ctx_all' && k === 'on') || mdAddon(f);
 /* class: 'shared' (estrutural: igual nos dois modos), 'free' (cards do catálogo gratuito), 'experience' (só no Modo Experience).
    gate: recurso do catálogo que controla o componente (a decisão real continua em gxhLocked/gxGet, uma só). */
 const MD_HOME = [
-  { k: 'resumo', t: 'Resumo do Dia', class: 'shared', fixed: 'top' },
+  { k: 'resumo', t: 'Resumo do dia', class: 'shared', fixed: 'top' },
   { k: 'cards', t: 'Cards do catálogo gratuito', class: 'free' },
-  { k: 'metricas', t: 'Central de Métricas', class: 'shared', fixed: 'bottom' },
+  { k: 'metricas', t: 'Central de métricas', class: 'shared', fixed: 'bottom' },
   { k: 'editar', t: 'Reorganizar, ocultar e redimensionar cards', class: 'free' },
   { k: 'fixados', t: 'Seção Fixados', class: 'experience', gate: 'org_pin' },
   { k: 'favoritos', t: 'Seção Favoritos', class: 'experience', gate: 'org_fav' },
