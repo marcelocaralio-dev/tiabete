@@ -173,11 +173,11 @@ function inDayChart(D, isToday) {
   const fast = pts.some(i => i.r.context === 'jejum');   /* jejum tem limite próprio: sem esta linha, um 150 em jejum pareceria dentro da faixa */
   if (fast) { const y = Y(FAST.high).toFixed(1); g += `<line class="in-fast" x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}"/><text class="in-gt" x="${L - 3}" y="${(Y(FAST.high) + 3).toFixed(1)}" text-anchor="end">${FAST.high}</text>`; }
   if (isToday) { const x = X(Date.now()).toFixed(1); g += `<line class="in-now" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"/>`; }
-  /* Linha: UM traçado contínuo por trecho (junções arredondadas), na ordem das medições. Trecho com intervalo > 6 h vira outro traçado, tracejado.
+  /* Linha: UM traçado contínuo e sólido por sequência (junções arredondadas), na ordem das medições, inclusive nos intervalos longos.
      Os traçados vêm ANTES dos pontos e são mais finos que eles, mas com os pontos menores a linha aparece também entre medições muito próximas. */
-  const XY = it => X(it.r.ts).toFixed(1) + ' ' + Y(it.r.glucose).toFixed(1); let run = [], runGap = false;
-  const flush = () => { if (run.length > 1) g += `<path class="in-ln${runGap ? ' gap' : ''}" d="M${run.join(' L')}"/>`; run = []; };
-  pts.forEach((it, i) => { const p = pts[i - 1]; if (!p || !it.joinPrev) { flush(); run = [XY(it)]; runGap = false; return; } if (!!it.longGap !== runGap) { const last = run[run.length - 1]; flush(); run = [last]; runGap = !!it.longGap; } run.push(XY(it)); });
+  const XY = it => X(it.r.ts).toFixed(1) + ' ' + Y(it.r.glucose).toFixed(1); let run = [];
+  const flush = () => { if (run.length > 1) g += `<path class="in-ln" d="M${run.join(' L')}"/>`; run = []; };
+  pts.forEach((it, i) => { if (!i || !it.joinPrev) flush(); run.push(XY(it)); });
   flush();
   pts.forEach(it => { g += `<circle class="in-pt p-${inBand(it.band)}" cx="${X(it.r.ts).toFixed(1)}" cy="${Y(it.r.glucose).toFixed(1)}" r="3.3"/>`; });
   return `<svg class="in-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Medições do dia ${fmtDate(D.iso)}: ${D.n}, entre ${f0(D.min)} e ${f0(D.max)} mg/dL.">${g}</svg>`;
@@ -199,7 +199,7 @@ function inDayCard(d, sz) {
     const facts = [`${D.n} medi${D.n === 1 ? 'ção' : 'ções'}`, `${D.inRange} na faixa`, D.out ? `${D.out} fora` : '', D.maxGapMin != null ? `maior intervalo ${gapFmt(D.maxGapMin)}` : '', D.n > 1 ? `amplitude ${f0(D.max - D.min)} mg/dL` : ''].filter(Boolean).join(' · ');
     const first = D.items.slice(0, sz === 'x' ? D.items.length : 4), more = D.items.slice(sz === 'x' ? D.items.length : 4);
     const ev = D.events.length ? `<p class="in-dev">${D.events.map(e => `<span class="tag">${esc(e.text)}</span>`).join('')}</p>` : '';
-    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span>${D.timed.some(i => i.r.context === 'jejum') ? `<span>pontilhado: limite de ${FAST.high} em jejum</span>` : ''}<span class="dim">Pontos são medições reais; a linha liga as medições em sequência e fica tracejada quando o intervalo passa de 6 h (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver mais ${more.length} ${more.length === 1 ? 'medição' : 'medições'}</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
+    body = `${seq}<p class="pn-sub in-facts">${esc(facts)}</p>${inDayChart(D, isToday)}${D.untimed ? `<p class="hint">${D.untimed} medição(ões) sem horário não aparecem no gráfico.</p>` : ''}<p class="in-leg"><span><i class="in-pt p-ok"></i>na faixa</span><span><i class="in-pt p-low"></i>baixa</span><span><i class="in-pt p-high"></i>alta</span>${D.timed.some(i => i.r.context === 'jejum') ? `<span>pontilhado: limite de ${FAST.high} em jejum</span>` : ''}<span class="dim">Pontos são medições reais; a linha liga as medições em sequência (nada é estimado entre elas).</span></p>${ev}<ol class="in-tl">${first.map(inTlItem).join('')}</ol>${more.length ? `<details class="in-more"><summary>Ver mais ${more.length} ${more.length === 1 ? 'medição' : 'medições'}</summary><ol class="in-tl">${more.map(inTlItem).join('')}</ol></details>` : ''}`;
   }
   return `<section class="in-card in-day wide" aria-label="Evolução do dia"><div class="row sp in-card-h"><span class="pn-h">${pnIc('clock')}<span class="pn-t">Evolução · ${esc(pnDayLab(iso, isToday))}${pnDayLab(iso, isToday) === 'Ontem' ? ' ' + esc(fmtDate(iso).slice(0, 5)) : ''}</span></span>${nav}</div>${body}</section>`;
 }
@@ -217,7 +217,7 @@ function inCmpBars(a, b, per) {
   if (a == null || b == null) return '';
   const mx = Math.max(a, b, 1);
   /* trilho próprio: o número ao lado não encurta a barra, e o comprimento volta a ser proporcional ao valor */
-  const linha = (t, v, cls) => `<span${cls}><small>${t}</small><b><i style="width:${(v / mx * 100).toFixed(0)}%"></i></b><em class="num">${f0(v)}</em></span>`;
+  const linha = (t, v, cls) => `<span${cls}><small>${t}</small><b><i style="width:${(v / mx * 100).toFixed(0)}%"></i></b><em class="num">${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</em></span>`;
   return `<span class="in-cmpb" aria-hidden="true">${linha('Atual', a, '')}${linha('Anterior', b, ' class="prev"')}</span>`;
 }
 const inMiniBar = (n, tot, cls) => tot ? `<i class="in-bar ${cls || ''}" aria-hidden="true"><i style="width:${Math.max(n ? 3 : 0, n / tot * 100).toFixed(0)}%"></i></i>` : '';

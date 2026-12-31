@@ -129,7 +129,7 @@
 .in-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .in-fast { stroke: var(--fg); stroke-width: .8; stroke-dasharray: 1.5 2.5; opacity: .7; }
 .in-gb { fill: rgba(var(--ds-pos-rgb), .13); } .in-gx { stroke: var(--line); stroke-width: .6; } .in-gt { fill: var(--mut); font: 400 8.5px var(--f-mono, monospace); }
-.in-ln { fill: none; stroke: var(--mut); stroke-width: 1.6; opacity: .95; stroke-linecap: round; stroke-linejoin: round; } .in-ln.gap { stroke-dasharray: 4 3.5; stroke-linecap: butt; opacity: .8; } .in-now { stroke: var(--fg); stroke-width: .8; stroke-dasharray: 2 3; opacity: .55; }
+.in-ln { fill: none; stroke: var(--mut); stroke-width: 1.6; opacity: .95; stroke-linecap: round; stroke-linejoin: round; } .in-now { stroke: var(--fg); stroke-width: .8; stroke-dasharray: 2 3; opacity: .55; }
 .in-pt { stroke: var(--s1); stroke-width: 1; } i.in-pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; stroke: none; }
 .in-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 12.5px; color: var(--mut); }
 .in-dev { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -144,7 +144,7 @@
 .in-rng { position: relative; display: block; height: 12px; border-radius: 99px; background: var(--s2); border: 1px solid var(--line); margin: 6px 0 2px; }
 .in-rng i { position: absolute; top: 2px; bottom: 2px; border-radius: 99px; }
 .in-rng-ok { background: rgba(var(--ds-pos-rgb), .6); z-index: 1; } .in-rng-sp { background: var(--mut2); opacity: .8; } .in-rng-m { z-index: 2; width: 3px; top: -2px !important; bottom: -2px !important; background: var(--fg); border-radius: 2px; transform: translateX(-1px); }
-.in-cmpb { display: grid; gap: 3px; } .in-cmpb > span { display: grid; grid-template-columns: 6.6ch minmax(0, 1fr) 3.4ch; align-items: center; gap: 5px; height: 13px; }
+.in-cmpb { display: grid; gap: 3px; } .in-cmpb > span { display: grid; grid-template-columns: 6.6ch minmax(0, 1fr) 5ch; align-items: center; gap: 5px; height: 13px; }
 .in-cmpb small { font-size: 10.5px; color: var(--mut); } .in-cmpb b { display: block; min-width: 0; }
 .in-cmpb i { display: block; height: 8px; border-radius: 99px; background: var(--fg); } .in-cmpb .prev i { background: var(--mut2); opacity: .7; } .in-cmpb em { font-style: normal; font-size: 11.5px; color: var(--mut); }
 

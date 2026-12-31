@@ -215,7 +215,7 @@ function inIndicator(k, m, extra) {
 }
 
 /* ---------- evolução do dia ---------- */
-/* Linha do tempo do dia. Só pontos registrados; `joinPrev` indica se há ponto anterior com horário para ligar no gráfico (a linha acompanha toda a sequência do dia); `longGap` marca intervalos acima de 6 h, desenhados tracejados para mostrar que nada foi medido entre os dois pontos. */
+/* Linha do tempo do dia. Só pontos registrados; `joinPrev` indica se há ponto anterior com horário para ligar no gráfico (a linha acompanha toda a sequência do dia); `longGap` marca intervalos acima de 6 h, a linha continua sólida e a lista mostra o tempo sem medir. */
 function inDay(recs, iso, events, lowOf, highOf) {
   const day = (recs || []).filter(r => r && typeof r.glucose === 'number' && r.date === iso).slice().sort((a, b) => a.ts - b.ts);
   const lo = lowOf || INC.LIM.low, hiOf = highOf || (r => (r.context === 'jejum' ? INC.FAST.high : INC.LIM.high));
