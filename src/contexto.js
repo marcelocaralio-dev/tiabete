@@ -91,7 +91,7 @@ function cxItems(route) {
 }
 function cxWhyHTML(x) {
   const row = (a, b) => b ? `<dt>${a}</dt><dd>${esc(b)}</dd>` : '';
-  return `<details class="cx-d"${cxo('priv', 'open') === 'open' ? ' open' : ''}><summary>Como foi calculado</summary><dl>${row('Período analisado', x.period || '—')}${row('Registros considerados', x.n != null ? String(x.n) : '')}${x.nPrev ? row('Período anterior', x.nPrev + ' medições') : ''}${row('Critério', x.crit)}${row('Limitações', x.limits)}</dl></details>`;
+  return `<details class="cx-d"${cxo('priv', 'open') === 'open' ? ' open' : ''}><summary>Como foi calculado</summary><dl>${row('Período analisado', x.period || '—')}${row('Registros considerados', x.n != null ? String(x.n) : '')}${x.nPrev ? row('Período anterior', x.nPrev + (x.nPrev === 1 ? ' medição' : ' medições')) : ''}${row('Critério', x.crit)}${row('Limitações', x.limits)}</dl></details>`;
 }
 function cxItemHTML(x) {
   cxIdx[x.id] = x.recIds || [];
@@ -101,7 +101,7 @@ function cxItemHTML(x) {
   else if (x.k === 'rem') acts = rec + `<button type="button" class="cx-b" data-cx="rem-x" data-key="${esc(x.key)}" data-t="${esc(x.title)}">Dispensar</button>`;
   else acts = rec + (x.edu ? '' : `<button type="button" class="cx-b" data-cx="x" data-id="${esc(x.id)}" data-t="${esc(x.title)}">Dispensar</button>`);
   const why = x.k === 'sug' ? `<p class="cx-w dim">${esc(x.why || '')}</p>` : cxWhyHTML(x);
-  return `<div class="cx-n cx-${x.k}"><div class="cx-h"><b>${esc(x.title)}</b><span class="cx-tag">${CX_TAG[x.k]}</span></div><p class="cx-p">${esc(x.text)}</p>${x.period && x.k !== 'sug' ? `<p class="cx-m dim">${esc(x.period)}${x.n ? ' · ' + x.n + ' medições' : ''}</p>` : ''}${why}<div class="cx-a">${acts}</div></div>`;
+  return `<div class="cx-n cx-${x.k}"><div class="cx-h"><b>${esc(x.title)}</b><span class="cx-tag">${CX_TAG[x.k]}</span></div><p class="cx-p">${esc(x.text)}</p>${x.period && x.k !== 'sug' ? `<p class="cx-m dim">${esc(x.period)}${x.n ? ' · ' + x.n + (x.n === 1 ? ' medição' : ' medições') : ''}</p>` : ''}${why}<div class="cx-a">${acts}</div></div>`;
 }
 function cxBoxHTML(route) {
   const items = cxItems(route); if (!items.length) return '';

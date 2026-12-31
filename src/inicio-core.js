@@ -208,7 +208,7 @@ function inIndicator(k, m, extra) {
   const PMK = { tend: 'tend', var: 'var' };
   const none = (t, sub) => ({ k, t, v: '—', u: '', sub: sub || 'sem dados suficientes', tone: null, pm: PMK[k] });
   switch (k) {
-    case 'tend': return m.trend ? { k, t: 'Tendência recente', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '→', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'tend', dir: m.trend.dir } : none('Tendência recente', 'precisa de 5 medições em cada semana');
+    case 'tend': return m.trend ? { k, t: 'Tendência recente', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '→', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 1) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'tend', dir: m.trend.dir } : none('Tendência recente', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
   }
   return none(k);
