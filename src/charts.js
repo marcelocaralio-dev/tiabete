@@ -171,7 +171,7 @@ function distBars(recs, note, wide) {
   const rows = BAND_LIST.map(b => {
     const bd = bandOf({ vlow: 40, low: 60, ok: 100, high: 200, vhigh: 300 }[b.k]);
     const lab = wide ? `<span class="lab"><b>${b.name}</b><small>${b.label} mg/dL</small></span>` : `<span class="lab">${b.label}</span>`;
-    const val = wide ? `<span class="val num">${c[b.k]}<small>${bd.sym} ${(c[b.k] / n * 100).toFixed(0)}%</small></span>` : `<span class="val num">${c[b.k]}<small>${bd.sym} ${(c[b.k] / n * 100).toFixed(0)}%</small></span>`;
+    const val = wide ? `<span class="val num">${c[b.k]}<small>${bd.sym} ${pnPct(c[b.k], n)}</small></span>` : `<span class="val num">${c[b.k]}<small>${bd.sym} ${pnPct(c[b.k], n)}</small></span>`;
     return `<div class="hbar ${b.k}${wide ? ' wide' : ''}">${lab}<span class="trk"><span class="fil" style="display:block;width:${(c[b.k] / mx * 100).toFixed(1)}%;${c[b.k] ? 'min-width:3px' : ''}"></span></span>${val}</div>`;
   }).join('');
   const lg = wide ? chartLegend([

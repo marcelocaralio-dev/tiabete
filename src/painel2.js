@@ -162,7 +162,7 @@ function viewPainelCards() {
   }
   const bc = bandCounts(rc), n = rc.length;
   C.dist = pnCard('dist', 'wide pn-dist-c', 'pie', 'Distribuição por faixa',
-    n ? `<span class="pn-bar" aria-hidden="true">${BAND_LIST.filter(b => bc[b.k]).map(b => `<i class="d-${b.k}" style="flex:${bc[b.k]}"></i>`).join('')}</span><span class="pn-leg">${BAND_LIST.filter(b => bc[b.k]).map(b => `<span><i class="d-${b.k}"></i><b class="num">${(bc[b.k] / n * 100).toFixed(0)}%</b> ${b.name.toLowerCase()}</span>`).join('')}</span>` : '<span class="pn-sub">Sem medições neste período.</span>',
+    n ? `<span class="pn-bar" aria-hidden="true">${BAND_LIST.filter(b => bc[b.k]).map(b => `<i class="d-${b.k}" style="flex:${bc[b.k]}"></i>`).join('')}</span><span class="pn-leg">${BAND_LIST.filter(b => bc[b.k]).map(b => `<span><i class="d-${b.k}"></i><b class="num">${pnPct(bc[b.k], n)}</b> ${b.name.toLowerCase()}</span>`).join('')}</span>` : '<span class="pn-sub">Sem medições neste período.</span>',
     'Distribuição por faixa');
   /* cards que antes eram fixos (período, indicadores, atalhos, acontecimentos): agora entram na lista personalizável */
   C.per = inPeriodo(M);
@@ -185,7 +185,7 @@ function viewPainelCards() {
 }
 
 /* ---------- Janela flutuante (detalhes) ---------- */
-const PM_TITLES = { var: 'Variabilidade', hba: 'Hemoglobina glicada', evo: 'Evolução da glicemia', trat: 'Meu tratamento', med: 'Média no período', cmp: 'Comparativo glicêmico', min: 'Menor glicemia', max: 'Maior glicemia', n: 'Medições', hipo: 'Hipoglicemias', hiper: 'Hiperglicemias', dist: 'Distribuição por faixa' };
+const PM_TITLES = { var: 'Variabilidade', hba: 'Hemoglobina glicada', evo: 'Evolução da glicemia', trat: 'Meu tratamento', med: 'Média no período', tend: 'Tendência recente', cmp: 'Comparativo glicêmico', min: 'Menor glicemia', max: 'Maior glicemia', n: 'Medições', hipo: 'Hipoglicemias', hiper: 'Hiperglicemias', dist: 'Distribuição por faixa' };
 const pmBig = (v, u, sub) => `<div class="pm-big"><span class="num">${v}</span>${u ? `<small>${u}</small>` : ''}</div>${sub ? `<p class="pm-sub">${sub}</p>` : ''}`;
 const pmRow = (a, b) => `<div class="row sp pm-r"><span class="dim">${a}</span><b class="num">${b}</b></div>`;
 const pmRecLine = r => r ? `${fn(r.glucose, 0)} mg/dL em ${fmtDate(r.date).slice(0, 5)}${r.noTime ? '' : ' às ' + r.time}` : 'nenhuma registrada';
@@ -208,6 +208,11 @@ function pmDetail(key) {
       return `<div class="card">${selBar}${resumo}${rc.length ? glucoseChart(rc, cur[0], cur[1], { avg }) + `<div class="legend"><span><i class="lg-dot"></i>medição</span>${mm ? `<span><i class="lg-line"></i>média móvel de ${S.period} dias</span>` : ''}<span><i class="lg-line${mm ? ' fraca' : ''}"></i>média diária</span><span><i class="lg-dash"></i>70 e 180 mg/dL</span></div><p class="hint">Pontilhado: limite de 130 mg/dL em jejum. Cada ponto é uma medição real. Toque para ver o valor.</p>` : emptyBlock('Sem medições', 'Nenhuma medição nos últimos ' + S.period + ' dias.')}</div>${eventLegend(cur[0], cur[1])}`;
     }
     case 'med': return pmBig(fm(sc.mean), 'mg/dL', per) + pmRow('Média no período anterior', sp.n ? fm(sp.mean) + ' mg/dL' : '—') + pmRow('Diferença', inCmpOk(sc, sp) ? fsign(cmp.diff) + ' mg/dL' : '—') + pmRow('Medições no período', sc.n);
+    case 'tend': {
+      const t = inTrend(S.records, Date.now());
+      if (!t) return '<p class="pm-sub">A tendência precisa de 5 medições nos últimos 7 dias e 5 nos 7 anteriores.</p>';
+      return pmBig(t.dir === 'flat' ? 'Estável' : fsign(t.diff), t.dir === 'flat' ? '' : 'mg/dL', 'Últimos 7 dias comparados aos 7 anteriores') + pmRow('Média dos últimos 7 dias', fm(t.cur) + ' mg/dL') + pmRow('Média dos 7 dias anteriores', fm(t.prev) + ' mg/dL') + pmRow('Diferença', fsign(t.diff) + ' mg/dL') + pmRow('Medições (atual · anterior)', t.nCur + ' · ' + t.nPrev) + '<p class="hint">Diferença menor que 10 mg/dL conta como estável. Este indicador não muda com o seletor 7/30/90 dias.</p>';
+    }
     case 'cmp': {
       const up = cmp.diff > 0 && sc.mean > LIM.high ? 'delta-up' : '', row = (lb, a, b, dd, cls = '') => `<tr><td>${lb}</td><td>${a}</td><td class="dim">${b}</td><td class="${cls}">${dd}</td></tr>`, few = (sc.n && sc.n < 5) || (sp.n && sp.n < 5);
       return pmBig(inCmpOk(sc, sp) ? fsign(cmp.pct, 0) : '—', '%', 'em relação ao período anterior') + `<div class="tbl-wrap"><table class="t"><thead><tr><th></th><th>Atual<small>${fmtDM(cur[0])}–${fmtDM(cur[1])}</small></th><th>Anterior<small>${fmtDM(prev[0])}–${fmtDM(prev[1])}</small></th><th>Diferença<small>&nbsp;</small></th></tr></thead><tbody>

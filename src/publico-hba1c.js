@@ -49,7 +49,7 @@ const pubInIndicator = inIndicator;
 inIndicator = function (k, m, extra) {
   if (k !== 'hba') return pubInIndicator(k, m, extra);
   const L = pubHbaLab(), e = m.hba && m.hba.ok ? m.hba : { ok: false };
-  return { k, t: 'HbA1c laboratorial', v: L ? fn(L.value, 1) : '—', u: L ? '%' : '', sub: (L ? 'exame de ' + fmtDate(L.date) : 'sem resultado laboratorial') + ' · HbA1c estimada ' + pubEstTxt(e) + (m.hba && m.hba.ok ? ' · confiabilidade ' + est90().conf.score + '%' : ''), tone: L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null, pm: 'hba' };
+  return { k, t: 'HbA1c laboratorial e estimada', v: L ? fn(L.value, 1) : '—', u: L ? '%' : '', sub: (L ? 'exame de ' + fmtDate(L.date) : 'sem resultado laboratorial') + ' · HbA1c estimada ' + pubEstTxt(e) + (m.hba && m.hba.ok ? ' · confiabilidade ' + est90().conf.score + '%' : ''), tone: L ? vsFromBand(a1cEval(L.value, S.a1cT).k) : null, pm: 'hba' };
 };
 const pubInXRows = inXRows;
 inXRows = function (pm, d, M) {

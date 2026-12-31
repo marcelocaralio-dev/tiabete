@@ -209,16 +209,18 @@ function inSummary(m, opt) {
 }
 /* Valor de cada indicador prioritário. tone: normal | attention | critical | null (padrão único de três estados, logic.js). Nunca devolve número sem base: sem dados → v '—'. */
 function inIndicator(k, m, extra) {
-  const f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), sg = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const PMK = { media: 'med', tend: 'cmp', var: 'var', faixa: 'dist', hipo: 'hipo', hiper: 'hiper', comp: 'cmp', hba: 'hba' };
+  const f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR'), sg = (x, d) => { const r = Math.round(x * 10 ** d) / 10 ** d; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  /* nunca 0% havendo ocorrência, nem 100% faltando alguma (mesma regra dos cards: pnPct) */
+  const pc = (q, n) => { const v = q / n * 100; return q && v < 0.5 ? '<1' : q < n && v >= 99.5 ? '>99' : f0(v); };
+  const PMK = { media: 'med', tend: 'tend', var: 'var', faixa: 'dist', hipo: 'hipo', hiper: 'hiper', comp: 'cmp', hba: 'hba' };
   const none = (t, sub) => ({ k, t, v: '—', u: '', sub: sub || 'sem dados suficientes', tone: null, pm: PMK[k] || 'med' });
   switch (k) {
     case 'media': return m.sc.n ? { k, t: 'Média no período', v: inMean(m.sc.mean), u: 'mg/dL', sub: `${m.period} dias`, tone: INC.vsFromBand(INC.bandOf(m.sc.mean).k), pm: 'med' } : none('Média no período', `sem medições em ${m.period} dias`);
-    case 'tend': return m.trend ? { k, t: 'Tendência recente', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '■', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'cmp', dir: m.trend.dir } : none('Tendência recente', 'precisa de 5 medições em cada semana');
+    case 'tend': return m.trend ? { k, t: 'Tendência recente', v: m.trend.dir === 'up' ? '▲' : m.trend.dir === 'down' ? '▼' : '→', u: m.trend.dir === 'flat' ? 'estável' : sg(m.trend.diff, 0) + ' mg/dL', sub: '7 dias vs 7 anteriores', tone: null, pm: 'tend', dir: m.trend.dir } : none('Tendência recente', 'precisa de 5 medições em cada semana');
     case 'var': return m.vari ? { k, t: 'Variabilidade', v: f0(m.vari.sd), u: 'mg/dL de DP', sub: `amplitude ${f0(m.vari.amp)} mg/dL`, tone: null, pm: 'var' } : none('Variabilidade', 'precisa de 5 medições');
-    case 'faixa': return m.n ? { k, t: 'Dentro da faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Dentro da faixa', 'sem medições');
-    case 'hipo': return m.n ? { k, t: 'Hipoglicemias', v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Hipoglicemias', 'sem medições');
-    case 'hiper': return m.n ? { k, t: 'Hiperglicemias', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Hiperglicemias', 'sem medições');
+    case 'faixa': return m.n ? { k, t: 'Dentro da faixa', v: pc(m.bc.ok, m.n), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Dentro da faixa', 'sem medições');
+    case 'hipo': return m.n ? { k, t: 'Hipoglicemias', v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${pc(m.hypoN, m.n)}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Hipoglicemias', 'sem medições');
+    case 'hiper': return m.n ? { k, t: 'Hiperglicemias', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${pc(m.hyperN, m.n)}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Hiperglicemias', 'sem medições');
     case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Variação da média', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Variação da média', 'período anterior com poucas medições');
     case 'hba': return m.hba && m.hba.ok ? { k, t: 'HbA1c estimada', v: '≈ ' + f1(m.hba.value), u: '%', sub: 'estimativa de 90 dias', tone: m.hba.tone || null, pm: 'hba' } : none('HbA1c estimada', 'precisa de 30 medições em 20 dias');
   }
@@ -252,7 +254,7 @@ const IN_EV_MAX = 4;
 function inEvents(inp) {
   const now = inp.now, rs = inReal(inp.records).slice().sort((a, b) => a.ts - b.ts), ev = [], f0 = x => Math.round(x).toLocaleString('pt-BR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR');
   const dm = ts => { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
-  const ago = ts => { const d = now - ts; return d < 3600e3 ? `há ${Math.max(1, Math.round(d / 60000))} min` : d < 86400e3 ? `há ${Math.round(d / 3600e3)} h` : `há ${Math.round(d / 86400e3)} dia${Math.round(d / 86400e3) === 1 ? '' : 's'}`; };
+  const ago = ts => { const d = now - ts, n = Math.round((INC.startOfDay(now) - INC.startOfDay(ts)) / 86400e3); return d < 3600e3 ? `há ${Math.max(1, Math.round(d / 60000))} min` : d < 86400e3 ? `há ${Math.round(d / 3600e3)} h` : n <= 1 ? 'ontem' : `há ${n} dias`; };
   /* 1) hipoglicemia nos últimos 7 dias (episódios: sequência de medições abaixo do limite) */
   const eps = INC.hypoEpisodes(INC.inRange(rs, now - 7 * 86400e3, now)).sort((a, b) => b.ts - a.ts);
   const allEps = INC.hypoEpisodes(rs);

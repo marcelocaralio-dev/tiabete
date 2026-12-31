@@ -178,7 +178,7 @@ function cxAssist(route, records, o) {
   if (route === 'painel') {
     const W = cxWin(cl.recs, 7, now), A = W.cur.length >= 3 ? CXA.anSummary(W.cur) : null;
     if (A) { const B = W.prev.length >= 3 ? CXA.anSummary(W.prev) : null; note('painel', 'Resumo dos últimos 7 dias', `${A.n} medições em ${A.days} dias, média de ${cxF(A.mean)} mg/dL e ${cxF(A.pIn)}% das medições na faixa.${B ? ` Nos 7 dias anteriores: média de ${cxF(B.mean)} mg/dL em ${B.n} medições.` : ' Sem comparação: o período anterior tem poucos registros.'}`, { period: per(7) + ' (' + cxRange(W.curR) + ')', n: A.n, crit: 'Média e proporção de medições na faixa (70–180 mg/dL; jejum até 130) dos registros reais do período; o mesmo cálculo da Análise.', recIds: cxIds(W.cur) }); }
-    else note('painel', 'Resumo dos últimos 7 dias', `Há ${W.cur.length === 0 ? 'nenhum registro' : W.cur.length === 1 ? 'só 1 medição' : 'só ' + W.cur.length + ' medições'} nos últimos 7 dias, pouco para resumir. Ausência de registros não significa melhora ou piora.`, { period: per(7) + ' (' + cxRange(W.curR) + ')', n: W.cur.length, crit: 'Resumos pedem ao menos 3 medições no período.', recIds: cxIds(W.cur) });
+    else note('painel', 'Resumo dos últimos 7 dias', `${W.cur.length === 0 ? 'Não há registros' : W.cur.length === 1 ? 'Há só 1 medição' : 'Há só ' + W.cur.length + ' medições'} nos últimos 7 dias, pouco para resumir. Ausência de registros não significa melhora ou piora.`, { period: per(7) + ' (' + cxRange(W.curR) + ')', n: W.cur.length, crit: 'Resumos pedem ao menos 3 medições no período.', recIds: cxIds(W.cur) });
   } else if (route === 'historico') {
     const W = cxWin(cl.recs, 30, now), cur = W.cur;
     if (cur.length >= CX_MIN_N) {

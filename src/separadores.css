@@ -31,3 +31,7 @@
 :root:root :is(.pn-c, .in-card) .in-xrr:not(:last-child) { border-bottom: 1.5px solid var(--sep); }
 /* Meu tratamento, rodapé "Hoje": não é separador, só uma linha fina na cor do texto do rodapé */
 :root:root .pn-trat .in-xr { border-top: 1px solid var(--mut); }
+
+/* `.row.sp` é só "linha com as pontas afastadas", não coluna de indicador: nestes cabeçalhos o filete virava um ponto/traço solto. */
+:root:root :is(.in-day > .row.sp, .gxv-pg .row.sp) { padding-left: 0; }
+:root:root :is(.in-day > .row.sp, .gxv-pg .row.sp)::before { content: none; }
