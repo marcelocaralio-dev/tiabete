@@ -18,7 +18,7 @@ const IN_IND = [
   { k: 'faixa', t: 'Dentro da faixa', d: 'Percentual das medições dentro da faixa-alvo.' },
   { k: 'hipo', t: 'Hipoglicemias', d: `Medições abaixo de ${INC.LIM.low} mg/dL no período.` },
   { k: 'hiper', t: 'Hiperglicemias', d: 'Medições acima da faixa-alvo no período.' },
-  { k: 'comp', t: 'Comparativo Glicêmico', d: 'Variação percentual da média.' },
+  { k: 'comp', t: 'Variação da média', d: 'Variação percentual da média.' },
   { k: 'hba', t: 'HbA1c estimada', d: 'Estimativa de HbA1c dos últimos 90 dias.' }
 ];
 /* Indicadores usados só na migração do formato antigo (v1). Na instalação padrão nenhum indicador aparece: todos começam ocultos, em "Indicadores" do menu Personalizar. */
@@ -43,7 +43,7 @@ const IN_CARDS = [
   { k: 'evotrat', t: 'Tratamento e Evolução', d: 'Glicemia, aplicações e alterações do tratamento na mesma linha do tempo.' },
   { k: 'var', t: 'Variabilidade', d: 'Desvio-padrão e amplitude das medições.' },
   { k: 'med', t: 'Média no período', d: 'Média do período e diferença para o anterior.' },
-  { k: 'cmp', t: 'Comparativo Glicêmico', d: 'Período atual comparado ao anterior.' },
+  { k: 'cmp', t: 'Variação da média', d: 'Período atual comparado ao anterior.' },
   { k: 'min', t: 'Menor', d: 'Menor glicemia do período.' },
   { k: 'max', t: 'Maior', d: 'Maior glicemia do período.' },
   { k: 'n', t: 'Medições', d: 'Quantidade de medições no período.' },
@@ -219,7 +219,7 @@ function inIndicator(k, m, extra) {
     case 'faixa': return m.n ? { k, t: 'Na faixa', v: f0(m.tir), u: '%', sub: `${m.bc.ok} de ${m.n} medições`, tone: INC.vsFromTir(m.tir), pm: 'dist', pct: m.tir } : none('Na faixa', 'sem medições');
     case 'hipo': return m.n ? { k, t: 'Hipoglicemias', v: String(m.hypoN), u: m.hypoN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hypoN, m.n))}% do período`, tone: INC.vsFromLows(m.hypoN, m.n, m.bc.vlow > 0), pm: 'hipo' } : none('Hipoglicemias', 'sem medições');
     case 'hiper': return m.n ? { k, t: 'Hiperglicemias', v: String(m.hyperN), u: m.hyperN === 1 ? 'medição' : 'medições', sub: `${f0(inPct(m.hyperN, m.n))}% do período`, tone: INC.vsFromHighs(m.hyperN, m.n, m.bc.vhigh > 0), pm: 'hiper' } : none('Hiperglicemias', 'sem medições');
-    case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Comparativo Glicêmico', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Comparativo Glicêmico', 'período anterior com poucas medições');
+    case 'comp': return m.cmp.pct != null && m.sp.n >= 5 && m.sc.n >= 5 ? { k, t: 'Variação da média', v: sg(m.cmp.pct, 0), u: '%', sub: 'vs período anterior', tone: null, pm: 'cmp' } : none('Variação da média', 'período anterior com poucas medições');
     case 'hba': return m.hba && m.hba.ok ? { k, t: 'HbA1c est.', v: '≈ ' + f1(m.hba.value), u: '%', sub: 'estimativa de 90 dias', tone: m.hba.tone || null, pm: 'hba' } : none('HbA1c est.', 'precisa de 30 medições em 20 dias');
   }
   return none(k);
