@@ -26,12 +26,14 @@ const hcTouch = () => { HC.rev++; };
   try { const b0 = blSave; blSave = function () { hcTouch(); return b0.apply(this, arguments); }; } catch (e) { }
   try { const l0 = loadAll; loadAll = async function () { hcTouch(); try { return await l0.apply(this, arguments); } finally { hcTouch(); } }; } catch (e) { }
 })();
+const HC_NOSK = [];
+const hcSkips = () => Array.isArray(S.ins && S.ins.skipLog) ? S.ins.skipLog : HC_NOSK;
 const hcMeals = () => (S.bl && Array.isArray(S.bl.meals)) ? S.bl.meals : [];
 function hcIndex() {
-  const refs = [S.records, S.inslog || [], hcMeals()], sig = HC.rev + '|' + refs.map(a => a.length).join('|');
+  const refs = [S.records, S.inslog || [], hcMeals(), hcSkips()], sig = HC.rev + '|' + refs.map(a => a.length).join('|');
   if (HC.idx && HC.sig === sig && refs.every((a, i) => a === HC.refs[i])) return HC.idx;
   HC.refs = refs; HC.sig = sig; HC.cache.clear(); HC.eps = null; HC.tot = null;
-  HC.idx = hcBuildIndex({ records: refs[0], inslog: refs[1], meals: refs[2] });
+  HC.idx = hcBuildIndex({ records: refs[0], inslog: refs[1], meals: refs[2], skips: refs[3].filter(x => !skApplied(x)) });
   return HC.idx;
 }
 function hcEpOf() { /* medição → episódio de hipoglicemia (montado com TODAS as medições, uma vez por alteração dos dados) */
@@ -42,20 +44,20 @@ function hcEpOf() { /* medição → episódio de hipoglicemia (montado com TODA
 function hcTotals() { /* quais categorias existem de fato nos dados (para não mostrar categoria que nunca aconteceu) */
   const idx = hcIndex(); if (HC.tot) return HC.tot;
   const o = {}; HC_CAT_KEYS.forEach(k => { o[k] = 0; });
-  S.records.forEach(r => hcCatsOfRec(r).forEach(k => { o[k]++; })); (S.inslog || []).forEach(() => { o.insulina++; }); hcMeals().forEach(m => hcCatsOfMeal(m).forEach(k => { o[k]++; }));
+  S.records.forEach(r => hcCatsOfRec(r).forEach(k => { o[k]++; })); (S.inslog || []).forEach(() => { o.insulina++; }); hcMeals().forEach(m => hcCatsOfMeal(m).forEach(k => { o[k]++; })); o.insulina += hcSkips().length;
   return (HC.tot = o);
 }
 
 /* ---------- consulta ---------- */
 function hcBuild(scope, idx) {
-  const recs = [], ins = [], meals = [];
-  hcDatesIn(idx, scope.from, scope.to).forEach(d => { const b = idx.days.get(d); b.r.forEach(x => recs.push(x)); b.i.forEach(x => ins.push(x)); b.m.forEach(x => meals.push(x)); });
+  const recs = [], ins = [], meals = [], sk = [];
+  hcDatesIn(idx, scope.from, scope.to).forEach(d => { const b = idx.days.get(d); b.r.forEach(x => recs.push(x)); b.i.forEach(x => ins.push(x)); b.m.forEach(x => meals.push(x)); b.s.forEach(x => sk.push(x)); });
   const fr = filteredRecs(recs), ok = new Set(fr.map(r => r.id)), epOf = hcEpOf(), touched = new Set();
   fr.forEach(r => { const e = epOf.get(r.id); if (e) touched.add(e); });
   const eps = [...touched].map(e => ({ e, match: e.members.filter(m => ok.has(m.id)) })).filter(x => x.match.some(m => m.glucose < LIM.low));
   const inEp = new Set(eps.flatMap(x => x.match.map(m => m.id)));
   const items = fr.filter(r => !inEp.has(r.id)).map(r => ({ t: 'r', ts: r.ts, date: r.date, r }))
-    .concat(eps.map(x => ({ t: 'e', ts: x.e.ts, date: x.match[0].date, e: x.e, match: x.match })), histInsItems(ins).map(x => ({ t: 'i', ts: x.ts, date: x.date, x })), histMealItems(meals).map(m => ({ t: 'm', ts: m.ts, date: m.date, m })))
+    .concat(eps.map(x => ({ t: 'e', ts: x.e.ts, date: x.match[0].date, e: x.e, match: x.match })), histInsItems(ins).map(x => ({ t: 'i', ts: x.ts, date: x.date, x })), histMealItems(meals).map(m => ({ t: 'm', ts: m.ts, date: m.date, m })), histSkipItems(sk).map(k => ({ t: 's', ts: skTs(k), date: k.day, k })))
     .sort((a, b) => b.ts - a.ts || (a.t === 'i' ? -1 : 1));
   const byDay = new Map(); items.forEach(i => { let a = byDay.get(i.date); if (!a) byDay.set(i.date, a = []); a.push(i); });
   return { items, byDay };

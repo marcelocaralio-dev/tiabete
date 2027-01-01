@@ -22,7 +22,7 @@
   try { mdBoot(); } catch (e) { }   /* modo de interface: escolha inicial e perda de Premium, antes de a primeira tela ser desenhada */
   await loadAll();
   let seeded = false;
-  try { const ms = await Store.all('meta'); const lb = ms.find(x => x.id === 'last-backup'), bh = ms.find(x => x.id === 'backup-history'), sn = ms.find(x => x.id === 'bk-snooze'); const si = ms.find(x => x.id === 'insulin'); if (si) { const { id, ...rest } = si; Object.assign(S.ins, rest); } if (lb) S.lastBackup = lb.ts; if (bh && S.backupHistory) Object.assign(S.backupHistory, { generatedAt: bh.generatedAt || 0, deviceAt: bh.deviceAt || 0, deviceName: bh.deviceName || '', deviceUri: bh.deviceUri || '', driveAt: bh.driveAt || 0, driveFileId: bh.driveFileId || '', driveStatus: bh.driveStatus || '', driveAttemptAt: bh.driveAttemptAt || 0, driveAttemptStatus: bh.driveAttemptStatus || '', importedAt: bh.importedAt || 0 }); if (sn) S.bkSnooze = sn.ts; } catch (e) { }
+  try { const ms = await Store.all('meta'); const lb = ms.find(x => x.id === 'last-backup'), bh = ms.find(x => x.id === 'backup-history'), sn = ms.find(x => x.id === 'bk-snooze'); const si = ms.find(x => x.id === 'insulin'); if (si) { const { id, ...rest } = si; Object.assign(S.ins, rest); S.skipBoot = JSON.parse(JSON.stringify([S.ins.skipPrev || null, { day: S.ins.skipDay, keys: S.ins.skip || {} }])); } if (lb) S.lastBackup = lb.ts; if (bh && S.backupHistory) Object.assign(S.backupHistory, { generatedAt: bh.generatedAt || 0, deviceAt: bh.deviceAt || 0, deviceName: bh.deviceName || '', deviceUri: bh.deviceUri || '', driveAt: bh.driveAt || 0, driveFileId: bh.driveFileId || '', driveStatus: bh.driveStatus || '', driveAttemptAt: bh.driveAttemptAt || 0, driveAttemptStatus: bh.driveAttemptStatus || '', importedAt: bh.importedAt || 0 }); if (sn) S.bkSnooze = sn.ts; } catch (e) { }
   /* Um processo encerrado não pode manter um envio em andamento: registra a interrupção ao reabrir. */
   if (S.backupHistory && S.backupHistory.driveAttemptStatus === 'sending') { S.backupHistory.driveAttemptStatus = 'interrupted'; if (typeof saveBackupHistory === 'function') await saveBackupHistory(); }
   insLoaded = true;
@@ -43,6 +43,7 @@
 /* @clinico:inicio */  try { const bf = (await Store.all('meta')).find(x => x.id === 'bolusflow'); if (bf) blfLoad(bf.value); } catch (e) { }/* @clinico:fim */
   try { const pm = (await Store.all('meta')).find(x => x.id === 'plan'); if (pm) plLoad(pm.value); else if (S.inslog.length || S.ins.basalTs) { S.plan.types = ['insulina']; await plSave(); } } catch (e) { }
   try { await insStamp(); } catch (e) { console.error(e); }
+  try { if (skBackfill(S.skipBoot)) await insSave(); delete S.skipBoot; } catch (e) { console.error(e); }
   try { const th = (await Store.all('meta')).find(x => x.id === 'ther-hist'); thLoad(th ? th.value : null); } catch (e) { }
   try { const im = (await Store.all('meta')).find(x => x.id === 'ins-rem'); if (im) irLoad(im.value); const rr = irReconcile(S.ir, S.plan), pr = irPrune(S.ir, Date.now()); if (rr.changed || pr) await irSave(); irTzCheck(); } catch (e) { console.error(e); }
   try { const dm = (await Store.all('meta')).find(x => x.id === 'discoveries'); dcLoad(dm ? dm.value : null); } catch (e) { }

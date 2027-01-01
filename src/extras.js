@@ -325,7 +325,27 @@ const setSkip = (k, v) => {
   S.ins.skip = S.ins.skip || {};
   if (v) { S.ins.skip[k] = 1; S.ins.skipDay = isoDate(new Date()); }
   else delete S.ins.skip[k];
+  if (v) skLogAdd(today, k, Date.now()); else skLogDel(today, k);
 };
+/* ---- Histórico permanente das doses puladas (S.ins.skipLog, gravado junto em meta "insulin") ----
+   Fica FORA do inslog de propósito: dose pulada nunca é aplicação, não soma unidades e não entra em nenhum cálculo.
+   Só as chaves por insulina e horário ('i:<id>@HH:MM') entram; as chaves por categoria são o espelho do mesmo pulo. */
+const skLog = () => Array.isArray(S.ins.skipLog) ? S.ins.skipLog : [];
+const skLogDel = (day, k) => { const id = 'sk-' + day + '|' + k; if (skLog().some(e => e.id === id)) S.ins.skipLog = skLog().filter(e => e.id !== id); };
+function skLogAdd(day, k, at) {
+  const m = /^i:(.+)@((?:\d\d:\d\d)?)$/.exec(k), id = 'sk-' + day + '|' + k;
+  if (!m || skLog().some(e => e.id === id)) return false;
+  const p = S.plan || {}, it = (p.insulin || []).concat(p.archive || []).find(x => x.id === m[1]) || {};
+  const kind = typeof trKind === 'function' ? trKind(it, m[2]) : 'extra';
+  const lu = (S.ins.lastU && S.ins.lastU['i:' + m[1]]) || (typeof trLastUnits === 'function' && it.id ? trLastUnits(it, S.inslog || [], true, kind, m[2]) : null);
+  const e = { id, day, insId: m[1], time: m[2], kind, role: String(it.role || ''), name: String(it.name || ''), dose: String(it.dose || ''), at: at || 0 };
+  if (parseUnits(String(lu == null ? '' : lu)) > 0) e.lastU = parseUnits(String(lu));
+  S.ins.skipLog = skLog().concat([e]); return true;
+}
+/* pulos que já existiam antes deste histórico: só os mapas ainda guardados (hoje e o último dia aberto) */
+function skBackfill(maps) { let ch = false; (maps || []).forEach(x => { if (x && /^\d{4}-\d\d-\d\d$/.test(x.day || '')) Object.keys(x.keys || {}).forEach(k => { if (x.keys[k] && skLogAdd(x.day, k, 0)) ch = true; }); }); return ch; }
+const skClean = l => (Array.isArray(l) ? l : []).filter(e => e && typeof e.id === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.day || '') && typeof e.insId === 'string' && /^(\d\d:\d\d)?$/.test(e.time || ''));
+const skUnion = (a, b) => { const ids = new Set(a.map(e => e.id)); return a.concat(b.filter(e => !ids.has(e.id))); };
 /* "Pular hoje" também vale para os avisos: a aplicação pulada não toca no celular nem pede resposta na tela (desfazer o pulo volta tudo).
    Lembrete com horário próprio só herda o pulo quando a insulina tem um único horário. */
 function insSkippedAt(insId, time, day) {
@@ -1185,12 +1205,12 @@ async function applyBackupState(st, replace, errs) {
   await run('insulin', 'Registros de insulina', validObj, async i => {
     const lu = {};
     if (i.lastU && validObj(i.lastU)) ['basal', 'fast', 'lunch', 'dinner'].forEach(k => { const u = +i.lastU[k]; if (isFinite(u) && u > 0 && u <= 300) lu[k] = u; });
-    const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: validObj(i.skip) ? i.skip : {}, skipDay: typeof i.skipDay === 'string' ? i.skipDay : '' };
-    S.ins = replace ? clean : { ...S.ins, lastU: { ...lu, ...(S.ins.lastU || {}) } };
+    const clean = { lastU: lu, basalTs: typeof i.basalTs === 'number' ? i.basalTs : null, day: typeof i.day === 'string' ? i.day : '', fast: i.fast || null, lunch: i.lunch || null, dinner: i.dinner || null, dinnerMin: i.dinnerMin >= 100 && i.dinnerMin <= 400 ? i.dinnerMin : 140, skip: validObj(i.skip) ? i.skip : {}, skipDay: typeof i.skipDay === 'string' ? i.skipDay : '', skipLog: skClean(i.skipLog) };
+    S.ins = replace ? clean : { ...S.ins, lastU: { ...lu, ...(S.ins.lastU || {}) }, skipLog: skUnion(skLog(), clean.skipLog) };
     if (!replace && clean.basalTs && clean.basalTs > (S.ins.basalTs || 0)) S.ins.basalTs = clean.basalTs;
     if (replace || clean.day === isoDate(new Date())) { S.ins.day = clean.day; S.ins.fast = clean.fast; S.ins.lunch = clean.lunch; S.ins.dinner = clean.dinner; S.ins.skip = clean.skip; S.ins.skipDay = clean.skipDay; }
     insLoaded = true; insSync(); await insSave();
-    const saved = await Store.get('meta', 'insulin'); if (!saved || ['lastU','basalTs','day','fast','lunch','dinner','dinnerMin','skip','skipDay'].some(k => JSON.stringify(saved[k]) !== JSON.stringify(S.ins[k]))) throw new Error('readback');
+    const saved = await Store.get('meta', 'insulin'); if (!saved || ['lastU','basalTs','day','fast','lunch','dinner','dinnerMin','skip','skipDay','skipLog'].some(k => JSON.stringify(saved[k]) !== JSON.stringify(S.ins[k]))) throw new Error('readback');
   });
   await run('rewards', 'Conquistas', validObj, async r => {
     if (!validObj(r.got)) throw new Error('invalid');

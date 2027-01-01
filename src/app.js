@@ -436,8 +436,33 @@ function histInsItems(src) {
   });
 }
 function insLabel(x) { return x.kind === 'basal' ? 'Insulina basal aplicada' : x.kind === 'extra' ? 'Outra insulina aplicada · ' + (x.name || '') : 'Insulina de ação rápida aplicada · ' + { fast: 'jejum', lunch: 'pré-almoço', dinner: 'pré-jantar' }[x.kind]; }
+/* doses puladas: continuam visíveis, mas fora de qualquer contagem de aplicações e de unidades */
+function histSkipItems(src) {
+  const f = S.hist; if (f.band || f.ctx || f.meal || f.mark) return [];
+  const q = histNorm(f.q);
+  return (src || skLog()).filter(x => {
+    if (f.from && x.day < f.from) return false; if (f.to && x.day > f.to) return false;
+    if (q) { const hay = histNorm(['insulina dose pulada', x.name, INS_KIND[x.kind] || '', skCat(x), fmtDate(x.day), x.day, x.time].join(' ')); if (!hay.includes(q)) return false; }
+    return true;
+  });
+}
+const skCat = x => x.role === 'basal' || x.kind === 'basal' ? 'Basal' : x.role === 'rapida' || ['fast', 'lunch', 'dinner'].includes(x.kind) ? 'Rápida' : trRoleTxt(x.role);
+/* se a dose daquele horário acabou sendo aplicada e registrada, vale a aplicação */
+function skApplied(x) {
+  const it = ((S.plan && S.plan.insulin) || []).find(i => i.id === x.insId), single = !it || (it.times || []).length <= 1;
+  return (S.inslog || []).some(r => r.insId === x.insId && (r.refDay || r.date) === x.day && (!x.time || (r.slot || r.sched) === x.time || (!r.slot && !r.sched && single)));
+}
+const skTs = x => x.time ? mkTs(x.day, x.time) : x.at || mkTs(x.day, '23:59');
+function skCardHTML(x) {
+  const u = parseUnits(x.dose), ok = typeof u === 'number' && u > 0;
+  const ico = `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${MIC.seringa}</svg><i class="mi-l">${skCat(x)}</i>`;
+  const ctx = { fast: 'Jejum', lunch: 'Pré-almoço', dinner: 'Pré-jantar' }[x.kind];
+  const tags = `<span class="tag ic-nome">${esc(x.name || 'Insulina não identificada')}</span>${ctx ? `<span class="tag ic-ctx">${ctx}</span>` : ''}`;
+  const extra = (!ok && x.dose ? `<span class="tag">Cadastrado: ${esc(x.dose)}</span>` : '') + (!ok && x.lastU ? `<span class="tag">Última dose: ${fn(x.lastU, 1)} Ui</span>` : '');
+  return `<div class="rec ins skip" data-key="s${esc(x.id)}" data-ts="${skTs(x)}"><span class="tm num ic">${ico}</span><span class="info"><span class="badge ins-b">Dose de insulina pulada</span><span class="chips">${tags}</span>${extra ? `<span class="chips">${extra}</span>` : ''}</span><span class="gl num">${ok ? fn(u, 1) : '—'}<small>${ok ? 'Ui previstas' : 'Ui não informada'}</small><small class="ic-hora">${x.time || 'sem horário'}</small></span></div>`;
+}
 /* histItems() (a consulta por mês, dia e categoria) fica em histcal.js */
-const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : 'i' + i.x.id;
+const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : i.t === 's' ? 's' + i.k.id : 'i' + i.x.id;
 const itRecs = its => its.flatMap(i => i.t === 'r' ? [i.r] : i.t === 'e' ? i.match : []);
 function epiHTML(e) {
   const n = e.members.length, dur = n > 1 ? ` → ${HM(e.end)} · ${gapFmt((e.end - e.start) / 60000)}` : '';
@@ -451,10 +476,10 @@ function epiHTML(e) {
 }
 /* cabeçalho do dia: o resumo é do dia inteiro da consulta (all), mesmo que a lista ainda não o mostre todo */
 function histDayHeadHTML(date, all) {
-  const rs = itRecs(all), st = stats(rs), d = new Date(mkTs(date, '12:00')), ni2 = all.filter(i => i.t === 'i').length, nm2 = all.filter(i => i.t === 'm').length;
+  const rs = itRecs(all), st = stats(rs), d = new Date(mkTs(date, '12:00')), ni2 = all.filter(i => i.t === 'i').length, nm2 = all.filter(i => i.t === 'm').length, ns2 = all.filter(i => i.t === 's').length;
     const dbc = rs.length ? bandCounts(rs) : null, dseg = dbc ? TBCards.seg([{ v: dbc.low + (dbc.vlow || 0), tone: 'neg', label: 'baixas' }, { v: dbc.ok, tone: 'pos', label: 'na faixa' }, { v: dbc.high + (dbc.vhigh || 0), tone: 'warn', label: 'elevadas' }], { thin: true, label: `${rs.length} ${rs.length === 1 ? 'medição' : 'medições'}: ${dbc.ok} na faixa` }) : '';
     const dhc = (cls, v, l) => `<span class="dh-c${cls ? ' ' + cls : ''}"><b class="num">${v}</b> <small>${l}</small></span>`; /* só apresentação: os números vêm dos mesmos cálculos de antes (stats, contagens do dia) */
-    return `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
+    return `<div class="day-h gx-dh" data-d="${date}"><span class="dh-d">${HD_WD[d.getDay()]}, ${fmtDate(date)}</span><div class="dh-r">${rs.length ? dhc('avg', f0(st.mean), 'mg/dL · média') + dhc('', rs.length, rs.length === 1 ? 'medição' : 'medições') : ''}${ni2 ? dhc('', ni2, ni2 === 1 ? 'aplicação' : 'aplicações') : ''}${ns2 ? dhc('skip', ns2, ns2 === 1 ? 'pulada' : 'puladas') : ''}${nm2 ? dhc('', nm2, nm2 === 1 ? 'refeição' : 'refeições') : ''}</div>${dseg}</div>`;
 }
 /* Card único de insulina: a origem do registro (cartão, aviso, notificação, histórico) não muda a aparência. */
 function insCardHTML(x) {
@@ -467,17 +492,18 @@ function histItemHTML(i) {
   if (i.t === 'e') return epiHTML(i.e);
   if (i.t === 'm') return mealLogHTML(i.m, 'hist');
   if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r, true)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
+  if (i.t === 's') return skCardHTML(i.k);
   return insCardHTML(i.x);
 }
 const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };
 function histListHTML() {
   HC.shown = 0;
-  if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
+  if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length && !skLog().length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
   const items = histItems();
   if (!items.length) { const [t, d] = hcEmpty(); return emptyBlock(t, d); }
   iconCutSet();
-  const contig = hcContig(items), shown = contig ? Math.min(items.length, S.hist.limit) : items.length, nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length;
-  const hint = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
+  const contig = hcContig(items), shown = contig ? Math.min(items.length, S.hist.limit) : items.length, nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length, ns = items.filter(i => i.t === 's').length;
+  const hint = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${ns ? ` · <span class="num">${ns}</span> ${ns === 1 ? 'dose pulada' : 'doses puladas'}` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
   HC.shown = shown;
   return hint + histRowsHTML(items, 0, shown) + histTailHTML(items, shown);
 }
@@ -1175,7 +1201,7 @@ function backupText() {
   const payload = { app: 'GLUXO', format: 'gluxo-backup', formatVersion: 1,/* @publico: origem: 'registro', */ appVersion: APP_VERSION, version: APP_VERSION, schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), records: S.records.filter(r => !isEx(r)), hba1c: S.hba.filter(x => !isEx(x) && x.source !== 'exame'), schemes: S.schemes.filter(x => !isEx(x)), exams: S.exams, events: S.events, inslog: S.inslog, settings: { a1cTarget: S.a1cT }, categories: [], state: { gx: gxAll(), metricsCfg: typeof mtCfgExport === 'function' ? (mtCfgExport() || {}) : undefined, swipeNav: S.swipeNav === false ? false : undefined, insulin: S.ins, rewards: { ...(S.rw || {}), got: S.rw && S.rw.got && typeof S.rw.got === 'object' && !Array.isArray(S.rw.got) ? S.rw.got : {}, cust: Array.isArray(S.rw && S.rw.cust) ? S.rw.cust : [] }, saved: S.saved || [], reportTemplates: S.rpSaved || [], profile: S.profile || {}, alerts: alCfg(), bolus: blExport() ? S.bl : (typeof blDefault === 'function' ? blDefault() : undefined), uiCfg: S.uip ? { ...S.uip } : undefined, plan: S.plan || undefined, thHist: typeof thExport === 'function' ? thExport() : undefined, insRem: S.ir ? { ...S.ir, state: {}, tz: '' } : undefined, customAlerts: S.ca || { rules: [], state: {} }, alertCenter: S.ac ? { mode: S.ac.mode, items: (S.ac.items || []).slice(0, AC_MAX).map(({ html, ...r }) => r) } : { mode: 'classic', items: [] } } };
   payload.categories = ['records','hba1c','schemes','exams','events','inslog','settings'].filter(k => payload[k] != null);
   payload.categories.push(...Object.keys(payload.state || {}).filter(k => payload.state[k] != null));
-  if (!payload.records.length && !payload.hba1c.length && !payload.schemes.length && !payload.exams.length && !(S.events || []).length && !(S.inslog || []).length && !blDirty() && !plHas() && !(S.rw && ((S.rw.got && Object.keys(S.rw.got).length) || (S.rw.cust && S.rw.cust.length))) && !(S.saved || []).length && !(S.rpSaved || []).length && !(S.profile && (S.profile.name || S.profile.photo)) && !(S.uip && (S.uip.max !== 60 || S.uip.step !== 1)) && !(S.ir && S.ir.items && S.ir.items.length) && !(S.ca && S.ca.rules && S.ca.rules.length) && !(S.ac && ((S.ac.items || []).length || S.ac.mode !== 'classic')) && JSON.stringify(alCfg()) === JSON.stringify(AL_DEF) && !(S.ins && ((S.ins.lastU && Object.keys(S.ins.lastU).length) || S.ins.basalTs || S.ins.fast || S.ins.lunch || S.ins.dinner || S.ins.dinnerMin !== 140 || (S.ins.skip && Object.keys(S.ins.skip).length))) && S.a1cT === A1C_TARGET_DEFAULT && !(typeof mtCfgExport === 'function' && mtCfgExport()) && !(typeof thExport === 'function' && thExport()) && !Object.keys(gxAll()).length) return null;
+  if (!payload.records.length && !payload.hba1c.length && !payload.schemes.length && !payload.exams.length && !(S.events || []).length && !(S.inslog || []).length && !blDirty() && !plHas() && !(S.rw && ((S.rw.got && Object.keys(S.rw.got).length) || (S.rw.cust && S.rw.cust.length))) && !(S.saved || []).length && !(S.rpSaved || []).length && !(S.profile && (S.profile.name || S.profile.photo)) && !(S.uip && (S.uip.max !== 60 || S.uip.step !== 1)) && !(S.ir && S.ir.items && S.ir.items.length) && !(S.ca && S.ca.rules && S.ca.rules.length) && !(S.ac && ((S.ac.items || []).length || S.ac.mode !== 'classic')) && JSON.stringify(alCfg()) === JSON.stringify(AL_DEF) && !(S.ins && ((S.ins.lastU && Object.keys(S.ins.lastU).length) || S.ins.basalTs || S.ins.fast || S.ins.lunch || S.ins.dinner || S.ins.dinnerMin !== 140 || (S.ins.skip && Object.keys(S.ins.skip).length) || (S.ins.skipLog && S.ins.skipLog.length))) && S.a1cT === A1C_TARGET_DEFAULT && !(typeof mtCfgExport === 'function' && mtCfgExport()) && !(typeof thExport === 'function' && thExport()) && !Object.keys(gxAll()).length) return null;
   return JSON.stringify(payload, null, 1);
 }
 /* SHA-256 detecta corrupção acidental; não autentica a origem do arquivo. */
@@ -1257,7 +1283,7 @@ function bkCats(x) {
   if (bkObj(st.profile) && (st.profile.name || st.profile.photo)) add('Perfil', null, 'incluído');
   if (bkObj(st.thHist) && bkN(st.thHist.events)) add('Histórico de tratamento', st.thHist.events.length);
   const rw = st.rewards; if (bkObj(rw) && ((bkObj(rw.got) && Object.keys(rw.got).length) || bkN(rw.cust))) add('Conquistas', null, 'incluídas');
-  const i = st.insulin; if (bkObj(i) && ((bkObj(i.lastU) && Object.keys(i.lastU).length) || typeof i.basalTs === 'number' || i.fast != null || i.lunch != null || i.dinner != null || i.dinnerMin !== 140 || (bkObj(i.skip) && Object.keys(i.skip).length))) add('Últimas doses de insulina', null, 'incluídas');
+  const i = st.insulin; if (bkObj(i) && ((bkObj(i.lastU) && Object.keys(i.lastU).length) || typeof i.basalTs === 'number' || i.fast != null || i.lunch != null || i.dinner != null || i.dinnerMin !== 140 || (Array.isArray(i.skipLog) && i.skipLog.length) || (bkObj(i.skip) && Object.keys(i.skip).length))) add('Últimas doses de insulina', null, 'incluídas');
   if (bkObj(st.uiCfg) && Number.isInteger(st.uiCfg.max) && [1, 0.5].includes(st.uiCfg.step)) add('Configuração da roleta de insulina', null, 'incluída');
   return c;
 }

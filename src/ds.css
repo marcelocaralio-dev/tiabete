@@ -271,3 +271,10 @@ details > summary { transition: color var(--ds-t) ease; }
   .ds-skel { animation: none; }
   .ds-xb, .ds-xin, .ds-chev, .ds-card.is-interactive { transition: none; }
 }
+
+/* Dose de insulina pulada: âmbar e borda tracejada; nunca o verde das aplicações realizadas */
+.rec.ins.skip { --rb: #d99a2b; background: color-mix(in srgb, #d99a2b 9%, var(--s1)); border: 1px dashed color-mix(in srgb, #d99a2b 60%, transparent); }
+.rec.ins.skip .gl { color: color-mix(in srgb, #d99a2b 75%, var(--fg)); }
+.rec.ins.skip .mi { stroke: #d99a2b; }
+.rec.ins.skip .badge.ins-b, .rec.ins.skip .chips .tag.ic-nome { color: color-mix(in srgb, #d99a2b 70%, var(--fg)); border-color: color-mix(in srgb, #d99a2b 55%, transparent); background: color-mix(in srgb, #d99a2b 14%, transparent); }
+.day-h.gx-dh .dh-c.skip { border-color: color-mix(in srgb, #d99a2b 60%, transparent); }
