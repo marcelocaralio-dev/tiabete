@@ -471,12 +471,14 @@ function histItemHTML(i) {
 }
 const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };
 function histListHTML() {
+  HC.shown = 0;
   if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
   const items = histItems();
   if (!items.length) { const [t, d] = hcEmpty(); return emptyBlock(t, d); }
   iconCutSet();
   const contig = hcContig(items), shown = contig ? Math.min(items.length, S.hist.limit) : items.length, nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length;
   const hint = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
+  HC.shown = shown;
   return hint + histRowsHTML(items, 0, shown) + histTailHTML(items, shown);
 }
 function viewHistorico() {

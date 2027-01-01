@@ -6,7 +6,7 @@
    · Sincronização: rolar a lista só ATUALIZA o destaque do dia/mês (nunca navega); tocar numa faixa navega. Um token (HC.seq) descarta trabalho adiado obsoleto.
    · Nada é gravado, apagado ou escondido: os filtros mudam só a consulta e a apresentação. */
 
-const HC = { rev: 0, idx: null, sig: '', refs: [], cache: new Map(), eps: null, tot: null, seq: 0, io: null, raf: 0, lock: 0, tm: 0, wired: false };
+const HC = { shown: 0, rev: 0, idx: null, sig: '', refs: [], cache: new Map(), eps: null, tot: null, seq: 0, io: null, raf: 0, lock: 0, tm: 0, wired: false };
 const HC_CHUNK = 60;
 const HC_IC = {
   glicemia: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
@@ -164,11 +164,12 @@ function hcObserve() {
 function hcMore() {
   const list = $('#h-list'), s = $('#hc-more'); if (!list || !s || S.route !== 'historico') return;
   const f = S.hist; let items = histItems();
-  for (let guard = 0; guard < 600 && f.limit >= items.length; guard++) { const nx = hcTailNext(); if (!nx) break; f.tail.push(nx); items = histItems(); }
-  const a = Math.min(f.limit, items.length), b = Math.min(items.length, a + HC_CHUNK);
+  for (let guard = 0; guard < 600 && HC.shown >= items.length; guard++) { const nx = hcTailNext(); if (!nx) break; f.tail.push(nx); items = histItems(); }
+  /* continua do que está NA TELA (HC.shown), não do limite pedido: um mês com menos de 60 acontecimentos fazia o bloco seguinte começar no 61º e pular dias inteiros */
+  const a = Math.min(HC.shown, items.length), b = Math.min(items.length, a + HC_CHUNK);
   s.remove(); if (a >= items.length) { hcObserve(); return; }
   if (!hcContig(items)) { f.limit = items.length; list.innerHTML = histListHTML(); hcObserve(); return; }
-  f.limit = b; list.insertAdjacentHTML('beforeend', histMoreHTML(items, a, b) + histTailHTML(items, b)); hcObserve(); hcDirty();
+  f.limit = HC.shown = b; list.insertAdjacentHTML('beforeend', histMoreHTML(items, a, b) + histTailHTML(items, b)); hcObserve(); hcDirty();
 }
 
 /* ---------- navegação (só os toques navegam) ---------- */
