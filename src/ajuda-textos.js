@@ -1,6 +1,5 @@
 /* Textos da Ajuda Contextual: descrevem o que o código faz hoje. Ao mudar um cálculo, atualize o texto correspondente. */
-(function () {
-  const add = (id, t, i, s) => { AJ['an-' + id] = () => ({ t, i, s }); };
+function ajTextos(add) {
   const periodo = ['Período', 'Segue o “Intervalo de dias” escolhido no topo da Análise. A comparação usa o período anterior de mesmo tamanho; em “Tudo” ele não existe.'];
   const pontual = 'São medições capilares pontuais: representam só os momentos em que você mediu.';
   add('visao', 'Visão geral', 'Resume as medições do intervalo.', [periodo,
@@ -53,5 +52,7 @@
   add('evo', 'Evolução histórica', 'Média por semana ou mês.', [periodo,
     ['Gráficos', ['Cada barra é a média de uma semana (começa na segunda) ou de um mês, em mg/dL; até as 12 últimas.', 'Proporção na faixa por mês: usa todo o histórico.', 'Barras com poucas medições não mostram valor.']],
     ['Limitações', [pontual]]]);
-  AJ.mt = () => S.ajMt || { t: 'Indicador', s: [] };
-})();
+}
+/* montado a cada abertura: os limites (LIM/FAST) mudam quando a pessoa ajusta as metas */
+ajTextos(id => { AJ['an-' + id] = () => { let r; ajTextos((k, t, i, s) => { if (k === id) r = { t, i, s }; }); return r; }; });
+AJ.mt = () => S.ajMt || { t: 'Indicador', s: [] };
