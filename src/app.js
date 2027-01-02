@@ -548,15 +548,16 @@ const MARKS_OLD = { treino: 'Treino' }; // marcação antiga: só aparece em reg
 const markTxt = r => (r.marks || []).map(k => MARKS[k] || MARKS_OLD[k]).filter(Boolean);
 const numAttr = v => v == null ? '' : String(v).replace('.', ',');
 function recordForm(rec, pref) {
-  const r = rec || { date: isoDate(new Date()), time: nowHM(), ...(pref || {}) };
-  const opts = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('');
+  const nw = new Date(), today = isoDate(nw); /* um só instante: data e horário nunca caem em dias diferentes na virada da meia-noite */
+  const r = rec || { date: today, time: pad(nw.getHours()) + ':' + pad(nw.getMinutes()), ...(pref || {}) };
+  const opts = (obj, cur) => Object.entries(cur && !obj[cur] ? { ...obj, [cur]: cur === 'ceia' ? 'Ceia' : cur } : obj) /* valor fora da lista não é apagado ao editar */.map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('');
   const hasMore = ['carbs', 'insMeal', 'insBasal', 'insCorr', 'actMin', 'actDesc'].some(k => r[k] != null && r[k] !== '');
   const sch = S.schemes.map(s => `<option value="${s.id}" ${r.scheme === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
   return `<h2>${rec ? 'Editar medição' : 'Nova medição'}</h2><form id="rec-form" data-id="${rec ? rec.id : ''}" novalidate>
   <label class="fl" for="f-glu">Glicemia</label>
   <div class="glu-in"><input id="f-glu" inputmode="decimal" autocomplete="off" placeholder="000" value="${numAttr(r.glucose)}" ${rec ? '' : 'autofocus'}><span>mg/dL</span></div>
   <div class="form-grid" style="margin-top:12px">
-    <div class="field"><label class="fl" for="f-date">Data</label><input class="in" type="date" id="f-date" value="${r.date}"></div>
+    <div class="field"><label class="fl" for="f-date">Data</label><input class="in" type="date" id="f-date" value="${r.date}" max="${today}"></div>
     <div class="field"><label class="fl" for="f-time">Horário</label><input class="in" type="time" id="f-time" value="${r.noTime ? '' : r.time}"></div>
     <div class="field"><label class="fl" for="f-ctx">Contexto</label><select class="in" id="f-ctx"><option value="">—</option>${opts(CONTEXTS, r.context)}</select></div>
     <div class="field"><label class="fl" for="f-meal">Refeição</label><select class="in" id="f-meal"><option value="">—</option>${opts(MEALS, r.meal)}</select></div>
@@ -576,8 +577,8 @@ function recordForm(rec, pref) {
     <div class="field full"><label class="fl" for="f-notes">Observações</label><textarea class="in" id="f-notes">${esc(r.notes || '')}</textarea></div>
     ${S.schemes.length ? `<div class="field full"><label class="fl" for="f-scheme">Esquema</label><select class="in" id="f-scheme"><option value="">Automático pela data</option>${sch}</select></div>` : ''}
   </div>
-  <p class="err" id="f-err" role="alert"></p>
-  <div class="row" style="margin-top:6px"><button class="btn pri grow" type="submit">Salvar</button><button class="btn" type="button" data-act="close">Cancelar</button></div>
+  <div class="rec-foot"><p class="err" id="f-err" role="alert"></p>
+  <div class="row"><button class="btn pri grow" type="submit">Salvar</button><button class="btn" type="button" data-act="close">Cancelar</button></div></div>
   ${rec ? `<button class="btn danger full" type="button" style="margin-top:10px" data-act="del-ask" data-id="${rec.id}">Excluir registro</button>` : ''}</form>`;
 }
 async function saveRecord(form) {
@@ -589,18 +590,23 @@ async function saveRecord(form) {
   let time = v('f-time') ? parseTime(v('f-time')) : null; if (v('f-time') && !time) return err('Horário inválido.');
   /* Glicemia baixa nova, de hoje e sem horário: usa o horário do toque para o protocolo e o cronômetro funcionarem. */
   if (!time && !form.dataset.id && glucose < LIM.low && date === isoDate(new Date())) time = nowHM();
+  const id = form.dataset.id, old = id ? S.records.find(r => r.id === id) : null;
+  const sameWhen = !!old && date === old.date && (time || '00:00') === (old.time || '00:00') && !time === !!old.noTime;
+  if (!sameWhen && mkTs(date, time || '00:00') > Date.now() + 60000) return err('A data e o horário não podem estar no futuro.');
   const opt = (id, label, max) => { const raw = v(id); if (!raw) return undefined; const n = parseNum(raw); if (n === null || n < 0 || n > max) { err(`${label}: valor inválido (0 a ${max}).`); return false; } return n; };
   const carbs = opt('f-carbs', 'Carboidratos', 500), insMeal = opt('f-ins-meal', 'Insulina rápida', 200), insBasal = opt('f-ins-basal', 'Insulina basal', 300), insCorr = opt('f-ins-corr', 'Insulina de correção', 200), actMin = opt('f-act-min', 'Duração da atividade', 720);
   if ([carbs, insMeal, insBasal, insCorr, actMin].includes(false)) return false;
-  const id = form.dataset.id, old = id ? S.records.find(r => r.id === id) : null;
   const rec = { ...(old || {}), id: id || uid(), date, time: time || '00:00', glucose, source: old ? old.source : 'manual' };
   if (!time) rec.noTime = true; else delete rec.noTime;
-  if (old && old.insFrom && insMeal !== old.insMeal) delete rec.insFrom;
+  /* a roleta mostra uma casa decimal: se não foi mexida, mantém a dose original (ex.: 3,25 importada) */
+  const dose = (k, val) => old && old[k] != null && val !== undefined && uipTenths(old[k]) === uipTenths(val) ? old[k] : val;
+  const dMeal = dose('insMeal', insMeal);
+  if (old && old.insFrom && dMeal !== old.insMeal) delete rec.insFrom;
   const setOr = (k, val) => { if (val === undefined || val === '') delete rec[k]; else rec[k] = val; };
-  setOr('context', v('f-ctx')); setOr('meal', v('f-meal')); setOr('mealDesc', v('f-mdesc')); setOr('carbs', carbs); setOr('insMeal', insMeal); setOr('insBasal', insBasal); setOr('insCorr', insCorr);
+  setOr('context', v('f-ctx')); setOr('meal', v('f-meal')); setOr('mealDesc', v('f-mdesc')); setOr('carbs', carbs); setOr('insMeal', dMeal); setOr('insBasal', dose('insBasal', insBasal)); setOr('insCorr', dose('insCorr', insCorr));
   setOr('actMin', actMin); setOr('actDesc', v('f-act-desc')); setOr('notes', v('f-notes')); { const mk = [...form.querySelectorAll('input[name=mk]:checked')].map(x => x.value); if (mk.length) rec.marks = mk; else delete rec.marks; } if ($('#f-scheme')) setOr('scheme', v('f-scheme'));
   if (old && old.cls && (rec.context !== old.context || rec.meal !== old.meal)) { delete rec.cls; delete rec.prev; }
-  rec.ts = mkTs(rec.date, rec.time); delete rec.key;
+  rec.ts = sameWhen && Number.isFinite(old.ts) ? old.ts : mkTs(rec.date, rec.time); delete rec.key; /* editar outros campos não muda o instante da medição */
   if (!old && rec.time) { const nw = new Date(); if (rec.date === isoDate(nw) && rec.time === pad(nw.getHours()) + ':' + pad(nw.getMinutes())) rec.ts = nw.getTime(); } /* medição feita agora: guarda o segundo exato, para o cronômetro de reavaliação (hipoglicemia) começar cheio */
   hypoStamp(rec);
   let note = '';
@@ -1164,7 +1170,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target;
   try {
-    if (f.id === 'rec-form') await saveRecord(f);
+    if (f.id === 'rec-form') { if (f.dataset.busy) return; f.dataset.busy = '1'; try { await saveRecord(f); } finally { delete f.dataset.busy; } } /* toque duplo em Salvar grava uma vez só */
     else if (f.id === 'hba-form') {
       const v = parseNum($('#hb-v').value), d = parseDate($('#hb-d').value), err = m => { $('#hb-err').textContent = m; };
       if (v === null || v < 3 || v > 20) return err('Informe a HbA1c entre 3 e 20%.'); if (!d) return err('Informe a data da coleta.');

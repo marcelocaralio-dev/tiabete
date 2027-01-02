@@ -34,3 +34,9 @@
 
 /* Campo de glicemia: o foco já aparece no contêiner (.glu-in:focus-within). O contorno global de foco do input desenhava uma segunda caixa por dentro. */
 .glu-in input:focus, .glu-in input:focus-visible { outline: none; }
+
+/* Nova/Editar medição: data e horário com a mesma altura das listas; Salvar e Cancelar (e o erro) sempre à vista. */
+#rec-form .form-grid input[type="date"].in, #rec-form .form-grid input[type="time"].in, #rec-form .form-grid select.in { height: 48px; padding-top: 0; padding-bottom: 0; }
+#rec-form .rec-foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 3; background: var(--sheet-bg); margin-top: 6px; padding: 4px 0 calc(12px + env(safe-area-inset-bottom, 0px)); }
+.sheet:has(#rec-form) { scroll-padding-bottom: 110px; }
+@media (max-height: 300px) { #rec-form .rec-foot { position: static; } }
