@@ -15,7 +15,9 @@ const HC_CATS = [
   { k: 'bolus', n: 'Bolus' },
   { k: 'alimentacao', n: 'Alimentação' },
   { k: 'medicamento', n: 'Medicamentos' },
-  { k: 'atividade', n: 'Atividades' }
+  { k: 'atividade', n: 'Atividades' },
+  { k: 'tratamento', n: 'Tratamento' },
+  { k: 'observacao', n: 'Observações' }
 ];
 const HC_CAT_KEYS = HC_CATS.map(c => c.k);
 const HC_MON = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -46,6 +48,9 @@ function hcCatsOfItem(it) {
   if (it.t === 'e') return ['glicemia', 'hipoglicemia'];
   if (it.t === 'i' || it.t === 's') return ['insulina'];
   if (it.t === 'm') return hcCatsOfMeal(it.m);
+  if (it.t === 'k') return ['medicamento'];
+  if (it.t === 'h') return ['tratamento'];
+  if (it.t === 'v') return ['observacao'];
   return [];
 }
 /* categorias selecionadas: vazio = todas; senão o acontecimento precisa ter ao menos uma das escolhidas */
@@ -69,16 +74,20 @@ const hcMonthName = ym => HC_MON[+ym.slice(5, 7) - 1] + ' de ' + ym.slice(0, 4);
 function hcBuildIndex(src) {
   const days = new Map(), put = (date, kind, x) => {
     if (!hcValidDate(date)) return;
-    let d = days.get(date); if (!d) { d = { r: [], i: [], m: [], s: [] }; days.set(date, d); }
+    let d = days.get(date); if (!d) { d = { r: [], i: [], m: [], s: [], k: [], h: [], v: [] }; days.set(date, d); }
     d[kind].push(x);
   };
   (src.records || []).forEach(r => put(r.date, 'r', r));
   (src.inslog || []).forEach(x => put(x.date, 'i', x));
   (src.meals || []).forEach(m => put(m.date, 'm', m));
   (src.skips || []).forEach(k => put(k.day, 's', k));
+  /* tomadas de medicamento, mudanças de tratamento e observações: só leitura, cada uma com a sua data */
+  (src.takes || []).forEach(x => put(x.date, 'k', x));
+  (src.treat || []).forEach(x => put(x.date, 'h', x));
+  (src.events || []).forEach(x => put(x.date, 'v', x));
   const dates = [...days.keys()].sort(), months = new Map();
-  dates.forEach(d => { const ym = hcYM(d); let m = months.get(ym); if (!m) { m = { n: 0, dates: [] }; months.set(ym, m); } const b = days.get(d); m.n += b.r.length + b.i.length + b.m.length + b.s.length; m.dates.push(d); });
-  return { days, dates, months, first: dates[0] || '', last: dates[dates.length - 1] || '', total: (src.records || []).length + (src.inslog || []).length + (src.meals || []).length + (src.skips || []).length };
+  dates.forEach(d => { const ym = hcYM(d); let m = months.get(ym); if (!m) { m = { n: 0, dates: [] }; months.set(ym, m); } const b = days.get(d); m.n += b.r.length + b.i.length + b.m.length + b.s.length + b.k.length + b.h.length + b.v.length; m.dates.push(d); });
+  return { days, dates, months, first: dates[0] || '', last: dates[dates.length - 1] || '', total: (src.records || []).length + (src.inslog || []).length + (src.meals || []).length + (src.skips || []).length + (src.takes || []).length + (src.treat || []).length + (src.events || []).length };
 }
 /* primeira posição com data >= alvo (busca binária) */
 function hcLower(dates, target) { let lo = 0, hi = dates.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (dates[mid] < target) lo = mid + 1; else hi = mid; } return lo; }

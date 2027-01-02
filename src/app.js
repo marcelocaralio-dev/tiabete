@@ -446,6 +446,19 @@ function histSkipItems(src) {
     return true;
   });
 }
+/* tomadas de medicamento, mudanças de tratamento e observações: como as insulinas, ficam fora dos filtros que são só de glicemia */
+function histOthers(src, hay) {
+  const f = S.hist; if (f.band || f.ctx || f.meal || f.mark) return [];
+  const q = histNorm(f.q);
+  return (src || []).filter(x => !(f.from && x.date < f.from) && !(f.to && x.date > f.to) && (!q || histNorm([...hay(x), fmtDate(x.date), x.date].join(' ')).includes(q)));
+}
+const histTakeItems = src => histOthers(src, k => ['medicamento tomada', k.x.name, k.x.qty, HM(k.ts)]);
+const histThItems = src => histOthers(src, h => ['tratamento alteracao', TH_CATS[h.e.cat] || '', thDesc(h.e), h.e.note]);
+const histEvItems = src => histOthers(src, v => ['observacao evento', v.x.text]);
+const histNoteCard = (cls, key, ts, icon, badge, text, sub, hora, act) => `<${act ? 'button' : 'div'} class="rec note ${cls}" data-key="${esc(key)}" data-ts="${ts}"${act || ''}><span class="tm ic"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${HC_IC[icon]}</svg></span><span class="info"><span class="badge">${esc(badge)}</span><span class="nt">${esc(text)}</span>${sub ? `<span class="ns">${esc(sub)}</span>` : ''}</span><span class="nh num">${hora}</span></${act ? 'button' : 'div'}>`;
+const takeCardHTML = i => histNoteCard('take', 'k' + i.x.id, i.ts, 'medicamento', 'Medicamento tomado', i.x.name || 'Medicamento', i.x.qty, HM(i.ts));
+const thCardHTML = i => histNoteCard('trat', 'h' + i.e.id, i.ts, 'tratamento', TH_CATS[i.e.cat] || 'Tratamento', thDesc(i.e), i.e.note, i.e.dateOnly ? 'sem horário' : HM(i.ts));
+const evCardHTML = i => histNoteCard('obs', 'v' + i.x.id, i.ts, 'observacao', 'Observação', i.x.text, '', '', ` data-act="ev-edit" data-id="${esc(i.x.id)}"`);
 const skCat = x => x.role === 'basal' || x.kind === 'basal' ? 'Basal' : x.role === 'rapida' || ['fast', 'lunch', 'dinner'].includes(x.kind) ? 'Rápida' : trRoleTxt(x.role);
 /* se a dose daquele horário acabou sendo aplicada e registrada, vale a aplicação */
 function skApplied(x) {
@@ -462,16 +475,19 @@ function skCardHTML(x) {
   return `<div class="rec ins skip" data-key="s${esc(x.id)}" data-ts="${skTs(x)}"><span class="tm num ic">${ico}</span><span class="info"><span class="badge ins-b">Dose de insulina pulada</span><span class="chips">${tags}</span>${extra ? `<span class="chips">${extra}</span>` : ''}</span><span class="gl num">${ok ? fn(u, 1) : '—'}<small>${ok ? 'Ui previstas' : 'Ui não informada'}</small><small class="ic-hora">${x.time || 'sem horário'}</small></span></div>`;
 }
 /* histItems() (a consulta por mês, dia e categoria) fica em histcal.js */
-const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : i.t === 's' ? 's' + i.k.id : 'i' + i.x.id;
+const itKey = i => i.t === 'r' ? 'r' + i.r.id : i.t === 'e' ? 'e' + i.e.id : i.t === 'm' ? 'm' + i.m.id : i.t === 's' ? 's' + i.k.id : i.t === 'h' ? 'h' + i.e.id : i.t === 'k' || i.t === 'v' ? i.t + i.x.id : 'i' + i.x.id;
 const itRecs = its => its.flatMap(i => i.t === 'r' ? [i.r] : i.t === 'e' ? i.match : []);
-function epiHTML(e) {
+function epiHTML(e, day) {
+  /* day: no Histórico, o card de cada dia lista só as medições daquele dia */
+  const ms = day ? e.members.filter(m => m.date === day) : e.members, dm = ts => fmtDate(isoDate(new Date(ts))).slice(0, 5);
+  const cross = ms.length < e.members.length ? `<div class="epi-c">Atravessa a meia-noite: começou em ${dm(e.start)} e terminou em ${dm(e.end)}</div>` : '';
   const n = e.members.length, dur = n > 1 ? ` → ${HM(e.end)} · ${gapFmt((e.end - e.start) / 60000)}` : '';
   /* sem recuperação dentro do episódio (mais de 1 h sem medir): mostra a próxima medição de 70+ que existir */
   const nx = e.rec ? null : S.records.find(r => !r.noTime && r.ts > e.end && r.glucose >= LIM.low);
   const nxDay = nx && nx.date !== isoDate(new Date(e.end)) ? ` de ${fmtDate(nx.date).slice(0, 5)}` : '';
   const foot = e.rec ? `✓ Voltou a ${f0(e.rec.glucose)} mg/dL às ${HM(e.rec.ts)}` : nx ? `Sem medição de 70 mg/dL ou mais em até 1 h. A próxima foi ${f0(nx.glucose)} mg/dL às ${HM(nx.ts)}${nxDay}` : 'Sem medição de 70 mg/dL ou mais registrada depois';
   return `<div class="rec epi" data-key="e${e.id}" data-ts="${e.ts}"><div class="epi-h"><svg class="epi-x" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 6.5v11M6.5 12h11"/></svg><div><div class="epi-t">Episódio de hipoglicemia</div><div class="epi-s num">${HM(e.start)}${dur}</div></div><div class="epi-min num">${f0(e.min)}<small>menor</small></div></div>
-    <div class="epi-ms">${e.members.map(r => `<button class="epi-m" data-act="open" data-id="${r.id}"><span class="num">${r.time}</span>${badge(r.glucose, r.context)}<span class="epi-g num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`).join('')}</div>
+    ${cross}<div class="epi-ms">${ms.map(r => `<button class="epi-m" data-act="open" data-id="${r.id}"><span class="num">${r.time}</span>${badge(r.glucose, r.context)}<span class="epi-g num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`).join('')}</div>
     <div class="epi-f ${e.rec ? 'ok' : 'no'}">${foot}</div>${typeof heEpiLink === 'function' ? heEpiLink(e) : ''}</div>`;
 }
 /* cabeçalho do dia: o resumo é do dia inteiro da consulta (all), mesmo que a lista ainda não o mostre todo */
@@ -489,7 +505,10 @@ function insCardHTML(x) {
   return `<button class="rec ins" data-key="i${x.id}" data-ts="${x.ts}" data-act="ins-log-edit" data-id="${x.id}"><span class="tm num ic">${ico}</span><span class="info"><span class="badge ins-b">${v.type}</span><span class="chips">${med}</span>${ctx ? `<span class="chips">${ctx}</span>` : ''}</span><span class="gl num">${v.pending ? '—' : fn(x.units, 1)}<small>Ui</small><small class="ic-hora">${HM(x.ts)}</small></span></button>`;
 }
 function histItemHTML(i) {
-  if (i.t === 'e') return epiHTML(i.e);
+  if (i.t === 'e') return epiHTML(i.e, i.date);
+  if (i.t === 'k') return takeCardHTML(i);
+  if (i.t === 'h') return thCardHTML(i);
+  if (i.t === 'v') return evCardHTML(i);
   if (i.t === 'm') return mealLogHTML(i.m, 'hist');
   if (i.t === 'r') { const r = i.r; return `<button class="rec g-${bandOf(r.glucose, r.context).k}" data-key="r${r.id}" data-ts="${r.ts}" data-act="open" data-id="${r.id}"><span class="tm num${mealIcon(r) ? ' ic' : ''}">${mealIcon(r)}<b>${r.noTime ? '—:—' : r.time}</b></span><span class="info">${badge(r.glucose, r.context)}<span class="chips">${recChips(r, true)}</span></span><span class="gl num">${fn(r.glucose, 1)}<small>mg/dL</small></span></button>`; }
   if (i.t === 's') return skCardHTML(i.k);
@@ -498,12 +517,12 @@ function histItemHTML(i) {
 const hcEmpty = () => { const V = hcView(), n = hcCatFilter(V.base, []).length, c = V.f.cats.length; return V.mode === 'search' ? ['Nada encontrado', 'Nenhum registro de todo o histórico combina com a busca e os filtros.'] : n && c ? ['Nada nesta categoria', 'Há ' + n + (n === 1 ? ' acontecimento' : ' acontecimentos') + ' neste período em outras categorias. Toque em “Todas” para ver tudo.'] : V.mode === 'day' ? ['Sem registros neste dia', 'Escolha outro dia ou toque em “mês todo”.'] : V.mode === 'month' ? ['Sem registros neste mês', 'Escolha outro mês na faixa acima.'] : ['Nada encontrado', 'Ajuste a busca ou os filtros.']; };
 function histListHTML() {
   HC.shown = 0;
-  if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length && !skLog().length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
+  if (!S.records.length && !(S.inslog || []).length && !(S.bl.meals || []).length && !skLog().length && !hcTakes().length && !hcEvs().length && !hcTreat().length) return emptyBlock('Nenhum registro ainda', 'Registre uma medição ou importe o arquivo de outro aplicativo.');
   const items = histItems();
   if (!items.length) { const [t, d] = hcEmpty(); return emptyBlock(t, d); }
   iconCutSet();
-  const contig = hcContig(items), shown = contig ? Math.min(items.length, S.hist.limit) : items.length, nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length, ns = items.filter(i => i.t === 's').length;
-  const hint = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${ns ? ` · <span class="num">${ns}</span> ${ns === 1 ? 'dose pulada' : 'doses puladas'}` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}</p>`;
+  const contig = hcContig(items), shown = contig ? Math.min(items.length, S.hist.limit) : items.length, nr = itRecs(items).length, ni = items.filter(i => i.t === 'i').length, nm = items.filter(i => i.t === 'm').length, ns = items.filter(i => i.t === 's').length, no = items.filter(i => i.t === 'k' || i.t === 'h' || i.t === 'v').length;
+  const hint = `<p class="hint" style="margin:0 2px 4px"><span class="num">${nr}</span> ${nr === 1 ? 'medição' : 'medições'}${ni ? ` · <span class="num">${ni}</span> registro${ni === 1 ? '' : 's'} de insulina` : ''}${ns ? ` · <span class="num">${ns}</span> ${ns === 1 ? 'dose pulada' : 'doses puladas'}` : ''}${nm ? ` · <span class="num">${nm}</span> ${nm === 1 ? 'refeição' : 'refeições'}` : ''}${no ? ` · <span class="num">${no}</span> ${no === 1 ? 'outro acontecimento' : 'outros acontecimentos'}` : ''}</p>`;
   HC.shown = shown;
   return hint + histRowsHTML(items, 0, shown) + histTailHTML(items, shown);
 }

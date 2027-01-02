@@ -45,3 +45,13 @@
 #h-list .day-h { scroll-margin-top: calc(var(--top-h, 64px) + 190px); }
 @media (prefers-reduced-motion: reduce) { .hc-strip button { transition: none; } }
 @media (max-height: 620px) { .hc-d { height: 46px; } .hc-m { height: 52px; } .hc-c { height: 32px; } }
+
+/* medicamento tomado, mudança de tratamento e observação */
+.rec.note { grid-template-columns: 44px minmax(0, 1fr) auto; text-align: left; width: 100%; }
+.rec.take { --rb: var(--ds-pos); } .rec.trat { --rb: #8b7cf6; } .rec.obs { --rb: #4da3d9; }
+.rec.note .mi { fill: none; stroke: var(--rb); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rec.note .info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.rec.note .badge { border-color: color-mix(in srgb, var(--rb) 55%, transparent); background: color-mix(in srgb, var(--rb) 12%, transparent); color: var(--fg); white-space: normal; }
+.rec.note .nt { font-weight: 600; overflow-wrap: anywhere; } .rec.note .ns { font-size: 13px; color: var(--mut); overflow-wrap: anywhere; }
+.rec.note .nh { font-size: 13px; color: var(--mut); text-align: right; }
+.rec.epi .epi-c { font-size: 13px; color: var(--mut); margin: 6px 0 2px; }
