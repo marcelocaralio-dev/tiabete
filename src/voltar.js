@@ -36,7 +36,7 @@ const navLocked = () => !!(navEl('lk') || navEl('tb-gate'));   /* PIN e tela de 
 const navSheets = () => [...document.querySelectorAll('.sheet-bg')].filter(e => !e.classList.contains('gxv-ghost'))
   .map((el, i) => ({ el, i, z: parseInt(getComputedStyle(el).zIndex, 10) || 0 })).sort((a, b) => b.z - a.z || b.i - a.i).map(x => x.el);
 function navCloseSheet(el) {
-  if (el.id === 'sheet-bg') closeSheet();
+  if (el.id === 'sheet-bg') { if (typeof recMayClose !== 'function' || recMayClose()) closeSheet(); }
   else if (el.id === 'pm-bg') pmClose();
   else if (el.id === 'gl-over') glOverClose();
   else if (el._back) el._back();                   /* diálogos da hipoglicemia: "voltar" = o mesmo que tocar fora */

@@ -250,13 +250,25 @@ function outsideClose(bg, close, card = '.sheet') {
   bg.addEventListener('pointerdown', e => { began = !(e.button > 0) && out(e.target); });
   bg.addEventListener('click', e => { const ok = began && out(e.target); began = false; if (!ok) return; e.preventDefault(); e.stopPropagation(); close(); });
 }
+/* Nova/Editar medição: nada digitado se perde por um toque só. */
+const recState = f => JSON.stringify([...f.elements].filter(e => e.type !== 'button' && e.type !== 'submit').map(e => e.type === 'checkbox' ? e.checked : e.value));
+const recDirty = () => { const f = document.querySelector('#sheet-bg #rec-form'); return !!f && f.dataset.ini !== undefined && recState(f) !== f.dataset.ini; };
+/* Cancelar e Voltar: com alterações, o primeiro toque só avisa; o segundo descarta. */
+function recMayClose() {
+  if (!recDirty()) return true;
+  const b = document.querySelector('#rec-form [data-act="close"]'); if (b.dataset.ask) return true;
+  const lb = b.textContent; b.dataset.ask = '1'; b.textContent = 'Toque de novo para descartar'; b.classList.add('danger'); b.scrollIntoView({ block: 'nearest' });
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.ask; b.textContent = lb; b.classList.remove('danger'); } }, 4000);
+  return false;
+}
 function openSheet(html) {
   closeSheet();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet-bg';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
-  outsideClose(bg, closeSheet);
+  outsideClose(bg, () => { if (!recDirty()) closeSheet(); });
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
   try { glInit(bg); } catch (e) { }
+  const rf = bg.querySelector('#rec-form'); if (rf) rf.dataset.ini = recState(rf);
   const f = bg.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60);
 }
 function closeSheet() { const b = $('#sheet-bg'); if (b) b.remove(); document.body.style.overflow = (typeof pmOpenNow === 'function' && pmOpenNow()) ? 'hidden' : ''; }
@@ -1115,7 +1127,7 @@ document.addEventListener('click', async e => {
     switch (act) {
       case 'go': S.imp = (el.dataset.r === 'importar' && S.imp && S.imp.done) ? null : S.imp; go(el.dataset.r); break;
       case 'new': openSheet(recordForm(null, el.dataset.ctx ? { context: el.dataset.ctx, meal: el.dataset.meal || undefined } : undefined)); break;
-      case 'close': closeSheet(); break;
+      case 'close': if (recMayClose()) closeSheet(); break;
       case 'wipe-ask': wipeSheet(el.dataset.w); break;
       case 'wipe-do': if ($('#wipe-t').value.trim().toUpperCase() === 'APAGAR') { el.disabled = true; await wipeData(el.dataset.w); } break;
       case 'period': S.period = +el.dataset.p; renderKeep(el, `[data-act="period"][data-p="${S.period}"]`); break;
