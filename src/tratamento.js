@@ -35,11 +35,11 @@ function trCard(s, recs, first) {
   if (rec) { /* registrada: cartão compacto */
     const u = rec.units != null ? `<b class="num">${fU(rec.units)}</b>` : '<span class="tc-warn">Confirmada pelo lembrete · quantidade não informada</span>';
     const extra = recs.length > 1 ? ` · ${recs.length} registros hoje` : '';
-    return `<div class="card tc tc-done" id="${idAttr}" data-key="${k}">${head('✓ Registrada', 'ok')}<div class="tc-r"><span>Às <b class="num">${HM(rec.ts)}</b> · ${u}${extra}</span><button class="btn sm tc-edit" data-act="ins-log-edit" data-id="${rec.id}" aria-label="Editar registro de ${esc(it.name || 'insulina')}">${rec.units != null ? 'Editar' : 'Informar quantidade'}</button></div>${s.onDemand ? `<button class="btn sm full" style="margin-top:8px" data-act="tr-more" data-key="${k}">Registrar outra aplicação</button>` : ''}</div>`;
+    return `<div class="card tc tc-done" id="${idAttr}" data-key="${k}">${head('✓ Registrada', 'ok')}<div class="tc-r"><span>Às <b class="num">${insHM(rec)}</b> · ${u}${extra}</span><button class="btn sm tc-edit" data-act="ins-log-edit" data-id="${rec.id}" aria-label="Editar registro de ${esc(it.name || 'insulina')}">${rec.units != null ? 'Editar' : 'Informar quantidade'}</button></div>${s.onDemand ? `<button class="btn sm full" style="margin-top:8px" data-act="tr-more" data-key="${k}">Registrar outra aplicação</button>` : ''}</div>`;
   }
   if (sk) return `<div class="card tc tc-skip" id="${idAttr}" data-key="${k}">${head('⏭ Pulada hoje', 'neu')}<div class="tc-r"><span class="dim">Esta aplicação foi pulada hoje.</span><button class="btn sm" data-act="tr-skip" data-key="${k}">Desfazer pulo</button></div></div>`;
   const last = trLastRec(it), kind = s.kind;
-  const lastTxt = last ? `Última aplicação: <b class="num">${trDayWord(last.ts)} ${HM(last.ts)}</b>${last.units != null ? ' · ' + fU(last.units) : ''}` : 'Ainda sem aplicação registrada';
+  const lastTxt = last ? `Última aplicação: <b class="num">${trDayWord(last.ts)} ${insHM(last)}</b>${last.units != null ? ' · ' + fU(last.units) : ''}` : 'Ainda sem aplicação registrada';
   let info = `<div class="tc-i">${lastTxt}</div>`;
   if (s.time) info = trCd(mkTs(isoDate(new Date()), s.time), s.time) + info;
   else if (kind === 'basal' && last && last.insId === it.id) { /* basal sem horário cadastrado: contagem de 24 h */

@@ -84,7 +84,7 @@ const evGuides = (acts, X, top, base) => {
 function evDoseCard(d, x, left, y) {
   const cx = left + EV_SQ / 2, end = y + EV_SQ;
   return `<g class="ev-dose ${d.role}" data-dose="${esc(d.id)}"><path class="pin ${d.role}" d="M${n1(cx)} ${n1(end)}L${n1(x)} ${n1(end + 9)}"/><rect class="card" x="${n1(left)}" y="${n1(y)}" width="${EV_SQ}" height="${EV_SQ}" rx="9"/><rect class="tag" x="${n1(left + 9)}" y="${n1(y + 5)}" width="${EV_SQ - 18}" height="3.5" rx="1.75"/>
-    <text class="u" x="${n1(cx)}" y="${n1(y + 26)}" text-anchor="middle">${d.units ? fn(d.units, 1) : '—'}<tspan class="un" dx="2">UI</tspan></text><text class="t" x="${n1(cx)}" y="${n1(y + 41)}" text-anchor="middle">${HM(d.ts)}</text></g>`;
+    <text class="u" x="${n1(cx)}" y="${n1(y + 26)}" text-anchor="middle">${d.units ? fn(d.units, 1) : '—'}<tspan class="un" dx="2">UI</tspan></text><text class="t" x="${n1(cx)}" y="${n1(y + 41)}" text-anchor="middle">${insHM(d)}</text></g>`;
 }
 /* uma barra por aplicação, no horário registrado; só os rótulos se agrupam quando próximos */
 function evBars(acts, X, W, o) {
@@ -238,7 +238,7 @@ function evKpis(D) {
   const zp = p ? evZ(p) : '', st = !p ? '' : zp === 'ok' ? ' st-ok' : ` st-bad ${zp}`;
   const k = (l, v, sub, cls, ic) => `<div class="card ev-kpi ${cls || ''}">${ic ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ic === 'syr' ? MIC.seringa : `<path d="${IC[ic]}"/>`}</svg>` : ''}<div><span>${l}</span><b class="num">${v}</b><small>${sub}</small></div></div>`;
   return `<div class="ev-kpis">${k('Última medição', p ? `${fn(p.glucose, 0)} <em>mg/dL</em>` : '—', p ? `${fmtDM(p.ts)} ${HM(p.ts)}` : 'nenhuma', 'm' + st, 'drop')}
-    ${k(med ? 'Última dose' : mix ? 'Última aplicação ou dose' : 'Última aplicação', !last ? '—' : lastMed ? esc(last.qty || last.name) : `${last.units ? evUI(last.units) : 'sem dose'} <em>– ${esc(evShort(last.name))}</em>`, last ? `${lastMed ? esc(last.name) + ' · ' : ''}${fmtDM(last.ts)} ${HM(last.ts)}` : 'nenhum registro', 'a' + role, lastMed ? '' : 'syr')}
+    ${k(med ? 'Última dose' : mix ? 'Última aplicação ou dose' : 'Última aplicação', !last ? '—' : lastMed ? esc(last.qty || last.name) : `${last.units ? evUI(last.units) : 'sem dose'} <em>– ${esc(evShort(last.name))}</em>`, last ? `${lastMed ? esc(last.name) + ' · ' : ''}${fmtDM(last.ts)} ${insHM(last)}` : 'nenhum registro', 'a' + role, lastMed ? '' : 'syr')}
     ${k('Últimas 24 h', day.length, med ? (day.length ? `doses · ${names(takes)}` : 'nenhuma dose registrada') : mix ? `${apps} ${apps === 1 ? 'aplicação' : 'aplicações'} · ${takes.length} ${takes.length === 1 ? 'dose' : 'doses'} de medicamento` : D.sel === 'all' ? `aplicações · ${basal} basal` : 'aplicações', 'd' + role, 'clock')}${med ? k('Doses tomadas hoje', today.total, medLines || 'nenhuma dose registrada', 'u ins med', 'clock') : mix ? k('Resumo de hoje', sum(ins) ? `${fn(sum(ins), 1)} <em>UI</em>` : '—', `${uiSub}<br>${medLines}`, 'u ins', 'sum') : k('UI aplicadas hoje', sum(ins) ? `${fn(sum(ins), 1)} <em>UI</em>` : '—', uiSub, 'u ins', 'sum')}</div>`;
 }
 const evNear = (D, x) => { const around = D.pts.filter(r => Math.abs(r.ts - x.ts) <= EV_NEAR_MS); return { bef: around.filter(r => r.ts <= x.ts).pop(), aft: around.find(r => r.ts > x.ts) }; };
@@ -249,7 +249,7 @@ function evTable(D) {
   return `<div class="card ev-tab"><div class="row sp"><b class="ev-th">Registros</b><span class="row ev-pn">${EV.n ? '<button type="button" class="btn sm" data-act="ev-less">Ver menos</button>' : ''}${show.length < list.length ? '<button type="button" class="btn sm" data-act="ev-all">Ver mais</button>' : ''}</span></div>
     <div class="ev-list"><div class="ev-head" aria-hidden="true"><span>Data</span><span>Horário</span><span>Tratamento</span><span>Dose</span><span>Glicemia antes e depois</span></div>${show.map(x => { const { bef, aft } = evNear(D, x), dose = x.t === 'dose';
       const tipo = !dose ? 'medicamento' : x.role === 'basal' ? 'basal' : x.role === 'rapida' ? 'rápida' : x.role === 'mista' ? 'pré-misturada' : 'outra';
-      return `<button type="button" class="ev-item" data-act="ev-row" data-k="${x.t}" data-id="${esc(x.id)}"><span class="d num">${fmtDM(x.ts)}</span><span class="h num">${HM(x.ts)}</span><span class="n">${esc(x.name)} <small class="${dose ? x.role : 'med'}">${tipo}</small></span><b class="q num">${!dose ? esc(x.qty || 'não informada') : x.units ? evUI(x.units) : 'não informada'}</b><span class="g num">${g('Antes', bef && { ...bef, x: x.ts })}${g('Depois', aft && { ...aft, x: x.ts })}</span></button>`; }).join('')}</div>
+      return `<button type="button" class="ev-item" data-act="ev-row" data-k="${x.t}" data-id="${esc(x.id)}"><span class="d num">${fmtDM(x.ts)}</span><span class="h num">${insHM(x)}</span><span class="n">${esc(x.name)} <small class="${dose ? x.role : 'med'}">${tipo}</small></span><b class="q num">${!dose ? esc(x.qty || 'não informada') : x.units ? evUI(x.units) : 'não informada'}</b><span class="g num">${g('Antes', bef && { ...bef, x: x.ts })}${g('Depois', aft && { ...aft, x: x.ts })}</span></button>`; }).join('')}</div>
     <p class="hint">Dose é a registrada, não a prescrita. Antes e depois (mg/dL): medição mais próxima em até 3 h. A proximidade no tempo não indica causa.</p></div>`;
 }
 function evMedsHTML() {
@@ -289,7 +289,7 @@ function evDetail(D, pick) {
     title = 'Medição';
     const near = D.doses.filter(d => Math.abs(d.ts - x.ts) <= EV_NEAR_MS), meds = D.intakes.filter(d => Math.abs(d.ts - x.ts) <= EV_NEAR_MS);
     rows = evRow('Valor', fn(x.glucose, 0) + ' mg/dL') + evRow('Em relação à referência', `${{ low: 'Abaixo', ok: 'Dentro', high: 'Acima' }[evZ(x)]} (${LIM.low}–${highOf(x)} mg/dL${x.context === 'jejum' ? ', jejum' : ''})`) + evRow('Data e horário', evWhen(x.ts)) + evRow('Contexto', evCtx(x)) + evRow('Refeição', evMealTxt(x.ts))
-      + evRow('Aplicações de insulina próximas (até 3 h)', near.map(d => `${d.name} ${d.units ? evUI(d.units) : 'dose não informada'} às ${HM(d.ts)}`).join('; ') || 'nenhuma registrada')
+      + evRow('Aplicações de insulina próximas (até 3 h)', near.map(d => `${d.name} ${d.units ? evUI(d.units) : 'dose não informada'} às ${insHM(d)}`).join('; ') || 'nenhuma registrada')
       + evRow('Medicamentos utilizados próximos (até 3 h)', meds.map(d => `${d.name} ${d.qty || 'quantidade não informada'} às ${HM(d.ts)}`).join('; ') || 'nenhuma registrada');
   } else if (p.t === 'e') {
     title = 'Alteração do tratamento';

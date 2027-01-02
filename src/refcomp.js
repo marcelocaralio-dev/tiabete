@@ -82,7 +82,7 @@ function mcGlucose(ts) {
 }
 function mcInsulin(ts) {
   const a = ts + MC_INS[0] * 60e3, b = ts + MC_INS[1] * 60e3;
-  return (S.inslog || []).filter(r => r.kind !== 'basal' && typeof r.units === 'number' && r.ts >= a && r.ts <= b).map(r => ({ n: insName(r), u: r.units, t: HM(r.ts) }));
+  return (S.inslog || []).filter(r => r.kind !== 'basal' && typeof r.units === 'number' && r.ts >= a && r.ts <= b).map(r => ({ n: insName(r), u: r.units, t: insHM(r) }));
 }
 const mcOff = o => { const a = Math.abs(o), t = a >= 60 ? Math.floor(a / 60) + ' h' + (a % 60 ? ' ' + pad(a % 60) : '') : a + ' min'; return o === 0 ? 'no horário' : t + (o < 0 ? ' antes' : ' depois'); };
 const mcGlTxt = g => g.length ? g.map(x => `<span class="tag mc-gl"><b class="num">${fn(x.v, 0)}</b> mg/dL · ${x.t} · ${mcOff(x.off)}</span>`).join('') : '<span class="dim">nenhuma medição entre 2 h antes e 4 h depois do horário registrado</span>';

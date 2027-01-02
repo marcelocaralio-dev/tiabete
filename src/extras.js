@@ -361,7 +361,7 @@ const insName = r => (r.kind === 'extra' || r.insId) ? (r.name || r.insulin || (
 /* "occ" (opcional) é o id da ocorrência do aviso que originou o registro (ver alertstate-core.js). Com ele, registrar duas vezes a mesma ocorrência devolve o registro que já existe em vez de criar outro. */
 async function logAdd(kind, ts, units, occ, info) {
   if (occ) { const ex = S.inslog.find(x => x.occ === occ); if (ex) return ex; }
-  const r = { id: uid(), kind, ts, date: isoDate(new Date(ts)), at: Date.now() }; if (units != null) r.units = units; if (occ) r.occ = occ; if (info) Object.assign(r, info);
+  const r = { id: uid(), kind, ts, date: isoDate(new Date(ts)), hm: HM(ts), at: Date.now() }; if (units != null) r.units = units; if (occ) r.occ = occ; if (info) Object.assign(r, info);
   r.med = icIdentify(r, S.plan, true);
   await Store.put('inslog', r); S.inslog.push(r); S.inslog.sort((a, b) => a.ts - b.ts); return r;
 }
@@ -382,9 +382,8 @@ async function doseConfirm(o) {
 }
 /* Congela a identificação nos registros que ainda não a têm (antigos, da notificação ou de um backup). Só acrescenta `med`. */
 async function insStamp() { for (const r of S.inslog.filter(x => !x.med)) await logPut({ ...r, med: icIdentify(r, S.plan, false) }); }
-async function logPut(r) { await Store.put('inslog', r); S.inslog = S.inslog.map(x => x.id === r.id ? r : x).sort((a, b) => a.ts - b.ts); }
+async function logPut(r) { const was = S.inslog.find(x => x.id === r.id); if (was && was.ts !== r.ts) r = { ...r, hm: HM(r.ts) }; await Store.put('inslog', r); S.inslog = S.inslog.map(x => x.id === r.id ? r : x).sort((a, b) => a.ts - b.ts); }
 const todayLog = k => S.inslog.filter(x => x.kind === k && x.date === isoDate(new Date()));
-async function logDayClear(k) { for (const r of todayLog(k)) await logDel(r.id); }
 /* O histórico (inslog) é a fonte da última basal. S.ins.basalTs é só o espelho dele: registro gravado por fora (notificação com o app
    fechado, sincronização, restauração, edição) não pode deixar o card do Início mostrando a dose anterior. */
 const insIsBasal = x => x.kind === 'basal' || !!(x.insId && ((S.plan && S.plan.insulin) || []).some(i => i.id === x.insId && i.role === 'basal'));
@@ -474,8 +473,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act^="ins-"]'); if (!el) return;
   const act = el.dataset.act;
   try {
-    if (act === 'ins-tgl') { insRoll(); const k = el.dataset.k; if (isLocked(k)) { toast('Bloqueada: só libera com glicemia pré-jantar de ' + S.ins.dinnerMin + ' ou mais.'); return; } setSkip(k, false); if (S.ins[k]) { await logDayClear(k); S.ins[k] = null; } else { const inp = document.getElementById('ud-' + k), u = parseUnits(inp ? inp.value : (S.ud[k] || '')); if (typeof u !== 'number' || !(u > 0)) { toast('Informe as unidades (Ui) antes de marcar.'); return; } if (insBusy) return; insBusy = true; try { const r = await logAdd(k, Date.now(), u); S.ins[k] = r.ts; memSet(k, u); } finally { insBusy = false; } } await insSave(); render(); }
-    else if (act === 'ins-now') {
+    if (act === 'ins-now') {
       insRoll(); const k = el.dataset.k; if (isLocked(k)) { toast('Bloqueada: só libera com glicemia pré-jantar de ' + S.ins.dinnerMin + ' ou mais.'); return; } if (S.ins[k] || insBusy) return;
       const inp = document.getElementById('ud-' + k), u = parseUnits(inp ? inp.value : memU(k)); if (typeof u !== 'number' || !(u > 0)) { toast('Informe as unidades (Ui) antes de registrar.'); return; }
       insBusy = true; try { const r = await logAdd(k, Date.now(), u); S.ins[k] = r.ts; setSkip(k, false); memSet(k, u); await insSave(); } finally { insBusy = false; }
@@ -495,8 +493,6 @@ document.addEventListener('click', async e => {
         <div class="field"><label class="fl" for="ia-t">Aplicada às</label><input class="in" type="time" id="ia-t" value="${t}"></div>
         ${unitsField('ia-u', (unitsEntry('basal') || {}).units != null ? unitsEntry('basal').units : memNum('basal'))}</div><p class="err" id="ia-err" role="alert"></p><div class="row" style="margin-top:10px"><button class="btn pri grow" type="submit">Salvar</button><button class="btn" type="button" data-act="close">Cancelar</button></div></form>`);
     }
-    else if (act === 'ins-time') { insRoll(); const k = el.dataset.k, cur = S.ins[k]; if (isLocked(k)) { toast('Bloqueada: só libera com glicemia pré-jantar de ' + S.ins.dinnerMin + ' ou mais.'); return; } openSheet(`<h2>Horário · ${esc(el.dataset.t)}</h2><p class="hint" style="margin:0 0 12px">Informe a hora em que você aplicou a insulina de ação rápida hoje.</p><form id="ins-time-form" data-k="${k}" novalidate><div class="form-grid"><div class="field"><label class="fl" for="it-t">Aplicada às</label><input class="in" type="time" id="it-t" value="${cur ? HM(cur) : nowHM()}"></div>${unitsField('it-u', (unitsEntry(k) || {}).units != null ? unitsEntry(k).units : memNum(k))}</div><p class="err" id="it-err" role="alert"></p><div class="row"><button class="btn pri grow" type="submit">Salvar</button><button class="btn" type="button" data-act="close">Cancelar</button></div>${cur ? `<button class="btn danger full" type="button" style="margin-top:10px" data-act="ins-time-off" data-k="${k}">Desmarcar (não apliquei)</button>` : ''}</form>`); }
-    else if (act === 'ins-time-off') { await logDayClear(el.dataset.k); S.ins[el.dataset.k] = null; await insSave(); closeSheet(); render(); }
     else if (act === 'ins-basal-stop') { S.ins.basalTs = null; await insSave(); render(); toast('Lembrete da basal desligado.'); }
     else if (act === 'ins-skip') { insRoll(); const k = el.dataset.k; setSkip(k, !skipped(k)); await insSave(); render(); }
     else if (act === 'ins-skip-all') { insRoll(); const pend = ['fast', 'lunch', 'dinner'].filter(k => !S.ins[k]), all = skipped('basal') && pend.every(skipped); ['basal', ...pend].forEach(k => setSkip(k, !all)); await insSave(); render(); toast(all ? 'Pulos de hoje desfeitos.' : 'Insulinas de hoje puladas.'); }
@@ -519,17 +515,12 @@ document.addEventListener('submit', async e => {
     else { await logAdd('basal', ts, un); if (!S.ins.basalTs || ts >= S.ins.basalTs) S.ins.basalTs = ts; }
     memSet('basal', typeof un === 'number' ? un : null);
     setSkip('basal', false); await insSave(); closeSheet(); render(); toast('Basal registrada: ' + fmtDate(isoDate(new Date(ts))).slice(0, 5) + ' às ' + HM(ts) + '.');
-  } else if (e.target.id === 'ins-time-form') {
-    e.preventDefault(); const t = parseTime($('#it-t').value); if (!t) { $('#it-err').textContent = 'Informe um horário válido.'; return; }
-    const un = parseUnits($('#it-u').value); if (un === 'bad') { $('#it-err').textContent = 'Unidades: informe um número entre 0,5 e 300 (ou deixe em branco).'; return; }
-    const ts = mkTs(isoDate(new Date()), t); if (ts > Date.now() + 60000) { $('#it-err').textContent = 'Esse horário ainda não chegou hoje.'; return; }
-    insRoll(); const kk = e.target.dataset.k; if (isLocked(kk)) { closeSheet(); return; } let u2 = un; if (u2 == null) { const ex = unitsEntry(kk); if (ex && ex.units != null) u2 = ex.units; } if (!(u2 > 0)) { $('#it-err').textContent = 'Informe as unidades (Ui) aplicadas.'; return; } { const ex = todayLog(kk), keep = ex[ex.length - 1]; if (keep) { for (const o of ex) if (o !== keep) await logDel(o.id); await logPut({ ...keep, ts, date: isoDate(new Date(ts)), units: u2 }); } else await logAdd(kk, ts, u2); } S.ins[kk] = ts; memSet(kk, u2); setSkip(kk, false); await insSave(); closeSheet(); render(); toast('Horário salvo: ' + t + '.');
   } else if (e.target.id === 'ins-log-form') {
     e.preventDefault(); const id = e.target.dataset.id, old = id ? S.inslog.find(x => x.id === id) : null;
     const sel = old ? '' : $('#il-k').value, pi = sel.startsWith('p:') ? (S.plan.insulin || []).find(x => x.id === sel.slice(2)) : null, kind = old ? old.kind : pi ? ocDoseKind(pi.role, pi.name, '') : sel, d = $('#il-d').value, t = parseTime($('#il-t').value);
     if (!parseDate(d)) { $('#il-err').textContent = 'Informe uma data válida.'; return; }
     if (!t) { $('#il-err').textContent = 'Informe um horário válido (ex.: 21:30).'; return; }
-    const ts = old && HM(old.ts) === t && old.date === d ? old.ts : mkTs(d, t); if (ts > Date.now() + 60000) { $('#il-err').textContent = 'Esse horário ainda não chegou.'; return; }
+    const ts = old && insHM(old) === t && old.date === d ? old.ts : mkTs(d, t); if (ts > Date.now() + 60000) { $('#il-err').textContent = 'Esse horário ainda não chegou.'; return; }
     const un = parseUnits($('#il-u').value); if (un === 'bad') { $('#il-err').textContent = 'Unidades: informe um número entre 0,5 e 300 (ou deixe em branco).'; return; }
     if (old) { const nb = { ...old, ts, date: isoDate(new Date(ts)) }; if (kind === 'extra' && $('#il-n')) nb.name = $('#il-n').value.trim().slice(0, 80) || old.name; if (nb.name !== old.name) nb.med = icIdentify({ kind, name: nb.name, date: nb.date }, S.plan, false); const cx = $('#il-ctx'); if (cx) { if (cx.value) nb.ctx = cx.value; else delete nb.ctx; } const pick = $('#il-id') && $('#il-id').value; if (pick) { const c = icCandidates(old, S.plan, INSC_CAT).find(x => x.key === pick); if (c) nb.med = { ...c.med, conf: Date.now() }; } if (un != null) nb.units = un; else delete nb.units; await logPut(nb); if (kind === 'basal' && old.ts === S.ins.basalTs) S.ins.basalTs = ts; }
     else { const cx = kind !== 'basal' && $('#il-ctx') ? $('#il-ctx').value : ''; await logAdd(kind, ts, un, undefined, { ...(pi ? { insId: pi.id, name: pi.name, insulin: pi.name, src: 'manual' } : {}), ...(cx ? { ctx: cx } : {}) }); if (kind === 'basal') { const lb = S.inslog.filter(x => x.kind === 'basal').pop(); if (!S.ins.basalTs || lb.ts > S.ins.basalTs) S.ins.basalTs = lb.ts; } }
@@ -545,7 +536,7 @@ function ilIdentHTML(r) {
   return `<div class="field full"><label class="fl" for="il-id">Qual insulina foi aplicada? (opcional)</label><select class="in" id="il-id"><option value="">Manter como está (sem confirmar)</option>${l.map(c => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join('')}</select><small class="hint" style="display:block;margin-top:4px">Grava a identificação só neste registro. Dose, horário, data e tipo não mudam.</small></div>`;
 }
 function insLogForm(r) {
-  const now = new Date(), d = r ? r.date : isoDate(now), t = r ? HM(r.ts) : HM(now.getTime());
+  const now = new Date(), d = r ? r.date : isoDate(now), t = r ? insHM(r) : HM(now.getTime());
   return `<h2>${r ? 'Editar · ' + esc(insName(r)) : 'Registrar dose passada'}</h2><p class="hint" style="margin:0 0 12px">Horário e unidades são registros seus. O app não calcula nem sugere dose.</p><form id="ins-log-form" data-id="${r ? r.id : ''}" novalidate><div class="form-grid">
     ${r && r.kind === 'extra' ? `<div class="field full"><label class="fl" for="il-n">Insulina</label><input class="in" id="il-n" maxlength="80" value="${esc(r.name || '')}"></div>` : ''}${r ? '' : `<div class="field full"><p class="eyebrow il-bt">1 · Qual insulina?</p><select class="in" id="il-k" aria-label="Qual insulina?">${ilOptions()}</select></div>`}
     <p class="eyebrow il-bt" style="grid-column:1/-1;margin:6px 0 0">${r ? 'Quando aconteceu?' : '2 · Quando aconteceu?'}</p><div class="field"><label class="fl" for="il-d">Data</label><input class="in" type="date" id="il-d" value="${d}" max="${isoDate(now)}"></div>
@@ -566,7 +557,7 @@ function insDotChart(list) {
   const bs = insStats(list.filter(x => x.kind === 'basal'));
   if (bs.n > 1) s += `<line x1="${L}" x2="${W - R}" y1="${Y(bs.mean)}" y2="${Y(bs.mean)}" stroke="var(--red)" stroke-width="1" stroke-dasharray="2 4" opacity=".8"/>`;
   const pts = [], shape = { basal: (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--red)" stroke="var(--s1)" stroke-width="1.5"/>`, fast: (x, y) => `<path d="M${x} ${y - 5}L${x + 5} ${y}L${x} ${y + 5}L${x - 5} ${y}Z" fill="var(--fg)" stroke="var(--s1)" stroke-width="1.2"/>`, lunch: (x, y) => `<path d="M${x} ${y - 5}L${x + 5} ${y + 4}L${x - 5} ${y + 4}Z" fill="var(--c-lunch)" stroke="var(--s1)" stroke-width="1.2"/>`, dinner: (x, y) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="var(--mut)" stroke="var(--s1)" stroke-width="1.2"/>` };
-  list.forEach(r => { const x = X(r.ts), y = Y(minOfDay(r.ts)); s += shape[r.kind](x, y); pts.push({ x, y, tip: `<b>${INS_KIND[r.kind]} · ${HM(r.ts)}${r.units != null ? ' · ' + fU(r.units) : ''}</b><br><span class="dim">${fmtDate(r.date)}</span>` }); });
+  list.forEach(r => { const x = X(r.ts), y = Y(minOfDay(r.ts)); s += shape[r.kind](x, y); pts.push({ x, y, tip: `<b>${INS_KIND[r.kind]} · ${insHM(r)}${r.units != null ? ' · ' + fU(r.units) : ''}</b><br><span class="dim">${fmtDate(r.date)}</span>` }); });
   s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="var(--fg)" stroke-width=".8" opacity="0"/><circle class="hl" r="8" fill="none" stroke="var(--fg)" stroke-width="1.4" opacity="0"/></svg>`;
   CHARTS[id] = { pts, W, H, T, ph };
   return `<div class="chart" data-chart="${id}">${s}<div class="tip" hidden></div></div>`;
@@ -595,7 +586,7 @@ function viewInsulinas() {
   const rapid = ['fast', 'lunch', 'dinner'].map(k => { const st = insStats(list.filter(x => x.kind === k)); return `<div class="row" style="justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line,var(--line))"><span><b>${k === 'fast' ? 'Jejum' : k === 'lunch' ? 'Antes do almoço' : 'Antes do jantar'}</b><div class="dim" style="font-size:13.5px">${st.n ? st.n + ' registro' + (st.n > 1 ? 's' : '') + ' em 30 dias' : 'Sem registros em 30 dias'}${(() => { const us = unitsStat(list.filter(x => x.kind === k)); return us ? '<br>' + unitsTxt(us) : ''; })()}</div></span><span class="num" style="text-align:right">${st.n ? '<b>' + hhmm(st.mean) + '</b><div class="dim" style="font-size:13.5px">' + (st.n > 1 ? hhmm(st.earliest) + ' – ' + hhmm(st.latest) : 'média') + '</div>' : '—'}</span></div>`; }).join('');
   const byDay = {}; all.forEach(r => (byDay[r.date] = byDay[r.date] || []).push(r));
   const days = Object.keys(byDay).sort().reverse();
-  const dl = days.length ? `<div class="stack" style="gap:8px">${days.map(d => `<div class="card" style="padding:12px"><div class="num" style="font-weight:700;margin-bottom:8px">${fmtDate(d)}</div><div class="row" style="flex-wrap:wrap;gap:6px">${byDay[d].sort((a, b) => a.ts - b.ts).map(r => `<button class="btn sm" data-act="ins-log-edit" data-id="${r.id}">${esc(insName(r))} · ${HM(r.ts)}${r.units != null ? ' · ' + fU(r.units) : (r.status === 'confirmada' ? ' · confirmada, sem quantidade' : '')}</button>`).join('')}</div></div>`).join('')}</div>` : `<div class="card"><p class="hint" style="margin:0">Nenhum registro nos últimos 30 dias.</p></div>`;
+  const dl = days.length ? `<div class="stack" style="gap:8px">${days.map(d => `<div class="card" style="padding:12px"><div class="num" style="font-weight:700;margin-bottom:8px">${fmtDate(d)}</div><div class="row" style="flex-wrap:wrap;gap:6px">${byDay[d].sort((a, b) => a.ts - b.ts).map(r => `<button class="btn sm" data-act="ins-log-edit" data-id="${r.id}">${esc(insName(r))} · ${insHM(r)}${r.units != null ? ' · ' + fU(r.units) : (r.status === 'confirmada' ? ' · confirmada, sem quantidade' : '')}</button>`).join('')}</div></div>`).join('')}</div>` : `<div class="card"><p class="hint" style="margin:0">Nenhum registro nos últimos 30 dias.</p></div>`;
   return banners() + `<p class="hint" style="margin:0 0 12px">Mostra a que horas você costuma aplicar cada insulina e quanto isso varia entre os dias. São só registros seus: o app não calcula nem sugere dose.</p><button class="btn full" data-act="go" data-r="linhatempo" style="margin:0 0 12px">Ver linha do tempo terapêutica</button>
   <button class="btn pri full" data-act="ins-log-new">Registrar dose passada</button>
   <h2 class="sec">Basal · últimos 30 dias</h2><div class="card">${basal}</div>
@@ -1604,7 +1595,7 @@ const ASK_TOOLS = () => {
         if (a && a.agrupar === 'horario') out.por_horario = byTimeBlock(l).map(b => ({ faixa: b.label, n: b.n, media: b.mean != null ? Math.round(b.mean * 10) / 10 : null }));
         return out; } },
     { name: 'registros_insulina', description: 'Registros do card de insulinas (horário e unidades que o usuário anotou; tipos: basal, jejum, almoço, jantar).', inputSchema: { type: 'object', properties: { de: flt.de, ate: flt.ate, tipo: { type: 'string', enum: ['basal', 'fast', 'lunch', 'dinner'] }, limite: { type: 'integer' } } },
-      execute: a => { let l = S.inslog.slice(); if (a && a.de) l = l.filter(x => x.date >= a.de); if (a && a.ate) l = l.filter(x => x.date <= a.ate); if (a && a.tipo) l = l.filter(x => x.kind === a.tipo); const lim = Math.min(+(a && a.limite) || 40, 200); return { total: l.length, registros: l.slice(-lim).map(x => ({ data: fmtDate(x.date), hora: HM(x.ts), tipo: INS_KIND[x.kind], unidades: x.units != null ? x.units : null })) }; } },
+      execute: a => { let l = S.inslog.slice(); if (a && a.de) l = l.filter(x => x.date >= a.de); if (a && a.ate) l = l.filter(x => x.date <= a.ate); if (a && a.tipo) l = l.filter(x => x.kind === a.tipo); const lim = Math.min(+(a && a.limite) || 40, 200); return { total: l.length, registros: l.slice(-lim).map(x => ({ data: fmtDate(x.date), hora: insHM(x), tipo: INS_KIND[x.kind], unidades: x.units != null ? x.units : null })) }; } },
     { name: 'hba1c_eventos_esquemas', description: 'HbA1c de laboratório, eventos (ex.: gripe, viagem) e esquemas de tratamento cadastrados.', inputSchema: { type: 'object', properties: {} },
       execute: () => ({ hba1c: S.hba.filter(x => x.source !== 'exemplo').slice(-20).map(x => ({ data: fmtDate(x.date), valor_percent: x.value })), eventos: S.events.slice(-30).map(x => ({ data: fmtDate(x.date), texto: askTxt(x.text) })), esquemas: S.schemes.filter(x => x.source !== 'exemplo').map(x => ({ nome: x.name, inicio: fmtDate(x.start), fim: x.end ? fmtDate(x.end) : null })) }) },
     { name: 'resumo_dos_dados', description: 'Quantidade total de medições e período coberto. Útil para saber o que existe antes de buscar.', inputSchema: { type: 'object', properties: {} },

@@ -137,7 +137,7 @@ function inPeriodo(M) {
 function inIndExtra(k, M) {
   if (k === 'hoje') { const base = inReal(S.records).length ? inReal(S.records) : S.records; return { day: inDay(base, isoDate(new Date()), S.events) }; }
   if (k === 'hipo' || k === 'hiper') { if (!M.sc.n) return {}; const b = bandCounts(M.rc); return { tone: k === 'hipo' ? vsFromLows(M.sc.hypo, M.sc.n, b.vlow > 0) : vsFromHighs(M.sc.hyper, M.sc.n, b.vhigh > 0) }; }
-  if (k === 'evotrat') { const d = evData('all').doses.slice().sort((a, b) => a.ts - b.ts).pop(); return d ? { dose: { v: d.units ? fU(d.units) : HM(d.ts), sub: `última aplicação · ${fmtDM(d.ts)} ${HM(d.ts)}` } } : {}; }
+  if (k === 'evotrat') { const d = evData('all').doses.slice().sort((a, b) => a.ts - b.ts).pop(); return d ? { dose: { v: d.units ? fU(d.units) : insHM(d), sub: `última aplicação · ${fmtDM(d.ts)} ${insHM(d)}` } } : {}; }
   if (k === 'trat') {
     if (!S.plan.types.length) return { trat: { sub: 'escolha como você trata o diabetes' } };
     const rows = S.plan.types.includes('insulina') ? tkRows(Date.now()) : [], next = rows.filter(r => !r.rec && !r.skip && r.at).sort((a, b) => a.at - b.at)[0];

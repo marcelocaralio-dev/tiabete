@@ -7,6 +7,8 @@ const EV_CATS = { start: 'Início', dose: 'Dose prescrita', schedule: 'Horários
 const evNorm = s => String(s || '').trim().toLowerCase();
 
 /* aplicações do histórico (inslog) → itens com nome, categoria e quantidade como foram gravados */
+/* hora local da aplicação, gravada junto da data: mudar o fuso do aparelho não desencontra o horário do dia. Registros antigos não têm `hm` e seguem pelo timestamp. */
+const insHM = x => (x && /^\d\d:\d\d$/.test(x.hm || '') ? x.hm : HM(x.ts));
 /* valores aceitos: só números de verdade (null, '', texto e NaN nunca viram zero) */
 const evNum = v => typeof v === 'number' && Number.isFinite(v);
 const evValidTs = v => evNum(v) && v > 0;
@@ -27,7 +29,7 @@ function evDoses(log, plan) {
     const units = evNum(r.units) && r.units > 0 ? r.units : null;
     /* aplicação vinculada a um item atual e gravada com o nome comercial/genérico ou sem nome: o filtro do item a encontra (renomear para outro remédio não junta históricos) */
     const cur = it && ((plan && plan.insulin) || []).includes(it) && evNorm(it.name), alt = cur && (!typed || evNorm(name).includes(cur)) ? 'i:' + cur : '';
-    return { id: r.id, ts: r.ts, name, role, units, alt, insId: r.insId || '', key: 'i:' + evNorm(name), prescrita: it && ((plan && plan.insulin) || []).includes(it) ? String(it.dose || '') : '' };
+    return { id: r.id, ts: r.ts, ...(r.hm ? { hm: r.hm } : {}), name, role, units, alt, insId: r.insId || '', key: 'i:' + evNorm(name), prescrita: it && ((plan && plan.insulin) || []).includes(it) ? String(it.dose || '') : '' };
   }).sort((a, b) => a.ts - b.ts);
 }
 /* tomadas de medicamentos registradas pela pessoa (plan.intakes) */

@@ -74,7 +74,7 @@ const st = pg => pg.evaluate(() => { const b = document.getElementById('acb'), p
   await pg.click(`#acp [data-ac="dismiss"][data-id="${await idOf('Personalizado C')}"]`); await sleep(600); s = await st(pg); ok(s.un === 0 && !s.has && s.halo === 0, 'R5: remover o último não lido apaga o halo (un=' + s.un + ')');
   /* ---- 9 clique no conteúdo: lê, remove e navega; destino inválido/ausente ---- */
   await addLive(pg, [D]); await sleep(300); await pg.evaluate(() => acOpen(60000)); await sleep(300);
-  const dd = await pg.evaluate(() => S.ac.items.find(x => x.title === 'Hiper D').dest); ok(dd && dd.v === 2 && dd.a === 'new' && typeof dd.p === 'object', 'C0: item guarda destino com parâmetros: ' + JSON.stringify(dd));
+  const dd = await pg.evaluate(() => S.ac.items.find(x => x.title === 'Hiper D').dest); ok(dd && dd.v === 3 && dd.a === 'new' && typeof dd.p === 'object', 'C0: item guarda destino com parâmetros: ' + JSON.stringify(dd));
   await pg.evaluate(() => go('historico')); await sleep(200); await pg.evaluate(() => acOpen(60000)); await sleep(300);
   await pg.click(`#acp [data-ac="open"][data-id="${await idOf('Hiper D')}"]`); await sleep(500); s = await st(pg);
   ok(await pg.evaluate(() => !!document.getElementById('rec-form')) && s.list.includes('Hiper D') && s.items.find(x => x.t === 'Hiper D').r && !s.items.find(x => x.t === 'Hiper D').d && !s.has, 'C1: clique marca como lida e navega ao destino; o aviso ativo continua na lista até ser resolvido (rota=' + s.route + ')'); await pg.evaluate(() => closeSheet());

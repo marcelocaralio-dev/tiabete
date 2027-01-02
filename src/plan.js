@@ -347,7 +347,7 @@ document.addEventListener('submit', async e => {
 });
 function extraInsCard() {
   const today = S.inslog.filter(x => x.kind === 'extra' && x.date === isoDate(new Date())).sort((a, b) => a.ts - b.ts);
-  return `<div class="card" style="margin-top:12px"><div class="eyebrow">Outras insulinas · hoje</div>${today.length ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${today.map(r => `<button class="btn sm" data-act="ins-log-edit" data-id="${r.id}">${esc(r.name || 'Outra insulina')} · ${HM(r.ts)}${r.units != null ? ' · ' + fU(r.units) : ''}</button>`).join('')}</div>` : '<p class="hint" style="margin:8px 0 0">Nenhuma outra insulina registrada hoje.</p>'}
+  return `<div class="card" style="margin-top:12px"><div class="eyebrow">Outras insulinas · hoje</div>${today.length ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${today.map(r => `<button class="btn sm" data-act="ins-log-edit" data-id="${r.id}">${esc(r.name || 'Outra insulina')} · ${insHM(r)}${r.units != null ? ' · ' + fU(r.units) : ''}</button>`).join('')}</div>` : '<p class="hint" style="margin:8px 0 0">Nenhuma outra insulina registrada hoje.</p>'}
     <button class="btn full" style="margin-top:12px" data-act="ins-extra">+ Adicionar outra insulina</button><p class="hint" style="margin:10px 0 0">Use só se a sua equipe orientou doses além das chaves acima. O app não sugere dose.</p></div>`;
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-act="ins-extra"]'); if (el) openSheet(extraInsForm()); });
