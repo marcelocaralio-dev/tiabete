@@ -1,18 +1,18 @@
 // test86: tela inicial padronizada: mesma tela para gratuito e Premium, catálogo em Cards e Indicadores, cadeado nos itens Premium e sem lacunas.
 const C = require('../src/inicio-core.js'), H = require('../src/homebase-core.js'), fs = require('fs'), path = require('path'), os = require('os'), ROOT = path.join(__dirname, '..');
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('FALHOU:', m); } };
-const DEF = 'hba,per,evo,trat,evotrat,med,cmp,min,max,n,hipo,hiper', PREM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-faixa'];
+const DEF = 'evotrat,trat,hba,per,hipo,hiper,evo,cmp', PREM = ['var', 'dist', 'eventos', 'hoje', 'ind-tend', 'ind-var', 'ind-hoje', 'ind-dist', 'ind-eventos'];
 /* ---- lógica pura ---- */
 ok(C.inVisible(C.IN_DEF()).join() === DEF, 'padrão: ordem pedida');
-ok(C.IN_PREMIUM.slice().sort().join() === PREM.slice().sort().join(), 'Premium: só os 4 cards e os 3 indicadores listados');
+ok(C.IN_PREMIUM.slice().sort().join() === PREM.slice().sort().join(), 'Premium: só os cards e indicadores listados');
 ok(H.hbLayout(null, false).order.join() === H.hbLayout(null, true).order.join() && C.inVisible(H.hbLayout(null, false)).join() === DEF && C.inVisible(H.hbLayout(null, true)).join() === DEF, 'padrão idêntico no gratuito e no Premium');
 const full = PREM.reduce((p, k) => C.inShow(p, k), C.IN_DEF());
 ok(PREM.every(k => !C.inVisible(H.hbLayout(full, false)).includes(k)) && PREM.every(k => C.inVisible(H.hbLayout(full, true)).includes(k)), 'itens Premium salvos só aparecem com Premium');
-const saved = H.hbKeepPremium(C.inHide(H.hbLayout(full, false), 'min'), full);
-ok(PREM.every(k => C.inVisible(H.hbLayout(saved, true)).includes(k)) && !C.inVisible(saved).includes('min'), 'salvar sem Premium preserva a escolha dos itens Premium');
+const saved = H.hbKeepPremium(C.inHide(H.hbLayout(full, false), 'cmp'), full);
+ok(PREM.every(k => C.inVisible(H.hbLayout(saved, true)).includes(k)) && !C.inVisible(saved).includes('cmp'), 'salvar sem Premium preserva a escolha dos itens Premium');
 ok(PREM.every(k => !C.inVisible(H.hbKeepPremium(full, null)).includes(k)), 'sem Premium não dá para gravar item Premium como visível');
-const moved = C.inReorder(C.IN_DEF(), ['med', 'hba', 'per']); const mv = C.inVisible(moved);
-ok(mv.indexOf('per') < mv.indexOf('med'), 'período sempre acima dos cards que dependem dele');
+const moved = C.inReorder(C.IN_DEF(), ['cmp', 'hba', 'per']); const mv = C.inVisible(moved);
+ok(mv.indexOf('per') >= 0 && mv.indexOf('per') < mv.indexOf('cmp'), 'período sempre acima dos cards que dependem dele');
 ok(C.inVisible(C.inHide(C.IN_DEF(), 'per')).includes('per') && !C.inCanHide(C.IN_DEF(), 'per'), 'período não sai enquanto houver card dependente');
 /* ---- navegador ---- */
 (async () => {

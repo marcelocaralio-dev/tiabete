@@ -17,7 +17,7 @@ ok(C.inToday(day, L.mkTs(iso(NOW + D), '00:01')).n === 1 && C.inToday(day, L.mkT
 const m0 = C.inSituation(day, NOW, 30, null);
 ok(/Última medição/.test(C.inSummary(m0)) && !/Última medição/.test(C.inSummary(m0, { noLast: true })) && /Média de 30 dias/.test(C.inSummary(m0, { noLast: true })), 'texto do período não repete a última medição, mas mantém a parte histórica');
 const si = fs.readFileSync(ROOT + '/src/inicio.js', 'utf8'), sc = fs.readFileSync(ROOT + '/src/inicio.css', 'utf8'), pn = fs.readFileSync(ROOT + '/src/painel2.js', 'utf8');
-ok(/inHero\(\) \+ inStale\(M\) \+ `<div class="pn-grid/.test(pn) && /C\.per = inPeriodo\(M\)/.test(pn) && require('../src/inicio-core.js').IN_DEF().order.slice(0, 2).join() === 'hba,per', 'tela: filtro (card Período de análise) vem depois da HbA1c, acima dos cards do período');
+ok(/inHero\(\) \+ inStale\(M\) \+ `<div class="pn-grid/.test(pn) && /C\.per = inPeriodo\(M\)/.test(pn) && /(^|,)hba,per,/.test(require('../src/inicio-core.js').IN_DEF().order.join()), 'tela: filtro (card Período de análise) vem depois da HbA1c, acima dos cards do período');
 const heroFn = si.slice(si.indexOf('function inHero()'), si.indexOf('function inStale'));
 ok(!/S\.period|data-act="period"|inSituation|inModel/.test(heroFn), 'Resumo glicêmico não lê o período (7/30/90)');
 ok(/gzFrac\('ult'/.test(si) && /GZ_ZONES/.test(si) && !/Math\.random/.test(si), 'barra reaproveita a lógica do mostrador existente (GZ, GZ_ZONES, gzFrac)');

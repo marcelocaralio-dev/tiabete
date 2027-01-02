@@ -325,7 +325,7 @@ const setSkip = (k, v) => {
   S.ins.skip = S.ins.skip || {};
   if (v) { S.ins.skip[k] = 1; S.ins.skipDay = isoDate(new Date()); }
   else delete S.ins.skip[k];
-  if (v) skLogAdd(today, k, Date.now()); else skLogDel(today, k);
+  if (typeof skLogAdd === 'function') { if (v) skLogAdd(today, k, Date.now()); else skLogDel(today, k); }
 };
 /* ---- Histórico permanente das doses puladas (S.ins.skipLog, gravado junto em meta "insulin") ----
    Fica FORA do inslog de propósito: dose pulada nunca é aplicação, não soma unidades e não entra em nenhum cálculo.
