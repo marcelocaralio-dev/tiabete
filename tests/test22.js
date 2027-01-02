@@ -97,7 +97,7 @@ ok(!/\d,\d%/.test(vm.runInContext('viewMetricas()', gctx).replace(/<[^>]+>/g, ' 
 ok(vm.runInContext('mtHomeBlock()', gctx).includes('locked') && vm.runInContext('mtHomeBlock()', gctx).includes('CENTRAL DE MÉTRICAS') && vm.runInContext('mtHomeBlock()', gctx).includes('Explorar minhas métricas'), 'bloco da tela inicial aparece bloqueado');
 gctx.licAllowed = () => true; ok(vm.runInContext('mtBundle(30)', gctx).m.n === 60 && vm.runInContext('mtAmbientState(S.records, Date.now(), "none")', gctx) !== null, 'com licença: calcula');
 ok(/mt-panel/.test(vm.runInContext('viewMetricas()', gctx)) && !/locked/.test(vm.runInContext('mtHomeBlock()', gctx)), 'com licença: Central e bloco liberados');
-ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k}'`, gctx); const h = vm.runInContext('VIEWS.metrica()', gctx); return /Como é calculado/.test(h) && /Metas e referências/.test(h) && /Dados considerados/.test(h) && /Evolução/.test(h); }), 'detalhe dos cinco indicadores tem todas as seções');
+ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k}'`, gctx); const h = vm.runInContext('VIEWS.metrica()', gctx) + JSON.stringify(vm.runInContext('S.ajMt', gctx)); return /Como é calculado/.test(h) && /Metas e referências/.test(h) && /Dados considerados/.test(h) && /Evolução/.test(h); }), 'detalhe dos cinco indicadores tem todas as seções');
 
 /* ---------- 3) interface no navegador (Playwright), se existir ---------- */
 (async () => {
@@ -159,7 +159,7 @@ ok(['tir', 'tbr', 'tar', 'dp', 'cv'].every(k => { vm.runInContext(`S.mt.sel='${k
   ok(before !== after && /29 medições/.test(after), 'novo registro atualiza os indicadores automaticamente');
   /* detalhe */
   await pg.click('.mt-tbr'); await sleep(900);
-  const d1 = await pg.evaluate(() => ({ r: S.route, h: document.querySelector('h1.pg').innerText, t: document.querySelector('#view').innerText, ov: document.documentElement.scrollWidth > innerWidth + 1 }));
+  const d1 = await pg.evaluate(() => ({ r: S.route, h: document.querySelector('h1.pg').innerText, t: document.querySelector('#view').innerText + JSON.stringify(S.ajMt), ov: document.documentElement.scrollWidth > innerWidth + 1 }));
   ok(d1.r === 'metrica' && /Tempo abaixo da faixa/.test(d1.h) && /Como é calculado/i.test(d1.t) && /Metas e referências/i.test(d1.t) && /Registros considerados/i.test(d1.t) && !d1.ov, 'detalhe do TBR abre com todas as seções, sem rolagem horizontal');
   await pg.click('h1.pg button'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'metricas', 'voltar do detalhe leva à Central');
   await pg.click('h1.pg button'); await sleep(400); ok(await pg.evaluate(() => S.route) === 'painel', 'voltar da Central leva ao Início');

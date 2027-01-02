@@ -278,3 +278,20 @@ details > summary { transition: color var(--ds-t) ease; }
 .rec.ins.skip .mi { stroke: #d99a2b; }
 .rec.ins.skip .badge.ins-b, .rec.ins.skip .chips .tag.ic-nome { color: color-mix(in srgb, #d99a2b 70%, var(--fg)); border-color: color-mix(in srgb, #d99a2b 55%, transparent); background: color-mix(in srgb, #d99a2b 14%, transparent); }
 .day-h.gx-dh .dh-c.skip { border-color: color-mix(in srgb, #d99a2b 60%, transparent); }
+
+/* Ajuda Contextual (?) */
+.aj-q { flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer; display: grid; place-items: center; }
+.aj-q span { width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.an-sec { position: relative; }
+.an-sec > .an-h { padding-right: 52px; }
+.aj-q.aj-an { position: absolute; top: 8px; right: 4px; }
+.sheet.aj { height: 80%; }
+.sheet.aj.max { height: 96%; max-height: 96%; }
+.sheet.aj .grab { padding: 8px 40px; height: 20px; background-clip: content-box; touch-action: none; cursor: grab; }
+.aj-top { position: sticky; top: -8px; z-index: 2; background: var(--sheet-bg); display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.sheet .aj-top h2 { flex: 1; min-width: 0; margin: 0; }
+.aj-b { flex: none; min-height: 44px; min-width: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--fg); cursor: pointer; }
+.aj-body { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.aj-body h3 { font-size: 15px; margin: 16px 0 4px; }
+.aj-body p { margin: 0 0 8px; }
+.aj-body ul { margin: 0; padding-left: 18px; }

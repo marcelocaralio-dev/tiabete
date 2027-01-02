@@ -545,13 +545,12 @@ function viewMetrica() {
   if (!MT_KEYS.includes(k)) return mtDetailX(k, B);
   const m = B.m, g = B.g, lv = B.lv[k], L = mtLv(lv), v = mtVal(k, m), i = MT_ALL.indexOf(k), pv = MT_ALL[(i + MT_ALL.length - 1) % MT_ALL.length], nx = MT_ALL[(i + 1) % MT_ALL.length];
   const noData = !m.n, noDisp = (k === 'dp' || k === 'cv') && m.n && m.cv == null;
-  const hero = `<section class="mt-dh lv-${L.k}"><div class="mt-dh-t"><span class="mt-ico lg">${mtSvg(k)}</span><span class="mt-dh-n"><b>${MT_IND[k].name}</b><small>${MT_IND[k].sig} · ${MT_IND[k].short}</small></span>${mtLvChip(lv)}</div>
+  S.ajMt = { t: MT_IND[k].name, s: [['O que significa', mtMeans(k, g)], ...(noData ? [] : [['Como é calculado', mtFormula(k, B)], ['Limitações dos dados', ['Calculado com medições pontuais: representa só os momentos em que você mediu.']]])] };
+  const hero = `<section class="mt-dh lv-${L.k}"><div class="mt-dh-t"><span class="mt-ico lg">${mtSvg(k)}</span><span class="mt-dh-n"><b>${MT_IND[k].name}</b><small>${MT_IND[k].sig} · ${MT_IND[k].short}</small></span>${typeof ajBtn === 'function' ? ajBtn('mt') : ''}${mtLvChip(lv)}</div>
     ${noData ? '<p class="mt-nd">Sem medições neste período. Nada é estimado: registre medições ou escolha um período maior.</p>' : noDisp ? '<p class="mt-nd">Preciso de 2 ou mais medições no período para calcular este indicador.</p>' : `<div class="mt-dh-b">${k === 'tir' ? mtRing(v, L.k, g.tir, `${fm(v)} por cento na faixa.`) : k === 'cv' ? mtGauge(v, g, L.k, `Variabilidade de ${fm(v)} por cento.`) : `<span class="mt-big xl"><b class="mt-num">${mtPct(v)}</b><small>${mtUnit(k)}</small></span>`}</div>
     <p class="mt-dh-s">${k === 'dp' ? `em mg/dL · média ${fm(m.mean)} mg/dL` : k === 'cv' ? 'variabilidade glicêmica · DP ÷ média × 100' : `das medições ${k === 'tir' ? `entre ${g.low} e ${g.high} mg/dL` : k === 'tbr' ? `abaixo de ${g.low} mg/dL` : `acima de ${g.high} mg/dL`}`}</p>`}
     <div class="mt-dh-m"><span><small>Período analisado</small><b>${mtDM(B.cur[0], B.cur[1])}</b><i>${B.days} dias</i></span><span><small>Registros considerados</small><b>${m.n}</b><i>em ${mtPlural(m.days, 'dia', 'dias')}</i></span></div></section>`;
   const sections = noData ? '' : [
-    mtBlk('O que significa', `<p class="mt-p">${mtMeans(k, g)}</p>`),
-    mtBlk('Como é calculado', mtFormula(k, B)),
     noDisp ? '' : mtBlk('Evolução no período', `${mtEvo(mtSeries(S.records, B.period, B.now, g, k, B.opt), k, g)}<p class="mt-p sm">Cada barra reúne ${mtPlural(mtSize(B.days), 'dia', 'dias')}, começando na data indicada. Barra esmaecida: menos de 3 medições. Sem barra: nenhuma medição (nada é estimado).</p>${mtCompare(k, B)}`),
     noDisp ? '' : mtBlk(k === 'tir' ? 'Distribuição por faixa' : k === 'dp' ? 'Dispersão das medições' : k === 'cv' ? 'Variabilidade e média' : 'Detalhes e horários', mtComplement(k, B)),
     mtBlk('Metas e referências', mtRefs(k, B)),
@@ -782,17 +781,16 @@ function mtDetailX(k, B) {
   const T = temporal ? mtTemporal(B.recs, B.g) : null, noData = !m.n;
   if ((temporal || k === 'hipo') && !mtAN()) return `<div class="mt-root mt-det"><section class="mt-empty"><b>Indicador indisponível</b><span>Este indicador depende da tela Análise, que não foi carregada.</span></section></div>`;
   const X = noData ? null : mtX(k, B, T);
-  const hero = `<section class="mt-dh mt-xh" data-g="${gr.k}"><div class="mt-dh-t"><span class="mt-ico lg">${mtSvg(k)}</span><span class="mt-dh-n"><b>${MT_IND[k].name}</b><small>${MT_IND[k].sig} · ${gr.t}</small></span></div>
+  S.ajMt = X && { t: MT_IND[k].name, s: [['O que significa', X.means], ...(X.formula ? [['Como é calculado', `<div class="mt-fm"><code>${X.formula[0]}</code><span class="mt-fm-r">${X.formula[1]}</span></div>`]] : []), ['Limitações dos dados', X.limits]] };
+  const hero = `<section class="mt-dh mt-xh" data-g="${gr.k}"><div class="mt-dh-t"><span class="mt-ico lg">${mtSvg(k)}</span><span class="mt-dh-n"><b>${MT_IND[k].name}</b><small>${MT_IND[k].sig} · ${gr.t}</small></span>${noData || typeof ajBtn !== 'function' ? '' : ajBtn('mt')}</div>
     ${noData ? '<p class="mt-nd">Sem medições neste período. Nada é estimado: registre medições ou escolha um período maior.</p>' : `<div class="mt-dh-b col">${X.hero}</div><p class="mt-dh-s">${X.sub}</p>`}
     <div class="mt-dh-m"><span><small>Período analisado</small><b>${mtDM(B.cur[0], B.cur[1])}</b><i>${B.days} dias</i></span><span><small>Registros considerados</small><b>${m.n}</b><i>em ${mtPlural(m.days, 'dia', 'dias')}</i></span></div></section>`;
   const cmpBtn = `<p class="mt-p sm"><button type="button" class="mt-lnk" data-act="mt-cmp">Escolher outro período de comparação</button></p>`;
   const sections = noData ? '' : [
-    mtBlk('O que significa', `<p class="mt-p">${X.means}</p>`),
-    X.formula ? mtBlk('Como é calculado', `<div class="mt-fm"><code>${X.formula[0]}</code><span class="mt-fm-r">${X.formula[1]}</span></div>`) : '',
     X.evo ? mtBlk('Evolução no período', mtXEvo(k, X.evo, B)) : '',
     X.comp ? mtBlk(X.ctitle, X.comp) : '',
     X.cmp ? mtBlk('Comparação com outro período', mtCompare(k, B) + cmpBtn) : '',
-    mtBlk('Limitações dos dados', `<ul class="mt-ul">${X.limits.map(l => `<li>${l}</li>`).join('')}</ul>${m.small ? mtNote(m) : ''}`),
+    m.small ? mtNote(m) : '',
     mtBlk('Dados considerados', `<ul class="mt-ul"><li><b>${mtPlural(m.n, 'medição real', 'medições reais')}</b> em ${mtPlural(m.days, 'dia', 'dias')} do período (${mtDM(B.cur[0], B.cur[1])}).</li><li>Faixa-alvo aplicada: ${mtRange(B.g)}.</li>${B.ex ? `<li>${mtPlural(B.ex, 'registro de exemplo ficou', 'registros de exemplo ficaram')} de fora.</li>` : ''}<li>Nenhuma medição foi estimada nem preenchida.</li></ul>`)
   ].join('');
   return `<div class="mt-root mt-det">${hero}${mtSeg()}${noData ? `<section class="mt-empty"><b>Sem medições neste período</b><span>Escolha um período maior para ver este indicador.</span></section>` : sections}

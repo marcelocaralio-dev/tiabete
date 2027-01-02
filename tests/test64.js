@@ -59,7 +59,7 @@ ok(M.MT_ALL.length === 15 && M.MT_ALL.every(k => home.includes(`data-k="${k}"`))
 ok(!/melhor|pior/i.test(home.replace(/<[^>]+>/g, ' ')), 'tela inicial não classifica diferenças como melhor ou pior');
 for (const p of [7, 14, 30, 90, 180, 'custom']) for (const k of M.MT_ALL) {
   vm.runInContext(`S.mt.period=${JSON.stringify(p)};S.mt.sel='${k}'`, ctx); vm.runInContext(`MT_CUSTOM=${JSON.stringify(cu.custom)}`, ctx);
-  let h; try { h = vm.runInContext('VIEWS.metrica()', ctx); } catch (e) { h = 'ERRO ' + e.message; }
+  let h; try { h = vm.runInContext('VIEWS.metrica()', ctx) + JSON.stringify(vm.runInContext('S.ajMt || null', ctx)); } catch (e) { h = 'ERRO ' + e.message; }
   if (!/Como é calculado/.test(h) || !/Limitações|Metas e referências/.test(h) || /NaN|undefined|ERRO/.test(h)) { ok(false, `detalhe ${k} em ${p}: ${/ERRO.*/.exec(h) || 'conteúdo inválido'}`); }
   else n++;
 }
