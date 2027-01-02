@@ -376,12 +376,12 @@ function mtPresentation() {
   };
   const exg = { ctl: 'Tempo na faixa, média, mediana, menor e maior valor.', var: 'Desvio padrão e variabilidade glicêmica.', hh: 'Medições abaixo e acima da faixa, com a frequência de hipoglicemias e hiperglicemias.', tmp: 'Como as medições se distribuem por horário, refeição e dia da semana.', evo: 'Evolução das médias e comparação entre dois períodos.', cns: 'Quantos registros e quantos dias sustentam os números.' };
   return `<div class="mt-root mt-pres">
-    <section class="mt-ph">${typeof ajBtn === 'function' ? ajBtn('central', 'aj-ph') : ''}<span class="mt-ph-ic">${mtSvg('central')}<span class="mt-ph-lk">${mtSvg('lock')}</span></span>
+    <section class="mt-ph"><span class="mt-ph-ic">${mtSvg('central')}<span class="mt-ph-lk">${mtSvg('lock')}</span></span>
       <span class="mt-prem big">${mtSvg('lock')}PREMIUM · LICENÇA VITALÍCIA</span>
       <h2 class="mt-ph-t">Entenda seu controle glicêmico além da média.</h2>
       <p class="mt-ph-p">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas. A Central de métricas faz parte do Premium: fica liberada durante o teste de 14 dias e com a licença vitalícia.</p></section>
     <h2 class="mt-eh">Os indicadores</h2>
-    <div class="mt-list">${MT_GROUPS.map(gr => `<div class="mt-li"><span class="mt-ico lk">${mtSvg(gr.i)}<span class="mt-lk">${mtSvg('lock')}</span></span><span class="mt-li-t"><b>${gr.t}<small>${gr.keys.length} ${gr.keys.length === 1 ? 'indicador' : 'indicadores'}</small></b><span>${exg[gr.k]}</span></span></div>`).join('')}</div>
+    <div class="mt-list">${MT_GROUPS.map(gr => `<div class="mt-li"><span class="mt-ico lk">${mtSvg(gr.i)}<span class="mt-lk">${mtSvg('lock')}</span></span><span class="mt-li-t"><b>${gr.t}<small>${gr.keys.length} ${gr.keys.length === 1 ? 'indicador' : 'indicadores'}</small></b><span>${exg[gr.k]}</span></span>${typeof ajBtn === 'function' ? ajBtn('g-' + gr.k) : ''}</div>`).join('')}</div>
     <h2 class="mt-eh">O que você ganha</h2>
     <div class="mt-why">${Object.values(why).map(w => `<div><b>${w[0]}</b><span>${w[1]}</span></div>`).join('')}</div>
     <section class="mt-buy"><p class="mt-buy-p"><b>Pagamento único, sem mensalidade.</b> Vale em até 2 aparelhos. Depois da confirmação do pagamento, a Central é liberada sozinha neste aparelho, sem reinstalar e sem novo cadastro.</p>
@@ -400,7 +400,7 @@ function mtCmpLine(B) {
 }
 function mtHead(B) {
   const m = B.m;
-  return `<section class="mt-hero"><div class="mt-hero-r"><span class="mt-sub">Análise glicêmica avançada</span><span class="mt-prem">${mtSvg('star')}PREMIUM</span>${typeof ajBtn === 'function' ? ajBtn('central') : ''}</div>${mtSeg()}
+  return `<section class="mt-hero"><div class="mt-hero-r"><span class="mt-sub">Análise glicêmica avançada</span><span class="mt-prem">${mtSvg('star')}PREMIUM</span></div>${mtSeg()}
     <p class="mt-per"><b>${mtDM(B.cur[0], B.cur[1])}</b> · ${mtPlural(B.days, 'dia', 'dias')}${m.n ? ` · ${mtPlural(m.n, 'medição', 'medições')} em ${mtPlural(m.days, 'dia', 'dias')}` : ''} · faixa ${mtRange(B.g)}</p>${mtCmpLine(B)}
     <p class="mt-basis">${mtSvg('info')}<span>TIR, TBR e TAR são <b>percentuais das suas medições</b>, não de tempo: o app guarda medições pontuais.</span></p></section>`;
 }
@@ -659,6 +659,7 @@ function mtRegTile(B) {
   const cv = B.cov, aria = `${MT_IND.reg.name}: ${cv.n} medições em ${cv.withRec} de ${cv.len} dias. Toque para ver os detalhes.`;
   return `<button type="button" class="mt-row mt-nc" data-act="mt-open" data-k="reg" aria-label="${esc(aria)}">${mtTileHead('reg', -1, true)}<span class="mt-rg"><span><b class="mt-num">${cv.n}</b><small>medições</small></span><span><b class="mt-num">${cv.withRec}<em>/${cv.len}</em></b><small>dias com registro</small></span><span><b class="mt-num">${fn(cv.pct, 0)}<em>%</em></b><small>dos dias</small></span></span>${mtDayStrip(cv)}<span class="mt-ex">Cada célula é um ${cv.len > 62 ? 'semana' : 'dia'}; mais escura = mais medições. Dia sem medição não entra em nenhum cálculo.</span>${mtMore()}</button>`;
 }
+const mtComAjuda = html => typeof ajBtn !== 'function' ? html : html.replace(/<button type="button" class="mt-(row|mini|line)\b[^>]*?data-k="(\w+)"[\s\S]*?<\/button>/g, (card, tipo, k) => `<div class="mt-w mt-w-${tipo}">${card}${ajBtn('c-' + k)}</div>`);
 function mtGroups(B) {
   const T = mtTemporal(B.recs, B.g);
   return MT_GROUPS.map(gr => {
@@ -671,7 +672,7 @@ function mtGroups(B) {
     else body = mtRegTile(B);
     if (!body) return '';
     const col = !(S.mt.exp && S.mt.exp[gr.k]);   /* os cards iniciam SEMPRE recolhidos */
-    return `<section class="mt-panel mt-g" data-g="${gr.k}"><button type="button" class="mt-g-hd" data-act="mt-grp" data-g="${gr.k}" aria-expanded="${!col}"><span class="mt-g-ic">${mtSvg(gr.i)}</span><span class="mt-g-t"><b>${gr.t}</b><small>${gr.s}</small></span><span class="mt-g-n">${gr.keys.length}</span>${mtSvg('chev', 'mt-svg mt-g-ch')}</button><div class="mt-g-bd"${col ? ' hidden' : ''}>${body}</div></section>`;
+    return `<section class="mt-panel mt-g" data-g="${gr.k}"><button type="button" class="mt-g-hd" data-act="mt-grp" data-g="${gr.k}" aria-expanded="${!col}"><span class="mt-g-ic">${mtSvg(gr.i)}</span><span class="mt-g-t"><b>${gr.t}</b><small>${gr.s}</small></span><span class="mt-g-n">${gr.keys.length}</span>${mtSvg('chev', 'mt-svg mt-g-ch')}</button>${typeof ajBtn === 'function' ? ajBtn('g-' + gr.k, 'aj-grp') : ''}<div class="mt-g-bd"${col ? ' hidden' : ''}>${mtComAjuda(body)}</div></section>`;
   }).join('');
 }
 
@@ -906,3 +907,4 @@ document.addEventListener('click', e => {
   else if (a === 'mt-cfg-save') mtCfgSave();
 });
 if (typeof module !== 'undefined' && module.exports) module.exports = { MT_KEYS, MT_ALL, MT_GROUPS, MT_PERIODS, mtRanges, mtCleanRange, mtSize, mtCover, mtTemporal, mtHypoModel, mtHyperModel, mtCmpModel, mtCompare, mtBucket, MT_PRESETS, MT_L2, MT_H2, mtCleanCfg, mtGoals, mtReal, mtCalc, mtLevel, mtVal, mtBuild, mtSeries, mtTod, mtHist, mtAmbientClassify };
+if (typeof ajCentral === 'function') ajCentral();

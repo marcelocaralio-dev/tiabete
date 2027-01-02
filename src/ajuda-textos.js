@@ -56,18 +56,17 @@ function ajTextos(add) {
 /* montado a cada abertura: os limites (LIM/FAST) mudam quando a pessoa ajusta as metas */
 ajTextos(id => { AJ['an-' + id] = () => { let r; ajTextos((k, t, i, s) => { if (k === id) r = { t, i, s }; }); return r; }; });
 AJ.mt = () => S.ajMt || { t: 'Indicador', s: [] };
-/* Guia da Central (topo): com acesso e medições usa o mesmo “O que significa” do detalhe; sem acesso, só o nome de cada indicador. */
-AJ.central = () => {
-  const B = mtAllowed() ? mtBundle() : null;
-  const texto = k => {
-    if (!B || !B.m.n) return MT_IND[k].short;
-    if (MT_KEYS.includes(k)) return mtMeans(k, B.g);
-    try { return mtX(k, B, ['hor', 'ref', 'sem'].includes(k) ? mtTemporal(B.recs, B.g) : null).means; } catch (e) { return MT_IND[k].short; }
-  };
-  return {
-    t: 'Central de métricas',
-    i: 'Indicadores calculados com as suas medições no período escolhido. São um apoio ao acompanhamento e não substituem a avaliação da sua equipe de saúde.',
-    s: [...MT_GROUPS.map(g => [g.t, g.keys.map(k => `<b>${MT_IND[k].name}:</b> ${texto(k)}`)]),
-      ['Limitações', ['São medições pontuais, não um sensor contínuo: os percentuais são de medições, não de tempo.']]]
-  };
-};
+/* Central de métricas: um (?) por card, com o mesmo conteúdo do (?) do detalhe daquele indicador. */
+function ajIndicador(k) {
+  const B = mtAllowed() ? mtBundle() : null, t = MT_IND[k].name;
+  const pontual = 'Calculado com medições pontuais: representa só os momentos em que você mediu.';
+  if (!B || !B.m.n) return { t, s: [['O que significa', MT_KEYS.includes(k) && B ? mtMeans(k, B.g) : MT_IND[k].short], ['Limitações dos dados', [pontual]]] };
+  if (MT_KEYS.includes(k)) return { t, s: [['O que significa', mtMeans(k, B.g)], ['Como é calculado', mtFormula(k, B)], ['Limitações dos dados', [pontual]]] };
+  const X = mtX(k, B, ['hor', 'ref', 'sem'].includes(k) ? mtTemporal(B.recs, B.g) : null);
+  return { t, s: [['O que significa', X.means], ...(X.formula ? [['Como é calculado', `<div class="mt-fm"><code>${X.formula[0]}</code><span class="mt-fm-r">${X.formula[1]}</span></div>`]] : []), ['Limitações dos dados', X.limits]] };
+}
+/* metricas.js carrega depois deste arquivo: registra quando a página termina de ler os scripts */
+function ajCentral() {
+  MT_ALL.forEach(k => { AJ['c-' + k] = () => ajIndicador(k); });
+  MT_GROUPS.forEach(g => { AJ['g-' + g.k] = () => ({ t: g.t, s: [['O que este grupo mostra', g.s], ['Indicadores', g.keys.map(k => `<b>${MT_IND[k].name}</b> (${MT_IND[k].short})`)]] }); });
+}

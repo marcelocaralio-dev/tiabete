@@ -295,7 +295,18 @@ details > summary { transition: color var(--ds-t) ease; }
 .aj-body h3 { font-size: 15px; margin: 16px 0 4px; }
 .aj-body p { margin: 0 0 8px; }
 .aj-body ul { margin: 0; padding-left: 18px; }
-.mt-hero-r { position: relative; padding-right: 36px; }
-.mt-hero-r .aj-q { position: absolute; top: 50%; right: -12px; transform: translateY(-50%); margin: 0; }
-.mt-ph { position: relative; }
-.aj-q.aj-ph { position: absolute; top: 4px; right: 4px; }
+/* Central: (?) por card. O invólucro .mt-w mantém as divisórias que antes eram entre os próprios cards. */
+.mt-w { position: relative; display: grid; min-width: 0; }
+.mt-w > .aj-q { position: absolute; top: 2px; right: 2px; margin: 0; z-index: 2; }
+.mt-w-row > .mt-row > :first-child { padding-right: 34px; }
+.mt-w-mini > .mt-mini > .mt-mini-h { padding-right: 30px; }
+.mt-w-line > .mt-line { padding-right: 50px; }
+.mt-w-line > .aj-q { top: 50%; transform: translateY(-50%); }
+.mt-panel > .mt-w + .mt-w, .mt-g-bd > .mt-w + .mt-w { border-top: 1px solid var(--mt-line); }
+.mt-split .mt-w + .mt-w { border-left: 1px solid var(--mt-line); }
+.mt-duo .mt-w + .mt-w { border-left: 1px solid var(--mt-line); }
+.mt-duo .mt-w + .mt-w > .mt-mini::before { display: none; }
+.mt-li > .aj-q { margin-right: -8px; }
+.mt-panel.mt-g { position: relative; }
+.mt-panel.mt-g > .mt-g-hd { padding-right: 50px; }
+.mt-panel.mt-g > .aj-q.aj-grp { position: absolute; top: 6px; right: 4px; margin: 0; }
