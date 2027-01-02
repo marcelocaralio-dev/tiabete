@@ -376,7 +376,7 @@ function mtPresentation() {
   };
   const exg = { ctl: 'Tempo na faixa, média, mediana, menor e maior valor.', var: 'Desvio padrão e variabilidade glicêmica.', hh: 'Medições abaixo e acima da faixa, com a frequência de hipoglicemias e hiperglicemias.', tmp: 'Como as medições se distribuem por horário, refeição e dia da semana.', evo: 'Evolução das médias e comparação entre dois períodos.', cns: 'Quantos registros e quantos dias sustentam os números.' };
   return `<div class="mt-root mt-pres">
-    <section class="mt-ph"><span class="mt-ph-ic">${mtSvg('central')}<span class="mt-ph-lk">${mtSvg('lock')}</span></span>
+    <section class="mt-ph">${typeof ajBtn === 'function' ? ajBtn('central', 'aj-ph') : ''}<span class="mt-ph-ic">${mtSvg('central')}<span class="mt-ph-lk">${mtSvg('lock')}</span></span>
       <span class="mt-prem big">${mtSvg('lock')}PREMIUM · LICENÇA VITALÍCIA</span>
       <h2 class="mt-ph-t">Entenda seu controle glicêmico além da média.</h2>
       <p class="mt-ph-p">Uma visão aprofundada do seu comportamento glicêmico, com indicadores e análises históricas. A Central de métricas faz parte do Premium: fica liberada durante o teste de 14 dias e com a licença vitalícia.</p></section>
@@ -400,7 +400,7 @@ function mtCmpLine(B) {
 }
 function mtHead(B) {
   const m = B.m;
-  return `<section class="mt-hero"><div class="mt-hero-r"><span class="mt-sub">Análise glicêmica avançada</span><span class="mt-prem">${mtSvg('star')}PREMIUM</span></div>${mtSeg()}
+  return `<section class="mt-hero"><div class="mt-hero-r"><span class="mt-sub">Análise glicêmica avançada</span><span class="mt-prem">${mtSvg('star')}PREMIUM</span>${typeof ajBtn === 'function' ? ajBtn('central') : ''}</div>${mtSeg()}
     <p class="mt-per"><b>${mtDM(B.cur[0], B.cur[1])}</b> · ${mtPlural(B.days, 'dia', 'dias')}${m.n ? ` · ${mtPlural(m.n, 'medição', 'medições')} em ${mtPlural(m.days, 'dia', 'dias')}` : ''} · faixa ${mtRange(B.g)}</p>${mtCmpLine(B)}
     <p class="mt-basis">${mtSvg('info')}<span>TIR, TBR e TAR são <b>percentuais das suas medições</b>, não de tempo: o app guarda medições pontuais.</span></p></section>`;
 }

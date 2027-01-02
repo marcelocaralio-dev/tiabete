@@ -295,3 +295,7 @@ details > summary { transition: color var(--ds-t) ease; }
 .aj-body h3 { font-size: 15px; margin: 16px 0 4px; }
 .aj-body p { margin: 0 0 8px; }
 .aj-body ul { margin: 0; padding-left: 18px; }
+.mt-hero-r { position: relative; padding-right: 36px; }
+.mt-hero-r .aj-q { position: absolute; top: 50%; right: -12px; transform: translateY(-50%); margin: 0; }
+.mt-ph { position: relative; }
+.aj-q.aj-ph { position: absolute; top: 4px; right: 4px; }
